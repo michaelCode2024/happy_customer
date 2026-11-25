@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
 import 'package:tongyu_agent_console/src/ui/login_shell.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/server_hint.dart';
 
 /// 客服工作台登录。
@@ -81,9 +82,9 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return LoginShell(
       icon: Icons.support_agent_rounded,
-      title: '登录工作台',
-      subtitle: '欢迎回来，登录后继续接待你的客户。',
-      badgeLabel: '客服 / 企业账号',
+      title: AppLocale.tr('登录工作台', 'Sign in to Console'),
+      subtitle: AppLocale.tr('欢迎回来，登录后继续接待你的客户。', 'Welcome back. Sign in to assist your customers.'),
+      badgeLabel: AppLocale.tr('客服 / 企业账号', 'Workspace Account'),
       onSurfaceSwitch: widget.session.busy ? null : widget.onPlatformLogin,
       supportOrigin: () => _server.text,
       child: ListenableBuilder(
@@ -99,7 +100,7 @@ class _LoginPageState extends State<LoginPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 LoginFieldSection(
-                  label: '账号',
+                  label: AppLocale.tr('账号', 'Credentials'),
                   child: Column(
                     children: [
                       TextFormField(
@@ -107,14 +108,14 @@ class _LoginPageState extends State<LoginPage> {
                         textInputAction: TextInputAction.next,
                         enabled: !busy,
                         autocorrect: false,
-                        decoration: const InputDecoration(
-                          labelText: '企业标识',
-                          hintText: '请输入企业标识',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('企业标识', 'Workspace Slug'),
+                          hintText: AppLocale.tr('请输入企业标识', 'e.g. demo'),
                           floatingLabelBehavior: FloatingLabelBehavior.always,
-                          prefixIcon: Icon(Icons.business_outlined),
+                          prefixIcon: const Icon(Icons.business_outlined),
                         ),
                         validator: (value) =>
-                            (value ?? '').trim().isEmpty ? '请填写企业标识' : null,
+                            (value ?? '').trim().isEmpty ? AppLocale.tr('请填写企业标识', 'Please enter workspace slug') : null,
                       ),
                       SizedBox(height: gap),
                       TextFormField(
@@ -124,16 +125,16 @@ class _LoginPageState extends State<LoginPage> {
                         keyboardType: TextInputType.text,
                         autocorrect: false,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: '用户名',
-                          hintText: '请输入用户名',
+                        decoration: InputDecoration(
+                          labelText: AppLocale.tr('用户名', 'Email / Username'),
+                          hintText: AppLocale.tr('请输入用户名', 'Enter your email or username'),
                           floatingLabelBehavior: FloatingLabelBehavior.always,
-                          prefixIcon: Icon(Icons.person_outline),
+                          prefixIcon: const Icon(Icons.person_outline),
                         ),
                         validator: (value) {
                           final email = (value ?? '').trim();
                           if (email.isEmpty) {
-                            return '请填写用户名';
+                            return AppLocale.tr('请填写用户名', 'Please enter username');
                           }
                           return null;
                         },
@@ -150,12 +151,12 @@ class _LoginPageState extends State<LoginPage> {
                         textInputAction: TextInputAction.done,
                         onFieldSubmitted: (_) => busy ? null : _submit(),
                         decoration: InputDecoration(
-                          labelText: '密码',
-                          hintText: '请输入密码',
+                          labelText: AppLocale.tr('密码', 'Password'),
+                          hintText: AppLocale.tr('请输入密码', 'Enter your password'),
                           floatingLabelBehavior: FloatingLabelBehavior.always,
                           prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
-                            tooltip: _obscure ? '显示密码' : '隐藏密码',
+                            tooltip: _obscure ? AppLocale.tr('显示密码', 'Show password') : AppLocale.tr('隐藏密码', 'Hide password'),
                             icon: Icon(
                               _obscure
                                   ? Icons.visibility_outlined
@@ -167,7 +168,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                         validator: (value) =>
-                            (value ?? '').isEmpty ? '请填写密码' : null,
+                            (value ?? '').isEmpty ? AppLocale.tr('请填写密码', 'Please enter password') : null,
                       ),
                     ],
                   ),
@@ -189,7 +190,7 @@ class _LoginPageState extends State<LoginPage> {
                 ],
                 SizedBox(height: gap),
                 LoginSubmitButton(
-                  label: '登录',
+                  label: AppLocale.tr('登录', 'Sign In'),
                   busy: busy,
                   onPressed: _submit,
                 ),

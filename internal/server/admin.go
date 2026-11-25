@@ -24,6 +24,10 @@ func (a *API) registerAdmin(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/admin/tenant", a.requireRole(manage, a.adminTenant))
 	mux.HandleFunc("PATCH /api/v1/admin/tenant", a.requireRole(manage, a.adminUpdateTenant))
 	mux.HandleFunc("GET /api/v1/admin/subscription", a.requireRole(manage, a.adminSubscription))
+	mux.HandleFunc("POST /api/v1/admin/checkout/create", a.requireRole(manage, a.adminCreateCheckout))
+	mux.HandleFunc("GET /api/v1/admin/telegram", a.requireRole(manage, a.adminGetTelegram))
+	mux.HandleFunc("PUT /api/v1/admin/telegram", a.requireRole(manage, a.adminUpdateTelegram))
+	mux.HandleFunc("POST /api/v1/admin/telegram/test", a.requireRole(manage, a.adminTestTelegram))
 	mux.HandleFunc("GET /api/v1/admin/audit", a.requireRole(manage, a.adminAudit))
 
 	// Inboxes
@@ -148,7 +152,16 @@ func (a *API) adminSubscription(w http.ResponseWriter, r *http.Request, p auth.P
 		fail(w, 503, "暂时无法读取套餐额度")
 		return
 	}
-	respond(w, 200, map[string]any{"plan": q.Plan, "status": q.Status, "seatLimit": q.SeatLimit, "monthlyMessageLimit": int64(q.MessageLimit) + q.MessageBonus, "monthlyAiLimit": int64(q.AILimit) + q.AIBonus, "usedMessages": q.UsedMessages, "usedAi": q.UsedAI, "usedSeats": q.UsedSeats, "monthStart": q.Month, "trialEndsAt": q.TrialEnds, "serviceStartsAt": q.Starts, "serviceEndsAt": q.Ends, "updatedAt": q.Version})
+	respond(w, 200, map[string]any{
+		"plan": q.Plan, "status": q.Status, "seatLimit": q.SeatLimit,
+		"monthlyMessageLimit": int64(q.MessageLimit) + q.MessageBonus,
+		"monthlyAiLimit":      int64(q.AILimit) + q.AIBonus,
+		"usedMessages":        q.UsedMessages, "usedAi": q.UsedAI, "usedSeats": q.UsedSeats,
+		"monthStart": q.Month, "trialEndsAt": q.TrialEnds, "serviceStartsAt": q.Starts, "serviceEndsAt": q.Ends, "updatedAt": q.Version,
+		"checkoutEnabled": a.checkout != nil && a.checkout.Enabled(),
+		"proSourceUrl":    a.cfg.Checkout.ProSourceURL,
+		"catalog":         a.checkoutCatalog(),
+	})
 }
 
 func (a *API) adminAudit(w http.ResponseWriter, r *http.Request, p auth.Principal) {

@@ -1,0 +1,138 @@
+.kcwp-root {
+  --kc-accent: #3263ff;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+  position: fixed;
+  bottom: 20px;
+  z-index: 2147483000;
+}
+.kcwp-root.is-right { right: 20px; }
+.kcwp-root.is-left { left: 20px; }
+
+.kcwp-launcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--kc-accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.kcwp-launcher:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.kcwp-launcher svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+.kcwp-panel {
+  position: fixed;
+  bottom: 78px;
+  width: 370px;
+  max-width: calc(100vw - 32px);
+  height: min(540px, calc(100vh - 110px));
+  background: #ffffff;
+  color: #111827;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.kcwp-root.is-right .kcwp-panel { right: 20px; }
+.kcwp-root.is-left .kcwp-panel { left: 20px; }
+.kcwp-panel[hidden] { display: none !important; }
+
+.kcwp-head {
+  padding: 14px 16px;
+  background: var(--kc-accent);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kcwp-head strong { display: block; font-size: 15px; font-weight: 600; }
+.kcwp-head small { display: block; font-size: 12px; opacity: 0.88; margin-top: 2px; }
+.kcwp-head-actions { display: flex; align-items: center; gap: 6px; }
+.kcwp-lang, .kcwp-close {
+  background: rgba(255, 255, 255, 0.18);
+  border: none;
+  color: #ffffff;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+.kcwp-close { width: 28px; padding: 0; font-size: 17px; }
+
+.kcwp-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kcwp-msg {
+  max-width: 82%;
+  padding: 9px 13px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.kcwp-msg.is-agent {
+  align-self: flex-start;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+.kcwp-msg.is-visitor {
+  align-self: flex-end;
+  background: var(--kc-accent);
+  color: #ffffff;
+}
+.kcwp-sender { font-size: 11px; color: #64748b; margin-bottom: 3px; }
+
+.kcwp-form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border-top: 1px solid #e5e7eb;
+}
+.kcwp-input {
+  flex: 1;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+  outline: none;
+}
+.kcwp-input:focus { border-color: var(--kc-accent); }
+.kcwp-send {
+  border: none;
+  border-radius: 10px;
+  padding: 0 14px;
+  background: var(--kc-accent);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.kcwp-send:disabled { opacity: 0.5; cursor: default; }
+
+.kcwp-powered {
+  text-align: center;
+  padding: 2px 10px 7px;
+  background: #ffffff;
+  font-size: 11px;
+}
+.kcwp-powered a { color: #94a3b8; text-decoration: none; }
+.kcwp-powered a:hover { color: var(--kc-accent); }

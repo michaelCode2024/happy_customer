@@ -221,7 +221,8 @@ func (a *API) widgetBootstrap(w http.ResponseWriter, r *http.Request) {
 		"token":       token,
 		"expiresIn":   int(a.cfg.WidgetTokenTTL.Seconds()),
 		"inbox": map[string]any{"id": inbox.ID, "name": inbox.Name, "welcomeMessage": inbox.WelcomeMessage, "offlineMessage": inbox.OfflineMessage, "automation": a.publicAutomation(r.Context(), inbox.ID),
-			"logoUrl": inbox.LogoURL, "avatarUrl": inbox.AvatarURL, "fontFamily": inbox.FontFamily, "bubbleRadius": inbox.BubbleRadius, "customCss": inbox.CustomCSS, "reopenGraceMinutes": inbox.ReopenGrace},
+			"logoUrl": inbox.LogoURL, "avatarUrl": inbox.AvatarURL, "fontFamily": inbox.FontFamily, "bubbleRadius": inbox.BubbleRadius, "customCss": inbox.CustomCSS, "reopenGraceMinutes": inbox.ReopenGrace,
+			"hidePoweredBy": a.cfg.Edition != "lite", "poweredByUrl": a.cfg.PoweredByURL},
 		"aiEnabled":         inbox.AIEnabled && a.tenantHasFeature(r.Context(), inbox.TenantID, "ai") && a.ai.Available() && a.cfg.AI.AutoReplyEnabled,
 		"agentsOnline":      inbox.AgentsAvailable,
 		"openConversations": openConversations,
@@ -344,7 +345,7 @@ func (a *API) listConversations(w http.ResponseWriter, r *http.Request, p auth.P
 	}
 	// 恢复匿名历史及长连接重连时仍读取最新渠道皮肤，不能只在首次bootstrap应用。
 	respond(w, 200, map[string]any{"items": items, "agentsOnline": online, "aiEnabled": aiEnabled && a.tenantHasFeature(r.Context(), p.TenantID, "ai") && a.ai.Available() && a.cfg.AI.AutoReplyEnabled, "welcomeMessage": welcome, "offlineMessage": offline, "automation": a.publicAutomation(r.Context(), p.InboxID),
-		"inbox": map[string]any{"customCss": css, "logoUrl": logo, "avatarUrl": avatar, "fontFamily": font, "bubbleRadius": radius, "reopenGraceMinutes": reopenGrace}})
+		"inbox": map[string]any{"customCss": css, "logoUrl": logo, "avatarUrl": avatar, "fontFamily": font, "bubbleRadius": radius, "reopenGraceMinutes": reopenGrace, "hidePoweredBy": a.cfg.Edition != "lite", "poweredByUrl": a.cfg.PoweredByURL}})
 }
 
 func (a *API) getConversation(w http.ResponseWriter, r *http.Request, p auth.Principal) {

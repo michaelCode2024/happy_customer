@@ -4,6 +4,7 @@ import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/brand.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
 import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/website.dart';
 
 enum LoginHeroKind { agent, platform }
@@ -251,10 +252,14 @@ class _MobileLoginBodyState extends State<_MobileLoginBody>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              const Align(
+                                alignment: Alignment.centerRight,
+                                child: LanguageSwitchButton(lightOnDark: true),
+                              ),
                               // 顶部居中原生 App 品牌 Header
                               Padding(
                                 padding:
-                                    const EdgeInsets.only(top: 12, bottom: 20),
+                                    const EdgeInsets.only(top: 6, bottom: 20),
                                 child: Column(
                                   children: [
                                     Container(
@@ -281,9 +286,9 @@ class _MobileLoginBodyState extends State<_MobileLoginBody>
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        const Text(
-                                          '通语',
-                                          style: TextStyle(
+                                        Text(
+                                          AppLocale.tr('通语', 'KeenChat'),
+                                          style: const TextStyle(
                                             fontSize: 22,
                                             fontWeight: FontWeight.w800,
                                             letterSpacing: 1.0,
@@ -292,7 +297,9 @@ class _MobileLoginBodyState extends State<_MobileLoginBody>
                                         ),
                                         const SizedBox(width: 6),
                                         Text(
-                                          platform ? '管理后台' : '客服工作台',
+                                          platform
+                                              ? AppLocale.tr('管理后台', 'Admin')
+                                              : AppLocale.tr('客服工作台', 'Console'),
                                           style: TextStyle(
                                             fontSize: 18,
                                             fontWeight: FontWeight.w700,
@@ -306,8 +313,8 @@ class _MobileLoginBodyState extends State<_MobileLoginBody>
                                     const SizedBox(height: 5),
                                     Text(
                                       platform
-                                          ? '平台专属管理后台 · 服务治理与系统配置'
-                                          : '新一代企业在线智能客服系统',
+                                          ? AppLocale.tr('平台专属管理后台 · 服务治理与系统配置', 'Platform Operations & Multi-Tenant Governance')
+                                          : AppLocale.tr('新一代企业在线智能客服系统', 'AI Live Chat & 2-Way Telegram Customer Support'),
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         color: Colors.white.withOpacity(0.85),
@@ -572,17 +579,19 @@ class _DesktopLoginForm extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (canReturnToWebsite) ...[
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed: openWebsite,
-                            icon: const Icon(Icons.arrow_back, size: 16),
-                            label: const Text('返回通语官网'),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
+                      Row(
+                        children: [
+                          if (canReturnToWebsite)
+                            TextButton.icon(
+                              onPressed: openWebsite,
+                              icon: const Icon(Icons.arrow_back, size: 16),
+                              label: Text(AppLocale.tr('返回通语官网', 'Back to Website')),
+                            ),
+                          const Spacer(),
+                          const LanguageSwitchButton(),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Container(
@@ -593,7 +602,9 @@ class _DesktopLoginForm extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            platform ? '平台管理员登录' : '客服工作台登录',
+                            platform
+                                ? AppLocale.tr('平台管理员登录', 'Platform Admin')
+                                : AppLocale.tr('客服工作台登录', 'Agent Console'),
                             style:
                                 TextStyle(fontSize: 12, color: scheme.primary),
                           ),

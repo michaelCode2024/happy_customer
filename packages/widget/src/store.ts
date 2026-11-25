@@ -308,6 +308,8 @@ export class ChatStore {
     if (inbox.fontFamily) wl.fontFamily = inbox.fontFamily;
     if (typeof inbox.bubbleRadius === 'number') wl.bubbleRadius = inbox.bubbleRadius;
     if ('customCss' in inbox) wl.customCss = inbox.customCss || '';
+    if (typeof inbox.hidePoweredBy === 'boolean') wl.hidePoweredBy = inbox.hidePoweredBy;
+    if (inbox.poweredByUrl) wl.poweredByUrl = inbox.poweredByUrl;
     if (Object.keys(wl).length === 0) {
       return;
     }

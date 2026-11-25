@@ -19,13 +19,21 @@ interface TongYuGlobal {
 declare global {
   interface Window {
     TongYu?: TongYuGlobal;
+    KeenChat?: TongYuGlobal;
     /** Optional configuration object, read before the script attributes. */
     TongYuSettings?: TongYuWidgetOptions;
+    KeenChatSettings?: TongYuWidgetOptions;
   }
 }
 
-if (typeof window !== 'undefined' && !customElements.get(TAG_NAME)) {
-  customElements.define(TAG_NAME, TongYuWidgetElement);
+if (typeof window !== 'undefined') {
+  if (!customElements.get(TAG_NAME)) {
+    customElements.define(TAG_NAME, TongYuWidgetElement);
+  }
+  if (!customElements.get('keenchat-widget')) {
+    class KeenChatWidgetElement extends TongYuWidgetElement {}
+    customElements.define('keenchat-widget', KeenChatWidgetElement);
+  }
 }
 
 let mounted: TongYuWidgetElement | undefined;
@@ -123,11 +131,12 @@ if (typeof window !== 'undefined') {
     },
   };
   window.TongYu = api;
+  window.KeenChat = api;
 
-  // Auto-mount：只读 TongYuSettings。用户端 / 店主端 / 店主 PC 已统一此名，不再回退旧名。
+  // Auto-mount：同时兼容 TongYuSettings 与海外英文版 KeenChatSettings。
   // 出站事件协议仍是 source=tongyu，与宿主对齐。
   const boot = (): void => {
-    const raw = window.TongYuSettings;
+    const raw = window.TongYuSettings ?? window.KeenChatSettings;
     // App WebView 在 DOCUMENT_START 注入 __tongyuHostIdentity；须在首次 mount 前并入，避免先匿名再鉴权。
     const hostIdentity = (window as Window & {
       __tongyuHostIdentity?: { identityToken?: string };
@@ -221,6 +230,9 @@ function optionsFromScript(script: HTMLScriptElement): TongYuWidgetOptions | und
   if (script.dataset.identityToken) options.identityToken = script.dataset.identityToken;
   if (script.dataset.displayName) {
     options.displayName = script.dataset.displayName;
+  }
+  if (script.dataset.locale) {
+    options.locale = script.dataset.locale;
   }
   if (script.dataset.storage !== undefined) {
     options.storage = script.dataset.storage;

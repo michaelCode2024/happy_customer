@@ -29,6 +29,7 @@ import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/notice_hub.dart';
 import 'package:tongyu_agent_console/src/ui/workbench_page.dart';
 import 'package:tongyu_agent_console/src/util/notice.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/web_emoji_font.dart';
 
 void main() {
@@ -191,6 +192,7 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
   }
 
   Future<void> _restorePrefs() async {
+    await AppLocale.restore();
     // Light theme only — clear any legacy dark/system preference.
     unawaited(_store.saveThemeMode('light'));
     final storedSurface =
@@ -231,14 +233,19 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
   @override
   Widget build(BuildContext context) {
     // 表情字体就绪后重建，避免会话气泡里已画成的方框一直留着。
-    return ValueListenableBuilder<bool>(
-      valueListenable: webEmojiFontReady,
-      builder: (context, _, __) => MaterialApp(
-        navigatorKey: _navigatorKey,
-        debugShowCheckedModeBanner: false,
-        title: ProductBrand.consoleTitle,
-        locale: const Locale('zh', 'CN'),
-        supportedLocales: const <Locale>[Locale('zh', 'CN')],
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLocale.current,
+      builder: (context, _, __) => ValueListenableBuilder<bool>(
+        valueListenable: webEmojiFontReady,
+        builder: (context, _, __) => MaterialApp(
+          navigatorKey: _navigatorKey,
+          debugShowCheckedModeBanner: false,
+          title: ProductBrand.displayConsoleTitle,
+          locale: AppLocale.flutterLocale,
+          supportedLocales: const <Locale>[
+            Locale('zh', 'CN'),
+            Locale('en', 'US'),
+          ],
         localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
           GlobalMaterialLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
@@ -311,6 +318,7 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
                 body: _home(),
               )
             : _home()),
+        ),
       ),
     );
   }

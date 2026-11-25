@@ -12,10 +12,12 @@ import (
 
 	"github.com/tongyu/tongyu/internal/ai"
 	"github.com/tongyu/tongyu/internal/auth"
+	"github.com/tongyu/tongyu/internal/checkout"
 	"github.com/tongyu/tongyu/internal/config"
 	"github.com/tongyu/tongyu/internal/ratelimit"
 	"github.com/tongyu/tongyu/internal/realtime"
 	"github.com/tongyu/tongyu/internal/storage"
+	"github.com/tongyu/tongyu/internal/telegram"
 	"github.com/tongyu/tongyu/internal/webhook"
 )
 
@@ -32,6 +34,8 @@ type API struct {
 	ai         *ai.Service
 	store      storage.Store
 	webhooks   *webhook.Dispatcher
+	telegram   *telegram.Bridge
+	checkout   *checkout.Client
 	widgetRate *ratelimit.Limiter
 	loginRate  *ratelimit.Limiter
 	uploadRate *ratelimit.Limiter
@@ -96,6 +100,24 @@ func New(cfg config.Config, db *pgxpool.Pool, logger *slog.Logger) (*API, error)
 		startedAt:    time.Now(),
 		pushNudge:    make(chan struct{}, 1),
 	}
+	api.telegram = telegram.NewBridge(telegram.BotCredentials{
+		Enabled:       cfg.Telegram.BotToken != "" && cfg.Telegram.ChatID != "",
+		BotToken:      cfg.Telegram.BotToken,
+		ChatID:        cfg.Telegram.ChatID,
+		WebhookSecret: cfg.Telegram.WebhookSecret,
+		UseWebhook:    cfg.Telegram.UseWebhook,
+		ForumTopics:   cfg.Telegram.ForumTopics,
+		Bidirectional: cfg.Edition != "lite",
+	}, api.handleTelegramReply, logger)
+	api.checkout = checkout.NewClient(checkout.Config{
+		BaseURL:         cfg.Checkout.BaseURL,
+		MerchantKey:     cfg.Checkout.MerchantKey,
+		MerchantSecret:  cfg.Checkout.MerchantSecret,
+		ProSourceURL:    cfg.Checkout.ProSourceURL,
+		StarterPriceUSD: cfg.Checkout.StarterPriceUSD,
+		GrowthPriceUSD:  cfg.Checkout.GrowthPriceUSD,
+		EntPriceUSD:     cfg.Checkout.EntPriceUSD,
+	})
 	return api, nil
 }
 
@@ -105,6 +127,7 @@ func (a *API) Run(ctx context.Context) {
 	go a.pushLoop(ctx)
 	go a.bus.Start(ctx)
 	go a.webhooks.Run(ctx)
+	go a.telegram.Run(ctx)
 	go a.retentionLoop(ctx)
 	go a.receptionLoop(ctx)
 	go a.idleCloseLoop(ctx)
@@ -158,6 +181,10 @@ func (a *API) registerSystem(mux *http.ServeMux) {
 	mux.HandleFunc("GET /health", a.health)
 	mux.HandleFunc("GET /ready", a.ready)
 	mux.HandleFunc("GET /api/v1/meta", a.meta)
+	mux.HandleFunc("GET /api/v1/checkout/plans", a.publicCheckoutPlans)
+	mux.HandleFunc("POST /api/v1/webhooks/checkout", a.checkoutWebhook)
+	mux.HandleFunc("POST /api/v1/integrations/telegram/webhook", a.telegramGlobalWebhook)
+	mux.HandleFunc("POST /api/v1/integrations/telegram/webhook/{tenantId}", a.telegramTenantWebhook)
 	a.registerMetrics(mux)
 }
 
@@ -192,11 +219,16 @@ func (a *API) ready(w http.ResponseWriter, r *http.Request) {
 // meta is public and lets the embed script discover features without an API key.
 func (a *API) meta(w http.ResponseWriter, r *http.Request) {
 	respond(w, 200, map[string]any{
-		"product":     "TongYu",
-		"version":     version,
-		"time":        time.Now().UTC(),
-		"aiEnabled":   a.ai.Available(),
-		"storageMode": a.cfg.Storage.Driver,
+		"product":         "TongYu",
+		"productEn":       "KeenChat",
+		"edition":         a.cfg.Edition,
+		"version":         version,
+		"time":            time.Now().UTC(),
+		"aiEnabled":       a.ai.Available(),
+		"telegramEnabled": a.telegram.DefaultEnabled(),
+		"checkoutEnabled": a.checkout.Enabled(),
+		"proSourceUrl":    a.cfg.Checkout.ProSourceURL,
+		"storageMode":     a.cfg.Storage.Driver,
 		"embed": map[string]any{
 			"widgetJs": a.cfg.PublicBaseURL + "/widget.js",
 			"h5Prefix": a.cfg.PublicBaseURL + "/h5/",

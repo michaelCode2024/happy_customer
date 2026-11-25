@@ -2,6 +2,8 @@
 // attributes and window.TongYuSettings into this shape, and a page that
 // imports the module configures the element directly.
 
+import type { WidgetLang } from './i18n.js';
+
 export interface TongYuWidgetOptions {
   /** Origin of the TongYu server, for example https://chat.example.com. */
   endpoint: string;
@@ -50,6 +52,10 @@ export interface TongYuWidgetOptions {
   storage?: string;
   /** Skip the launcher and speak to the host page, for App WebView embeds. */
   embedded?: boolean;
+  /** Hides the subtle "Powered by" footer badge in Pro edition. */
+  hidePoweredBy?: boolean;
+  /** Link opened when clicking the Lite edition footer badge. */
+  poweredByUrl?: string;
   /** 会话来源用于渠道统计，H5 页面默认 H5，App WebView 可指定 APP。 */
   source?: "WEB" | "H5" | "APP" | "PC";
   /**
@@ -87,23 +93,24 @@ export interface WidgetBridge {
   getVisitor?: () => { externalId?: string; identityToken?: string; displayName?: string; email?: string; phone?: string } | undefined;
 }
 
-const PRODUCT_WINDOW_TITLES = new Set(['通语客服', '语聊客服']);
+const PRODUCT_WINDOW_TITLES = new Set(['通语客服', '语聊客服', 'KeenChat Support', 'Live Support']);
 
 /**
  * 嵌入页顶部名称。宿主用 title 指定时优先于入口里的聊天窗口名称。
- * 未指定时，嵌入页回落到入口名称，再没有则显示「在线客服」。
+ * 未指定时，嵌入页回落到入口名称，再没有则显示「在线客服」/ Live Support。
  */
 export function windowTitle(
   hostTitle: string | undefined,
   channelTitle: string | undefined,
   embedded: boolean,
+  lang: WidgetLang = 'zh',
 ): string {
   const host = hostTitle?.trim() ?? '';
   if (host && !PRODUCT_WINDOW_TITLES.has(host)) return host;
   const channel = channelTitle?.trim() ?? '';
   if (channel) return channel;
-  if (embedded) return '在线客服';
-  return host || '通语客服';
+  if (embedded) return lang === 'en' ? 'Live Support' : '在线客服';
+  return lang === 'en' ? 'KeenChat Support' : (host || '通语客服');
 }
 
 export const DEFAULTS = {
@@ -126,6 +133,8 @@ export const DEFAULTS = {
   storage: 'tongyu.widget',
   autoOpen: false,
   embedded: false,
+  hidePoweredBy: false,
+  poweredByUrl: 'https://github.com/keenchat/keenchat',
   parentOrigin: '*',
 };
 

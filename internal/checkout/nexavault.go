@@ -1,0 +1,236 @@
+package checkout
+
+import (
+	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Config configures integration with your self-hosted NexaVault / VaultPay multi-chain checkout.
+type Config struct {
+	BaseURL         string
+	MerchantKey     string
+	MerchantSecret  string
+	ProSourceURL    string
+	StarterPriceUSD string
+	GrowthPriceUSD  string
+	EntPriceUSD     string
+}
+
+// Client speaks the exact NexaVault Merchant Gateway protocol (HMAC-SHA256 sorted key=value).
+type Client struct {
+	cfg  Config
+	http *http.Client
+}
+
+func NewClient(cfg Config) *Client {
+	cfg.BaseURL = strings.TrimRight(strings.TrimSpace(cfg.BaseURL), "/")
+	return &Client{
+		cfg:  cfg,
+		http: &http.Client{Timeout: 15 * time.Second},
+	}
+}
+
+func (c *Client) Enabled() bool {
+	return c != nil && c.cfg.BaseURL != "" && c.cfg.MerchantKey != "" && c.cfg.MerchantSecret != ""
+}
+
+func (c *Client) Config() Config {
+	return c.cfg
+}
+
+type CreateOrderInput struct {
+	MchOrderNo  string
+	UserID      string
+	AmountUSD   string
+	Title       string
+	NotifyURL   string
+	ReturnURL   string
+	Lang        string // "zh" or "en"
+}
+
+type CreatedOrder struct {
+	OrderNo     string `json:"orderNo"`
+	MchOrderNo  string `json:"mchOrderNo"`
+	CheckoutURL string `json:"checkoutUrl"`
+	Amount      string `json:"expectedAmount"`
+	Status      string `json:"status"`
+}
+
+// CreateDeposit creates an order on NexaVault Merchant Gateway (`/api/v1/merchant/deposit/create`).
+func (c *Client) CreateDeposit(ctx context.Context, in CreateOrderInput) (CreatedOrder, error) {
+	if !c.Enabled() {
+		return CreatedOrder{}, errors.New("checkout gateway is not configured")
+	}
+
+	timestamp := strconv.FormatInt(time.Now().UnixMilli(), 10)
+	nonceBytes := make([]byte, 8)
+	_, _ = rand.Read(nonceBytes)
+	nonce := hex.EncodeToString(nonceBytes)
+
+	bodyMap := map[string]any{
+		"mchOrderNo":       in.MchOrderNo,
+		"userId":           in.UserID,
+		"chainKey":         "auto",
+		"coin":             "USDC",
+		"amount":           in.AmountUSD,
+		"title":            in.Title,
+		"allowChainSwitch": true,
+	}
+	if strings.TrimSpace(in.NotifyURL) != "" {
+		bodyMap["notifyUrl"] = strings.TrimSpace(in.NotifyURL)
+	}
+	if strings.TrimSpace(in.ReturnURL) != "" {
+		bodyMap["returnUrl"] = strings.TrimSpace(in.ReturnURL)
+	}
+
+	signStr := BuildSignString(bodyMap, timestamp, nonce)
+	signature := Sign(signStr, c.cfg.MerchantSecret)
+
+	rawBody, err := json.Marshal(bodyMap)
+	if err != nil {
+		return CreatedOrder{}, err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.cfg.BaseURL+"/api/v1/merchant/deposit/create", bytes.NewReader(rawBody))
+	if err != nil {
+		return CreatedOrder{}, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Merchant-Key", c.cfg.MerchantKey)
+	req.Header.Set("X-Timestamp", timestamp)
+	req.Header.Set("X-Nonce", nonce)
+	req.Header.Set("X-Signature", signature)
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return CreatedOrder{}, err
+	}
+	defer resp.Body.Close()
+
+	respBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		return CreatedOrder{}, err
+	}
+	if resp.StatusCode >= 300 {
+		return CreatedOrder{}, fmt.Errorf("checkout HTTP %d: %s", resp.StatusCode, string(respBytes))
+	}
+
+	var envelope struct {
+		Code int          `json:"code"`
+		Msg  string       `json:"msg"`
+		Data CreatedOrder `json:"data"`
+	}
+	if err := json.Unmarshal(respBytes, &envelope); err != nil {
+		return CreatedOrder{}, err
+	}
+	if envelope.Code != 0 {
+		return CreatedOrder{}, fmt.Errorf("checkout error: %s", envelope.Msg)
+	}
+	if envelope.Data.CheckoutURL == "" && envelope.Data.OrderNo != "" {
+		envelope.Data.CheckoutURL = c.cfg.BaseURL + "/checkout/" + envelope.Data.OrderNo
+	}
+	if lang := strings.ToLower(strings.TrimSpace(in.Lang)); lang == "zh" || lang == "en" {
+		sep := "?"
+		if strings.Contains(envelope.Data.CheckoutURL, "?") {
+			sep = "&"
+		}
+		envelope.Data.CheckoutURL += sep + "lang=" + lang
+	}
+	return envelope.Data, nil
+}
+
+// VerifyWebhook verifies a DEPOSIT_CONFIRMED webhook payload signed by NexaVault.
+func (c *Client) VerifyWebhook(payload map[string]any) bool {
+	if c == nil || strings.TrimSpace(c.cfg.MerchantSecret) == "" {
+		return false
+	}
+	signVal, _ := payload["sign"].(string)
+	if signVal == "" {
+		signVal, _ = payload["signature"].(string)
+	}
+	signVal = strings.ToLower(strings.TrimSpace(signVal))
+	if len(signVal) != 64 {
+		return false
+	}
+	signStr := BuildSignString(payload, "", "")
+	expected := Sign(signStr, c.cfg.MerchantSecret)
+	return subtle.ConstantTimeCompare([]byte(expected), []byte(signVal)) == 1
+}
+
+// BuildSignString matches NexaVault MerchantSignUtil.buildSignString byte-for-byte:
+// ASCII-sorted non-empty keys (excluding sign/signature), formatted as k=v&...&timestamp=...&nonce=...
+func BuildSignString(params map[string]any, timestamp, nonce string) string {
+	keys := make([]string, 0, len(params))
+	for k, v := range params {
+		if k == "sign" || k == "signature" || v == nil {
+			continue
+		}
+		strVal := stringifyValue(v)
+		if strings.TrimSpace(strVal) == "" {
+			continue
+		}
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	pairs := make([]string, 0, len(keys)+2)
+	for _, k := range keys {
+		pairs = append(pairs, k+"="+stringifyValue(params[k]))
+	}
+	if strings.TrimSpace(timestamp) != "" {
+		pairs = append(pairs, "timestamp="+strings.TrimSpace(timestamp))
+	}
+	if strings.TrimSpace(nonce) != "" {
+		pairs = append(pairs, "nonce="+strings.TrimSpace(nonce))
+	}
+	return strings.Join(pairs, "&")
+}
+
+func stringifyValue(v any) string {
+	switch val := v.(type) {
+	case string:
+		return val
+	case bool:
+		if val {
+			return "true"
+		}
+		return "false"
+	case float64:
+		if val == float64(int64(val)) {
+			return strconv.FormatInt(int64(val), 10)
+		}
+		return strconv.FormatFloat(val, 'f', -1, 64)
+	case int:
+		return strconv.Itoa(val)
+	case int64:
+		return strconv.FormatInt(val, 10)
+	case json.Number:
+		return val.String()
+	default:
+		raw, err := json.Marshal(val)
+		if err != nil {
+			return fmt.Sprint(val)
+		}
+		return string(raw)
+	}
+}
+
+func Sign(payloadString, secret string) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(payloadString))
+	return hex.EncodeToString(mac.Sum(nil))
+}

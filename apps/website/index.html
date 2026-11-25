@@ -12,6 +12,7 @@
   <link rel="icon" href="/website/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/website/home.css"><link rel="stylesheet" href="/website/support.css">
   <script src="/website/support.js" defer></script>
+  <script src="/website/i18n-checkout.js" defer></script>
 </head>
 <body data-tongyu-dock>
   <a class="skip" href="#main">跳转到正文</a>
@@ -27,10 +28,11 @@
         <a href="/website/help.html" data-open="support">技术支持</a>
       </div>
       <div class="nav-actions">
-        <a href="/downloads/">客户端下载</a>
-        <a href="/console/?surface=agent">登录</a>
-        <button class="btn btn-outline btn-sm" type="button" data-open="business">商务合作</button>
-        <a class="btn btn-primary btn-sm" href="/console/?surface=agent">进入工作台</a>
+        <button id="site-lang-toggle" class="btn btn-outline btn-sm" type="button" aria-label="Switch language">EN</button>
+        <a href="/downloads/" data-i18n="nav_downloads">客户端下载</a>
+        <a href="/console/?surface=agent" data-i18n="nav_login">登录</a>
+        <button class="btn btn-outline btn-sm" type="button" data-open="business" data-i18n="nav_contact">商务合作</button>
+        <a class="btn btn-primary btn-sm" href="/console/?surface=agent" data-i18n="nav_console">进入工作台</a>
       </div>
     </nav>
   </header>

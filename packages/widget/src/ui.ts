@@ -6,6 +6,7 @@ import type { ChannelItem } from "./types.js";
 
 import { requestMicrophone, collectRecordingChunks } from './recording.js';
 import { windowTitle, type ResolvedOptions } from './config.js';
+import { loadSavedWidgetLang, saveWidgetLang, widgetStrings, type WidgetLang } from './i18n.js';
 import { type ChatStore, type Snapshot } from './store.js';
 import type { ChatMessage, Conversation, SearchHit } from './types.js';
 
@@ -60,15 +61,16 @@ type WaitingSnapshot = Pick<Conversation, 'status' | 'acceptedAt' | 'handoffRequ
  * 访客看到的却是自己说的话石沉大海，只能反复发「有人在吗」。
  * 返回空串表示不需要提示——没转人工、客服已接单、或会话已结束。
  */
-export function waitingForAgentHint(conversation: WaitingSnapshot | undefined): string {
+export function waitingForAgentHint(conversation: WaitingSnapshot | undefined, lang: WidgetLang = 'zh'): string {
   if (!conversation || conversation.status === 'RESOLVED') {
     return '';
   }
   if (!conversation.handoffRequestedAt || conversation.acceptedAt) {
     return '';
   }
+  const s = widgetStrings(lang);
   const name = conversation.assigneeName?.trim();
-  return name ? `客服「${name}」正在接入，请稍候…` : '正在为您转接人工客服，请稍候…';
+  return name ? s.waitingNamed(name) : s.waitingGeneric;
 }
 
 /** 键盘至少占掉这么多高度才算「弹起来了」，避免把安全区或导航栏的抖动当成键盘。 */
@@ -429,12 +431,14 @@ export class WidgetView {
   #caretReseatTimer?: ReturnType<typeof setTimeout>;
   /** 输入法组字期间不能碰 selection，否则中文会断字。 */
   #composing = false;
+  #lang: WidgetLang = 'zh';
 
   constructor(root: ShadowRoot, options: ResolvedOptions, store: ChatStore, handlers: UiHandlers) {
     this.#root = root;
     this.#options = options;
     this.#store = store;
     this.#handlers = handlers;
+    this.#lang = loadSavedWidgetLang(options.storage, options.locale);
   }
 
   render(snapshot: Snapshot): void {
@@ -776,84 +780,20 @@ export class WidgetView {
     panel.setAttribute('role', this.#options.embedded ? 'region' : 'dialog');
     panel.setAttribute('aria-label', this.#options.title);
     panel.hidden = true;
+    const s = widgetStrings(this.#lang);
+    const subtitleText =
+      this.#options.subtitle === '通语为您服务' && this.#lang === 'en'
+        ? s.defaultSubtitle
+        : this.#options.subtitle;
+    const inputPlaceholder =
+      this.#options.placeholder === '请输入消息…' && this.#lang === 'en'
+        ? s.placeholder
+        : this.#options.placeholder;
     const windowControls = desktopEmbed
       ? ''
       : this.#options.embedded
-        ? `<button type="button" class="rd-icon rd-page-back" title="返回" aria-label="返回">${ICONS.back}</button>`
-        : `<button type="button" class="rd-icon rd-minimize" title="最小化" aria-label="最小化">${ICONS.minimize}</button><button type="button" class="rd-icon rd-close" title="收起" aria-label="关闭">${ICONS.close}</button>`;
-    panel.innerHTML = `
-      <header class="rd-header">
-        <div class="rd-header-main">
-          <span class="rd-avatar">${this.#brandImg(ICONS.chat, true)}</span>
-          <div class="rd-heading">
-            <strong>${escapeHtml(this.#windowTitle())}</strong>
-            <span class="rd-service-subtitle">${escapeHtml(this.#options.subtitle)}</span>
-            <span class="rd-subtitle"></span>
-          </div>
-        </div>
-        <div class="rd-header-actions">
-          <button type="button" class="rd-icon rd-back" title="返回会话列表" hidden>${ICONS.back}</button>
-          ${windowControls}
-        </div>
-      </header>
-      <div class="rd-searchbar" hidden>
-        <input type="search" class="rd-search-input" placeholder="搜索本会话的聊天记录" maxlength="64">
-        <button type="button" class="rd-icon rd-search-close" title="关闭搜索">${ICONS.close}</button>
-      </div>
-      <div class="rd-body">
-        <div class="rd-list" hidden></div>
-        <div class="rd-thread">
-          <div class="rd-pinned" hidden></div>
-          <div class="rd-messages" role="log" aria-live="polite"></div>
-          <div class="rd-results" hidden></div>
-          <div class="rd-voice-mask" hidden>
-            <div class="rd-voice-card">
-              <div class="rd-voice-waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-              <span class="rd-voice-cancel" hidden>${ICONS.close}</span>
-              <b class="rd-voice-count" hidden>10</b>
-            </div>
-            <p class="rd-voice-tip">手指上滑，取消发送</p>
-          </div>
-        </div>
-      </div>
-      <div class="rd-typing" hidden><span></span><span></span><span></span><em>对方正在输入…</em></div>
-      <div class="rd-waiting" hidden aria-live="polite"></div>
-      <div class="rd-ended" hidden></div>
-      <form class="rd-composer">
-        <div class="rd-reply" hidden>
-          <span class="rd-reply-icon">${ICONS.quote}</span>
-          <span class="rd-reply-body"><strong></strong><small></small></span>
-          <button type="button" class="rd-icon rd-reply-close" title="取消引用">${ICONS.close}</button>
-        </div>
-        <div class="rd-composer-row">
-          <button type="button" class="rd-icon rd-mic" title="语音" aria-label="语音" aria-pressed="false" hidden>${ICONS.mic}</button>
-          <textarea class="rd-input" rows="1" placeholder="${escapeAttr(this.#options.placeholder)}" maxlength="4000"></textarea>
-          <button type="button" class="rd-hold" hidden aria-live="polite" aria-label="按住说话">按住 说话</button>
-          <button type="submit" class="rd-send" title="发送" aria-label="发送消息" hidden disabled>发送</button>
-          <button type="button" class="rd-icon rd-more-toggle" title="图片和文件" aria-label="图片和文件" aria-expanded="false">${ICONS.plus}</button>
-        </div>
-        <div class="rd-tools" hidden>
-          <button type="button" class="rd-tool rd-emoji-toggle"><span>${ICONS.smile}</span>表情</button>
-          <button type="button" class="rd-tool" data-picker="image"><span>${ICONS.image}</span>图片</button>
-          <button type="button" class="rd-tool" data-picker="camera"><span>${ICONS.camera}</span>拍照</button>
-          <button type="button" class="rd-tool" data-picker="file"><span>${ICONS.clip}</span>文件</button>
-          <button type="button" class="rd-tool rd-history"><span>${ICONS.search}</span>聊天记录</button>
-        </div>
-        <div class="rd-emojis" aria-label="选择表情" hidden><div class="rd-emoji-tabs" role="tablist" aria-label="表情分类"><button type="button" role="tab" aria-selected="true" data-emoji-category="0">笑脸</button><button type="button" role="tab" aria-selected="false" data-emoji-category="1">心情</button><button type="button" role="tab" aria-selected="false" data-emoji-category="2">手势</button><button type="button" role="tab" aria-selected="false" data-emoji-category="3">日常</button></div><div class="rd-emoji-grid" data-emoji-group="0"><button type="button" class="rd-emoji" aria-label="😀">😀</button><button type="button" class="rd-emoji" aria-label="😃">😃</button><button type="button" class="rd-emoji" aria-label="😄">😄</button><button type="button" class="rd-emoji" aria-label="😁">😁</button><button type="button" class="rd-emoji" aria-label="😆">😆</button><button type="button" class="rd-emoji" aria-label="😅">😅</button><button type="button" class="rd-emoji" aria-label="😂">😂</button><button type="button" class="rd-emoji" aria-label="🤣">🤣</button><button type="button" class="rd-emoji" aria-label="😊">😊</button><button type="button" class="rd-emoji" aria-label="🙂">🙂</button><button type="button" class="rd-emoji" aria-label="🙃">🙃</button><button type="button" class="rd-emoji" aria-label="😉">😉</button><button type="button" class="rd-emoji" aria-label="😌">😌</button><button type="button" class="rd-emoji" aria-label="😍">😍</button><button type="button" class="rd-emoji" aria-label="🥰">🥰</button><button type="button" class="rd-emoji" aria-label="😘">😘</button><button type="button" class="rd-emoji" aria-label="😋">😋</button><button type="button" class="rd-emoji" aria-label="😛">😛</button><button type="button" class="rd-emoji" aria-label="😜">😜</button><button type="button" class="rd-emoji" aria-label="🤪">🤪</button><button type="button" class="rd-emoji" aria-label="🤔">🤔</button><button type="button" class="rd-emoji" aria-label="🤭">🤭</button><button type="button" class="rd-emoji" aria-label="🤫">🤫</button><button type="button" class="rd-emoji" aria-label="🫡">🫡</button></div><div class="rd-emoji-grid" data-emoji-group="1" hidden><button type="button" class="rd-emoji" aria-label="😎">😎</button><button type="button" class="rd-emoji" aria-label="🤩">🤩</button><button type="button" class="rd-emoji" aria-label="🥳">🥳</button><button type="button" class="rd-emoji" aria-label="😏">😏</button><button type="button" class="rd-emoji" aria-label="😒">😒</button><button type="button" class="rd-emoji" aria-label="😔">😔</button><button type="button" class="rd-emoji" aria-label="😢">😢</button><button type="button" class="rd-emoji" aria-label="😭">😭</button><button type="button" class="rd-emoji" aria-label="😤">😤</button><button type="button" class="rd-emoji" aria-label="😠">😠</button><button type="button" class="rd-emoji" aria-label="😡">😡</button><button type="button" class="rd-emoji" aria-label="🤯">🤯</button><button type="button" class="rd-emoji" aria-label="😳">😳</button><button type="button" class="rd-emoji" aria-label="🥺">🥺</button><button type="button" class="rd-emoji" aria-label="😱">😱</button><button type="button" class="rd-emoji" aria-label="😨">😨</button><button type="button" class="rd-emoji" aria-label="😰">😰</button><button type="button" class="rd-emoji" aria-label="😥">😥</button><button type="button" class="rd-emoji" aria-label="😓">😓</button><button type="button" class="rd-emoji" aria-label="🤗">🤗</button><button type="button" class="rd-emoji" aria-label="🥱">🥱</button><button type="button" class="rd-emoji" aria-label="😴">😴</button><button type="button" class="rd-emoji" aria-label="😷">😷</button><button type="button" class="rd-emoji" aria-label="🤒">🤒</button></div><div class="rd-emoji-grid" data-emoji-group="2" hidden><button type="button" class="rd-emoji" aria-label="👍">👍</button><button type="button" class="rd-emoji" aria-label="👎">👎</button><button type="button" class="rd-emoji" aria-label="👏">👏</button><button type="button" class="rd-emoji" aria-label="🙌">🙌</button><button type="button" class="rd-emoji" aria-label="👐">👐</button><button type="button" class="rd-emoji" aria-label="🤝">🤝</button><button type="button" class="rd-emoji" aria-label="🙏">🙏</button><button type="button" class="rd-emoji" aria-label="💪">💪</button><button type="button" class="rd-emoji" aria-label="👌">👌</button><button type="button" class="rd-emoji" aria-label="✌️">✌️</button><button type="button" class="rd-emoji" aria-label="🤞">🤞</button><button type="button" class="rd-emoji" aria-label="🤟">🤟</button><button type="button" class="rd-emoji" aria-label="🤘">🤘</button><button type="button" class="rd-emoji" aria-label="🤙">🤙</button><button type="button" class="rd-emoji" aria-label="👋">👋</button><button type="button" class="rd-emoji" aria-label="🤚">🤚</button><button type="button" class="rd-emoji" aria-label="✋">✋</button><button type="button" class="rd-emoji" aria-label="🖐️">🖐️</button><button type="button" class="rd-emoji" aria-label="👊">👊</button><button type="button" class="rd-emoji" aria-label="✊">✊</button><button type="button" class="rd-emoji" aria-label="🤛">🤛</button><button type="button" class="rd-emoji" aria-label="🤜">🤜</button><button type="button" class="rd-emoji" aria-label="🙋">🙋</button><button type="button" class="rd-emoji" aria-label="🫶">🫶</button></div><div class="rd-emoji-grid" data-emoji-group="3" hidden><button type="button" class="rd-emoji" aria-label="❤️">❤️</button><button type="button" class="rd-emoji" aria-label="🧡">🧡</button><button type="button" class="rd-emoji" aria-label="💛">💛</button><button type="button" class="rd-emoji" aria-label="💚">💚</button><button type="button" class="rd-emoji" aria-label="💙">💙</button><button type="button" class="rd-emoji" aria-label="💜">💜</button><button type="button" class="rd-emoji" aria-label="🖤">🖤</button><button type="button" class="rd-emoji" aria-label="🤍">🤍</button><button type="button" class="rd-emoji" aria-label="💕">💕</button><button type="button" class="rd-emoji" aria-label="💖">💖</button><button type="button" class="rd-emoji" aria-label="💯">💯</button><button type="button" class="rd-emoji" aria-label="✅">✅</button><button type="button" class="rd-emoji" aria-label="🎉">🎉</button><button type="button" class="rd-emoji" aria-label="🎊">🎊</button><button type="button" class="rd-emoji" aria-label="🎁">🎁</button><button type="button" class="rd-emoji" aria-label="🌹">🌹</button><button type="button" class="rd-emoji" aria-label="🌸">🌸</button><button type="button" class="rd-emoji" aria-label="☀️">☀️</button><button type="button" class="rd-emoji" aria-label="🌈">🌈</button><button type="button" class="rd-emoji" aria-label="⭐">⭐</button><button type="button" class="rd-emoji" aria-label="🔥">🔥</button><button type="button" class="rd-emoji" aria-label="☕">☕</button><button type="button" class="rd-emoji" aria-label="🍰">🍰</button><button type="button" class="rd-emoji" aria-label="🎈">🎈</button></div></div>
-        <div class="rd-upload-status" role="status" hidden></div>
-        <input type="file" class="rd-upload-input" data-kind="file" multiple hidden>
-        <input type="file" class="rd-upload-input" data-kind="image" accept="image/*" multiple hidden>
-        <input type="file" class="rd-upload-input" data-kind="camera" accept="image/*" capture="environment" hidden>
-      </form>
-      <div class="rd-voice-toast" hidden role="status"><b>!</b><span></span></div>
-      <div class="rd-msg-menu" hidden role="menu" aria-label="消息操作">
-        <button type="button" role="menuitem" data-msg-action="copy">复制</button>
-        <button type="button" role="menuitem" data-msg-action="quote">引用</button>
-      </div>
-      <div class="rd-lightbox" hidden role="dialog" aria-modal="true" aria-label="查看图片">
-        <div class="rd-lightbox-toolbar">
-          <a class="rd-lightbox-download" href="#" download target="_blank" rel="noopener noreferrer">下载</a>
-          <button type="button" class="rd-lightbox-close" title="关闭" aria-label="关闭">${ICONS.close}</button>
+        ? `<button type="button" class="rd-icon rd-page-back" title="${escapeAttr(s.back)}" aria-label="${escapeAttr(s.back)}">${ICONS.back}</button>`
+        : `<button type="button" class="rd-icon rd-minimize" title="${escapeAttr(s.minimize)}" aria-label="${escapeAttr(s.minimize)}">${ICONS.minimize}</button><button type="button" class="rd-icon rd-close" title="${escapeAttr(s.close)}" aria-label="${escapeAttr(s.close)}">${ICONS.close}</button>
         </div>
         <img class="rd-lightbox-img" alt="">
       </div>`;
@@ -1132,6 +1072,11 @@ export class WidgetView {
       }
     });
 
+    panel.querySelector('.rd-lang-toggle')?.addEventListener('click', () => {
+      this.#lang = this.#lang === 'en' ? 'zh' : 'en';
+      saveWidgetLang(this.#options.storage, this.#lang);
+      this.applyWhiteLabel({});
+    });
     panel.querySelector('.rd-close')?.addEventListener('click', () => this.#handlers.onClose());
     panel.querySelector('.rd-minimize')?.addEventListener('click', () => this.#handlers.onClose());
     panel.querySelector('.rd-page-back')?.addEventListener('click', () => {
@@ -1251,7 +1196,7 @@ export class WidgetView {
       return '已结束';
     }
     // 已转人工但客服还没接单，这段时间比「在线」更要紧，先说等待。
-    if (waitingForAgentHint(active)) {
+    if (waitingForAgentHint(active, this.#lang)) {
       return '转接中';
     }
     if (snapshot.agentsOnline > 0) {
@@ -1963,7 +1908,7 @@ export class WidgetView {
     if (!node) {
       return;
     }
-    const hint = waitingForAgentHint(snapshot.conversations.find((item) => item.id === snapshot.activeId));
+    const hint = waitingForAgentHint(snapshot.conversations.find((item) => item.id === snapshot.activeId), this.#lang);
     node.hidden = hint === '';
     node.textContent = hint;
   }
@@ -2540,7 +2485,7 @@ export class WidgetView {
 
   /** 嵌入页顶部名称。宿主 title 优先于入口聊天窗口名称。 */
   #windowTitle(channelTitle?: string): string {
-    return windowTitle(this.#options.title, channelTitle, this.#options.embedded);
+    return windowTitle(this.#options.title, channelTitle, this.#options.embedded, this.#lang);
   }
 
   /** 嵌入方对外名称：窗口名 →「在线客服」。 */
@@ -2858,6 +2803,11 @@ ${this.#options.embedded ? `
 .rd-tool svg { width: 26px; height: 26px; }
 .rd-tool:hover span { border-color: ${accent}; }
 .rd-upload-status { padding: 4px 16px 10px; font-size: 12px; color: ${accent}; }
+.rd-lang-toggle { display: inline-flex; align-items: center; justify-content: center; height: 28px; min-width: 30px; padding: 0 7px; border: 1px solid ${light ? '#e5e7eb' : '#374151'}; border-radius: 7px; background: transparent; color: ${light ? '#4b5563' : '#d1d5db'}; font: 700 11px/1 var(--rd-font); cursor: pointer; align-self: center; }
+.rd-lang-toggle:hover { border-color: ${accent}; color: ${accent}; }
+.rd-powered { display: flex; justify-content: center; padding: 3px 12px 6px; background: ${light ? '#ffffff' : '#1e1f24'}; }
+.rd-powered a { font-size: 11px; color: ${light ? '#94a3b8' : '#64748b'}; text-decoration: none; }
+.rd-powered a:hover { color: ${accent}; }
 .rd-emojis { flex-shrink: 0; height: 202px; box-sizing: border-box; contain: layout paint; padding: 8px 12px; background: ${light ? '#f5f6f7' : '#1e1f24'}; }
 .rd-emoji-tabs { display:flex; gap:8px; margin-bottom:8px; }
 .rd-emoji-tabs button { flex:1; border:0; padding:7px 0; border-radius:6px; background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:12px; }

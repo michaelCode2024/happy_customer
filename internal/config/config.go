@@ -32,12 +32,34 @@ type Config struct {
 	// DocsEnabled publishes the integrator reference at /docs. The docs are
 	// embedded in the binary, so they are on by default; set DOCS_ENABLED=false
 	// on an instance that must not expose its API reference.
-	DocsEnabled bool
-	Storage     Storage
-	Webhook     Webhook
-	AI          AI
-	RateLimit   RateLimit
-	Upload      Upload
+	DocsEnabled  bool
+	Edition      string
+	PoweredByURL string
+	Storage      Storage
+	Webhook      Webhook
+	Telegram     Telegram
+	Checkout     Checkout
+	AI           AI
+	RateLimit    RateLimit
+	Upload       Upload
+}
+
+type Telegram struct {
+	BotToken      string
+	ChatID        string
+	WebhookSecret string
+	UseWebhook    bool
+	ForumTopics   bool
+}
+
+type Checkout struct {
+	BaseURL         string
+	MerchantKey     string
+	MerchantSecret  string
+	ProSourceURL    string
+	StarterPriceUSD string
+	GrowthPriceUSD  string
+	EntPriceUSD     string
 }
 
 type Storage struct {
@@ -128,6 +150,18 @@ func Load() (Config, error) {
 	autoReply, err := boolean("AI_AUTO_REPLY_ENABLED", true)
 	if err != nil {
 		return Config{}, err
+	}
+	tgUseWebhook, err := boolean("TELEGRAM_USE_WEBHOOK", false)
+	if err != nil {
+		return Config{}, err
+	}
+	tgForumTopics, err := boolean("TELEGRAM_FORUM_TOPICS", false)
+	if err != nil {
+		return Config{}, err
+	}
+	edition := strings.ToLower(strings.TrimSpace(env("EDITION", "pro")))
+	if edition != "lite" && edition != "pro" {
+		return Config{}, errors.New("EDITION must be lite or pro")
 	}
 	maxAttempts, err := integer("WEBHOOK_MAX_ATTEMPTS", 6)
 	if err != nil {
@@ -233,8 +267,26 @@ func Load() (Config, error) {
 		MaxWSConnections:      maxWS,
 		DemoEnabled:           demo,
 		DocsEnabled:           docs,
+		Edition:               edition,
+		PoweredByURL:          env("POWERED_BY_URL", "https://github.com/keenchat/keenchat"),
 		Storage:               storage,
 		Webhook:               Webhook{MaxAttempts: maxAttempts, Timeout: 10 * time.Second},
+		Telegram: Telegram{
+			BotToken:      strings.TrimSpace(env("TELEGRAM_BOT_TOKEN", "")),
+			ChatID:        strings.TrimSpace(env("TELEGRAM_CHAT_ID", "")),
+			WebhookSecret: strings.TrimSpace(env("TELEGRAM_WEBHOOK_SECRET", "")),
+			UseWebhook:    tgUseWebhook,
+			ForumTopics:   tgForumTopics,
+		},
+		Checkout: Checkout{
+			BaseURL:         strings.TrimRight(strings.TrimSpace(env("CHECKOUT_BASE_URL", "")), "/"),
+			MerchantKey:     strings.TrimSpace(env("CHECKOUT_MERCHANT_KEY", "")),
+			MerchantSecret:  strings.TrimSpace(env("CHECKOUT_MERCHANT_SECRET", "")),
+			ProSourceURL:    strings.TrimSpace(env("CHECKOUT_PRO_SOURCE_URL", "")),
+			StarterPriceUSD: strings.TrimSpace(env("CHECKOUT_PRICE_STARTER", "19")),
+			GrowthPriceUSD:  strings.TrimSpace(env("CHECKOUT_PRICE_GROWTH", "49")),
+			EntPriceUSD:     strings.TrimSpace(env("CHECKOUT_PRICE_ENTERPRISE", "129")),
+		},
 		AI: AI{
 			Provider:            env("AI_PROVIDER", ""),
 			BaseURL:             env("AI_BASE_URL", ""),

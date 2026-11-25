@@ -116,6 +116,8 @@ export interface InboxInfo {
   bubbleRadius?: number;
   reopenGraceMinutes?: number;
   customCss?: string;
+  hidePoweredBy?: boolean;
+  poweredByUrl?: string;
 }
 
 export interface BootstrapResult {

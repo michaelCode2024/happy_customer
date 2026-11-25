@@ -12,6 +12,8 @@ import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// 企业管理员的自助管理空间；所有数据仍由服务端按当前企业鉴权。
 class TenantAdminPage extends StatefulWidget {
@@ -642,6 +644,32 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 Text('试用截止：${fullTime(asDate(_subscription['trialEndsAt']))}',
                     style: Theme.of(context).textTheme.bodySmall)
               ],
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _openCheckoutUpgradeDialog,
+                    icon: const Icon(Icons.bolt_rounded, size: 17),
+                    label: Text(AppLocale.tr('在线续费 / 升级套餐（自有收银台）', 'Upgrade / Renew Plan (Instant Checkout)')),
+                  ),
+                  if (asString(_subscription['proSourceUrl']).isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: () => launchUrl(
+                        Uri.parse(asString(_subscription['proSourceUrl'])),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.download_for_offline_outlined, size: 17),
+                      label: Text(AppLocale.tr('买断私有化部署源码包', 'Buy Self-Hosted Source Kit')),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: _loading ? null : _load,
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: Text(AppLocale.tr('刷新到账状态', 'Refresh Plan Status')),
+                  ),
+                ],
+              ),
             ])),
         const SizedBox(height: 12),
         Center(
@@ -657,6 +685,101 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
           ),
         ),
       ]);
+  Future<void> _openCheckoutUpgradeDialog() async {
+    final catalog = asMapList(_subscription['catalog']);
+    String selectedPlan = 'GROWTH';
+    int months = 1;
+    bool submitting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) {
+          final isEn = AppLocale.isEn;
+          final plans = catalog.isNotEmpty
+              ? catalog
+              : <Map<String, dynamic>>[
+                  {'plan': 'STARTER', 'titleZh': '专业版 Starter', 'titleEn': 'Starter Plan', 'priceUsd': '19'},
+                  {'plan': 'GROWTH', 'titleZh': '旗舰版 Growth', 'titleEn': 'Growth AI Plan', 'priceUsd': '49'},
+                  {'plan': 'ENTERPRISE', 'titleZh': '企业版 Enterprise', 'titleEn': 'Enterprise Plan', 'priceUsd': '129'},
+                ];
+          return AlertDialog(
+            title: Text(AppLocale.tr('选择升级 / 续费套餐（自有免实名收银台）', 'Upgrade / Renew Workspace Plan')),
+            content: SizedBox(
+              width: 480,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SegmentedButton<int>(
+                    segments: [
+                      ButtonSegment(value: 1, label: Text(AppLocale.tr('按月开通 (1个月)', '1 Month'))),
+                      ButtonSegment(value: 12, label: Text(AppLocale.tr('按年开通 (85折)', '12 Months (-15%)'))),
+                    ],
+                    selected: {months},
+                    onSelectionChanged: (s) => setDlg(() => months = s.first),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final p in plans)
+                    RadioListTile<String>(
+                      contentPadding: EdgeInsets.zero,
+                      value: asString(p['plan']),
+                      groupValue: selectedPlan,
+                      onChanged: (v) {
+                        if (v != null) setDlg(() => selectedPlan = v);
+                      },
+                      title: Text(
+                        '${isEn ? asString(p['titleEn']) : asString(p['titleZh'])}  —  \$${asString(p['priceUsd'])} / ${isEn ? 'mo' : '月'}',
+                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                      ),
+                      subtitle: Text(
+                        ((isEn ? p['highlightsEn'] : p['highlightsZh']) as List<dynamic>? ?? const [])
+                            .map((e) => e.toString())
+                            .join(' · '),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: submitting ? null : () => Navigator.pop(ctx),
+                child: Text(AppLocale.tr('取消', 'Cancel')),
+              ),
+              FilledButton.icon(
+                onPressed: submitting
+                    ? null
+                    : () async {
+                        setDlg(() => submitting = true);
+                        try {
+                          final res = await widget.api.adminWrite('POST', 'checkout/create', {
+                            'plan': selectedPlan,
+                            'months': months,
+                            'lang': AppLocale.current.value,
+                          });
+                          final url = asString(res['checkoutUrl']);
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (url.isNotEmpty) {
+                            await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                            _notice(AppLocale.tr('已打开收银台，链上确认后套餐自动生效！', 'Checkout opened! Plan activates automatically once confirmed.'));
+                          }
+                        } on ApiException catch (e) {
+                          if (mounted) _notice(e.message);
+                        } finally {
+                          if (ctx.mounted) setDlg(() => submitting = false);
+                        }
+                      },
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: Text(AppLocale.tr('前往收银台支付 (USDC/USDT)', 'Proceed to Checkout (USDC/USDT)')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _usageRow(String label, int used, int limit) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [

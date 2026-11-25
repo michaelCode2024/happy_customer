@@ -1,6 +1,7 @@
 import 'package:tongyu_agent_console/src/ui/design_a.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/product_brand.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 
 /// 品牌字号档位：侧栏用紧凑，登录英雄区放大，保证第一眼先看到产品名。
 enum TongYuBrandSize { compact, regular, large, hero }
@@ -54,7 +55,7 @@ class TongYuBrand extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                ProductBrand.nameZh,
+                ProductBrand.displayName,
                 style: titleStyle?.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.4,
@@ -189,7 +190,13 @@ class WorkspaceSidebar extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const TongYuBrand(),
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TongYuBrand(),
+                    LanguageSwitchButton(compact: true),
+                  ],
+                ),
                 const SizedBox(height: 18),
                 Text(
                   subtitle,
@@ -353,7 +360,7 @@ class WorkspaceSidebar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 16, 16),
             child: Text(
-              '通语工作台',
+              ProductBrand.displayConsoleTitle,
               style:
                   TextStyle(fontSize: 11, color: scheme.outline, height: 1.35),
             ),
@@ -546,6 +553,10 @@ class ConsoleIconRail extends StatelessWidget {
                         ))),
             ],
           )),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 6),
+            child: LanguageSwitchButton(compact: true),
+          ),
           if (footer != null)
             Container(
               decoration: BoxDecoration(
@@ -567,6 +578,26 @@ class ConsoleIconRail extends StatelessWidget {
 /// 侧轨宽度有限：优先保留定稿里的短名，长名截到前两字。
 /// 图标下方只放得下四个字；长名称收成导航里已经在用的短名。
 String _railLabel(String label) {
+  if (AppLocale.isEn) {
+    switch (label) {
+      case 'Conversations':
+        return 'Chats';
+      case 'Workspace':
+        return 'Home';
+      case 'Knowledge':
+        return 'KB';
+      case 'Analytics':
+        return 'Stats';
+      case 'Integrations':
+        return 'API';
+      case 'Automation':
+        return 'Bot';
+      case 'Organization':
+        return 'Admin';
+      default:
+        return label.length <= 7 ? label : label.substring(0, 6);
+    }
+  }
   switch (label) {
     case '今天待办':
     case '工作概览':

@@ -45,6 +45,7 @@ import 'package:tongyu_agent_console/src/ui/stats_page.dart';
 import 'package:tongyu_agent_console/src/ui/visitor_sidebar.dart';
 import 'package:tongyu_agent_console/src/ui/conversation_context_panel.dart';
 import 'package:tongyu_agent_console/src/util/attachment_picker.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/browser_history.dart';
 import 'package:tongyu_agent_console/src/util/voice_player.dart';
 
@@ -559,56 +560,59 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       {bool ignoreRoleFilter = false}) {
     final canReport = agent?.canViewReports ?? false;
     final admin = agent?.role == 'SUPERVISOR';
+    final dailyGroup = AppLocale.tr('日常接待', 'Support');
+    final adminGroup = AppLocale.tr('企业管理', 'Management');
+    final prefGroup = AppLocale.tr('个人设置', 'Preferences');
     return <_SectionSpec>[
-      const _SectionSpec(
+      _SectionSpec(
         id: 'messages',
         section: WorkbenchSection.conversations,
-        label: '客户消息',
-        group: '日常接待',
+        label: AppLocale.tr('客户消息', 'Conversations'),
+        group: dailyGroup,
         icon: Icons.forum_outlined,
         selectedIcon: Icons.forum,
       ),
       if (_has('groups') || ignoreRoleFilter)
-        const _SectionSpec(
+        _SectionSpec(
           id: 'groups',
           section: WorkbenchSection.groups,
-          label: '群聊',
-          group: '日常接待',
+          label: AppLocale.tr('群聊', 'Groups'),
+          group: dailyGroup,
           icon: Icons.groups_outlined,
           selectedIcon: Icons.groups,
         ),
-      const _SectionSpec(
+      _SectionSpec(
         id: 'overview',
         section: WorkbenchSection.overview,
-        label: '工作台',
-        group: '日常接待',
+        label: AppLocale.tr('工作台', 'Workspace'),
+        group: dailyGroup,
         icon: Icons.grid_view_outlined,
         selectedIcon: Icons.grid_view_rounded,
       ),
-      const _SectionSpec(
+      _SectionSpec(
         id: 'knowledge',
         section: WorkbenchSection.knowledge,
-        label: '知识库',
-        group: '日常接待',
+        label: AppLocale.tr('知识库', 'Knowledge'),
+        group: dailyGroup,
         icon: Icons.menu_book_outlined,
         selectedIcon: Icons.menu_book,
       ),
       if (canReport || ignoreRoleFilter)
-        const _SectionSpec(
+        _SectionSpec(
           id: 'stats',
           section: WorkbenchSection.stats,
-          label: '数据统计',
-          group: '日常接待',
+          label: AppLocale.tr('数据统计', 'Analytics'),
+          group: dailyGroup,
           icon: Icons.insights_outlined,
           selectedIcon: Icons.insights,
           role: 'SUPERVISOR',
         ),
       if ((admin && _has('integrations')) || ignoreRoleFilter)
-        const _SectionSpec(
+        _SectionSpec(
           id: 'integrations',
           section: WorkbenchSection.integrations,
-          label: '接入管理',
-          group: '企业管理',
+          label: AppLocale.tr('接入管理', 'Integrations'),
+          group: adminGroup,
           icon: Icons.code_rounded,
           selectedIcon: Icons.code,
           role: 'SUPERVISOR',
@@ -616,42 +620,42 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         ),
       // 与套餐 entitlements 对齐：旗舰/企业版才开放；欢迎语在「打开客服回复」。
       if ((admin && _has('automation')) || ignoreRoleFilter)
-        const _SectionSpec(
+        _SectionSpec(
           id: 'automation',
           section: WorkbenchSection.automation,
-          label: '自动回复',
-          group: '企业管理',
+          label: AppLocale.tr('自动回复', 'Automation'),
+          group: adminGroup,
           icon: Icons.smart_toy_outlined,
           selectedIcon: Icons.smart_toy,
           role: 'SUPERVISOR',
           feature: 'automation',
         ),
       if ((admin && _has('channels')) || ignoreRoleFilter)
-        const _SectionSpec(
+        _SectionSpec(
           id: 'channels',
           section: WorkbenchSection.channels,
-          label: '渠道管理',
-          group: '企业管理',
+          label: AppLocale.tr('渠道管理', 'Channels'),
+          group: adminGroup,
           icon: Icons.devices_outlined,
           selectedIcon: Icons.devices,
           role: 'SUPERVISOR',
           feature: 'channels',
         ),
       if (admin || ignoreRoleFilter)
-        const _SectionSpec(
+        _SectionSpec(
           id: 'enterprise',
           section: WorkbenchSection.enterprise,
-          label: '企业管理',
-          group: '企业管理',
+          label: AppLocale.tr('企业管理', 'Organization'),
+          group: adminGroup,
           icon: Icons.domain_outlined,
           selectedIcon: Icons.domain_rounded,
           role: 'SUPERVISOR',
         ),
-      const _SectionSpec(
+      _SectionSpec(
         id: 'settings',
         section: WorkbenchSection.settings,
-        label: '设置',
-        group: '个人设置',
+        label: AppLocale.tr('设置', 'Settings'),
+        group: prefGroup,
         icon: Icons.settings_outlined,
         selectedIcon: Icons.settings,
       ),

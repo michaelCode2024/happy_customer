@@ -483,6 +483,7 @@ func (a *API) afterMessageCommitted(ctx context.Context, tenantID, conversationI
 		a.nudgePush()
 	}
 	if senderType == "VISITOR" {
+		a.enqueueTelegramVisitorNotice(ctx, tenantID, conversationID, view)
 		// AI 不能堵在访客发送热路径上：模型网关可能拖到几十秒，会直接抬高 POST /messages 延迟。
 		// 用 WithoutCancel 保留租户/会话上下文，超时单独封顶，避免请求取消把回复掐掉。
 		aiAsyncStartedTotal.Add(1)

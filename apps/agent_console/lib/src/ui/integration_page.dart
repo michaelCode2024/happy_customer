@@ -8,6 +8,7 @@ import 'package:tongyu_agent_console/src/util/channel_preview_stub.dart'
     if (dart.library.html) 'package:tongyu_agent_console/src/util/channel_preview_web.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
@@ -46,6 +47,22 @@ class _IntegrationPageState extends State<IntegrationPage> {
   /// 专业版及以上可走 member-token 进群，不必等企业版 identity。
   bool _canGroups = false;
 
+  bool _tgEnabled = false;
+  bool _tgForumTopics = false;
+  bool _tgSaving = false;
+  bool _tgTesting = false;
+  String _tgMaskedToken = '';
+  String _tgWebhookUrl = '';
+  final _tgTokenCtrl = TextEditingController();
+  final _tgChatIdCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _tgTokenCtrl.dispose();
+    _tgChatIdCtrl.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -73,6 +90,10 @@ class _IntegrationPageState extends State<IntegrationPage> {
       final inboxes = await widget.api.integrationInboxes();
       final keys = await widget.api.integrationKeys();
       final hooks = await widget.api.integrationWebhooks();
+      Map<String, dynamic> tg = const {};
+      try {
+        tg = await widget.api.adminGet('telegram');
+      } catch (_) {}
       if (!mounted) return;
       _canIdentity = features['identity'] == true || widget.canIdentity;
       _canGroups = features['groups'] == true;
@@ -92,6 +113,14 @@ class _IntegrationPageState extends State<IntegrationPage> {
         _selectedInbox = selected;
         _snippet = snippet;
         _snippetError = null;
+        if (tg.isNotEmpty) {
+          _tgEnabled = tg['enabled'] == true;
+          _tgForumTopics = tg['forumTopics'] == true;
+          _tgMaskedToken = asString(tg['maskedToken']);
+          _tgWebhookUrl = asString(tg['webhookUrl']);
+          _tgChatIdCtrl.text = asString(tg['chatId']);
+          _tgTokenCtrl.clear();
+        }
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -344,24 +373,30 @@ class _IntegrationPageState extends State<IntegrationPage> {
     return Scaffold(
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         WorkspacePageHeader(
-            title: '接入管理',
-            description: '连接你的网站、H5 与 App，让客户随时找到你',
+            title: AppLocale.tr('接入管理', 'Integrations'),
+            description: AppLocale.tr('连接你的网站、H5、App 与 Telegram 双向客服', 'Connect your Website, H5, Apps, and 2-Way Telegram Support'),
             icon: Icons.link_rounded,
             actions: [
               OutlinedButton.icon(
                   onPressed: () => _openDocs(),
                   icon: const Icon(Icons.menu_book_outlined, size: 16),
-                  label: const Text('接口文档')),
+                  label: Text(AppLocale.tr('接口文档', 'API Docs'))),
               OutlinedButton.icon(
                   onPressed: _loading ? null : _load,
                   icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('刷新'))
+                  label: Text(AppLocale.tr('刷新', 'Refresh')))
             ]),
         WorkspaceTabs(
-            labels: const ['接入渠道', '接入指南', '服务端密钥', '事件回调'],
-            selectedIndex: const [0, 3, 1, 2].indexOf(_tab),
+            labels: [
+              AppLocale.tr('接入渠道', 'Embed Channels'),
+              AppLocale.tr('接入指南', 'Setup Guide'),
+              AppLocale.tr('Telegram 客服', 'Telegram Bridge'),
+              AppLocale.tr('服务端密钥', 'API Keys'),
+              AppLocale.tr('事件回调', 'Webhooks'),
+            ],
+            selectedIndex: const [0, 3, 4, 1, 2].indexOf(_tab),
             onSelected: (index) =>
-                setState(() => _tab = const [0, 3, 1, 2][index])),
+                setState(() => _tab = const [0, 3, 4, 1, 2][index])),
         Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -370,11 +405,8 @@ class _IntegrationPageState extends State<IntegrationPage> {
                         child:
                             Column(mainAxisSize: MainAxisSize.min, children: [
                         Text(_error!),
-                        TextButton(onPressed: _load, child: const Text('重试'))
+                        TextButton(onPressed: _load, child: Text(AppLocale.tr('重试', 'Retry')))
                       ]))
-                    // 不再用一张大卡把整页内容裹起来：内容直接落在画布上，
-                    // 靠区块小标题和留白分层，值块用白底浮起。这样整页只有
-                    // 一种「表面」，读起来是文档而不是表单堆。
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(24, 20, 24, 48),
                         children: [
@@ -387,6 +419,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
                                   0 => _inboxTab(theme),
                                   1 => _keyTab(theme),
                                   3 => _guide(theme),
+                                  4 => _telegramTab(theme),
                                   _ => _hookTab(theme)
                                 },
                               ),
@@ -1202,6 +1235,119 @@ useEffect(() => {
     } on ApiException catch (e) {
       if (mounted) _notice(e.message);
     }
+  }
+
+  Future<void> _saveTelegram({required bool registerWebhook}) async {
+    setState(() => _tgSaving = true);
+    try {
+      final res = await widget.api.adminWrite('PUT', 'telegram', {
+        'enabled': _tgEnabled,
+        'botToken': _tgTokenCtrl.text.trim(),
+        'chatId': _tgChatIdCtrl.text.trim(),
+        'forumTopics': _tgForumTopics,
+        'registerWebhook': registerWebhook,
+      });
+      final whOk = res['webhookRegistered'] == true;
+      await _load();
+      if (!mounted) return;
+      _notice(whOk
+          ? AppLocale.tr('已保存并成功注册 Telegram 双向 Webhook！', 'Saved & registered Telegram 2-way Webhook!')
+          : AppLocale.tr('Telegram 配置已保存', 'Telegram configuration saved'));
+    } on ApiException catch (e) {
+      if (mounted) _notice(e.message);
+    } finally {
+      if (mounted) setState(() => _tgSaving = false);
+    }
+  }
+
+  Future<void> _testTelegram() async {
+    setState(() => _tgTesting = true);
+    try {
+      await widget.api.adminWrite('POST', 'telegram/test', {
+        'botToken': _tgTokenCtrl.text.trim(),
+        'chatId': _tgChatIdCtrl.text.trim(),
+      });
+      if (mounted) {
+        _notice(AppLocale.tr('测试消息已发往你的 Telegram，请查收！', 'Test message sent to your Telegram!'));
+      }
+    } on ApiException catch (e) {
+      if (mounted) _notice(e.message);
+    } finally {
+      if (mounted) setState(() => _tgTesting = false);
+    }
+  }
+
+  Widget _telegramTab(ThemeData theme) {
+    return WorkspaceCard(
+      padding: const EdgeInsets.all(20),
+      title: AppLocale.tr('Telegram 手机双向接待', '2-Way Telegram Support Bridge'),
+      subtitle: AppLocale.tr(
+        '访客在网页发起咨询秒推你的 Telegram；直接在 Telegram 左滑回复即可实时同步回访客聊天窗（支持 /resolve 结单与 /note 备注）。',
+        'Receive website visitor messages in Telegram and swipe-to-reply directly from your phone in real time (supports /resolve and /note).',
+      ),
+      icon: Icons.send_rounded,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _tgEnabled,
+            onChanged: (v) => setState(() => _tgEnabled = v),
+            title: Text(AppLocale.tr('启用本企业 Telegram 桥接', 'Enable Telegram Bridge for this Workspace')),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _tgTokenCtrl,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: 'Telegram Bot Token (@BotFather)',
+              hintText: _tgMaskedToken.isNotEmpty
+                  ? AppLocale.tr('已保存 ($_tgMaskedToken)，留空保持不变', 'Saved ($_tgMaskedToken) — leave blank to keep')
+                  : '123456789:AAH...',
+            ),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _tgChatIdCtrl,
+            decoration: InputDecoration(
+              labelText: AppLocale.tr('接收消息的个人或群组 Chat ID', 'Target Telegram Chat / Group ID'),
+              hintText: '-1001234567890 / 123456789',
+            ),
+          ),
+          const SizedBox(height: 10),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _tgForumTopics,
+            onChanged: (v) => setState(() => _tgForumTopics = v),
+            title: Text(AppLocale.tr('开启超级群独立话题模式（一客一 Topic）', 'Per-Visitor Forum Topics (Telegram Supergroup with Topics ON)')),
+          ),
+          if (_tgWebhookUrl.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Webhook URL: $_tgWebhookUrl',
+              style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ],
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              FilledButton.icon(
+                onPressed: _tgSaving ? null : () => _saveTelegram(registerWebhook: true),
+                icon: const Icon(Icons.check_circle_outline, size: 16),
+                label: Text(AppLocale.tr('保存并激活双向 Webhook', 'Save & Connect 2-Way Webhook')),
+              ),
+              OutlinedButton.icon(
+                onPressed: _tgTesting ? null : _testTelegram,
+                icon: const Icon(Icons.send_outlined, size: 16),
+                label: Text(AppLocale.tr('发送测试消息', 'Send Test Message')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
