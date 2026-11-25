@@ -793,7 +793,82 @@ export class WidgetView {
       ? ''
       : this.#options.embedded
         ? `<button type="button" class="rd-icon rd-page-back" title="${escapeAttr(s.back)}" aria-label="${escapeAttr(s.back)}">${ICONS.back}</button>`
-        : `<button type="button" class="rd-icon rd-minimize" title="${escapeAttr(s.minimize)}" aria-label="${escapeAttr(s.minimize)}">${ICONS.minimize}</button><button type="button" class="rd-icon rd-close" title="${escapeAttr(s.close)}" aria-label="${escapeAttr(s.close)}">${ICONS.close}</button>
+        : `<button type="button" class="rd-icon rd-minimize" title="${escapeAttr(s.minimize)}" aria-label="${escapeAttr(s.minimize)}">${ICONS.minimize}</button><button type="button" class="rd-icon rd-close" title="${escapeAttr(s.close)}" aria-label="${escapeAttr(s.close)}">${ICONS.close}</button>`;
+    panel.innerHTML = `
+      <header class="rd-header">
+        <div class="rd-header-main">
+          <span class="rd-avatar">${this.#brandImg(ICONS.chat, true)}</span>
+          <div class="rd-heading">
+            <strong>${escapeHtml(this.#windowTitle())}</strong>
+            <span class="rd-service-subtitle">${escapeHtml(subtitleText)}</span>
+            <span class="rd-subtitle"></span>
+          </div>
+        </div>
+        <div class="rd-header-actions">
+          <button type="button" class="rd-lang-toggle" title="${escapeAttr(s.langToggleTitle)}" aria-label="${escapeAttr(s.langToggleTitle)}">${escapeHtml(s.langToggleLabel)}</button>
+          <button type="button" class="rd-icon rd-back" title="${escapeAttr(s.backToList)}" hidden>${ICONS.back}</button>
+          ${windowControls}
+        </div>
+      </header>
+      <div class="rd-searchbar" hidden>
+        <input type="search" class="rd-search-input" placeholder="${escapeAttr(s.searchPlaceholder)}" maxlength="64">
+        <button type="button" class="rd-icon rd-search-close" title="${escapeAttr(s.closeSearch)}">${ICONS.close}</button>
+      </div>
+      <div class="rd-body">
+        <div class="rd-list" hidden></div>
+        <div class="rd-thread">
+          <div class="rd-pinned" hidden></div>
+          <div class="rd-messages" role="log" aria-live="polite"></div>
+          <div class="rd-results" hidden></div>
+          <div class="rd-voice-mask" hidden>
+            <div class="rd-voice-card">
+              <div class="rd-voice-waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <span class="rd-voice-cancel" hidden>${ICONS.close}</span>
+              <b class="rd-voice-count" hidden>10</b>
+            </div>
+            <p class="rd-voice-tip">${escapeHtml(s.swipeUpCancel)}</p>
+          </div>
+        </div>
+      </div>
+      <div class="rd-typing" hidden><span></span><span></span><span></span><em>${escapeHtml(s.typing)}</em></div>
+      <div class="rd-waiting" hidden aria-live="polite"></div>
+      <div class="rd-ended" hidden></div>
+      <form class="rd-composer">
+        <div class="rd-reply" hidden>
+          <span class="rd-reply-icon">${ICONS.quote}</span>
+          <span class="rd-reply-body"><strong></strong><small></small></span>
+          <button type="button" class="rd-icon rd-reply-close" title="${escapeAttr(s.cancelQuote)}">${ICONS.close}</button>
+        </div>
+        <div class="rd-composer-row">
+          <button type="button" class="rd-icon rd-mic" title="${escapeAttr(s.voice)}" aria-label="${escapeAttr(s.voice)}" aria-pressed="false" hidden>${ICONS.mic}</button>
+          <textarea class="rd-input" rows="1" placeholder="${escapeAttr(inputPlaceholder)}" maxlength="4000"></textarea>
+          <button type="button" class="rd-hold" hidden aria-live="polite" aria-label="${escapeAttr(s.holdToTalk)}">${escapeHtml(s.holdToTalk)}</button>
+          <button type="submit" class="rd-send" title="${escapeAttr(s.send)}" aria-label="${escapeAttr(s.send)}" hidden disabled>${escapeHtml(s.send)}</button>
+          <button type="button" class="rd-icon rd-more-toggle" title="${escapeAttr(s.moreAttachments)}" aria-label="${escapeAttr(s.moreAttachments)}" aria-expanded="false">${ICONS.plus}</button>
+        </div>
+        <div class="rd-tools" hidden>
+          <button type="button" class="rd-tool rd-emoji-toggle"><span>${ICONS.smile}</span>${escapeHtml(s.emoji)}</button>
+          <button type="button" class="rd-tool" data-picker="image"><span>${ICONS.image}</span>${escapeHtml(s.image)}</button>
+          <button type="button" class="rd-tool" data-picker="camera"><span>${ICONS.camera}</span>${escapeHtml(s.camera)}</button>
+          <button type="button" class="rd-tool" data-picker="file"><span>${ICONS.clip}</span>${escapeHtml(s.file)}</button>
+          <button type="button" class="rd-tool rd-history"><span>${ICONS.search}</span>${escapeHtml(s.history)}</button>
+        </div>
+        <div class="rd-emojis" aria-label="选择表情" hidden><div class="rd-emoji-tabs" role="tablist" aria-label="表情分类"><button type="button" role="tab" aria-selected="true" data-emoji-category="0">笑脸</button><button type="button" role="tab" aria-selected="false" data-emoji-category="1">心情</button><button type="button" role="tab" aria-selected="false" data-emoji-category="2">手势</button><button type="button" role="tab" aria-selected="false" data-emoji-category="3">日常</button></div><div class="rd-emoji-grid" data-emoji-group="0"><button type="button" class="rd-emoji" aria-label="😀">😀</button><button type="button" class="rd-emoji" aria-label="😃">😃</button><button type="button" class="rd-emoji" aria-label="😄">😄</button><button type="button" class="rd-emoji" aria-label="😁">😁</button><button type="button" class="rd-emoji" aria-label="😆">😆</button><button type="button" class="rd-emoji" aria-label="😅">😅</button><button type="button" class="rd-emoji" aria-label="😂">😂</button><button type="button" class="rd-emoji" aria-label="🤣">🤣</button><button type="button" class="rd-emoji" aria-label="😊">😊</button><button type="button" class="rd-emoji" aria-label="🙂">🙂</button><button type="button" class="rd-emoji" aria-label="🙃">🙃</button><button type="button" class="rd-emoji" aria-label="😉">😉</button><button type="button" class="rd-emoji" aria-label="😌">😌</button><button type="button" class="rd-emoji" aria-label="😍">😍</button><button type="button" class="rd-emoji" aria-label="🥰">🥰</button><button type="button" class="rd-emoji" aria-label="😘">😘</button><button type="button" class="rd-emoji" aria-label="😋">😋</button><button type="button" class="rd-emoji" aria-label="😛">😛</button><button type="button" class="rd-emoji" aria-label="😜">😜</button><button type="button" class="rd-emoji" aria-label="🤪">🤪</button><button type="button" class="rd-emoji" aria-label="🤔">🤔</button><button type="button" class="rd-emoji" aria-label="🤭">🤭</button><button type="button" class="rd-emoji" aria-label="🤫">🤫</button><button type="button" class="rd-emoji" aria-label="🫡">🫡</button></div><div class="rd-emoji-grid" data-emoji-group="1" hidden><button type="button" class="rd-emoji" aria-label="😎">😎</button><button type="button" class="rd-emoji" aria-label="🤩">🤩</button><button type="button" class="rd-emoji" aria-label="🥳">🥳</button><button type="button" class="rd-emoji" aria-label="😏">😏</button><button type="button" class="rd-emoji" aria-label="😒">😒</button><button type="button" class="rd-emoji" aria-label="😔">😔</button><button type="button" class="rd-emoji" aria-label="😢">😢</button><button type="button" class="rd-emoji" aria-label="😭">😭</button><button type="button" class="rd-emoji" aria-label="😤">😤</button><button type="button" class="rd-emoji" aria-label="😠">😠</button><button type="button" class="rd-emoji" aria-label="😡">😡</button><button type="button" class="rd-emoji" aria-label="🤯">🤯</button><button type="button" class="rd-emoji" aria-label="😳">😳</button><button type="button" class="rd-emoji" aria-label="🥺">🥺</button><button type="button" class="rd-emoji" aria-label="😱">😱</button><button type="button" class="rd-emoji" aria-label="😨">😨</button><button type="button" class="rd-emoji" aria-label="😰">😰</button><button type="button" class="rd-emoji" aria-label="😥">😥</button><button type="button" class="rd-emoji" aria-label="😓">😓</button><button type="button" class="rd-emoji" aria-label="🤗">🤗</button><button type="button" class="rd-emoji" aria-label="🥱">🥱</button><button type="button" class="rd-emoji" aria-label="😴">😴</button><button type="button" class="rd-emoji" aria-label="😷">😷</button><button type="button" class="rd-emoji" aria-label="🤒">🤒</button></div><div class="rd-emoji-grid" data-emoji-group="2" hidden><button type="button" class="rd-emoji" aria-label="👍">👍</button><button type="button" class="rd-emoji" aria-label="👎">👎</button><button type="button" class="rd-emoji" aria-label="👏">👏</button><button type="button" class="rd-emoji" aria-label="🙌">🙌</button><button type="button" class="rd-emoji" aria-label="👐">👐</button><button type="button" class="rd-emoji" aria-label="🤝">🤝</button><button type="button" class="rd-emoji" aria-label="🙏">🙏</button><button type="button" class="rd-emoji" aria-label="💪">💪</button><button type="button" class="rd-emoji" aria-label="👌">👌</button><button type="button" class="rd-emoji" aria-label="✌️">✌️</button><button type="button" class="rd-emoji" aria-label="🤞">🤞</button><button type="button" class="rd-emoji" aria-label="🤟">🤟</button><button type="button" class="rd-emoji" aria-label="🤘">🤘</button><button type="button" class="rd-emoji" aria-label="🤙">🤙</button><button type="button" class="rd-emoji" aria-label="👋">👋</button><button type="button" class="rd-emoji" aria-label="🤚">🤚</button><button type="button" class="rd-emoji" aria-label="✋">✋</button><button type="button" class="rd-emoji" aria-label="🖐️">🖐️</button><button type="button" class="rd-emoji" aria-label="👊">👊</button><button type="button" class="rd-emoji" aria-label="✊">✊</button><button type="button" class="rd-emoji" aria-label="🤛">🤛</button><button type="button" class="rd-emoji" aria-label="🤜">🤜</button><button type="button" class="rd-emoji" aria-label="🙋">🙋</button><button type="button" class="rd-emoji" aria-label="🫶">🫶</button></div><div class="rd-emoji-grid" data-emoji-group="3" hidden><button type="button" class="rd-emoji" aria-label="❤️">❤️</button><button type="button" class="rd-emoji" aria-label="🧡">🧡</button><button type="button" class="rd-emoji" aria-label="💛">💛</button><button type="button" class="rd-emoji" aria-label="💚">💚</button><button type="button" class="rd-emoji" aria-label="💙">💙</button><button type="button" class="rd-emoji" aria-label="💜">💜</button><button type="button" class="rd-emoji" aria-label="🖤">🖤</button><button type="button" class="rd-emoji" aria-label="🤍">🤍</button><button type="button" class="rd-emoji" aria-label="💕">💕</button><button type="button" class="rd-emoji" aria-label="💖">💖</button><button type="button" class="rd-emoji" aria-label="💯">💯</button><button type="button" class="rd-emoji" aria-label="✅">✅</button><button type="button" class="rd-emoji" aria-label="🎉">🎉</button><button type="button" class="rd-emoji" aria-label="🎊">🎊</button><button type="button" class="rd-emoji" aria-label="🎁">🎁</button><button type="button" class="rd-emoji" aria-label="🌹">🌹</button><button type="button" class="rd-emoji" aria-label="🌸">🌸</button><button type="button" class="rd-emoji" aria-label="☀️">☀️</button><button type="button" class="rd-emoji" aria-label="🌈">🌈</button><button type="button" class="rd-emoji" aria-label="⭐">⭐</button><button type="button" class="rd-emoji" aria-label="🔥">🔥</button><button type="button" class="rd-emoji" aria-label="☕">☕</button><button type="button" class="rd-emoji" aria-label="🍰">🍰</button><button type="button" class="rd-emoji" aria-label="🎈">🎈</button></div></div>
+        <div class="rd-upload-status" role="status" hidden></div>
+        <input type="file" class="rd-upload-input" data-kind="file" multiple hidden>
+        <input type="file" class="rd-upload-input" data-kind="image" accept="image/*" multiple hidden>
+        <input type="file" class="rd-upload-input" data-kind="camera" accept="image/*" capture="environment" hidden>
+        ${!this.#options.hidePoweredBy && !this.#options.embedded ? `<div class="rd-powered"><a href="${escapeAttr(this.#options.poweredByUrl || 'https://github.com/keenchat/keenchat')}" target="_blank" rel="noopener noreferrer">⚡ ${escapeHtml(s.poweredByPrefix)} <b>${escapeHtml(s.brandName)}</b></a></div>` : ''}
+      </form>
+      <div class="rd-voice-toast" hidden role="status"><b>!</b><span></span></div>
+      <div class="rd-msg-menu" hidden role="menu" aria-label="消息操作">
+        <button type="button" role="menuitem" data-msg-action="copy">${escapeHtml(s.copy)}</button>
+        <button type="button" role="menuitem" data-msg-action="quote">${escapeHtml(s.quote)}</button>
+      </div>
+      <div class="rd-lightbox" hidden role="dialog" aria-modal="true" aria-label="查看图片">
+        <div class="rd-lightbox-toolbar">
+          <a class="rd-lightbox-download" href="#" download target="_blank" rel="noopener noreferrer">${escapeHtml(s.download)}</a>
+          <button type="button" class="rd-lightbox-close" title="${escapeAttr(s.close)}" aria-label="${escapeAttr(s.close)}">${ICONS.close}</button>
         </div>
         <img class="rd-lightbox-img" alt="">
       </div>`;
