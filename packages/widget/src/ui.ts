@@ -489,6 +489,9 @@ export class WidgetView {
     if (this.#input) {
       this.#input.value = value;
       this.#autoGrow();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => this.#autoGrow());
+      }
       this.#syncSendButton();
     }
   }
@@ -3067,7 +3070,11 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 .rd-heading strong { color: ${accentInk}; font-size: 18px; }
 .rd-subtitle, .rd-service-subtitle { color: ${accentInk}; font-size: 11px; opacity: .78; }
 .rd-header-actions .rd-icon { color: ${accentInk}; background: transparent; }
+.rd-header-actions .rd-icon:hover { background: color-mix(in srgb, ${accentInk} 18%, transparent); color: ${accentInk}; }
+.rd-header-actions .rd-lang-toggle { color: ${accentInk}; border-color: color-mix(in srgb, ${accentInk} 48%, transparent); background: color-mix(in srgb, ${accentInk} 12%, transparent); }
+.rd-header-actions .rd-lang-toggle:hover { color: ${accentInk}; border-color: ${accentInk}; background: color-mix(in srgb, ${accentInk} 24%, transparent); }
 .rd-header .rd-page-back { color: ${accentInk}; }
+.rd-composer-row .rd-input::placeholder { font-size: 14px; line-height: 22px; }
 .rd-body, .rd-messages { background: ${light ? '#fafbfd' : '#171b24'}; }
 .rd-messages { padding: 20px 16px; gap: 20px; }
 .rd-empty { border-color: ${light ? '#e9edf3' : '#303848'}; box-shadow: none; padding: 16px; }

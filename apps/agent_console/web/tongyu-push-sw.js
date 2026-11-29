@@ -12,7 +12,7 @@ async function paths() {
 self.addEventListener('install', event => event.waitUntil((async () => {
   // 源码里的 development 只给本机预览接推送。正式包会换成发布号，仍要清单完整才安装。
   if (SHELL_VERSION === 'development') {
-    if (!self.registration.active) await self.skipWaiting();
+    await self.skipWaiting();
     return;
   }
   const response = await fetch('/console/pwa-assets.json', {cache:'no-store'});
@@ -64,18 +64,20 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache=await caches.open(SHELL_CACHE);
     if (request.mode==='navigate') {
-      // 工作台唯一入口是 Flutter index；旧 desktop/mobile HTML 书签也回落到这里。
-      const entryPath='/console/index.html';
+      // 工作台唯一入口是 Flutter index；使用 /console/ 避免 Go FileServer 对 /console/index.html 返回 301 触发 Chrome ERR_FAILED。
+      const entryPath='/console/';
       // 导航网络优先：避免旧壳长期挡住 Flutter 登录入口。
       try {
         const fresh=await fetch(entryPath, {cache:'no-store'});
         if (fresh.ok) {
-          const copy=fresh.clone();
-          cache.put(entryPath, copy).catch(()=>{});
-          return fresh;
+          const body=await fresh.arrayBuffer();
+          const headers=new Headers(fresh.headers);
+          const clean=new Response(body, {status:fresh.status,statusText:fresh.statusText,headers});
+          cache.put(entryPath, clean.clone()).catch(()=>{});
+          return clean;
         }
       } catch (_) {}
-      const entry=await cache.match(entryPath);
+      const entry=await cache.match(entryPath) || await cache.match('/console/index.html');
       if (entry) return new Response(entry.body, {status:entry.status,statusText:entry.statusText,headers:entry.headers});
       return fetch(request);
     }
