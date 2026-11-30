@@ -105,7 +105,7 @@ class _TongYuMarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 36, size.height / 36);
-    final blue = Paint()..color = const Color(0xFF3263FF);
+    final blue = Paint()..color = const Color(0xFF635BFF);
     canvas.drawRRect(
         RRect.fromRectAndRadius(
             const Rect.fromLTWH(2, 3, 25, 23), const Radius.circular(9)),
@@ -129,6 +129,85 @@ class _TongYuMarkPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.5
           ..strokeJoin = StrokeJoin.round);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// 标准四色 Google "G" 矢量图标（24×24 坐标系原生绘制，兼容 Web/桌面/移动端）。
+class GoogleLogoMark extends StatelessWidget {
+  const GoogleLogoMark({super.key, this.size = 16});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: const CustomPaint(painter: _GoogleLogoPainter()),
+    );
+  }
+}
+
+class _GoogleLogoPainter extends CustomPainter {
+  const _GoogleLogoPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24.0, size.height / 24.0);
+
+    final bluePath = Path()
+      ..moveTo(23.49, 12.27)
+      ..cubicTo(23.49, 11.48, 23.42, 10.73, 23.29, 10.00)
+      ..lineTo(12.00, 10.00)
+      ..lineTo(12.00, 14.51)
+      ..lineTo(18.47, 14.51)
+      ..cubicTo(18.18, 15.99, 17.33, 17.24, 16.07, 18.09)
+      ..lineTo(16.07, 21.09)
+      ..lineTo(19.93, 21.09)
+      ..cubicTo(22.19, 19.00, 23.49, 15.92, 23.49, 12.27)
+      ..close();
+    canvas.drawPath(bluePath, Paint()..color = const Color(0xFF4285F4));
+
+    final greenPath = Path()
+      ..moveTo(12.00, 24.00)
+      ..cubicTo(15.24, 24.00, 17.95, 22.92, 19.93, 21.09)
+      ..lineTo(16.07, 18.09)
+      ..cubicTo(14.99, 18.81, 13.62, 19.25, 12.00, 19.25)
+      ..cubicTo(8.87, 19.25, 6.22, 17.14, 5.27, 14.29)
+      ..lineTo(1.29, 14.29)
+      ..lineTo(1.29, 17.38)
+      ..cubicTo(3.26, 21.30, 7.31, 24.00, 12.00, 24.00)
+      ..close();
+    canvas.drawPath(greenPath, Paint()..color = const Color(0xFF34A853));
+
+    final yellowPath = Path()
+      ..moveTo(5.27, 14.29)
+      ..cubicTo(5.02, 13.57, 4.89, 12.80, 4.89, 12.00)
+      ..cubicTo(4.89, 11.20, 5.03, 10.43, 5.27, 9.71)
+      ..lineTo(5.27, 6.62)
+      ..lineTo(1.29, 6.62)
+      ..cubicTo(0.47, 8.24, 0.00, 10.06, 0.00, 12.00)
+      ..cubicTo(0.00, 13.94, 0.47, 15.76, 1.29, 17.38)
+      ..lineTo(5.27, 14.29)
+      ..close();
+    canvas.drawPath(yellowPath, Paint()..color = const Color(0xFFFBBC05));
+
+    final redPath = Path()
+      ..moveTo(12.00, 4.75)
+      ..cubicTo(13.77, 4.75, 15.35, 5.36, 16.60, 6.55)
+      ..lineTo(20.02, 3.13)
+      ..cubicTo(17.95, 1.19, 15.24, 0.00, 12.00, 0.00)
+      ..cubicTo(7.31, 0.00, 3.26, 2.70, 1.29, 6.62)
+      ..lineTo(5.27, 9.71)
+      ..cubicTo(6.22, 6.86, 8.87, 4.75, 12.00, 4.75)
+      ..close();
+    canvas.drawPath(redPath, Paint()..color = const Color(0xFFEA4335));
+
     canvas.restore();
   }
 
