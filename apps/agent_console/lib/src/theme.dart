@@ -8,88 +8,88 @@ import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 class RelayTheme {
   const RelayTheme._();
 
-  /// 品牌主色。
-  static const Color seed = Color(0xFF3263FF);
-  static const Color blue = Color(0xFF3263FF);
-  static const Color blueSoft = Color(0xFFEDF2FF);
-  static const Color blueDeep = Color(0xFF244FE8);
-  static const Color blueGlow = Color(0x333263FF);
+  /// 品牌主色（KitSpry Luminous Stripe Edition）。
+  static const Color seed = Color(0xFF635BFF);
+  static const Color blue = Color(0xFF635BFF);
+  static const Color blueSoft = Color(0xFFF2F3FF);
+  static const Color blueDeep = Color(0xFF5347EE);
+  static const Color blueGlow = Color(0x33635BFF);
 
   /// 正文与弱文。
-  static const Color ink = Color(0xFF0C1D40);
-  static const Color muted = Color(0xFF637B9E);
+  static const Color ink = Color(0xFF131B2E);
+  static const Color muted = Color(0xFF55607A);
 
   /// 辅色。
-  static const Color teal = Color(0xFF12B886);
-  static const Color tealSoft = Color(0xFFE6FAF3);
+  static const Color teal = Color(0xFF006C4A);
+  static const Color tealSoft = Color(0xFFECFDF5);
   static const Color amber = Color(0xFFF59F00);
   static const Color amberSoft = Color(0xFFFFF4DF);
-  static const Color violet = Color(0xFF845EF7);
-  static const Color violetSoft = Color(0xFFF3F0FF);
+  static const Color violet = Color(0xFF7928CA);
+  static const Color violetSoft = Color(0xFFF2F3FF);
   static const Color magenta = Color(0xFFE64980);
   static const Color magentaSoft = Color(0xFFFFF0F6);
 
   /// 表面与描边。
-  static const Color canvasLight = Color(0xFFEEF2FB);
+  static const Color canvasLight = Color(0xFFFAF8FF);
   static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceLowLight = Color(0xFFF4F7FF);
-  static const Color borderLight = Color(0xFFE7EDF6);
-  static const Color borderStrongLight = Color(0xFFD8DEEA);
+  static const Color surfaceLowLight = Color(0xFFF2F3FF);
+  static const Color borderLight = Color(0xFFE2E7FF);
+  static const Color borderStrongLight = Color(0xFFD0D7F7);
   static const Color inkLight = ink;
   static const Color inkMutedLight = muted;
 
   /// 会话列表选中行。
-  static const Color listSelectedLight = Color(0xFFEAF0FF);
+  static const Color listSelectedLight = Color(0xFFF2F3FF);
   static const Color listSelectedDark = Color(0xFF1E283D);
 
   /// 侧栏轨（客服约 78px）。
   static const double agentRailWidth = 78;
   static const double platformRailWidth = 220;
-  static const Color railBackgroundLight = Color(0xFFF5F7FF);
-  static const Color railBorderLight = Color(0xFFE7EDF6);
+  static const Color railBackgroundLight = Color(0xFFFFFFFF);
+  static const Color railBorderLight = Color(0xFFE2E7FF);
 
   /// 消息区画布。
-  static const Color chatCanvasLight = Color(0xFFF4F7FF);
+  static const Color chatCanvasLight = Color(0xFFFAF8FF);
   static const Color chatCanvasDark = Color(0xFF111418);
 
-  /// 坐席 / 访客气泡。浅色主题用淡蓝底深色字，避免实心蓝过重、字对比度差。
-  static const Color agentBubbleLight = Color(0xFFDFE8FF);
-  static const Color agentBubbleDark = Color(0xFF3B6AF5);
+  /// 坐席 / 访客气泡。
+  static const Color agentBubbleLight = Color(0xFFECEBFF);
+  static const Color agentBubbleDark = Color(0xFF635BFF);
   static const Color visitorBubbleLight = Color(0xFFFFFFFF);
   static const Color visitorBubbleDark = Color(0xFF2A2F38);
 
-  /// 语义色（对齐 v2 辅色，避免假涨跌装饰色）。
+  /// 语义色。
   static const Color success = teal;
   static const Color warning = amber;
-  static const Color tertiary = Color(0xFF8992A3);
+  static const Color tertiary = Color(0xFF8492A6);
 
   /// 圆角基准。
   static const double radiusMd = 12;
-  static const double radiusLg = 14;
-  static const double radiusXl = 16;
+  static const double radiusLg = 16;
+  static const double radiusXl = 18;
 
   /// 主按钮渐变。
   static const LinearGradient actionGradient = LinearGradient(
     begin: Alignment(-0.9, -0.4),
     end: Alignment(0.9, 0.6),
-    colors: [Color(0xFF5B8CFF), Color(0xFF3263FF), Color(0xFF244FE8)],
+    colors: [Color(0xFF635BFF), Color(0xFF5347EE), Color(0xFF7928CA)],
     stops: [0.0, 0.55, 1.0],
   );
 
   static const LinearGradient tealGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF20C997), Color(0xFF12B886)],
+    colors: [Color(0xFF10B981), Color(0xFF006C4A)],
   );
 
   static const LinearGradient loginHeroGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFF2A4FFF),
-      Color(0xFF3263FF),
-      Color(0xFF5B4FD6),
-      Color(0xFF845EF7),
+      Color(0xFF635BFF),
+      Color(0xFF5347EE),
+      Color(0xFF6B21A8),
+      Color(0xFF7928CA),
     ],
     stops: [0.0, 0.35, 0.78, 1.0],
   );
@@ -97,7 +97,7 @@ class RelayTheme {
   static const LinearGradient workspaceWash = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFEEF3FF), Color(0xFFF5F7FB), Color(0xFFF7F3FF)],
+    colors: [Color(0xFFFAF8FF), Color(0xFFF2F3FF), Color(0xFFFAF8FF)],
     stops: [0.0, 0.4, 1.0],
   );
 

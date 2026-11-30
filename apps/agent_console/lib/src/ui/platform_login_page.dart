@@ -84,9 +84,9 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
   Widget build(BuildContext context) {
     return LoginShell(
       icon: Icons.admin_panel_settings_outlined,
-      title: '登录运营后台',
-      subtitle: '使用平台管理员账号，管理企业与服务。',
-      badgeLabel: '平台运营',
+      title: '登录控制台',
+      subtitle: '请验证授权身份以继续。',
+      badgeLabel: '管理验证',
       heroKind: LoginHeroKind.platform,
       onSurfaceSwitch: widget.controller.busy ? null : widget.onAgentLogin,
       supportOrigin: () => _server.text,
@@ -101,7 +101,7 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 LoginFieldSection(
-                  label: '管理员凭证',
+                  label: '访问凭证',
                   child: Column(
                     children: [
                       TextFormField(

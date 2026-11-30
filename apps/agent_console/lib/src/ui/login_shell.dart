@@ -136,7 +136,7 @@ class _LoginShellState extends State<LoginShell> {
                               minHeight: (constraints.maxHeight - (wide ? 80 : 44))
                                   .clamp(0.0, double.infinity),
                             ),
-                            child: wide
+                            child: (wide && !platform)
                                 ? Row(
                                     crossAxisAlignment: CrossAxisAlignment.center,
                                     children: [
@@ -164,14 +164,17 @@ class _LoginShellState extends State<LoginShell> {
                                 : Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      _KitSpryLoginCard(
-                                        theme: theme,
-                                        platform: platform,
-                                        title: widget.title,
-                                        subtitle: widget.subtitle,
-                                        onSurfaceSwitch: widget.onSurfaceSwitch,
-                                        supportOrigin: widget.supportOrigin,
-                                        child: widget.child,
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 440),
+                                        child: _KitSpryLoginCard(
+                                          theme: theme,
+                                          platform: platform,
+                                          title: widget.title,
+                                          subtitle: widget.subtitle,
+                                          onSurfaceSwitch: widget.onSurfaceSwitch,
+                                          supportOrigin: widget.supportOrigin,
+                                          child: widget.child,
+                                        ),
                                       ),
                                       const SizedBox(height: 20),
                                       Text(
@@ -207,181 +210,110 @@ class _KitSpryTopHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 600;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: double.infinity,
-          color: const Color(0xFF0F172A),
-          padding: EdgeInsets.symmetric(horizontal: narrow ? 16 : 28, vertical: 7),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1160),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.84),
+        border: const Border(
+          bottom: BorderSide(color: Color(0xFFE2E7FF), width: 1),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x06131B2E),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1160),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: narrow ? 16 : 28,
+                vertical: 12,
+              ),
               child: Row(
                 children: [
                   Container(
-                    width: 7,
-                    height: 7,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF10B981),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(color: Color(0x6610B981), blurRadius: 6, spreadRadius: 2),
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33635BFF),
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
+                        ),
                       ],
+                    ),
+                    child: const Icon(
+                      Icons.forum_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    platform ? 'Workspace' : 'KeenChat',
+                    style: TextStyle(
+                      fontFamily: 'SportsChinese',
+                      fontSize: narrow ? 16 : 17.5,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF131B2E),
+                      letterSpacing: -0.3,
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    AppLocale.tr('集群在线 · KeenChat 云端节点就绪', 'Cluster Online · KeenChat Ready'),
-                    style: const TextStyle(
-                      fontFamily: 'SportsChinese',
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFFCBD5E1),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF635BFF),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      platform ? 'Console' : 'AI Support',
+                      style: const TextStyle(
+                        fontFamily: 'SportsChinese',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   const Spacer(),
-                  if (!narrow)
-                    const Text(
-                      'KitSpry Unified SSO',
-                      style: TextStyle(
-                        fontFamily: 'SportsChinese',
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF94A3B8),
+                  if (!platform && canReturnToWebsite && !narrow) ...[
+                    TextButton.icon(
+                      onPressed: openWebsite,
+                      icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                      label: Text(
+                        AppLocale.tr('返回官网 kitspry.com', 'kitspry.com'),
+                        style: const TextStyle(
+                          fontFamily: 'SportsChinese',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF475569),
                       ),
                     ),
+                    const SizedBox(width: 8),
+                  ],
+                  const LanguageSwitchButton(),
                 ],
               ),
             ),
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.84),
-            border: const Border(
-              bottom: BorderSide(color: Color(0xFFE2E7FF), width: 1),
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x06131B2E),
-                blurRadius: 16,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            bottom: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1160),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: narrow ? 16 : 28,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x33635BFF),
-                              blurRadius: 12,
-                              offset: Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.forum_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'KitSpry',
-                        style: TextStyle(
-                          fontFamily: 'SportsChinese',
-                          fontSize: narrow ? 16 : 17.5,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF131B2E),
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF635BFF),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          platform ? 'KeenChat Admin' : 'KeenChat',
-                          style: const TextStyle(
-                            fontFamily: 'SportsChinese',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      if (!narrow) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF2F3FF),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: const Color(0xFFE2E7FF)),
-                          ),
-                          child: const Text(
-                            'SUITE',
-                            style: TextStyle(
-                              fontFamily: 'SportsChinese',
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF5347EE),
-                            ),
-                          ),
-                        ),
-                      ],
-                      const Spacer(),
-                      if (canReturnToWebsite && !narrow) ...[
-                        TextButton.icon(
-                          onPressed: openWebsite,
-                          icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                          label: Text(
-                            AppLocale.tr('返回官网 kitspry.com', 'kitspry.com'),
-                            style: const TextStyle(
-                              fontFamily: 'SportsChinese',
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFF475569),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      const LanguageSwitchButton(),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -402,8 +334,8 @@ class _KitSpryHeroShowcase extends StatelessWidget {
             ),
             (
               Icons.shield_outlined,
-              AppLocale.tr('Google 统一登录', 'Google SSO'),
-              AppLocale.tr('由 auth.kitspry.com 中心校验管理员白名单。', 'Central admin allowlist via auth.kitspry.com.'),
+              AppLocale.tr('快捷账号登录', 'Google Sign-In'),
+              AppLocale.tr('支持授权账号安全登录。', 'Secure sign-in for authorized accounts.'),
             ),
             (
               Icons.auto_graph_rounded,
@@ -419,8 +351,8 @@ class _KitSpryHeroShowcase extends StatelessWidget {
             ),
             (
               Icons.shield_outlined,
-              AppLocale.tr('Google 统一登录', 'Google SSO'),
-              AppLocale.tr('一键接入 KitSpry 单点认证，跨站无缝切换。', 'One-click KitSpry unified Google SSO.'),
+              AppLocale.tr('快捷账号登录', 'Google Sign-In'),
+              AppLocale.tr('支持绑定 Google 账号快捷登录，安全高效。', 'Sign in quickly with your linked Google account.'),
             ),
             (
               Icons.auto_awesome_rounded,
@@ -454,8 +386,8 @@ class _KitSpryHeroShowcase extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 platform
-                    ? AppLocale.tr('KeenChat 平台超管中心 · 生产节点可用', 'KeenChat Platform Admin · Live')
-                    : AppLocale.tr('AI 客服工作台 · 生产节点可用', 'AI Support Workspace · Live'),
+                    ? AppLocale.tr('控制台 · 身份验证', 'Console · Sign In')
+                    : AppLocale.tr('AI 客服工作台 · 在线可用', 'AI Support Workspace · Online'),
                 style: const TextStyle(
                   fontFamily: 'SportsChinese',
                   fontSize: 12,
@@ -500,8 +432,8 @@ class _KitSpryHeroShowcase extends StatelessWidget {
         Text(
           platform
               ? AppLocale.tr(
-                  '统一管理多租户实例、企业授权配额与 AI 调用统计，与 KitSpry 全站单点登录无缝互通。',
-                  'Manage multi-tenant workspaces, enterprise quotas, and AI usage with unified KitSpry SSO.',
+                  '集中管理工作区配置与服务状态。',
+                  'Manage workspace configuration and service status.',
                 )
               : AppLocale.tr(
                   '面向全球团队的现代客服中枢。打通网页浮件、H5 与 Telegram 双向消息流，结合 AI 知识库实现秒级响应。',
@@ -576,10 +508,7 @@ class _KitSpryHeroShowcase extends StatelessWidget {
         ),
         const SizedBox(height: 32),
         Text(
-          AppLocale.tr(
-            '由 auth.kitspry.com 提供统一安全认证 · © 2026 KitSpry Cloud',
-            'Secured by auth.kitspry.com · © 2026 KitSpry Cloud',
-          ),
+          '© 2026 KeenChat AI Support',
           style: const TextStyle(
             fontFamily: 'SportsChinese',
             fontSize: 12,
@@ -644,7 +573,7 @@ class _KitSpryLoginCard extends StatelessWidget {
                 ),
                 child: Text(
                   platform
-                      ? AppLocale.tr('平台超管门禁', 'Platform Admin')
+                      ? AppLocale.tr('管理验证', 'Console')
                       : AppLocale.tr('坐席工作台', 'Agent Workspace'),
                   style: const TextStyle(
                     fontFamily: 'SportsChinese',
@@ -655,7 +584,7 @@ class _KitSpryLoginCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              if (onSurfaceSwitch != null)
+              if (platform && onSurfaceSwitch != null)
                 TextButton(
                   onPressed: onSurfaceSwitch,
                   style: TextButton.styleFrom(
@@ -664,9 +593,7 @@ class _KitSpryLoginCard extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                   child: Text(
-                    platform
-                        ? AppLocale.tr('切换坐席登录 →', 'Agent Sign In →')
-                        : AppLocale.tr('平台超管 →', 'Admin →'),
+                    AppLocale.tr('切换坐席登录 →', 'Agent Sign In →'),
                     style: const TextStyle(
                       fontFamily: 'SportsChinese',
                       fontSize: 12,
@@ -853,8 +780,8 @@ void _showLoginHelp(BuildContext context, bool platform, String? origin) {
       content: Text(
         platform
             ? AppLocale.tr(
-                '已授权管理员可直接点击上方 Google 按钮免密进入；也可使用平台超管账号与密码登录。',
-                'Authorized administrators can sign in directly with Google above, or enter operator credentials.',
+                '请使用已授权账号登录控制台。',
+                'Sign in with an authorized account.',
               )
             : AppLocale.tr(
                 '支持使用已绑定的 Google 账号一键登录，或输入企业管理员分配的企业标识、账号与密码登录。',

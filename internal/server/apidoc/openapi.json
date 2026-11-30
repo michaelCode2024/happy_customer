@@ -3,7 +3,7 @@
   "info": {
     "title": "通语开放接口",
     "version": "1.0.0",
-    "summary": "业务系统服务端对接通语客服",
+    "summary": "业务系统服务端对接 KeenChat客服",
     "description": "本规范覆盖 `/api/v1/open/` 服务端开放接口、群聊接口与 `/api/v1/widget/` 访客端接口。\n\n**调用方**：`/api/v1/open/` 与群聊接口必须由你的后端调用，携带 `X-TongYu-Key`；密钥不得出现在浏览器、App 安装包或聊天页面中。访客端接口由前端携带访客令牌调用。\n\n**限流**：带密钥的请求按密钥计数，默认 600 次 / 分钟，超限返回 `429 RATE_LIMITED` 并带 `Retry-After`。\n\n**幂等**：`clientMessageId`、`externalGroupId`、额度 `requestId` 为幂等键，网络重试请沿用同一个值。\n\n**错误**：失败响应为 `{status, code, message, timestamp}`；`code` 只在鉴权、限流、套餐和业务冲突类错误中出现，程序判断请同时兼容两种结构，不要匹配中文 `message`。\n\n完整说明见 `/docs/open-api`。",
     "license": {
       "name": "商业许可",

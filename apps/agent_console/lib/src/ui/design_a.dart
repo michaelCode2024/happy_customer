@@ -26,7 +26,7 @@ class TongYuHero extends StatelessWidget {
       {super.key,
       required this.title,
       required this.description,
-      this.eyebrow = 'TONGYU / 团队工作空间',
+      this.eyebrow = 'KEENCHAT / 团队工作空间',
       this.ai = false,
       this.compact = false,
       this.action});

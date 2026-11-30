@@ -1,9 +1,22 @@
 (async function () {
   const button = document.querySelector('#android-download');
+  const setPwaFallback = () => {
+    button.href = '/console/?surface=agent&install=1';
+    button.removeAttribute('aria-disabled');
+    button.textContent = '打开网页版 / 添加到手机桌面 ↗';
+    document.querySelector('#android-info').textContent =
+      '无需单独下载 APK，使用 Chrome / Edge 打开即可一键安装到手机桌面，享受原生级消息通知';
+    document.querySelector('#android-status').innerHTML =
+      '<a href="/console/?surface=agent">立即进入网页版工作台 →</a>';
+  };
   try {
     const response = await fetch('/downloads/release.json', { cache: 'no-store' });
     if (!response.ok) throw new Error('unavailable');
     const release = await response.json();
+    if (release.pwaOnly || !release.android || !release.android.url) {
+      setPwaFallback();
+      return;
+    }
     const apk = new URL(release.android.url, location.origin);
     if (
       apk.origin !== location.origin ||
@@ -31,11 +44,7 @@
     if (status.length)
       document.querySelector('#android-status').textContent = status.join(' · ');
   } catch (_) {
-    button.textContent = '安装包准备中';
-    document.querySelector('#android-info').textContent =
-      '安装包尚未发布，请先使用网页版';
-    document.querySelector('#android-status').innerHTML =
-      '<a href="/console/?surface=agent">打开网页版工作台 →</a>';
+    setPwaFallback();
   }
 })();
 
@@ -100,7 +109,7 @@
     const dialog = document.createElement('dialog');
     dialog.className = 'pwa-install-dialog';
     const heading = document.createElement('h2');
-    heading.textContent = 'iPhone 怎么使用通语？';
+    heading.textContent = 'iPhone 怎么使用 KeenChat？';
     const intro = document.createElement('p');
     intro.textContent = embedded
       ? '当前是应用内浏览器。请复制下方地址，粘贴到 Safari 打开后再添加。'
@@ -110,7 +119,7 @@
     const card = document.createElement('div');
     card.className = 'apple-url-card dialog-url-card';
     card.innerHTML =
-      '<div class="apple-url-label">通语工作台地址</div>' +
+      '<div class="apple-url-label">KeenChat 工作台地址</div>' +
       '<div class="apple-url-row">' +
       '<p class="apple-url-host"></p>' +
       '<button type="button" class="apple-url-copy">复制</button>' +
@@ -151,7 +160,7 @@
       '在 Safari 中打开上方工作台地址。',
       '点击分享按钮（方框向上箭头），向下找到「添加到主屏幕」。',
       '如有「作为 Web App 打开」，保持开启，再点右上角「添加」。',
-      '回到手机桌面，点击「通语」图标，使用企业账号登录。',
+      '回到手机桌面，点击「KeenChat」图标，使用企业账号登录。',
     ]) {
       const item = document.createElement('li');
       item.textContent = line;
@@ -159,7 +168,7 @@
     }
     const note = document.createElement('p');
     note.className = 'pwa-install-note';
-    note.textContent = '已经添加过？直接从桌面打开通语，不用重复操作。';
+    note.textContent = '已经添加过？直接从桌面打开 KeenChat，不用重复操作。';
     const actions = document.createElement('div');
     actions.className = 'pwa-install-actions';
     const close = document.createElement('button');
@@ -170,7 +179,7 @@
       const next = document.createElement('a');
       next.className = 'button apple-button';
       next.href = installHref;
-      next.textContent = '打开通语工作台';
+      next.textContent = '打开 KeenChat 工作台';
       actions.append(next);
     }
     actions.append(close);
