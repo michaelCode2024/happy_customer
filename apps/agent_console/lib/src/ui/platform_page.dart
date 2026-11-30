@@ -12,6 +12,7 @@ import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/platform/tenant_detail.dart';
 import 'package:tongyu_agent_console/src/platform/tenant_table.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
@@ -54,20 +55,29 @@ class _PlatformPageState extends State<PlatformPage> {
     return i < 0 ? 4 : i;
   }
 
-  static const _sectionTitles = <PlatformSection, String>{
-    PlatformSection.overview: '平台概览',
-    PlatformSection.tenants: '企业与账号',
-    PlatformSection.plans: '套餐与额度',
-    PlatformSection.ai: '智能服务',
-    PlatformSection.about: '平台设置',
-    PlatformSection.account: '账号安全',
-    PlatformSection.history: '操作记录',
-  };
+  String _sectionTitle(PlatformSection section) {
+    switch (section) {
+      case PlatformSection.overview:
+        return AppLocale.tr('平台概览', 'Overview');
+      case PlatformSection.tenants:
+        return AppLocale.tr('企业与账号', 'Tenants & Accounts');
+      case PlatformSection.plans:
+        return AppLocale.tr('套餐与额度', 'Plans & Quotas');
+      case PlatformSection.ai:
+        return AppLocale.tr('智能服务', 'AI Services');
+      case PlatformSection.about:
+        return AppLocale.tr('平台设置', 'Platform Settings');
+      case PlatformSection.account:
+        return AppLocale.tr('账号安全', 'Account Security');
+      case PlatformSection.history:
+        return AppLocale.tr('操作记录', 'Audit Log');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: widget.controller,
+      listenable: Listenable.merge([widget.controller, AppLocale.current]),
       builder: (context, _) {
         final controller = widget.controller;
         final wide = MediaQuery.sizeOf(context).width >= 700;
@@ -82,18 +92,22 @@ class _PlatformPageState extends State<PlatformPage> {
                     selectedIndex: _navIndex(controller.section),
                     onDestinationSelected: (index) =>
                         controller.selectSection(_nav[index]),
-                    destinations: const [
+                    destinations: [
                       NavigationDestination(
-                          icon: Icon(Icons.dashboard_outlined), label: '概览'),
+                          icon: const Icon(Icons.dashboard_outlined),
+                          label: AppLocale.tr('概览', 'Overview')),
                       NavigationDestination(
-                          icon: Icon(Icons.apartment_outlined), label: '企业'),
+                          icon: const Icon(Icons.apartment_outlined),
+                          label: AppLocale.tr('企业', 'Tenants')),
                       NavigationDestination(
-                          icon: Icon(Icons.workspace_premium_outlined),
-                          label: '额度'),
+                          icon: const Icon(Icons.workspace_premium_outlined),
+                          label: AppLocale.tr('额度', 'Plans')),
                       NavigationDestination(
-                          icon: Icon(Icons.receipt_long_outlined), label: '记录'),
+                          icon: const Icon(Icons.receipt_long_outlined),
+                          label: AppLocale.tr('记录', 'Logs')),
                       NavigationDestination(
-                          icon: Icon(Icons.settings_outlined), label: '设置'),
+                          icon: const Icon(Icons.settings_outlined),
+                          label: AppLocale.tr('设置', 'Settings')),
                     ],
                   ),
                 ),
@@ -115,13 +129,13 @@ class _PlatformPageState extends State<PlatformPage> {
                         selectedIndex: _navIndex(controller.section),
                         onSelected: (index) =>
                             controller.selectSection(_nav[index]),
-                        items: const [
-                          WorkspaceNavItem('平台概览', Icons.dashboard_outlined),
-                          WorkspaceNavItem('企业与账号', Icons.apartment_outlined),
+                        items: [
+                          WorkspaceNavItem(AppLocale.tr('平台概览', 'Overview'), Icons.dashboard_outlined),
+                          WorkspaceNavItem(AppLocale.tr('企业与账号', 'Tenants'), Icons.apartment_outlined),
                           WorkspaceNavItem(
-                              '套餐与额度', Icons.workspace_premium_outlined),
-                          WorkspaceNavItem('操作记录', Icons.receipt_long_outlined),
-                          WorkspaceNavItem('平台设置', Icons.settings_outlined),
+                              AppLocale.tr('套餐与额度', 'Plans'), Icons.workspace_premium_outlined),
+                          WorkspaceNavItem(AppLocale.tr('操作记录', 'Logs'), Icons.receipt_long_outlined),
+                          WorkspaceNavItem(AppLocale.tr('平台设置', 'Settings'), Icons.settings_outlined),
                         ],
                         footer: _PlatformSessionFooter(
                           server: controller.server,
@@ -134,8 +148,8 @@ class _PlatformPageState extends State<PlatformPage> {
                       child: Column(
                         children: [
                           _PlatformTopBar(
-                            title:
-                                _sectionTitles[controller.section] ?? '平台管理后台',
+                            section: controller.section,
+                            title: _sectionTitle(controller.section),
                             server: controller.server,
                             operatorName: controller.operatorName,
                             operatorAvatarUrl: controller.operatorAvatarUrl,
@@ -1094,6 +1108,7 @@ class _PlatformSessionFooter extends StatelessWidget {
 
 class _PlatformTopBar extends StatelessWidget {
   const _PlatformTopBar({
+    required this.section,
     required this.title,
     required this.server,
     required this.operatorName,
@@ -1105,6 +1120,7 @@ class _PlatformTopBar extends StatelessWidget {
     this.onSignOut,
   });
 
+  final PlatformSection section;
   final String title;
   final String server;
   final String operatorName;
@@ -1117,27 +1133,29 @@ class _PlatformTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const descriptions = {
-      '平台概览': '查看企业服务、平台用量与近期运营动态',
-      '企业与账号': '管理企业工作空间、客服账号与服务状态',
-      '套餐与额度': '查看企业套餐、可用额度与服务期限',
-      '操作记录': '追溯平台操作、额度变更与调整原因',
-      '平台设置': '管理服务配置、智能服务与账号安全',
-      '账号安全': '管理平台管理员资料与登录安全',
+    final descriptions = <PlatformSection, String>{
+      PlatformSection.overview: AppLocale.tr('查看企业服务、平台用量与近期运营动态', 'Inspect tenant workspaces, usage, and platform activity'),
+      PlatformSection.tenants: AppLocale.tr('管理企业工作空间、客服账号与服务状态', 'Manage tenant workspaces, agent seats, and service status'),
+      PlatformSection.plans: AppLocale.tr('查看企业套餐、可用额度与服务期限', 'Manage tenant plans, quotas, and expirations'),
+      PlatformSection.history: AppLocale.tr('追溯平台操作、额度变更与调整原因', 'Audit platform operations and quota changes'),
+      PlatformSection.about: AppLocale.tr('管理服务配置、智能服务与账号安全', 'Configure service settings, AI, and security'),
+      PlatformSection.account: AppLocale.tr('管理平台管理员资料与登录安全', 'Manage platform administrator profile and security'),
     };
-    const icons = {
-      '平台概览': Icons.dashboard_outlined,
-      '企业与账号': Icons.apartment_outlined,
-      '套餐与额度': Icons.workspace_premium_outlined,
-      '操作记录': Icons.receipt_long_outlined,
-      '平台设置': Icons.settings_outlined,
-      '账号安全': Icons.security_outlined,
+    const icons = <PlatformSection, IconData>{
+      PlatformSection.overview: Icons.dashboard_outlined,
+      PlatformSection.tenants: Icons.apartment_outlined,
+      PlatformSection.plans: Icons.workspace_premium_outlined,
+      PlatformSection.history: Icons.receipt_long_outlined,
+      PlatformSection.about: Icons.settings_outlined,
+      PlatformSection.account: Icons.security_outlined,
     };
     return WorkspacePageHeader(
       title: title,
-      description: descriptions[title] ?? ProductBrand.platformTitle,
-      icon: icons[title] ?? Icons.admin_panel_settings_outlined,
+      description: descriptions[section] ?? ProductBrand.platformTitle,
+      icon: icons[section] ?? Icons.admin_panel_settings_outlined,
       actions: [
+        const LanguageSwitchButton(compact: true),
+        const SizedBox(width: 6),
         if (operatorAvatarUrl.isNotEmpty) ...[
           ClipOval(
             child: Image.network(

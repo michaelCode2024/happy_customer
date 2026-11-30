@@ -5,7 +5,7 @@ import type { ChannelItem } from "./types.js";
 // interrupted and the caret never jumps.
 
 import { requestMicrophone, collectRecordingChunks } from './recording.js';
-import { windowTitle, type ResolvedOptions } from './config.js';
+import { DEFAULTS, windowTitle, type ResolvedOptions } from './config.js';
 import { loadSavedWidgetLang, saveWidgetLang, widgetStrings, type WidgetLang } from './i18n.js';
 import { type ChatStore, type Snapshot } from './store.js';
 import type { ChatMessage, Conversation, SearchHit } from './types.js';
@@ -181,19 +181,6 @@ const ICONS = {
   trash: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>',
 };
 
-const REACTION_LABEL: Record<string, string> = {
-  '👍': '赞',
-  '👎': '踩',
-  '😀': '开心',
-  '🎉': '庆祝',
-  '❤️': '喜欢',
-  '🙏': '感谢',
-  '😅': '尴尬',
-  '😢': '难过',
-  '🔥': '重要',
-  '✅': '已确认',
-};
-
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -312,20 +299,21 @@ function durationLabel(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-function dayLabel(iso: string): string {
+function dayLabel(iso: string, lang: WidgetLang = 'zh'): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
     return '';
   }
+  const s = widgetStrings(lang);
   const today = new Date();
   const yesterday = new Date(today.getTime() - 86_400_000);
   if (date.toDateString() === today.toDateString()) {
-    return '今天';
+    return s.today;
   }
   if (date.toDateString() === yesterday.toDateString()) {
-    return '昨天';
+    return s.yesterday;
   }
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+  return s.formatDate(date);
 }
 
 export interface UiHandlers {
@@ -781,17 +769,11 @@ export class WidgetView {
     const desktopEmbed = this.#options.embedded && this.#options.source === 'PC';
     panel.className = `rd-panel${this.#options.embedded ? ' is-embedded' : ''}${desktopEmbed ? ' is-desktop' : ''}`;
     panel.setAttribute('role', this.#options.embedded ? 'region' : 'dialog');
-    panel.setAttribute('aria-label', this.#options.title);
+    panel.setAttribute('aria-label', this.#resolvedTitle());
     panel.hidden = true;
     const s = widgetStrings(this.#lang);
-    const subtitleText =
-      this.#options.subtitle === '通语为您服务' && this.#lang === 'en'
-        ? s.defaultSubtitle
-        : this.#options.subtitle;
-    const inputPlaceholder =
-      this.#options.placeholder === '请输入消息…' && this.#lang === 'en'
-        ? s.placeholder
-        : this.#options.placeholder;
+    const subtitleText = this.#resolvedSubtitle();
+    const inputPlaceholder = this.#resolvedPlaceholder();
     const windowControls = desktopEmbed
       ? ''
       : this.#options.embedded
@@ -856,7 +838,7 @@ export class WidgetView {
           <button type="button" class="rd-tool" data-picker="file"><span>${ICONS.clip}</span>${escapeHtml(s.file)}</button>
           <button type="button" class="rd-tool rd-history"><span>${ICONS.search}</span>${escapeHtml(s.history)}</button>
         </div>
-        <div class="rd-emojis" aria-label="选择表情" hidden><div class="rd-emoji-tabs" role="tablist" aria-label="表情分类"><button type="button" role="tab" aria-selected="true" data-emoji-category="0">笑脸</button><button type="button" role="tab" aria-selected="false" data-emoji-category="1">心情</button><button type="button" role="tab" aria-selected="false" data-emoji-category="2">手势</button><button type="button" role="tab" aria-selected="false" data-emoji-category="3">日常</button></div><div class="rd-emoji-grid" data-emoji-group="0"><button type="button" class="rd-emoji" aria-label="😀">😀</button><button type="button" class="rd-emoji" aria-label="😃">😃</button><button type="button" class="rd-emoji" aria-label="😄">😄</button><button type="button" class="rd-emoji" aria-label="😁">😁</button><button type="button" class="rd-emoji" aria-label="😆">😆</button><button type="button" class="rd-emoji" aria-label="😅">😅</button><button type="button" class="rd-emoji" aria-label="😂">😂</button><button type="button" class="rd-emoji" aria-label="🤣">🤣</button><button type="button" class="rd-emoji" aria-label="😊">😊</button><button type="button" class="rd-emoji" aria-label="🙂">🙂</button><button type="button" class="rd-emoji" aria-label="🙃">🙃</button><button type="button" class="rd-emoji" aria-label="😉">😉</button><button type="button" class="rd-emoji" aria-label="😌">😌</button><button type="button" class="rd-emoji" aria-label="😍">😍</button><button type="button" class="rd-emoji" aria-label="🥰">🥰</button><button type="button" class="rd-emoji" aria-label="😘">😘</button><button type="button" class="rd-emoji" aria-label="😋">😋</button><button type="button" class="rd-emoji" aria-label="😛">😛</button><button type="button" class="rd-emoji" aria-label="😜">😜</button><button type="button" class="rd-emoji" aria-label="🤪">🤪</button><button type="button" class="rd-emoji" aria-label="🤔">🤔</button><button type="button" class="rd-emoji" aria-label="🤭">🤭</button><button type="button" class="rd-emoji" aria-label="🤫">🤫</button><button type="button" class="rd-emoji" aria-label="🫡">🫡</button></div><div class="rd-emoji-grid" data-emoji-group="1" hidden><button type="button" class="rd-emoji" aria-label="😎">😎</button><button type="button" class="rd-emoji" aria-label="🤩">🤩</button><button type="button" class="rd-emoji" aria-label="🥳">🥳</button><button type="button" class="rd-emoji" aria-label="😏">😏</button><button type="button" class="rd-emoji" aria-label="😒">😒</button><button type="button" class="rd-emoji" aria-label="😔">😔</button><button type="button" class="rd-emoji" aria-label="😢">😢</button><button type="button" class="rd-emoji" aria-label="😭">😭</button><button type="button" class="rd-emoji" aria-label="😤">😤</button><button type="button" class="rd-emoji" aria-label="😠">😠</button><button type="button" class="rd-emoji" aria-label="😡">😡</button><button type="button" class="rd-emoji" aria-label="🤯">🤯</button><button type="button" class="rd-emoji" aria-label="😳">😳</button><button type="button" class="rd-emoji" aria-label="🥺">🥺</button><button type="button" class="rd-emoji" aria-label="😱">😱</button><button type="button" class="rd-emoji" aria-label="😨">😨</button><button type="button" class="rd-emoji" aria-label="😰">😰</button><button type="button" class="rd-emoji" aria-label="😥">😥</button><button type="button" class="rd-emoji" aria-label="😓">😓</button><button type="button" class="rd-emoji" aria-label="🤗">🤗</button><button type="button" class="rd-emoji" aria-label="🥱">🥱</button><button type="button" class="rd-emoji" aria-label="😴">😴</button><button type="button" class="rd-emoji" aria-label="😷">😷</button><button type="button" class="rd-emoji" aria-label="🤒">🤒</button></div><div class="rd-emoji-grid" data-emoji-group="2" hidden><button type="button" class="rd-emoji" aria-label="👍">👍</button><button type="button" class="rd-emoji" aria-label="👎">👎</button><button type="button" class="rd-emoji" aria-label="👏">👏</button><button type="button" class="rd-emoji" aria-label="🙌">🙌</button><button type="button" class="rd-emoji" aria-label="👐">👐</button><button type="button" class="rd-emoji" aria-label="🤝">🤝</button><button type="button" class="rd-emoji" aria-label="🙏">🙏</button><button type="button" class="rd-emoji" aria-label="💪">💪</button><button type="button" class="rd-emoji" aria-label="👌">👌</button><button type="button" class="rd-emoji" aria-label="✌️">✌️</button><button type="button" class="rd-emoji" aria-label="🤞">🤞</button><button type="button" class="rd-emoji" aria-label="🤟">🤟</button><button type="button" class="rd-emoji" aria-label="🤘">🤘</button><button type="button" class="rd-emoji" aria-label="🤙">🤙</button><button type="button" class="rd-emoji" aria-label="👋">👋</button><button type="button" class="rd-emoji" aria-label="🤚">🤚</button><button type="button" class="rd-emoji" aria-label="✋">✋</button><button type="button" class="rd-emoji" aria-label="🖐️">🖐️</button><button type="button" class="rd-emoji" aria-label="👊">👊</button><button type="button" class="rd-emoji" aria-label="✊">✊</button><button type="button" class="rd-emoji" aria-label="🤛">🤛</button><button type="button" class="rd-emoji" aria-label="🤜">🤜</button><button type="button" class="rd-emoji" aria-label="🙋">🙋</button><button type="button" class="rd-emoji" aria-label="🫶">🫶</button></div><div class="rd-emoji-grid" data-emoji-group="3" hidden><button type="button" class="rd-emoji" aria-label="❤️">❤️</button><button type="button" class="rd-emoji" aria-label="🧡">🧡</button><button type="button" class="rd-emoji" aria-label="💛">💛</button><button type="button" class="rd-emoji" aria-label="💚">💚</button><button type="button" class="rd-emoji" aria-label="💙">💙</button><button type="button" class="rd-emoji" aria-label="💜">💜</button><button type="button" class="rd-emoji" aria-label="🖤">🖤</button><button type="button" class="rd-emoji" aria-label="🤍">🤍</button><button type="button" class="rd-emoji" aria-label="💕">💕</button><button type="button" class="rd-emoji" aria-label="💖">💖</button><button type="button" class="rd-emoji" aria-label="💯">💯</button><button type="button" class="rd-emoji" aria-label="✅">✅</button><button type="button" class="rd-emoji" aria-label="🎉">🎉</button><button type="button" class="rd-emoji" aria-label="🎊">🎊</button><button type="button" class="rd-emoji" aria-label="🎁">🎁</button><button type="button" class="rd-emoji" aria-label="🌹">🌹</button><button type="button" class="rd-emoji" aria-label="🌸">🌸</button><button type="button" class="rd-emoji" aria-label="☀️">☀️</button><button type="button" class="rd-emoji" aria-label="🌈">🌈</button><button type="button" class="rd-emoji" aria-label="⭐">⭐</button><button type="button" class="rd-emoji" aria-label="🔥">🔥</button><button type="button" class="rd-emoji" aria-label="☕">☕</button><button type="button" class="rd-emoji" aria-label="🍰">🍰</button><button type="button" class="rd-emoji" aria-label="🎈">🎈</button></div></div>
+        <div class="rd-emojis" aria-label="${escapeAttr(s.emojiPickerLabel)}" hidden><div class="rd-emoji-tabs" role="tablist" aria-label="${escapeAttr(s.emojiCategoriesLabel)}"><button type="button" role="tab" aria-selected="true" data-emoji-category="0">${escapeHtml(s.emojiCatSmileys)}</button><button type="button" role="tab" aria-selected="false" data-emoji-category="1">${escapeHtml(s.emojiCatMood)}</button><button type="button" role="tab" aria-selected="false" data-emoji-category="2">${escapeHtml(s.emojiCatGestures)}</button><button type="button" role="tab" aria-selected="false" data-emoji-category="3">${escapeHtml(s.emojiCatDaily)}</button></div><div class="rd-emoji-grid" data-emoji-group="0"><button type="button" class="rd-emoji" aria-label="😀">😀</button><button type="button" class="rd-emoji" aria-label="😃">😃</button><button type="button" class="rd-emoji" aria-label="😄">😄</button><button type="button" class="rd-emoji" aria-label="😁">😁</button><button type="button" class="rd-emoji" aria-label="😆">😆</button><button type="button" class="rd-emoji" aria-label="😅">😅</button><button type="button" class="rd-emoji" aria-label="😂">😂</button><button type="button" class="rd-emoji" aria-label="🤣">🤣</button><button type="button" class="rd-emoji" aria-label="😊">😊</button><button type="button" class="rd-emoji" aria-label="🙂">🙂</button><button type="button" class="rd-emoji" aria-label="🙃">🙃</button><button type="button" class="rd-emoji" aria-label="😉">😉</button><button type="button" class="rd-emoji" aria-label="😌">😌</button><button type="button" class="rd-emoji" aria-label="😍">😍</button><button type="button" class="rd-emoji" aria-label="🥰">🥰</button><button type="button" class="rd-emoji" aria-label="😘">😘</button><button type="button" class="rd-emoji" aria-label="😋">😋</button><button type="button" class="rd-emoji" aria-label="😛">😛</button><button type="button" class="rd-emoji" aria-label="😜">😜</button><button type="button" class="rd-emoji" aria-label="🤪">🤪</button><button type="button" class="rd-emoji" aria-label="🤔">🤔</button><button type="button" class="rd-emoji" aria-label="🤭">🤭</button><button type="button" class="rd-emoji" aria-label="🤫">🤫</button><button type="button" class="rd-emoji" aria-label="🫡">🫡</button></div><div class="rd-emoji-grid" data-emoji-group="1" hidden><button type="button" class="rd-emoji" aria-label="😎">😎</button><button type="button" class="rd-emoji" aria-label="🤩">🤩</button><button type="button" class="rd-emoji" aria-label="🥳">🥳</button><button type="button" class="rd-emoji" aria-label="😏">😏</button><button type="button" class="rd-emoji" aria-label="😒">😒</button><button type="button" class="rd-emoji" aria-label="😔">😔</button><button type="button" class="rd-emoji" aria-label="😢">😢</button><button type="button" class="rd-emoji" aria-label="😭">😭</button><button type="button" class="rd-emoji" aria-label="😤">😤</button><button type="button" class="rd-emoji" aria-label="😠">😠</button><button type="button" class="rd-emoji" aria-label="😡">😡</button><button type="button" class="rd-emoji" aria-label="🤯">🤯</button><button type="button" class="rd-emoji" aria-label="😳">😳</button><button type="button" class="rd-emoji" aria-label="🥺">🥺</button><button type="button" class="rd-emoji" aria-label="😱">😱</button><button type="button" class="rd-emoji" aria-label="😨">😨</button><button type="button" class="rd-emoji" aria-label="😰">😰</button><button type="button" class="rd-emoji" aria-label="😥">😥</button><button type="button" class="rd-emoji" aria-label="😓">😓</button><button type="button" class="rd-emoji" aria-label="🤗">🤗</button><button type="button" class="rd-emoji" aria-label="🥱">🥱</button><button type="button" class="rd-emoji" aria-label="😴">😴</button><button type="button" class="rd-emoji" aria-label="😷">😷</button><button type="button" class="rd-emoji" aria-label="🤒">🤒</button></div><div class="rd-emoji-grid" data-emoji-group="2" hidden><button type="button" class="rd-emoji" aria-label="👍">👍</button><button type="button" class="rd-emoji" aria-label="👎">👎</button><button type="button" class="rd-emoji" aria-label="👏">👏</button><button type="button" class="rd-emoji" aria-label="🙌">🙌</button><button type="button" class="rd-emoji" aria-label="👐">👐</button><button type="button" class="rd-emoji" aria-label="🤝">🤝</button><button type="button" class="rd-emoji" aria-label="🙏">🙏</button><button type="button" class="rd-emoji" aria-label="💪">💪</button><button type="button" class="rd-emoji" aria-label="👌">👌</button><button type="button" class="rd-emoji" aria-label="✌️">✌️</button><button type="button" class="rd-emoji" aria-label="🤞">🤞</button><button type="button" class="rd-emoji" aria-label="🤟">🤟</button><button type="button" class="rd-emoji" aria-label="🤘">🤘</button><button type="button" class="rd-emoji" aria-label="🤙">🤙</button><button type="button" class="rd-emoji" aria-label="👋">👋</button><button type="button" class="rd-emoji" aria-label="🤚">🤚</button><button type="button" class="rd-emoji" aria-label="✋">✋</button><button type="button" class="rd-emoji" aria-label="🖐️">🖐️</button><button type="button" class="rd-emoji" aria-label="👊">👊</button><button type="button" class="rd-emoji" aria-label="✊">✊</button><button type="button" class="rd-emoji" aria-label="🤛">🤛</button><button type="button" class="rd-emoji" aria-label="🤜">🤜</button><button type="button" class="rd-emoji" aria-label="🙋">🙋</button><button type="button" class="rd-emoji" aria-label="🫶">🫶</button></div><div class="rd-emoji-grid" data-emoji-group="3" hidden><button type="button" class="rd-emoji" aria-label="❤️">❤️</button><button type="button" class="rd-emoji" aria-label="🧡">🧡</button><button type="button" class="rd-emoji" aria-label="💛">💛</button><button type="button" class="rd-emoji" aria-label="💚">💚</button><button type="button" class="rd-emoji" aria-label="💙">💙</button><button type="button" class="rd-emoji" aria-label="💜">💜</button><button type="button" class="rd-emoji" aria-label="🖤">🖤</button><button type="button" class="rd-emoji" aria-label="🤍">🤍</button><button type="button" class="rd-emoji" aria-label="💕">💕</button><button type="button" class="rd-emoji" aria-label="💖">💖</button><button type="button" class="rd-emoji" aria-label="💯">💯</button><button type="button" class="rd-emoji" aria-label="✅">✅</button><button type="button" class="rd-emoji" aria-label="🎉">🎉</button><button type="button" class="rd-emoji" aria-label="🎊">🎊</button><button type="button" class="rd-emoji" aria-label="🎁">🎁</button><button type="button" class="rd-emoji" aria-label="🌹">🌹</button><button type="button" class="rd-emoji" aria-label="🌸">🌸</button><button type="button" class="rd-emoji" aria-label="☀️">☀️</button><button type="button" class="rd-emoji" aria-label="🌈">🌈</button><button type="button" class="rd-emoji" aria-label="⭐">⭐</button><button type="button" class="rd-emoji" aria-label="🔥">🔥</button><button type="button" class="rd-emoji" aria-label="☕">☕</button><button type="button" class="rd-emoji" aria-label="🍰">🍰</button><button type="button" class="rd-emoji" aria-label="🎈">🎈</button></div></div>
         <div class="rd-upload-status" role="status" hidden></div>
         <input type="file" class="rd-upload-input" data-kind="file" multiple hidden>
         <input type="file" class="rd-upload-input" data-kind="image" accept="image/*" multiple hidden>
@@ -1252,35 +1234,104 @@ export class WidgetView {
     composer.hidden = ended;
     const uploadStatus = composer.querySelector('.rd-upload-status') as HTMLElement;
     uploadStatus.hidden = snapshot.uploading === 0;
-    uploadStatus.textContent = snapshot.uploading ? `正在发送 ${snapshot.uploading} 个附件…` : '';
+    uploadStatus.textContent = snapshot.uploading
+      ? this.#lang === 'en'
+        ? `Sending ${snapshot.uploading} attachment(s)…`
+        : `正在发送 ${snapshot.uploading} 个附件…`
+      : '';
+  }
+
+  /** 解析当前语言下的面板标题（优先语言专属配置）。 */
+  #resolvedTitle(): string {
+    const s = widgetStrings(this.#lang);
+    const byLang = this.#lang === 'en' ? this.#options.titleEn : this.#options.titleZh;
+    if (byLang?.trim()) return byLang.trim();
+    if (this.#lang === 'en' && (this.#options.title === DEFAULTS.title || this.#options.title === '通语客服')) {
+      return s.defaultTitle;
+    }
+    if (this.#lang === 'zh' && this.#options.title === 'KeenChat Support') {
+      return s.defaultTitle;
+    }
+    return this.#options.title;
+  }
+
+  /** 解析当前语言下的副标题。 */
+  #resolvedSubtitle(): string {
+    const s = widgetStrings(this.#lang);
+    const byLang = this.#lang === 'en' ? this.#options.subtitleEn : this.#options.subtitleZh;
+    if (byLang?.trim()) return byLang.trim();
+    if (this.#lang === 'en' && (this.#options.subtitle === DEFAULTS.subtitle || this.#options.subtitle === '通语为您服务')) {
+      return s.defaultSubtitle;
+    }
+    if (this.#lang === 'zh' && this.#options.subtitle === 'We typically reply in a few minutes') {
+      return s.defaultSubtitle;
+    }
+    return this.#options.subtitle;
+  }
+
+  /** 解析当前语言下的输入框占位提示。 */
+  #resolvedPlaceholder(): string {
+    const s = widgetStrings(this.#lang);
+    const byLang = this.#lang === 'en' ? this.#options.placeholderEn : this.#options.placeholderZh;
+    if (byLang?.trim()) return byLang.trim();
+    if (this.#lang === 'en' && (this.#options.placeholder === DEFAULTS.placeholder || this.#options.placeholder === '请输入消息…')) {
+      return s.placeholder;
+    }
+    if (this.#lang === 'zh' && this.#options.placeholder === 'Type a message…') {
+      return s.placeholder;
+    }
+    return this.#options.placeholder;
+  }
+
+  /** 解析当前语言下的欢迎语，英文态自动过滤纯中文服务端默认欢迎语。 */
+  #resolvedWelcomeMessage(snapshot: Snapshot): string {
+    const s = widgetStrings(this.#lang);
+    const byLang = this.#lang === 'en' ? this.#options.welcomeMessageEn : this.#options.welcomeMessageZh;
+    if (byLang?.trim()) return byLang.trim();
+    const raw = (snapshot.automation?.openReply || snapshot.welcomeMessage || this.#options.welcomeMessage || '').trim();
+    if (!raw) return s.welcomeFallback;
+    if (this.#lang === 'en' && /[\u4e00-\u9fff]/.test(raw)) return s.welcomeFallback;
+    return raw;
+  }
+
+  /** 解析当前语言下的离线提示语。 */
+  #resolvedOfflineMessage(snapshot: Snapshot): string {
+    const s = widgetStrings(this.#lang);
+    const byLang = this.#lang === 'en' ? this.#options.offlineMessageEn : this.#options.offlineMessageZh;
+    if (byLang?.trim()) return byLang.trim();
+    const raw = (snapshot.offlineMessage || this.#options.offlineMessage || '').trim();
+    if (!raw) return s.statusOfflineDefault;
+    if (this.#lang === 'en' && /[\u4e00-\u9fff]/.test(raw)) return s.statusOfflineDefault;
+    return raw;
   }
 
   #subtitle(snapshot: Snapshot): string {
+    const s = widgetStrings(this.#lang);
     if (snapshot.status === 'BOOTSTRAPPING') {
-      return '正在连接…';
+      return s.statusConnecting;
     }
     if (snapshot.status === 'FAILED') {
-      return snapshot.error ?? '连接失败';
+      return snapshot.error ?? s.statusConnectFailed;
     }
     if (snapshot.offline) {
-      return snapshot.offlineMessage || this.#options.offlineMessage || '当前离线，留言稍后回复';
+      return this.#resolvedOfflineMessage(snapshot);
     }
     if (snapshot.connection !== 'OPEN') {
-      return '正在重连…';
+      return s.statusReconnecting;
     }
     // 会话结束时先说状态，在线/离线只是客服侧信息，不能盖住「已结束」。
     const active = snapshot.conversations.find((item) => item.id === snapshot.activeId);
     if (active?.status === 'RESOLVED') {
-      return '已结束';
+      return s.statusEnded;
     }
     // 已转人工但客服还没接单，这段时间比「在线」更要紧，先说等待。
     if (waitingForAgentHint(active, this.#lang)) {
-      return '转接中';
+      return s.statusTransferring;
     }
     if (snapshot.agentsOnline > 0) {
-      return '在线';
+      return s.statusOnline;
     }
-    return '离线';
+    return s.statusOffline;
   }
 
   /** 没有选中会话时回到进行中的那一轮，已结束的历史不再铺成列表。 */
@@ -1315,17 +1366,20 @@ export class WidgetView {
   }
 
   #welcomeSuggestions(snapshot: Snapshot): string {
+    const s = widgetStrings(this.#lang);
     const c=snapshot.automation;if(!c)return '';
-    return `<div class="rd-welcome-suggestions">${c.guideText || c.guideQuestions?.length ? `<div class="rd-guide-title">${escapeHtml(c.guideText || '你可能想了解')}</div>` : ''}
+    return `<div class="rd-welcome-suggestions">${c.guideText || c.guideQuestions?.length ? `<div class="rd-guide-title">${escapeHtml(c.guideText || s.guideTitleDefault)}</div>` : ''}
       <div class="rd-channel-row">${(c.guideQuestions??[]).map(q=>`<button type="button" class="rd-channel-chip" data-question="${escapeAttr(q)}">${escapeHtml(q)}</button>`).join('')}</div>
       ${(c.cards??[]).map(i=>`<div class="rd-channel-card">${i.imageUrl && /^https?:\/\//i.test(i.imageUrl)?`<img src="${escapeAttr(i.imageUrl)}" alt="" loading="lazy">`:''}<div><strong>${escapeHtml(i.title)}</strong><p>${escapeHtml(i.description||'')}</p>${this.#channelItemHtml(i)}</div></div>`).join('')}</div>`;
   }
 
   #welcomeHtml(snapshot: Snapshot): string {
+    const s = widgetStrings(this.#lang);
     const brand = this.#windowTitle(snapshot.automation?.channelTitle);
+    const body = this.#resolvedWelcomeMessage(snapshot);
     return `<div class="rd-empty">
       <span class="rd-avatar lg">${this.#brandImg(ICONS.headset, false)}</span>
-      <div class="rd-welcome-body"><strong>您好，欢迎来到${escapeHtml(brand)}！</strong><p>${escapeHtml(snapshot.automation?.openReply || snapshot.welcomeMessage || '我们很高兴为您服务，请问有什么可以帮您？')}</p>${this.#welcomeSuggestions(snapshot)}</div>
+      <div class="rd-welcome-body"><strong>${escapeHtml(s.welcomeGreeting(brand))}</strong><p>${escapeHtml(body)}</p>${this.#welcomeSuggestions(snapshot)}</div>
     </div>`;
   }
 
@@ -1335,7 +1389,7 @@ export class WidgetView {
   }
 
   #threadLoadingHtml(): string {
-    return `<div class="rd-thread-loading" aria-live="polite">正在加载消息…</div>`;
+    return `<div class="rd-thread-loading" aria-live="polite">${escapeHtml(widgetStrings(this.#lang).loadingMessages)}</div>`;
   }
 
   #renderChannel(snapshot: Snapshot): void {
@@ -1374,14 +1428,15 @@ export class WidgetView {
       this.#bindChannelActions(node,snapshot);
     } else {
       // 已有聊天记录时不再置顶欢迎语，避免老会话每次刷新都像新客服开场。
+      const s = widgetStrings(this.#lang);
       const parts: string[] = [];
       if (snapshot.hasMore) {
-        parts.push(`<button type="button" class="rd-more" data-more="1">加载更早的消息</button>`);
+        parts.push(`<button type="button" class="rd-more" data-more="1">${escapeHtml(s.loadEarlierMessages)}</button>`);
       }
       let lastDay = '';
       let lastTime = 0;
       for (const message of snapshot.messages) {
-        const day = dayLabel(message.createdAt);
+        const day = dayLabel(message.createdAt, this.#lang);
         if (day && day !== lastDay) {
           parts.push(`<div class="rd-day">${escapeHtml(day)}</div>`);
           lastDay = day;
@@ -1394,7 +1449,7 @@ export class WidgetView {
         // The divider sits on the boundary the server reported at load time:
         // everything above it was seen, everything below arrived after.
         if (snapshot.readBoundary > 0 && message.sequence === snapshot.readBoundary && message !== snapshot.messages.at(-1)) {
-          parts.push(`<div class="rd-unread"><span>以下为新消息</span></div>`);
+          parts.push(`<div class="rd-unread"><span>${escapeHtml(s.newMessagesDivider)}</span></div>`);
         }
         parts.push(this.#messageHtml(snapshot, message));
       }
@@ -1441,6 +1496,7 @@ export class WidgetView {
   }
 
   #messageHtml(snapshot: Snapshot, message: ChatMessage): string {
+    const s = widgetStrings(this.#lang);
     const mine = message.senderType === 'VISITOR';
     const system = message.senderType === 'SYSTEM';
     const automation = system && message.metadata?.automation === true;
@@ -1451,7 +1507,7 @@ export class WidgetView {
       return `<div class="rd-row rd-msg is-theirs is-auto">
         ${this.#peerAvatarHtml()}
         <div class="rd-bubble-group">
-          <span class="rd-sender">${escapeHtml(name)}<span class="rd-auto-badge">自动回复</span></span>
+          <span class="rd-sender">${escapeHtml(name)}<span class="rd-auto-badge">${escapeHtml(s.autoReplyBadge)}</span></span>
           <div class="rd-bubble-wrap">
             <div class="rd-bubble is-auto">${formatAutomationBody(message.content)}</div>
           </div>
@@ -1464,37 +1520,37 @@ export class WidgetView {
     }
     if (message.deletedAt) {
       return `<div class="rd-row rd-msg ${mine ? 'is-mine' : 'is-theirs'}">
-        <div class="rd-bubble-group"><div class="rd-bubble is-recalled">该消息已被撤回</div></div>
+        <div class="rd-bubble-group"><div class="rd-bubble is-recalled">${escapeHtml(s.messageRecalled)}</div></div>
       </div>`;
     }
     const state =
       message.delivery === 'SENDING'
-        ? '<span class="rd-state">发送中…</span>'
+        ? `<span class="rd-state">${escapeHtml(s.sending)}</span>`
         : message.delivery === 'FAILED'
-          ? `<button type="button" class="rd-state is-failed" data-retry="${escapeAttr(message.localId)}" title="${escapeAttr(message.error || '发送失败')}">${ICONS.retry}${escapeHtml(message.error || '发送失败')}，重试</button>`
+          ? `<button type="button" class="rd-state is-failed" data-retry="${escapeAttr(message.localId)}" title="${escapeAttr(message.error || s.sendFailed)}">${ICONS.retry}${escapeHtml(message.error || s.sendFailed)} · ${escapeHtml(s.retry)}</button>`
           : mine
             ? this.#receiptHtml(snapshot, message)
             : '';
-    const edited = message.editedAt ? '<span class="rd-edited">已编辑</span>' : '';
-    const pinned = message.pinnedAt ? `<span class="rd-pinned-mark" title="已置顶">${ICONS.pin}</span>` : '';
-    const forward = message.forwardedFromId ? '<span class="rd-forwarded">转发的消息</span>' : '';
+    const edited = message.editedAt ? `<span class="rd-edited">${escapeHtml(s.edited)}</span>` : '';
+    const pinned = message.pinnedAt ? `<span class="rd-pinned-mark" title="${escapeAttr(s.pinned)}">${ICONS.pin}</span>` : '';
+    const forward = message.forwardedFromId ? `<span class="rd-forwarded">${escapeHtml(s.forwarded)}</span>` : '';
     const quote = message.replyTo ? this.#quoteHtml(message.replyTo) : '';
     const reactions = this.#reactionsHtml(message);
     // AI 自动回复对访客透明化：明确身份 + 免责声明 + 一键转人工，避免「在跟机器人聊」的迷惑感。
     const isAI = !mine && message.metadata?.ai === true && message.metadata?.handoff !== true;
-    const aiBadge = isAI ? `<span class="rd-ai-badge" title="由 AI 自动生成的内容">AI</span>` : '';
+    const aiBadge = isAI ? `<span class="rd-ai-badge" title="${escapeAttr(s.aiBadgeTitle)}">AI</span>` : '';
     const aiFooter = isAI
-      ? `<span class="rd-ai-note">由 AI 生成，仅供参考<button type="button" class="rd-handoff-btn" data-handoff="${escapeAttr(message.id)}">转人工</button></span>`
+      ? `<span class="rd-ai-note">${escapeHtml(s.aiNote)}<button type="button" class="rd-handoff-btn" data-handoff="${escapeAttr(message.id)}">${escapeHtml(s.handoffToAgent)}</button></span>`
       : '';
     // data-copy 供长按菜单复制；无正文时用类型占位，避免剪贴板空串。
     const copyText =
       message.content?.trim() ||
       (message.messageType === 'IMAGE'
-        ? '[图片]'
+        ? s.tagImage
         : message.messageType === 'AUDIO'
-          ? '[语音]'
+          ? s.tagVoice
           : message.attachments?.length
-            ? '[文件]'
+            ? s.tagFile
             : '');
     const peerName = mine ? '' : this.#peerSenderName(snapshot, message);
     return `<div class="rd-row rd-msg ${mine ? 'is-mine' : 'is-theirs'}${isAI ? ' is-ai' : ''}" data-message="${escapeAttr(message.id)}" data-copy="${escapeAttr(copyText)}">
@@ -1503,7 +1559,7 @@ export class WidgetView {
         ${mine || !peerName ? '' : `<span class="rd-sender">${escapeHtml(peerName)}${aiBadge}</span>`}
         <div class="rd-bubble-wrap">
           <div class="rd-bubble">${quote}${forward}${this.#bodyHtml(message)}</div>
-          <button type="button" class="rd-quote-btn" data-quote="${escapeAttr(message.id)}" title="引用回复">${ICONS.quote}</button>
+          <button type="button" class="rd-quote-btn" data-quote="${escapeAttr(message.id)}" title="${escapeAttr(s.quoteReply)}">${ICONS.quote}</button>
         </div>
         ${reactions}
         <span class="rd-time">${escapeHtml(timeLabel(message.createdAt))}${edited}${pinned}${state}</span>
@@ -1517,31 +1573,33 @@ export class WidgetView {
    * 坐席消息不展示回执；发送中 / 失败由调用方先处理。
    */
   #receiptHtml(snapshot: Snapshot, message: ChatMessage): string {
+    const s = widgetStrings(this.#lang);
     const sequence = message.sequence;
     if (sequence <= 0) {
-      return `<span class="rd-receipt">${ICONS.done}未读</span>`;
+      return `<span class="rd-receipt">${ICONS.done}${escapeHtml(s.receiptUnread)}</span>`;
     }
     if (sequence <= snapshot.agentLastReadSequence) {
-      return `<span class="rd-receipt is-read">${ICONS.doneAll}已读</span>`;
+      return `<span class="rd-receipt is-read">${ICONS.doneAll}${escapeHtml(s.receiptRead)}</span>`;
     }
     if (sequence <= snapshot.agentLastDeliveredSequence) {
-      return `<span class="rd-receipt is-delivered">${ICONS.doneAll}已送达</span>`;
+      return `<span class="rd-receipt is-delivered">${ICONS.doneAll}${escapeHtml(s.receiptDelivered)}</span>`;
     }
-    return `<span class="rd-receipt">${ICONS.done}未读</span>`;
+    return `<span class="rd-receipt">${ICONS.done}${escapeHtml(s.receiptUnread)}</span>`;
   }
 
   /** The quoted excerpt shown above a reply inside its bubble. */
   #quoteHtml(quote: NonNullable<ChatMessage['replyTo']>): string {
-    const label = quote.senderType === 'VISITOR' ? '我' : quote.senderName || '客服';
+    const s = widgetStrings(this.#lang);
+    const label = quote.senderType === 'VISITOR' ? s.meLabel : quote.senderName || s.agentLabel;
     const body = quote.deletedAt
-      ? '该消息已被撤回'
+      ? s.messageRecalled
       : quote.messageType === 'TEXT'
         ? quote.content
         : quote.messageType === 'IMAGE'
-          ? '[图片]'
+          ? s.tagImage
           : quote.messageType === 'AUDIO'
-            ? '[语音]'
-            : '[文件]';
+            ? s.tagVoice
+            : s.tagFile;
     return `<span class="rd-quote">
       <strong>${escapeHtml(label)}</strong>
       <em>${escapeHtml(body.slice(0, 120))}</em>
@@ -1553,22 +1611,24 @@ export class WidgetView {
     if (!reactions.length) {
       return '';
     }
+    const labels = widgetStrings(this.#lang).reactionLabels;
     return `<span class="rd-reactions">${reactions
       .map(
         (reaction) =>
-          `<span class="rd-reaction" title="${escapeAttr((REACTION_LABEL[reaction.emoji] ?? '') + ' ' + reaction.actors.join('、'))}">${escapeHtml(reaction.emoji)}<b>${reaction.count}</b></span>`,
+          `<span class="rd-reaction" title="${escapeAttr((labels[reaction.emoji] ?? '') + ' ' + reaction.actors.join('、'))}">${escapeHtml(reaction.emoji)}<b>${reaction.count}</b></span>`,
       )
       .join('')}</span>`;
   }
 
   #bodyHtml(message: ChatMessage): string {
+    const s = widgetStrings(this.#lang);
     const card = message.metadata?.card as Record<string, unknown> | undefined;
     if (message.messageType === 'CARD' && card && ['PRODUCT', 'ORDER'].includes(String(card.kind))) {
       const amount = Number(card.amountMinor);
       const price = Number.isSafeInteger(amount) && amount >= 0 ? `${Math.floor(amount / 100)}.${String(amount % 100).padStart(2, '0')}` : '';
       const safe = (value: unknown) => typeof value === 'string' && /^https?:\/\//i.test(value) ? value : '';
       const image = safe(card.imageUrl), link = safe(card.url);
-      return `<div class="rd-commerce-card">${image ? `<img src="${escapeAttr(image)}" alt="商品图片" style="width:100%;max-height:160px;object-fit:contain" loading="lazy">` : ''}<strong>${escapeHtml(String(card.title || ''))}</strong>${card.kind === 'ORDER' ? `<div>订单号：${escapeHtml(String(card.orderNumber || ''))}</div><div>${escapeHtml(String(card.status || ''))}</div>` : ''}<div>${escapeHtml(String(card.currency || ''))} ${price}</div>${link ? `<a href="${escapeAttr(link)}" target="_blank" rel="noopener noreferrer">查看${card.kind === 'ORDER' ? '订单' : '商品'}</a>` : ''}</div>`;
+      return `<div class="rd-commerce-card">${image ? `<img src="${escapeAttr(image)}" alt="${escapeAttr(s.productImageAlt)}" style="width:100%;max-height:160px;object-fit:contain" loading="lazy">` : ''}<strong>${escapeHtml(String(card.title || ''))}</strong>${card.kind === 'ORDER' ? `<div>${escapeHtml(s.orderNumberLabel(String(card.orderNumber || '')))}</div><div>${escapeHtml(String(card.status || ''))}</div>` : ''}<div>${escapeHtml(String(card.currency || ''))} ${price}</div>${link ? `<a href="${escapeAttr(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(card.kind === 'ORDER' ? s.viewOrder : s.viewProduct)}</a>` : ''}</div>`;
     }
     const attachments = message.attachments ?? [];
     if (attachments.length) {
@@ -1803,14 +1863,15 @@ export class WidgetView {
         : 0;
     return `<span class="rd-voice">
       <audio controls preload="metadata" src="${escapeAttr(url)}"></audio>
-      <small>${escapeHtml(seconds ? durationLabel(seconds * 1000) : '语音')}</small>
+      <small>${escapeHtml(seconds ? durationLabel(seconds * 1000) : widgetStrings(this.#lang).voiceLabel)}</small>
     </span>`;
   }
 
   #attachmentHtml(attachment: ChatMessage['attachments'][number]): string {
+    const s = widgetStrings(this.#lang);
     const url = attachment.url.startsWith('blob:') ? attachment.url : this.#store.fileUrl(attachment.url);
     if (attachment.contentType.startsWith('image/')) {
-      return `<button type="button" class="rd-image" data-lightbox="${escapeAttr(url)}" aria-label="${escapeAttr(attachment.fileName || '查看图片')}" title="点击查看大图">
+      return `<button type="button" class="rd-image" data-lightbox="${escapeAttr(url)}" aria-label="${escapeAttr(attachment.fileName || s.viewImage)}" title="${escapeAttr(s.clickToZoom)}">
         <img data-src="${escapeAttr(url)}" alt="${escapeAttr(attachment.fileName)}" loading="lazy">
       </button>`;
     }
@@ -1837,17 +1898,18 @@ export class WidgetView {
     if (!quote) {
       return;
     }
-    const label = quote.senderType === 'VISITOR' ? '我' : quote.senderName || '客服';
+    const s = widgetStrings(this.#lang);
+    const label = quote.senderType === 'VISITOR' ? s.meLabel : quote.senderName || s.agentLabel;
     const body = quote.deletedAt
-      ? '该消息已被撤回'
+      ? s.messageRecalled
       : quote.messageType === 'TEXT'
         ? quote.content
         : quote.messageType === 'IMAGE'
-          ? '[图片]'
+          ? s.tagImage
           : quote.messageType === 'AUDIO'
-            ? '[语音]'
-            : '[文件]';
-    (bar.querySelector('strong') as HTMLElement).textContent = `引用 ${label}`;
+            ? s.tagVoice
+            : s.tagFile;
+    (bar.querySelector('strong') as HTMLElement).textContent = s.quotePrefix(label);
     (bar.querySelector('small') as HTMLElement).textContent = body.slice(0, 120);
     this.#input?.focus();
   }
@@ -1867,10 +1929,11 @@ export class WidgetView {
     if (!node) {
       return;
     }
+    const s = widgetStrings(this.#lang);
     const { search } = snapshot;
     if (this.#searchOpen && !search.query) {
       node.hidden = false;
-      node.innerHTML = '<div class="rd-results-head">查找聊天记录</div><div class="rd-results-head">输入关键词搜索当前会话，按回车立即查找。</div>';
+      node.innerHTML = `<div class="rd-results-head">${escapeHtml(s.searchHeading)}</div><div class="rd-results-head">${escapeHtml(s.searchHint)}</div>`;
       return;
     }
     if (!this.#searchOpen) {
@@ -1880,7 +1943,7 @@ export class WidgetView {
     }
     node.hidden = false;
     if (search.running && !search.hits.length) {
-      node.innerHTML = `<div class="rd-results-head">搜索中…</div>`;
+      node.innerHTML = `<div class="rd-results-head">${escapeHtml(s.searching)}</div>`;
       return;
     }
     if (search.error) {
@@ -1888,11 +1951,11 @@ export class WidgetView {
       return;
     }
     if (!search.hits.length) {
-      node.innerHTML = `<div class="rd-results-head">没有找到包含“${escapeHtml(search.query)}”的消息</div>`;
+      node.innerHTML = `<div class="rd-results-head">${escapeHtml(s.searchEmpty(search.query))}</div>`;
       return;
     }
     node.innerHTML =
-      `<div class="rd-results-head">找到 ${search.hits.length} 条消息</div>` +
+      `<div class="rd-results-head">${escapeHtml(s.searchCount(search.hits.length))}</div>` +
       search.hits.map((hit) => this.#resultHtml(hit)).join('');
     node.querySelectorAll<HTMLElement>('[data-jump]').forEach((item) => {
       item.addEventListener('click', () => {
@@ -1913,10 +1976,11 @@ export class WidgetView {
   }
 
   #resultHtml(hit: SearchHit): string {
+    const s = widgetStrings(this.#lang);
     const mine = hit.senderType === 'VISITOR';
     return `<button type="button" class="rd-result" data-jump="${escapeAttr(hit.messageId)}">
       <span class="rd-result-main">
-        <strong>${escapeHtml(mine ? '我' : hit.senderName || '客服')}</strong>
+        <strong>${escapeHtml(mine ? s.meLabel : hit.senderName || s.agentLabel)}</strong>
         <span class="rd-result-excerpt">${formatExcerpt(hit.excerpt)}</span>
       </span>
       <time>${escapeHtml(timeLabel(hit.createdAt))}</time>
@@ -1935,11 +1999,12 @@ export class WidgetView {
       bar.innerHTML = '';
       return;
     }
+    const s = widgetStrings(this.#lang);
     bar.hidden = false;
     bar.innerHTML = `<span class="rd-pinned-icon">${ICONS.pin}</span>
-      <span class="rd-pinned-body">${escapeHtml(latest.content.slice(0, 90) || '[图片/文件]')}</span>
-      ${pinned.length > 1 ? `<span class="rd-pinned-count">${pinned.length} 条置顶</span>` : ''}
-      <button type="button" class="rd-icon rd-pinned-jump" title="查看置顶消息">${ICONS.back}</button>`;
+      <span class="rd-pinned-body">${escapeHtml(latest.content.slice(0, 90) || s.tagMedia)}</span>
+      ${pinned.length > 1 ? `<span class="rd-pinned-count">${escapeHtml(s.pinnedCount(pinned.length))}</span>` : ''}
+      <button type="button" class="rd-icon rd-pinned-jump" title="${escapeAttr(s.viewPinnedMessage)}">${ICONS.back}</button>`;
     (bar.querySelector('.rd-pinned-jump') as HTMLButtonElement).addEventListener('click', () => {
       const target = this.#messagesNode?.querySelector<HTMLElement>(`[data-message="${latest.id}"]`);
       target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -1957,16 +2022,17 @@ export class WidgetView {
     if (!active || active.status !== 'RESOLVED') {
       return '';
     }
+    const s = widgetStrings(this.#lang);
     if (snapshot.rated) {
       const stars = [1, 2, 3, 4, 5]
         .map((score) => `<span class="rd-star${score <= snapshot.rated! ? ' is-on' : ''}" aria-hidden="true">${ICONS.star}</span>`)
         .join('');
-      return `<div class="rd-rate is-done" role="status"><p>感谢评价，已记录 ${snapshot.rated} 星</p><span class="rd-stars">${stars}</span></div>`;
+      return `<div class="rd-rate is-done" role="status"><p>${escapeHtml(s.ratingThanks(snapshot.rated))}</p><span class="rd-stars">${stars}</span></div>`;
     }
     const stars = [1, 2, 3, 4, 5]
-      .map((score) => `<button type="button" class="rd-star" data-score="${score}" title="${score} 分">${ICONS.star}</button>`)
+      .map((score) => `<button type="button" class="rd-star" data-score="${score}" title="${escapeAttr(s.ratingScoreTitle(score))}">${ICONS.star}</button>`)
       .join('');
-    return `<div class="rd-rate"><p>本次服务是否解决了您的问题？</p><span class="rd-stars">${stars}</span></div>`;
+    return `<div class="rd-rate"><p>${escapeHtml(s.ratingPrompt)}</p><span class="rd-stars">${stars}</span></div>`;
   }
 
   #bindRating(node: HTMLElement): void {
@@ -2007,12 +2073,13 @@ export class WidgetView {
     if (node.querySelector('.rd-begin-new')) {
       return;
     }
+    const s = widgetStrings(this.#lang);
     const text = document.createElement('span');
-    text.textContent = '本次会话已结束';
+    text.textContent = s.conversationEnded;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'rd-begin-new';
-    button.textContent = '重新发起';
+    button.textContent = s.restartConversation;
     button.addEventListener('click', () => this.#handlers.onBeginNew());
     node.replaceChildren(text, button);
   }
@@ -2059,8 +2126,9 @@ export class WidgetView {
   #syncVoiceChrome(): void {
     const mic = this.#root.querySelector('.rd-mic') as HTMLButtonElement | null;
     if (mic) {
+      const s = widgetStrings(this.#lang);
       mic.innerHTML = this.#voiceMode ? ICONS.keyboard : ICONS.mic;
-      const label = this.#voiceMode ? '键盘' : '语音';
+      const label = this.#voiceMode ? s.keyboard : s.voice;
       mic.title = label;
       mic.setAttribute('aria-label', label);
       mic.setAttribute('aria-pressed', this.#voiceMode ? 'true' : 'false');
@@ -2211,18 +2279,20 @@ export class WidgetView {
   }
 
   #flashHoldEnd(): void {
+    const s = widgetStrings(this.#lang);
     if (this.#holdCancel) {
-      this.#flashRecordingError('已取消');
+      this.#flashRecordingError(s.micCancelled);
       return;
     }
     if (this.#holdInterrupted) {
-      this.#flashRecordingError('录音没开始，请重新按住说话');
+      this.#flashRecordingError(s.micNotStarted);
       return;
     }
-    this.#flashRecordingError('请按住，直到显示正在录音');
+    this.#flashRecordingError(s.micHoldUntilRecording);
   }
 
   #paintVoice(elapsedMs?: number): void {
+    const s = widgetStrings(this.#lang);
     const holding = this.#fingerDown || this.#recording;
     const cancel = holding && this.#holdCancel;
     const silent = this.#recording && this.#canMeter && !this.#heardSound;
@@ -2232,14 +2302,14 @@ export class WidgetView {
     const hold = this.#holdButton;
     if (hold) {
       const label = cancel
-        ? '松开 取消'
+        ? s.holdReleaseCancel
         : !holding
-          ? '按住 说话'
+          ? s.holdToTalk
           : !this.#recording
-            ? '正在打开麦克风'
+            ? s.micOpening
             : silent
-              ? '未检测到声音'
-              : '正在录音';
+              ? s.micNoSound
+              : s.micRecording;
       hold.textContent = label;
       hold.setAttribute('aria-label', label.replace(/\s/g, ''));
       hold.setAttribute('aria-pressed', holding ? 'true' : 'false');
@@ -2253,12 +2323,12 @@ export class WidgetView {
     const tip = mask.querySelector('.rd-voice-tip');
     if (tip) {
       tip.textContent = cancel
-        ? '松开手指，取消发送'
+        ? s.holdReleaseCancelTip
         : !this.#recording
-          ? '正在打开麦克风，请继续按住'
+          ? s.micOpeningTip
           : silent
-            ? '未检测到声音，请靠近麦克风说话'
-            : '正在录音，松手即可发送';
+            ? s.micNoSoundTip
+            : s.micRecordingTip;
     }
     const waves = mask.querySelector('.rd-voice-waves') as HTMLElement | null;
     const cancelIcon = mask.querySelector('.rd-voice-cancel') as HTMLElement | null;
@@ -2372,9 +2442,10 @@ export class WidgetView {
     try {
       stream = await requestMicrophone(() => navigator.mediaDevices.getUserMedia({ audio: true }));
     } catch (error) {
+      const s = widgetStrings(this.#lang);
       const message = error instanceof Error && error.message.includes('授权未完成')
         ? error.message
-        : '无法访问麦克风，请检查浏览器权限';
+        : s.micPermissionDenied;
       const newerHold = gen !== this.#holdGen && this.#fingerDown;
       if (!newerHold) {
         if (gen === this.#holdGen) {
@@ -2414,7 +2485,7 @@ export class WidgetView {
       this.#unwatchHoldPointer();
       this.#releaseLevelMeter();
       this.#paintVoice();
-      this.#flashRecordingError('无法开始录音');
+      this.#flashRecordingError(widgetStrings(this.#lang).micCannotStart);
       return;
     }
     this.#recorder = recorder;
@@ -2442,7 +2513,7 @@ export class WidgetView {
       this.#recorder = undefined;
       this.#recordChunks = [];
       this.#paintVoice();
-      this.#flashRecordingError('无法开始录音');
+      this.#flashRecordingError(widgetStrings(this.#lang).micCannotStart);
       return;
     }
     this.#recording = true;
@@ -2484,7 +2555,8 @@ export class WidgetView {
     recorder.addEventListener('stop', () => {
       if (cancel) return;
       if (!deliver || chunks.length === 0) {
-        this.#flashRecordingError(tooShort ? '说话时间太短' : '没有录到声音，请检查麦克风');
+        const s = widgetStrings(this.#lang);
+        this.#flashRecordingError(tooShort ? s.micTooShort : s.micNoAudio);
         return;
       }
       this.#handlers.onVoice(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }), elapsed);
@@ -2492,7 +2564,8 @@ export class WidgetView {
     try {
       recorder.stop();
     } catch {
-      if (!cancel) this.#flashRecordingError(tooShort ? '说话时间太短' : '没有录到声音，请检查麦克风');
+      const s = widgetStrings(this.#lang);
+      if (!cancel) this.#flashRecordingError(tooShort ? s.micTooShort : s.micNoAudio);
     }
   }
 
@@ -2563,16 +2636,16 @@ export class WidgetView {
 
   /** 嵌入页顶部名称。宿主 title 优先于入口聊天窗口名称。 */
   #windowTitle(channelTitle?: string): string {
-    return windowTitle(this.#options.title, channelTitle, this.#options.embedded, this.#lang);
+    return windowTitle(this.#resolvedTitle(), channelTitle, this.#options.embedded, this.#lang);
   }
 
-  /** 嵌入方对外名称：窗口名 →「在线客服」。 */
+  /** 嵌入方对外名称：窗口名 →「在线客服」/ Live Support。 */
   #embedSenderName(snapshot: Snapshot): string {
     const name = this.#windowTitle(snapshot.automation?.channelTitle);
     if (name && !this.#isProductSenderName(name)) {
       return name;
     }
-    return '在线客服';
+    return widgetStrings(this.#lang).defaultEmbeddedTitle;
   }
 
   /** 自动回复展示名：嵌入给谁就显示谁，不用产品品牌名。 */

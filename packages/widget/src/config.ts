@@ -22,12 +22,22 @@ export interface TongYuWidgetOptions {
   referrer?: string;
   /** Header text of the panel and the title of the launcher. */
   title?: string;
+  titleZh?: string;
+  titleEn?: string;
   subtitle?: string;
+  subtitleZh?: string;
+  subtitleEn?: string;
   /** 消息列表打开指定历史会话，身份与可见范围仍由服务端验证。 */
   conversationId?: string;
   welcomeMessage?: string;
+  welcomeMessageZh?: string;
+  welcomeMessageEn?: string;
   offlineMessage?: string;
+  offlineMessageZh?: string;
+  offlineMessageEn?: string;
   placeholder?: string;
+  placeholderZh?: string;
+  placeholderEn?: string;
   primaryColor?: string;
   /** Brand image shown in the launcher and panel header (overrides the icon). */
   logoUrl?: string;
@@ -93,7 +103,7 @@ export interface WidgetBridge {
   getVisitor?: () => { externalId?: string; identityToken?: string; displayName?: string; email?: string; phone?: string } | undefined;
 }
 
-const PRODUCT_WINDOW_TITLES = new Set(['通语客服', '语聊客服', 'KeenChat Support', 'Live Support']);
+const PRODUCT_WINDOW_TITLES = new Set(['通语客服', '语聊客服', 'KeenChat 在线客服', 'KeenChat Support', 'Live Support']);
 
 /**
  * 嵌入页顶部名称。宿主用 title 指定时优先于入口里的聊天窗口名称。
@@ -108,19 +118,19 @@ export function windowTitle(
   const host = hostTitle?.trim() ?? '';
   if (host && !PRODUCT_WINDOW_TITLES.has(host)) return host;
   const channel = channelTitle?.trim() ?? '';
-  if (channel) return channel;
+  if (channel && !(lang === 'en' && /[\u4e00-\u9fff]/.test(channel))) return channel;
   if (embedded) return lang === 'en' ? 'Live Support' : '在线客服';
-  return lang === 'en' ? 'KeenChat Support' : (host || '通语客服');
+  return lang === 'en' ? 'KeenChat Support' : (host || 'KeenChat 在线客服');
 }
 
 export const DEFAULTS = {
-  title: '通语客服',
-  subtitle: '通语为您服务',
+  title: 'KeenChat 在线客服',
+  subtitle: 'KeenChat 为您服务',
   welcomeMessage: '',
   offlineMessage: '',
   placeholder: '请输入消息…',
-  // 默认使用通语品牌蓝；接入企业可覆盖，不改已有自定义主题。
-  primaryColor: '#3263FF',
+  // 默认使用 KitSpry Luminous 品牌靛紫；接入企业可覆盖，不改已有自定义主题。
+  primaryColor: '#635BFF',
   logoUrl: '',
   avatarUrl: '',
   customCss: '',

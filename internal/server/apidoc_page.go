@@ -14,10 +14,10 @@ var openAPIPage = template.Must(template.New("openapi").Parse(`<!doctype html>
 <title>{{.Title}}</title>
 <style>
 :root{
-  --bg:#f4f6fb; --panel:#fff; --ink:#101828; --ink2:#344054; --muted:#667085;
-  --line:#e4e9f2; --line2:#d3dbe8; --brand:#2f5cf6; --brand-soft:#eef3ff;
-  --code-bg:#0f1a2b; --code-bar:#132135;
-  --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(16,24,40,.12);
+  --bg:#FAF8FF; --panel:#FFFFFF; --ink:#131B2E; --ink2:#2E364D; --muted:#4A5568;
+  --line:#E2E7FF; --line2:#D4DCFA; --brand:#635BFF; --brand-soft:#EEF0FF;
+  --code-bg:#0f172a; --code-bar:#1e293b;
+  --shadow:0 1px 2px rgba(19,27,46,.04),0 12px 32px -12px rgba(99,91,255,.10);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
