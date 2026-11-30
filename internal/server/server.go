@@ -140,6 +140,7 @@ func (a *API) Handler() http.Handler {
 	a.registerStatic(mux)
 	a.registerWidget(mux)
 	a.registerConsole(mux)
+	a.registerSSO(mux)
 	a.registerNotifications(mux)
 	a.registerAdmin(mux)
 	a.registerPlatform(mux)

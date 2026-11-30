@@ -523,7 +523,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: '帮助与支持',
               children: <Widget>[
                 const Text(
-                  '账号停用和重置密码，请先联系本企业客服主管。席位、套餐，或主管自己无法处理的问题，联系通语技术支持。',
+                  '账号停用和重置密码，请先联系本企业客服主管。席位、套餐，或主管自己无法处理的问题，联系KeenChat 技术支持。',
                 ),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -539,7 +539,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       subject: '工作台帮助',
                     ),
                     icon: const Icon(Icons.headset_mic_outlined, size: 18),
-                    label: const Text('联系通语技术支持'),
+                    label: const Text('联系KeenChat 技术支持'),
                   ),
                 ),
                 Align(
@@ -662,7 +662,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   '选择是否接收新的会话分配',
                                   '退出只结束本机登录；修改密码会结束所有设备的登录',
                                   '按你的工作习惯设置界面与提醒',
-                                  '账号问题先找本企业客服主管，其余联系通语技术支持',
+                                  '账号问题先找本企业客服主管，其余联系KeenChat 技术支持',
                                 ][_settingsTab],
                                 style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant)),
@@ -683,7 +683,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: sections[i]!),
                   const SizedBox(height: 4),
-                  Text('通语工作台 · 协议版本 v1',
+                  Text('KeenChat 工作台 · 协议版本 v1',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.outline, fontSize: 11)),

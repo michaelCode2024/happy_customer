@@ -47,6 +47,18 @@ class PlatformApi {
     }
   }
 
+  Future<String> ssoLogin(String ssoToken) async {
+    final body = await _send('POST', '/api/v1/platform/sso-login',
+        body: <String, dynamic>{'ssoToken': ssoToken}, authorized: false);
+    token = asString(body['token']);
+    if (token.isEmpty) {
+      throw const ApiException(
+          statusCode: 500, code: 'TOKEN_MISSING', message: '服务器未返回登录凭证');
+    }
+    final admin = asMap(body['admin']);
+    return asString(admin['email']);
+  }
+
   Future<Map<String, dynamic>> quotas({String query = '', int offset = 0}) =>
       _send('GET', '/api/v1/platform/quotas',
           query: {'q': query, 'offset': '$offset', 'limit': '100'});

@@ -6,6 +6,7 @@ import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/platform/platform_api.dart';
 import 'package:tongyu_agent_console/src/platform/platform_models.dart';
 import 'package:tongyu_agent_console/src/state/credential_store.dart';
+import 'package:tongyu_agent_console/src/util/console_surface.dart';
 
 /// Which screen the operations console is showing.
 enum PlatformPhase { booting, locked, signingIn, ready }
@@ -102,6 +103,37 @@ class PlatformController extends ChangeNotifier {
   ///
   /// A stale token is not an error worth alarming the operator with: it is the
   Future<void> bootstrap() async {
+    final ssoToken = consumeSsoTokenFromUrl('platform');
+    if (ssoToken != null) {
+      final origin = PlatformApi(server: currentBrowserOrigin()).server;
+      if (origin.isNotEmpty) {
+        final api = _makeApi(origin);
+        try {
+          final adminEmail = await api.ssoLogin(ssoToken);
+          final overview = await api.overview();
+          final meta = await api.meta();
+          _profile = await api.profile();
+          await _store.saveServer(origin);
+          await _store.savePlatformToken(api.token);
+          if (adminEmail.isNotEmpty) {
+            await _store.savePlatformEmail(adminEmail);
+          }
+          _api = api;
+          _server = origin;
+          _overview = overview;
+          _meta = meta;
+          _section = PlatformSection.overview;
+          _error = null;
+          _setPhase(PlatformPhase.ready);
+          unawaited(refreshTenants());
+          unawaited(refreshAiUsage());
+          return;
+        } on ApiException catch (failure) {
+          api.close();
+          _error = failure.message;
+        }
+      }
+    }
     _server = await _store.loadServer() ?? '';
     if (_server.isEmpty) {
       _setPhase(PlatformPhase.locked);

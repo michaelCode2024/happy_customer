@@ -340,7 +340,7 @@ func renderOpenAPI(src string) openAPIView {
 
 func renderDocPage(src string, cur docEntry) openAPIView {
 	body, headings, snippets := renderDocFull(src)
-	title := "通语开放接口文档"
+	title := "KeenChat 开放接口文档"
 	subtitle := "业务系统服务端对接参考"
 	if len(headings) > 0 {
 		title = headings[0].Text

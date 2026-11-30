@@ -447,7 +447,7 @@ List<String> browserNotificationSettingsSteps() {
   switch (defaultTargetPlatform) {
     case TargetPlatform.iOS:
       return const [
-        '打开手机「设置」→「通知」→ 找到浏览器或已添加到主屏幕的通语',
+        '打开手机「设置」→「通知」→ 找到浏览器或已添加到主屏幕的KeenChat',
         '打开「允许通知」，并勾选声音与横幅',
         '回到这里点「重新检查」',
       ];

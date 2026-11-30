@@ -343,6 +343,9 @@ func (a *API) listConversations(w http.ResponseWriter, r *http.Request, p auth.P
 		fail(w, 404, "客服入口已停用")
 		return
 	}
+	if online == 0 && a.tenantTelegramOnline(r.Context(), p.TenantID) {
+		online = 1
+	}
 	// 恢复匿名历史及长连接重连时仍读取最新渠道皮肤，不能只在首次bootstrap应用。
 	respond(w, 200, map[string]any{"items": items, "agentsOnline": online, "aiEnabled": aiEnabled && a.tenantHasFeature(r.Context(), p.TenantID, "ai") && a.ai.Available() && a.cfg.AI.AutoReplyEnabled, "welcomeMessage": welcome, "offlineMessage": offline, "automation": a.publicAutomation(r.Context(), p.InboxID),
 		"inbox": map[string]any{"customCss": css, "logoUrl": logo, "avatarUrl": avatar, "fontFamily": font, "bubbleRadius": radius, "reopenGraceMinutes": reopenGrace, "hidePoweredBy": a.cfg.Edition != "lite", "poweredByUrl": a.cfg.PoweredByURL}})

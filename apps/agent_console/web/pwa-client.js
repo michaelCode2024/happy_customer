@@ -133,8 +133,8 @@
     }
     if(action==='install'){
       if(installed())return '已作为应用打开';
-      if(installEvent){const event=installEvent;installEvent=null;try{await event.prompt();const choice=await event.userChoice;return choice.outcome==='accepted'?'请完成浏览器的安装确认，然后从桌面图标打开通语':'已取消安装，可稍后在个人设置中重新安装';}finally{installChanged();}}
-      return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'请在 Safari 中点「分享 → 添加到主屏幕」，如有「作为 Web App 打开」请保持开启':'请使用浏览器菜单中的「安装通语」或「安装应用」；首次访问请等待离线资源准备完成';
+      if(installEvent){const event=installEvent;installEvent=null;try{await event.prompt();const choice=await event.userChoice;return choice.outcome==='accepted'?'请完成浏览器的安装确认，然后从桌面图标打开KeenChat':'已取消安装，可稍后在个人设置中重新安装';}finally{installChanged();}}
+      return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'请在 Safari 中点「分享 → 添加到主屏幕」，如有「作为 Web App 打开」请保持开启':'请使用浏览器菜单中的「安装KeenChat」或「安装应用」；首次访问请等待离线资源准备完成';
     }
     if(action==='checkUpdate'){
       const reg=await window.tongyuPwaReady;await reg.update();

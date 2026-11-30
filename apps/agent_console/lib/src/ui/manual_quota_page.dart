@@ -682,7 +682,7 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
           padding: const EdgeInsets.fromLTRB(18, 28, 18, 20),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('通语',
+            Text('KeenChat',
                 style: TextStyle(
                     color: theme.colorScheme.onSurface,
                     fontSize: 24,

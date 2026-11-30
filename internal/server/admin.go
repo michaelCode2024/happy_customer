@@ -688,7 +688,7 @@ func (a *API) adminSnippet(w http.ResponseWriter, r *http.Request, p auth.Princi
 		html.EscapeString(base) + "\" data-inbox-key=\"" + html.EscapeString(publicKey) + "\"></script>"
 	// 宿主项目用 iframe 嵌 H5：宽高由父页控制；parentOrigin 限制 postMessage 目标。
 	iframeTag := `<iframe src="` + html.EscapeString(h5URL) + `?parentOrigin=*"` +
-		` title="通语客服" style="border:0;width:100%;height:100%;min-height:520px" allow="microphone;clipboard-write"></iframe>`
+		` title="KeenChat AI 客服" style="border:0;width:100%;height:100%;min-height:520px" allow="microphone;clipboard-write"></iframe>`
 	// 接入状态。visitor.last_seen_at 是「有人来过」的信号：组件一打开就会 upsert
 	// 访客，不必等到发消息，所以它比会话时间更早反映接入是否生效。
 	// conversation.source 用来区分哪些渠道真的发起过会话，供渠道卡显示「已接入」。

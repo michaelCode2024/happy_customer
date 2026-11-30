@@ -681,7 +681,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               subject: '工作台席位与套餐',
             ),
             icon: const Icon(Icons.headset_mic_outlined, size: 16),
-            label: const Text('如需增加坐席、提升额度或变更套餐，请联系通语技术支持'),
+            label: const Text('如需增加坐席、提升额度或变更套餐，请联系KeenChat 技术支持'),
           ),
         ),
       ]);

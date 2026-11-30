@@ -142,7 +142,7 @@ class _MustChangePasswordPageState extends State<MustChangePasswordPage> {
                       ),
                       subject: '工作台修改密码',
                     ),
-            child: const Text('修改遇到问题？联系通语技术支持'),
+            child: const Text('修改遇到问题？联系KeenChat 技术支持'),
           ),
         ],
       ),

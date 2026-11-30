@@ -1,233 +1,173 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="通语是带 AI 自动接待的企业客服平台：AI 全天候回答客户，答不准自动转人工，客服在同一个工作台接着服务。">
-  <meta name="theme-color" content="#3263ff">
-  <title>通语 TongYu · AI 自动接待的企业客服平台</title>
+  <meta name="description" content="KeenChat 通语企业客服云系统功能直达入口：坐席接待工作台、平台租户管理、客户端下载与开放接口文档。">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>通语 KeenChat · 系统功能入口导航台</title>
   <link rel="icon" href="/website/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/website/home.css"><link rel="stylesheet" href="/website/support.css">
+  <link rel="stylesheet" href="/website/support.css">
   <script src="/website/support.js" defer></script>
-  <script src="/website/i18n-checkout.js" defer></script>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --ink2: #475569;
+      --muted: #64748b;
+      --line: #dce3ec;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.6; min-height: 100dvh; display: flex; flex-direction: column; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { width: min(980px, 100% - 32px); margin: 0 auto; }
+    header { background: #fff; border-bottom: 1px solid var(--line); }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 0; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+    .brand span { font-size: 12px; font-weight: 600; color: var(--muted); padding-left: 10px; border-left: 1px solid var(--line); }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-sm { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: #fff; color: var(--ink2); cursor: pointer; }
+    .btn-sm:hover { border-color: var(--blue); color: var(--blue); }
+    main { flex: 1; padding: 40px 0 56px; }
+    .head-box { margin-bottom: 24px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); font-size: 12px; font-weight: 700; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+    h1 { margin: 10px 0 6px; font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.02em; }
+    .sub { margin: 0; color: var(--ink2); font-size: 14.5px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+    .entry-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; transition: border-color .15s, box-shadow .15s; }
+    .entry-card:hover { border-color: var(--blue); box-shadow: 0 8px 24px rgba(15, 23, 42, .06); }
+    .entry-card.primary { border-top: 3px solid var(--blue); }
+    .role-tag { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    .entry-card h2 { margin: 0 0 6px; font-size: 18px; }
+    .entry-card p { margin: 0; color: var(--ink2); font-size: 13.5px; }
+    .entry-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid #f1f5f9; font-size: 13px; }
+    .route-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); background: #f8fafc; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); }
+    .go { font-weight: 700; color: var(--blue); }
+    .visitor-bar { margin-top: 18px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .btn-primary { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 8px; background: var(--blue); color: #fff; font-size: 13.5px; font-weight: 700; border: none; cursor: pointer; }
+    .btn-primary:hover { background: #1e40af; }
+    footer { padding: 18px 0; border-top: 1px solid var(--line); background: #fff; font-size: 12.5px; color: var(--muted); }
+    .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+    @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } .brand span { display: none; } }
+  </style>
 </head>
 <body data-tongyu-dock>
-  <a class="skip" href="#main">跳转到正文</a>
-  <header class="site-header">
-    <nav class="wrap nav" aria-label="主导航">
-      <a class="brand" href="/" aria-label="通语首页"><img src="/website/logo.svg" width="36" height="36" alt=""><strong>通语</strong><span>企业客服平台</span></a>
-      <div class="nav-links">
-        <a class="is-ai" href="#ai"><span class="spark" aria-hidden="true"></span>AI 接待</a>
-        <a href="#product">产品能力</a>
-        <a href="#integrate">接入方式</a>
-        <a href="#plans">服务方案</a>
-        <a href="/docs">接口文档</a>
-        <a href="/website/help.html" data-open="support">技术支持</a>
+  <header>
+    <div class="wrap topbar">
+      <a class="brand" href="/">
+        <img src="/website/logo.svg" width="32" height="32" alt="">
+        <strong>通语 KeenChat</strong>
+        <span data-zh="系统功能入口导航台" data-en="System Workspace Portal">系统功能入口导航台</span>
+      </a>
+      <div class="top-actions">
+        <button id="lang-btn" class="btn-sm" type="button">EN</button>
+        <a class="btn-sm" href="https://kitspry.com/zh/keenchat/" id="suite-link" data-zh="← 产品介绍与方案官网" data-en="← Product Overview & Pricing">← 产品介绍与方案官网</a>
       </div>
-      <div class="nav-actions">
-        <button id="site-lang-toggle" class="btn btn-outline btn-sm" type="button" aria-label="Switch language">EN</button>
-        <a href="/downloads/" data-i18n="nav_downloads">客户端下载</a>
-        <a href="/console/?surface=agent" data-i18n="nav_login">登录</a>
-        <button class="btn btn-outline btn-sm" type="button" data-open="business" data-i18n="nav_contact">商务合作</button>
-        <a class="btn btn-primary btn-sm" href="/console/?surface=agent" data-i18n="nav_console">进入工作台</a>
-      </div>
-    </nav>
+    </div>
   </header>
 
-  <main id="main">
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <h1>客户来问，AI 先答；<br>答不准，转人工。</h1>
-          <p class="lead">通语是带 AI 自动接待的企业客服平台。接入你的知识库后，AI 全天候回答客户，回答逐字出现；遇到答不准的问题，自动转给人工客服，在同一个工作台接着服务。</p>
-          <div class="hero-actions">
-            <button class="btn btn-primary" type="button" data-open="business" data-prefill="我想预约一次产品演示">预约演示</button>
-            <button class="btn btn-ghost" type="button" data-open="business">体验 AI 接待</button>
+  <main>
+    <div class="wrap">
+      <div class="head-box">
+        <span class="badge"><span class="dot"></span><span data-zh="KeenChat Cloud 线上节点运行中" data-en="KeenChat Cloud Live Instance">KeenChat Cloud 线上节点运行中</span></span>
+        <h1 data-zh="请选择你要进入的具体工作端" data-en="Select Workspace Destination">请选择你要进入的具体工作端</h1>
+        <p class="sub" data-zh="产品能力介绍与商业报价已统一收口至 KitSpry 总官网；本页仅提供各角色端直达入口。" data-en="Product details and pricing are unified on KitSpry.com. Choose your direct operational entry below.">产品能力介绍与商业报价已统一收口至 KitSpry 总官网；本页仅提供各角色端直达入口。</p>
+      </div>
+
+      <div class="grid">
+        <a class="entry-card primary" href="/console/?surface=agent">
+          <div>
+            <span class="role-tag" data-zh="客服坐席端" data-en="Agent Console">客服坐席端</span>
+            <h2 data-zh="进入坐席接待工作台" data-en="Agent Reception Workbench">进入坐席接待工作台</h2>
+            <p data-zh="一线客服登录入口：实时处理访客咨询、查看 AI 知识库应答记录、多语种自动互译与人工接管。" data-en="Live chat inbox for support agents: handle visitor threads, AI handoffs, and real-time translation.">一线客服登录入口：实时处理访客咨询、查看 AI 知识库应答记录、多语种自动互译与人工接管。</p>
           </div>
-          <p class="hero-hint"><span class="spark" aria-hidden="true"></span>右下角就是通语 AI，现在就可以问它。</p>
-        </div>
-
-        <figure class="transcript" aria-label="一段夜间咨询：AI 先回答，次日早上商务顾问接手">
-          <div class="transcript-head">
-            <img src="/website/logo.svg" width="30" height="30" alt="">
-            <div><strong>通语商务咨询</strong><span>网站咨询</span></div>
+          <div class="entry-foot">
+            <code class="route-code">/console/?surface=agent</code>
+            <span class="go" data-zh="进入工作台 →" data-en="Open Console →">进入工作台 →</span>
           </div>
-          <ol class="t-list">
-            <li class="t-row visitor"><time>23:41</time><p class="bubble">你们晚上也有人回复吗？</p></li>
-            <li class="t-row ai"><time>23:41</time><p class="bubble"><span class="who">通语 AI 助手<b class="ai-badge">AI</b></span>有的。我是通语 AI 助手，全天在线，你的问题我先来回答。</p></li>
-            <li class="t-row visitor"><time>23:42</time><p class="bubble">我们自己的 App 也能接入吗？</p></li>
-            <li class="t-row ai"><time>23:42</time><p class="bubble"><span class="who">通语 AI 助手<b class="ai-badge">AI</b></span>可以。App 里用 WebView 打开客服链接就行；已登录用户的身份可以一起带过来，客服能看到是谁在咨询。</p></li>
-            <li class="t-row visitor"><time>23:44</time><p class="bubble">想要一份正式报价。</p></li>
-            <li class="t-row handoff"><time>23:44</time><p class="sys">正在为你转接人工客服，请稍候。</p></li>
-            <li class="t-gap" aria-hidden="true"><span>次日</span></li>
-            <li class="t-row human"><time>09:02</time><p class="bubble"><span class="who">商务顾问 林晓</span>早上好，我是林晓。昨晚的问题都看到了，我按你们的团队规模出一份方案发你。</p></li>
-          </ol>
-        </figure>
-      </div>
-    </section>
+        </a>
 
-    <section id="ai" class="section">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>AI 先接待，复杂的交给人</h2>
-          <p>为接入入口开启 AI 自动接待后，客户发来的消息先由 AI 回答。它围绕企业知识库作答；把握不大的问题，交给人工客服。</p>
-        </div>
-        <ol class="flow">
-          <li><span class="step">1</span><h3>客户发来问题</h3><p>网站、H5 和 App 里的咨询，都先交给 AI。</p></li>
-          <li><span class="step">2</span><h3>AI 查知识库作答</h3><p>结合最近几轮对话理解问题，回答逐字出现在客户屏幕上。</p></li>
-          <li><span class="step">3</span><h3>把握不大就转人工</h3><p>低于你设定的标准时自动转人工，并告诉客户正在转接。</p></li>
-          <li><span class="step">4</span><h3>没答上的问题汇总</h3><p>近 30 天 AI 没解决的问题按出现次数排好，补一条知识，下次就能答。</p></li>
-        </ol>
-        <div class="evidence">
-          <figure>
-            <img class="ev-shot" src="/website/ai-reply.webp" width="400" height="610" loading="lazy" decoding="async" alt="通语技术支持窗口：客户说收不到新消息提醒，通语 AI 助手给出三步检查方法，回复带 AI 标识，下方有转人工按钮。">
-            <figcaption><b>客户看到的</b>：AI 回复带「AI」标识，客户随时可以点「转人工」。</figcaption>
-          </figure>
-          <div class="ev-side">
-            <figure>
-              <div class="console-card" role="img" aria-label="工作台里的未解决问题列表：按出现次数列出 AI 没解决的问题，每条都可以补充知识">
-                <div class="cc-head"><strong>未解决问题</strong><span>近 30 天未被 AI 解决的问题，帮助团队补充知识</span></div>
-                <ul class="cc-list">
-                  <li><div><b>可以开增值税专用发票吗？</b><small><span class="cc-count">出现 6 次</span> · 知识库没有匹配的答案</small></div><span class="cc-btn">补充知识</span></li>
-                  <li><div><b>旧系统的聊天记录能导进来吗？</b><small><span class="cc-count">出现 4 次</span> · 知识覆盖不足，需要人工确认</small></div><span class="cc-btn">补充知识</span></li>
-                  <li><div><b>客服账号能按部门分组吗？</b><small><span class="cc-count">出现 3 次</span> · 知识库没有匹配的答案</small></div><span class="cc-btn">补充知识</span></li>
-                </ul>
-              </div>
-              <figcaption><b>团队看到的</b>：AI 没解决的问题自动汇总，点「补充知识」就能补上。</figcaption>
-            </figure>
-            <ul class="ai-facts">
-              <li>人工接手后，AI 自动停止回复，不会和客服抢话。</li>
-              <li>每个接入入口都能单独开关 AI，并设置转人工的标准。</li>
-              <li>客户随时可以点「转人工」，不会被困在机器人里。</li>
-            </ul>
+        <a class="entry-card" href="/console/?surface=platform">
+          <div>
+            <span class="role-tag" data-zh="租户管理端" data-en="Platform Admin">租户管理端</span>
+            <h2 data-zh="进入平台与超管控制台" data-en="Platform & Tenant Admin">进入平台与超管控制台</h2>
+            <p data-zh="管理员登录入口：管理租户空间、配置网站接入渠道、AI 知识库文档与 Telegram 群组绑定。" data-en="Admin portal for tenant provisioning, inbox channels, RAG knowledge docs, and Telegram binding.">管理员登录入口：管理租户空间、配置网站接入渠道、AI 知识库文档与 Telegram 群组绑定。</p>
           </div>
-        </div>
-      </div>
-    </section>
+          <div class="entry-foot">
+            <code class="route-code">/console/?surface=platform</code>
+            <span class="go" data-zh="进入管理端 →" data-en="Open Admin →">进入管理端 →</span>
+          </div>
+        </a>
 
-    <section id="assist" class="section mist">
-      <div class="wrap assist-grid">
-        <div class="section-head">
-          <h2>人工接待时，<br>AI 在旁边帮忙</h2>
-          <p>客服在工作台里一键调用这些功能。结果只给客服看，确认后再发给客户。</p>
-        </div>
-        <ul class="assist-panel">
-          <li><span class="chip"><span class="spark" aria-hidden="true"></span>建议回复</span><p>根据客户最新的问题和知识库起草一条回复，可以直接采纳到输入框。</p></li>
-          <li><span class="chip"><span class="spark" aria-hidden="true"></span>摘要</span><p>长对话压成几句话，转交同事、交班时一看就懂。</p></li>
-          <li><span class="chip"><span class="spark" aria-hidden="true"></span>情感</span><p>判断客户是着急还是不满，先安抚再解决。</p></li>
-          <li><span class="chip"><span class="spark" aria-hidden="true"></span>翻译</span><p>客户用外语提问，也能看懂、能回复。</p></li>
-          <li><span class="chip"><span class="spark" aria-hidden="true"></span>润色</span><p>把写好的草稿改得更得体，同样可以一键采纳。</p></li>
-          <li><span class="chip"><span class="spark" aria-hidden="true"></span>下一步</span><p>提示接下来该问什么、做什么。</p></li>
-        </ul>
-      </div>
-    </section>
+        <a class="entry-card" href="/downloads/">
+          <div>
+            <span class="role-tag" data-zh="App 客户端" data-en="Client Apps">App 客户端</span>
+            <h2 data-zh="桌面与安卓客户端下载" data-en="Android & Desktop Downloads">桌面与安卓客户端下载</h2>
+            <p data-zh="下载 Android 坐席端签名安装包（APK）或安装桌面/手机 PWA 端，随时随地接收新消息推送。" data-en="Download signed Android agent APK or install mobile/desktop PWA with instant push alerts.">下载 Android 坐席端签名安装包（APK）或安装桌面/手机 PWA 端，随时随地接收新消息推送。</p>
+          </div>
+          <div class="entry-foot">
+            <code class="route-code">/downloads/</code>
+            <span class="go" data-zh="前往下载页 →" data-en="Downloads →">前往下载页 →</span>
+          </div>
+        </a>
 
-    <section id="product" class="section">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>一个工作台，接住所有咨询</h2>
-          <p>AI 之外，接待、协作和提醒也都准备好了。</p>
-        </div>
-        <div class="cap-grid">
-          <article><i class="tile blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i><h3>统一接待</h3><p>网站、H5 和 App 的咨询进同一个工作台，客户资料和历史消息一起看。</p></article>
-          <article><i class="tile teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 22v-3c0-6 16-6 16 0v3"/></svg></i><h3>团队协作</h3><p>会话分配、转交同事、内部群聊，谁在跟进一目了然。</p></article>
-          <article><i class="tile amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/></svg></i><h3>自动引导</h3><p>欢迎语、常见问题、菜单和服务卡片，客户一进来就知道怎么问。</p></article>
-          <article><i class="tile violet" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h13v10H3zM7 18h5M9.5 14v4M17 9h4v11h-4z"/></svg></i><h3>多端在线</h3><p>网页工作台、安卓客户端、iPhone 添加到主屏幕，新消息及时提醒。</p></article>
-        </div>
+        <a class="entry-card" href="/docs">
+          <div>
+            <span class="role-tag" data-zh="技术接入端" data-en="Developer Docs">技术接入端</span>
+            <h2 data-zh="开放接口与嵌入文档" data-en="Web SDK & OpenAPI Docs">开放接口与嵌入文档</h2>
+            <p data-zh="查看一行代码挂载 Web 访客组件、App H5 内嵌参数、已登录用户身份签名与 Webhook 回调说明。" data-en="Integration reference for Web widget snippet, mobile WebView, visitor SSO, and webhooks.">查看一行代码挂载 Web 访客组件、App H5 内嵌参数、已登录用户身份签名与 Webhook 回调说明。</p>
+          </div>
+          <div class="entry-foot">
+            <code class="route-code">/docs</code>
+            <span class="go" data-zh="查看接口文档 →" data-en="Read Docs →">查看接口文档 →</span>
+          </div>
+        </a>
       </div>
-    </section>
 
-    <section id="integrate" class="section mist">
-      <div class="wrap integrate-grid">
+      <div class="visitor-bar">
         <div>
-          <div class="section-head">
-            <h2>复制一段代码，网站就有 AI 客服</h2>
-            <p>在工作台的接入管理里建好入口，把代码放进网站页面。手机网页和 App 用同一个入口，AI 设置也是同一套。</p>
-          </div>
-          <ul class="ways">
-            <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 4l-4 16"/></svg></i><div><b>网站嵌入</b><span>一段代码，页面右下角出现客服入口。</span></div></li>
-            <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 14 4-4M8 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 10a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2"/></svg></i><div><b>H5 客服链接</b><span>手机网页、短信和二维码里直接打开。</span></div></li>
-            <li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10v20H7zM11 18h2"/></svg></i><div><b>App 内嵌</b><span>WebView 打开客服链接；已登录用户的身份由你们后端签发票据带入。</span></div></li>
-          </ul>
+          <strong data-zh="想以【网站访客身份】直接测试 AI 秒回与转人工？" data-en="Want to test live AI reception & Telegram handoff as a visitor?">想以【网站访客身份】直接测试 AI 秒回与转人工？</strong>
+          <div style="font-size:13px;color:var(--ink2)" data-zh="点击右侧按钮即可唤起真实运行中的通语访客聊天窗口。" data-en="Click the button to launch the live visitor chat widget right on this page.">点击右侧按钮即可唤起真实运行中的通语访客聊天窗口。</div>
         </div>
-        <figure class="code-card">
-          <figcaption><i></i><i></i><i></i>网站嵌入代码</figcaption>
-<pre><code><span class="tok-tag">&lt;script</span> <span class="tok-attr">defer</span>
-  <span class="tok-attr">src</span>=<span class="tok-val">"https://你的域名/widget.js"</span>
-  <span class="tok-attr">data-endpoint</span>=<span class="tok-val">"https://你的域名"</span>
-  <span class="tok-attr">data-inbox-key</span>=<span class="tok-val">"你的入口标识"</span><span class="tok-tag">&gt;&lt;/script&gt;</span></code></pre>
-          <p class="code-note">API Key 只留在你们的服务器上，不会出现在网页里。</p>
-        </figure>
+        <button class="btn-primary" type="button" data-open="business" data-prefill="你好，我正在测试通语访客端 AI 自动接待与转人工流程。" data-zh="唤起访客对话窗体验" data-en="Launch Visitor Chat Demo">唤起访客对话窗体验</button>
       </div>
-    </section>
-
-    <section id="plans" class="section">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>按团队需要选择方案</h2>
-          <p>AI 自动接待和 AI 坐席助手可以按需开通。报价由商务顾问根据你的团队情况给出。</p>
-        </div>
-        <div class="plan-grid">
-          <article class="plan">
-            <h3>基础接待</h3><p>适合建立在线服务入口的团队</p>
-            <ul><li>网站与 H5 接入</li><li>日常消息接待</li><li>客户资料与快捷回复</li></ul>
-            <button class="btn btn-ghost" type="button" data-open="business" data-prefill="我想了解「基础接待」方案">咨询这个方案</button>
-          </article>
-          <article class="plan featured">
-            <h3>团队协作</h3><p>适合需要多人分工的客服团队</p>
-            <ul><li>会话分配与转接</li><li>团队成员与角色</li><li>知识库与自动化配置</li></ul>
-            <button class="btn btn-primary" type="button" data-open="business" data-prefill="我想了解「团队协作」方案">咨询这个方案</button>
-          </article>
-          <article class="plan">
-            <h3>企业接入</h3><p>适合需要系统对接的企业</p>
-            <ul><li>现有业务系统接入评估</li><li>身份与业务场景梳理</li><li>实施范围与服务方案沟通</li></ul>
-            <button class="btn btn-ghost" type="button" data-open="business" data-prefill="我想了解「企业接入」方案">咨询这个方案</button>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section id="contact" class="section mist">
-      <div class="wrap doors">
-        <article class="door business">
-          <h2>商务合作</h2>
-          <p>预约演示、申请试用、方案报价、渠道合作，都可以在这里谈。通语 AI 先回答，需要时为你转接商务顾问。</p>
-          <div class="door-topics">
-            <button type="button" data-open="business" data-prefill="我想预约一次产品演示"><span>预约演示</span></button>
-            <button type="button" data-open="business" data-prefill="我想申请试用"><span>申请试用</span></button>
-            <button type="button" data-open="business" data-prefill="想了解服务方案和报价"><span>方案报价</span></button>
-            <button type="button" data-open="business" data-prefill="想谈一下渠道合作"><span>渠道合作</span></button>
-          </div>
-          <div class="door-actions"><button class="btn btn-light" type="button" data-open="business">联系商务顾问</button></div>
-        </article>
-        <article class="door support">
-          <h2>技术支持</h2>
-          <p>已经在用通语？登录、接入和使用中遇到问题，找技术支持。AI 先帮你排查，解决不了转技术同事。</p>
-          <div class="door-topics">
-            <button type="button" data-open="support" data-prefill="网站接入遇到问题："><span>接入与集成</span></button>
-            <button type="button" data-open="support" data-prefill="登录遇到问题："><span>登录与账号</span></button>
-            <button type="button" data-open="support" data-prefill="消息或通知异常："><span>消息与通知</span></button>
-          </div>
-          <div class="door-actions"><button class="btn btn-primary" type="button" data-open="support">联系技术支持</button><a class="btn btn-ghost" href="/website/help.html">查看帮助文档</a></div>
-        </article>
-      </div>
-    </section>
+    </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="wrap footer-grid">
-      <div>
-        <a class="brand" href="/"><img src="/website/logo.svg" width="34" height="34" alt=""><strong>通语</strong></a>
-        <p>带 AI 自动接待的企业客服平台。让每一次咨询，都有回应。</p>
-      </div>
-      <div><strong class="f-title">产品</strong><a href="#ai">AI 接待</a><a href="#product">产品能力</a><a href="#integrate">接入方式</a><a href="#plans">服务方案</a></div>
-      <div><strong class="f-title">合作</strong><a href="#contact" data-open="business">商务合作</a><a href="#contact" data-open="business" data-prefill="我想预约一次产品演示">预约演示</a><a href="#contact" data-open="business" data-prefill="我想申请试用">申请试用</a></div>
-      <div><strong class="f-title">支持</strong><a href="/docs">接口文档</a><a href="/website/help.html" data-open="support">技术支持</a><a href="/website/help.html">帮助文档</a><a href="/downloads/">客户端下载</a><a href="/console/?surface=agent">企业工作台登录</a><a href="/console/?surface=platform">平台管理入口</a></div>
+  <footer>
+    <div class="wrap foot-row">
+      <span>KeenChat Cloud · Powered by KitSpry</span>
+      <a href="https://kitspry.com/zh/" id="foot-suite" data-zh="KitSpry 企业商业软件总官网 ↗" data-en="KitSpry Enterprise Software Suite ↗">KitSpry 企业商业软件总官网 ↗</a>
     </div>
-    <div class="wrap footer-bottom"><span>通语 TongYu 企业客服平台</span><span>页面中的对话与姓名为演示内容</span></div>
   </footer>
+
+  <script>
+    (function () {
+      var en = false;
+      var btn = document.getElementById("lang-btn");
+      var suiteLink = document.getElementById("suite-link");
+      var footSuite = document.getElementById("foot-suite");
+      function apply() {
+        document.documentElement.lang = en ? "en" : "zh-CN";
+        btn.textContent = en ? "中文" : "EN";
+        suiteLink.href = en ? "https://kitspry.com/keenchat/" : "https://kitspry.com/zh/keenchat/";
+        footSuite.href = en ? "https://kitspry.com/" : "https://kitspry.com/zh/";
+        document.querySelectorAll("[data-zh]").forEach(function (el) {
+          el.textContent = en ? el.getAttribute("data-en") : el.getAttribute("data-zh");
+        });
+      }
+      if (/^en/i.test(location.search.replace(/^\?lang=/, "")) || (!/^zh/i.test(navigator.language || "") && location.search.indexOf("lang=zh") < 0 && false)) {
+        en = true;
+      }
+      btn.addEventListener("click", function () { en = !en; apply(); });
+    })();
+  </script>
 </body>
 </html>

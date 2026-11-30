@@ -96,7 +96,7 @@ class _PwaPanelState extends State<PwaPanel> {
         builder: (c) => PopScope(
             canPop: false,
             child: AlertDialog(
-                title: const Text('通语有新版本'),
+                title: const Text('KeenChat有新版本'),
                 content: SizedBox(
                     width: 400,
                     child: SingleChildScrollView(
@@ -174,23 +174,23 @@ class _PwaPanelState extends State<PwaPanel> {
                 '点击浏览器的分享按钮（方框向上箭头）',
                 '选择「添加到主屏幕」，如未看到请向下滚动菜单',
                 '如有「作为 Web App 打开」请保持开启，再点击「添加」',
-                '回到主屏幕，点击「通语」图标打开'
+                '回到主屏幕，点击「KeenChat」图标打开'
               ]
             : android
                 ? [
                     '点击下方「继续安装」，在浏览器弹窗中确认',
                     '如没有弹窗，打开浏览器右上角菜单，选择「安装应用」或「添加到主屏幕」',
-                    '安装完成后，从主屏幕的「通语」图标打开'
+                    '安装完成后，从主屏幕的「KeenChat」图标打开'
                   ]
                 : [
                     '点击下方「继续安装」，在浏览器弹窗中确认',
                     '如没有弹窗，使用地址栏安装图标或浏览器菜单中的「安装应用」；建议使用 Chrome 或 Edge',
-                    '安装完成后，从桌面或应用列表打开「通语」'
+                    '安装完成后，从桌面或应用列表打开「KeenChat」'
                   ];
     showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-              title: Text(ios ? '将通语添加到主屏幕' : '安装通语应用'),
+              title: Text(ios ? '将KeenChat添加到主屏幕' : '安装KeenChat应用'),
               content: SizedBox(
                   width: 400,
                   child: SingleChildScrollView(
@@ -339,7 +339,7 @@ class _PwaPanelState extends State<PwaPanel> {
 
     return DeskBar(
       tone: DeskBarTone.info,
-      message: '通语工作台新版本已就绪，点击「立即更新」即可应用',
+      message: 'KeenChat 工作台新版本已就绪，点击「立即更新」即可应用',
       actionLabel: '立即更新',
       onAction: _confirmUpdate,
     );

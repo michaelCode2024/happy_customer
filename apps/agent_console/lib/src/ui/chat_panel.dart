@@ -2558,9 +2558,9 @@ class _AutomationReplyBubble extends StatelessWidget {
   final bool flash;
 
   static const _productSenderNames = {
-    '通语助手',
+    'KeenChat AI 助手',
     '语聊助手',
-    '通语客服',
+    'KeenChat AI 客服',
     '语聊客服',
     'AI 助手',
     'AI助手',

@@ -287,6 +287,28 @@ class TongYuApi {
     );
   }
 
+  Future<StoredSession> ssoLogin({
+    required String server,
+    required String ssoToken,
+  }) async {
+    final origin = normalizeServer(server);
+    final body = await _send(
+      'POST',
+      '/api/v1/console/sso-login',
+      origin: origin,
+      body: <String, dynamic>{'ssoToken': ssoToken},
+      authorized: false,
+    );
+    token = asString(body['token']);
+    return StoredSession(
+      server: origin,
+      token: token,
+      agent: AgentProfile.fromJson(asMap(body['agent'])),
+      tenant: TenantInfo.fromJson(asMap(body['tenant'])),
+      inboxes: asMapList(body['inboxes']).map(InboxInfo.fromJson).toList(),
+    );
+  }
+
   Future<void> logout() async {
     await _send('POST', '/api/v1/console/logout',
         body: const <String, dynamic>{});

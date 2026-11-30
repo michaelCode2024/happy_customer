@@ -8,6 +8,7 @@ import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/state/credential_store.dart';
+import 'package:tongyu_agent_console/src/util/console_surface.dart';
 
 /// How long a stored session is trusted locally before the console asks for a
 /// password again.
@@ -89,6 +90,28 @@ class SessionController extends ChangeNotifier {
   /// reset the password), and finding that out on the first message send is far
   /// worse than finding it out during start-up.
   Future<void> bootstrap() async {
+    final ssoToken = consumeSsoTokenFromUrl('agent');
+    if (ssoToken != null) {
+      final origin = TongYuApi.normalizeServer(currentBrowserOrigin());
+      if (origin.isNotEmpty) {
+        final api = _apiFactory(origin);
+        try {
+          final signedIn = await api.ssoLogin(server: origin, ssoToken: ssoToken);
+          api.configureOffline(tenant: signedIn.tenant.id, agent: signedIn.agent.id);
+          await _store.save(signedIn, sessionWindowSeconds);
+          await _store.saveServer(origin);
+          _api = api;
+          _lastServer = origin;
+          _session = signedIn;
+          _error = null;
+          _setPhase(SessionPhase.loggedIn);
+          return;
+        } on ApiException catch (failure) {
+          api.close();
+          _error = failure.message;
+        }
+      }
+    }
     _lastServer = await _store.loadServer() ?? '';
     final stored = await _store.load();
     if (stored == null) {

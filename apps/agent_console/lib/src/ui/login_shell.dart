@@ -1,28 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/brand.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
-import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
+import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 import 'package:tongyu_agent_console/src/util/website.dart';
 
 enum LoginHeroKind { agent, platform }
 
-/// 官网、登录和工作台共用品牌；平台入口降为次级入口，身份权限仍由服务端确认。
-class LoginShell extends StatelessWidget {
-  const LoginShell(
-      {super.key,
-      required this.icon,
-      required this.title,
-      required this.subtitle,
-      required this.child,
-      this.badgeLabel,
-      this.heroKind = LoginHeroKind.agent,
-      this.onSurfaceSwitch,
-      this.supportOrigin});
+/// KitSpry (https://kitspry.com/) Luminous Light 统一登录门面：
+/// 清透淡紫白画布 (#FAF8FF) + 极光柔和径向光晕 + 磨砂玻璃顶栏 + 20px 纯白弥散阴影卡片。
+class LoginShell extends StatefulWidget {
+  const LoginShell({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.child,
+    this.badgeLabel,
+    this.heroKind = LoginHeroKind.agent,
+    this.onSurfaceSwitch,
+    this.supportOrigin,
+  });
+
   final IconData icon;
-  final String title, subtitle;
+  final String title;
+  final String subtitle;
   final Widget child;
   final String? badgeLabel;
   final LoginHeroKind heroKind;
@@ -30,97 +33,24 @@ class LoginShell extends StatelessWidget {
   final String Function()? supportOrigin;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final platform = heroKind == LoginHeroKind.platform;
-    return Scaffold(
-      // 手机稿是浅渐变底；宽屏右侧表单区仍用冷灰底。
-      backgroundColor: const Color(0xFFEEF2FB),
-      body: LayoutBuilder(builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 960;
-        if (!wide) {
-          return _MobileLoginBody(
-            theme: theme,
-            platform: platform,
-            title: title,
-            subtitle: subtitle,
-            onSurfaceSwitch: onSurfaceSwitch,
-            supportOrigin: supportOrigin,
-            child: child,
-          );
-        }
-        return Row(children: [
-          Expanded(child: _LoginHeroPanel(kind: heroKind)),
-          Expanded(
-            child: _DesktopLoginForm(
-              theme: theme,
-              platform: platform,
-              title: title,
-              subtitle: subtitle,
-              onSurfaceSwitch: onSurfaceSwitch,
-              supportOrigin: supportOrigin,
-              child: child,
-            ),
-          ),
-        ]);
-      }),
-    );
-  }
+  State<LoginShell> createState() => _LoginShellState();
 }
 
-/// 手机 / PWA：真正的原生移动 App 风格。
-/// 满屏沉浸式微渐变背景，顶部大气居中品牌 Header，呼吸质感浮层白卡，
-/// 底部布局自适应推底（Spacer / bottom pinning），消灭“悬空半截”的半成品网页感。
-class _MobileLoginBody extends StatefulWidget {
-  const _MobileLoginBody({
-    required this.theme,
-    required this.platform,
-    required this.title,
-    required this.subtitle,
-    required this.onSurfaceSwitch,
-    required this.child,
-    this.supportOrigin,
-  });
-
-  final ThemeData theme;
-  final bool platform;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onSurfaceSwitch;
-  final Widget child;
-  final String Function()? supportOrigin;
-
-  @override
-  State<_MobileLoginBody> createState() => _MobileLoginBodyState();
-}
-
-class _MobileLoginBodyState extends State<_MobileLoginBody>
-    with WidgetsBindingObserver {
-  final GlobalKey _cardKey = GlobalKey();
-
-  /// 蓝头最上沿。状态栏贴着这块，不能用整页的浅底。
-  static const _headerBlue = Color(0xFF2251F5);
-  static const _cardWhite = Color(0xFFFFFFFF);
-  static const _pageBottom = Color(0xFFEEF2FB);
-
-  Color _top = _headerBlue;
+class _LoginShellState extends State<LoginShell> {
+  static const Color _canvasBg = Color(0xFFFAF8FF);
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncTop());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      BrowserChrome.setTop(_canvasBg);
+    });
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    final blue = _headerBlue;
-    final white = _cardWhite;
-    final bottom = _pageBottom;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final current = BrowserChrome.top.value;
-      if (current == blue || current == white || current == bottom) {
+      if (BrowserChrome.top.value == _canvasBg) {
         BrowserChrome.setTop(null);
       }
     });
@@ -128,391 +58,139 @@ class _MobileLoginBodyState extends State<_MobileLoginBody>
   }
 
   @override
-  void didChangeMetrics() {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncTop());
-  }
-
-  void _syncTop() {
-    if (!mounted) return;
-    final box = _cardKey.currentContext?.findRenderObject() as RenderBox?;
-    final status = MediaQuery.paddingOf(context).top;
-    Color next = _headerBlue;
-    if (box != null && box.attached && box.hasSize) {
-      final dy = box.localToGlobal(Offset.zero).dy;
-      if (dy > status + 1) {
-        next = _headerBlue;
-      } else if (dy + box.size.height > status + 1) {
-        next = _cardWhite;
-      } else {
-        next = _pageBottom;
-      }
-    }
-    BrowserChrome.setTop(next);
-    if (next != _top) setState(() => _top = next);
-  }
-
-  SystemUiOverlayStyle _overlay(Color color) => BrowserChrome.overlayFor(color);
-
-  @override
   Widget build(BuildContext context) {
-    final theme = widget.theme;
-    final platform = widget.platform;
-    final title = widget.title;
-    final subtitle = widget.subtitle;
-    final onSurfaceSwitch = widget.onSurfaceSwitch;
-    final child = widget.child;
-    final scheme = theme.colorScheme;
-    final inset = MediaQuery.viewInsetsOf(context);
+    final theme = Theme.of(context);
+    final platform = widget.heroKind == LoginHeroKind.platform;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _overlay(_top),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFEBF1FF),
-              Color(0xFFF3F6FD),
-              Color(0xFFF8FAFC),
-            ],
-          ),
-        ),
-        child: Stack(
+      value: BrowserChrome.overlayFor(_canvasBg),
+      child: Scaffold(
+        backgroundColor: _canvasBg,
+        body: Stack(
           children: [
-            // 移动原生顶部大弧光晕背景
+            // KitSpry Luminous Mesh Background Glows
             Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 290,
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFF2251F5),
-                      Color(0xFF386CFB),
-                      Color(0xFF5B8EFF),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(40),
-                    bottomRight: Radius.circular(40),
-                  ),
-                ),
-              ),
-            ),
-            // 柔和光晕装饰泡泡
-            Positioned(
-              top: -60,
-              right: -40,
+              top: -120,
+              left: -80,
               child: IgnorePointer(
                 child: Container(
-                  width: 220,
-                  height: 220,
-                  decoration: BoxDecoration(
+                  width: 480,
+                  height: 480,
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.09),
+                    gradient: RadialGradient(
+                      colors: [Color(0x28635BFF), Color(0x00635BFF)],
+                    ),
                   ),
                 ),
               ),
             ),
             Positioned(
-              top: 80,
-              left: -50,
+              top: -100,
+              right: -90,
               child: IgnorePointer(
                 child: Container(
-                  width: 160,
-                  height: 160,
-                  decoration: BoxDecoration(
+                  width: 440,
+                  height: 440,
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.06),
+                    gradient: RadialGradient(
+                      colors: [Color(0x2600D4FF), Color(0x0000D4FF)],
+                    ),
                   ),
                 ),
               ),
             ),
-            SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return NotificationListener<ScrollNotification>(
-                    onNotification: (notification) {
-                      _syncTop();
-                      return false;
-                    },
-                    child: SingleChildScrollView(
-                      padding:
-                          EdgeInsets.fromLTRB(20, 16, 20, 16 + inset.bottom),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: constraints.maxHeight - 32 - inset.bottom,
+            Positioned(
+              bottom: -140,
+              right: 80,
+              child: IgnorePointer(
+                child: Container(
+                  width: 460,
+                  height: 460,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [Color(0x1E7928CA), Color(0x007928CA)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Column(
+              children: [
+                _KitSpryTopHeader(platform: platform),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wide = constraints.maxWidth >= 960;
+                      return SingleChildScrollView(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: wide ? 40 : 18,
+                          vertical: wide ? 40 : 22,
                         ),
-                        child: IntrinsicHeight(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Align(
-                                alignment: Alignment.centerRight,
-                                child: LanguageSwitchButton(lightOnDark: true),
-                              ),
-                              // 顶部居中原生 App 品牌 Header
-                              Padding(
-                                padding:
-                                    const EdgeInsets.only(top: 6, bottom: 20),
-                                child: Column(
-                                  children: [
-                                    Container(
-                                      width: 56,
-                                      height: 56,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(18),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: const Color(0xFF102A83)
-                                                .withOpacity(0.25),
-                                            blurRadius: 18,
-                                            offset: const Offset(0, 8),
-                                          ),
-                                        ],
-                                      ),
-                                      child: const Center(
-                                        child: TongYuLogoMark(size: 38),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          AppLocale.tr('通语', 'KeenChat'),
-                                          style: const TextStyle(
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 1.0,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          platform
-                                              ? AppLocale.tr('管理后台', 'Admin')
-                                              : AppLocale.tr('客服工作台', 'Console'),
-                                          style: TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.6,
-                                            color:
-                                                Colors.white.withOpacity(0.95),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      platform
-                                          ? AppLocale.tr('平台专属管理后台 · 服务治理与系统配置', 'Platform Operations & Multi-Tenant Governance')
-                                          : AppLocale.tr('新一代企业在线智能客服系统', 'AI Live Chat & 2-Way Telegram Customer Support'),
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        color: Colors.white.withOpacity(0.85),
-                                        letterSpacing: 0.2,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              // 原生移动端主表单卡片
-                              Container(
-                                key: _cardKey,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(24),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFF1B3B9E)
-                                          .withOpacity(0.08),
-                                      blurRadius: 28,
-                                      offset: const Offset(0, 12),
-                                    ),
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.03),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 22, vertical: 24),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          title,
-                                          style: TextStyle(
-                                            fontSize: 20,
-                                            fontWeight: FontWeight.w800,
-                                            color: scheme.onSurface,
-                                          ),
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 9, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFEFF4FF),
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                          ),
-                                          child: Text(
-                                            platform ? '平台管理员登录' : '客服工作台登录',
-                                            style: const TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: Color(0xFF2855F6),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      subtitle,
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        color: scheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 20),
-                                    Theme(
-                                      data: theme.copyWith(
-                                        inputDecorationTheme:
-                                            theme.inputDecorationTheme.copyWith(
-                                          filled: true,
-                                          fillColor: const Color(0xFFF7F9FC),
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                  horizontal: 16, vertical: 15),
-                                          border: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                              borderSide: BorderSide.none),
-                                          enabledBorder: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                              borderSide: const BorderSide(
-                                                  color: Color(0xFFE9EEF5))),
-                                          focusedBorder: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                              borderSide: const BorderSide(
-                                                  color: Color(0xFF3263FF),
-                                                  width: 1.8)),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: wide ? 1040 : 440,
+                              minHeight: (constraints.maxHeight - (wide ? 80 : 44))
+                                  .clamp(0.0, double.infinity),
+                            ),
+                            child: wide
+                                ? Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        flex: 11,
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(right: 48),
+                                          child: _KitSpryHeroShowcase(platform: platform),
                                         ),
                                       ),
-                                      child: AutofillGroup(child: child),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: TextButton.icon(
-                                        onPressed: () => _showLoginHelp(
-                                            context,
-                                            platform,
-                                            widget.supportOrigin?.call()),
-                                        icon: const Icon(Icons.help_outline,
-                                            size: 16),
-                                        label: const Text('需要登录帮助？'),
-                                        style: TextButton.styleFrom(
-                                          foregroundColor:
-                                              scheme.onSurfaceVariant,
-                                          padding: EdgeInsets.zero,
-                                          visualDensity: VisualDensity.compact,
+                                      Expanded(
+                                        flex: 10,
+                                        child: _KitSpryLoginCard(
+                                          theme: theme,
+                                          platform: platform,
+                                          title: widget.title,
+                                          subtitle: widget.subtitle,
+                                          onSurfaceSwitch: widget.onSurfaceSwitch,
+                                          supportOrigin: widget.supportOrigin,
+                                          child: widget.child,
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              // 弹性撑开区域：将底部版权与切换键推到屏幕最底部，消灭“悬空半截”
-                              const Spacer(),
-                              const SizedBox(height: 24),
-                              // 底部功能切换栏与原生品牌标语
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.65),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: const Color(0xFFE2E8F4)
-                                        .withOpacity(0.7),
+                                    ],
+                                  )
+                                : Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      _KitSpryLoginCard(
+                                        theme: theme,
+                                        platform: platform,
+                                        title: widget.title,
+                                        subtitle: widget.subtitle,
+                                        onSurfaceSwitch: widget.onSurfaceSwitch,
+                                        supportOrigin: widget.supportOrigin,
+                                        child: widget.child,
+                                      ),
+                                      const SizedBox(height: 20),
+                                      Text(
+                                        '© 2026 KitSpry Cloud · KeenChat AI 客服',
+                                        style: TextStyle(
+                                          fontFamily: 'SportsChinese',
+                                          fontSize: 12,
+                                          color: const Color(0xFF64748B).withOpacity(0.85),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      '通语企业服务',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                        color: scheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    TextButton.icon(
-                                      onPressed: onSurfaceSwitch,
-                                      icon: Icon(
-                                        platform
-                                            ? Icons.support_agent_rounded
-                                            : Icons
-                                                .admin_panel_settings_outlined,
-                                        size: 16,
-                                      ),
-                                      label: Text(
-                                        platform ? '客服工作台登录' : '平台管理员登录',
-                                        style: const TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      style: TextButton.styleFrom(
-                                        visualDensity: VisualDensity.compact,
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 4),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Center(
-                                child: Text(
-                                  '通语 TongYu · 原生级企业在线客服',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    letterSpacing: 0.3,
-                                    color: scheme.onSurfaceVariant
-                                        .withOpacity(0.65),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                            ],
                           ),
                         ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -521,9 +199,267 @@ class _MobileLoginBodyState extends State<_MobileLoginBody>
   }
 }
 
-/// 宽屏右侧表单：保留卡片与完整桌面说明。
-class _DesktopLoginForm extends StatelessWidget {
-  const _DesktopLoginForm({
+class _KitSpryTopHeader extends StatelessWidget {
+  const _KitSpryTopHeader({required this.platform});
+
+  final bool platform;
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.84),
+        border: const Border(
+          bottom: BorderSide(color: Color(0xFFE2E7FF), width: 1),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x06131B2E),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1160),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: narrow ? 16 : 28,
+                vertical: 12,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33635BFF),
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.forum_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'KeenChat',
+                    style: TextStyle(
+                      fontFamily: 'SportsChinese',
+                      fontSize: narrow ? 16.5 : 18,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF131B2E),
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF2F3FF),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFFE2E7FF)),
+                    ),
+                    child: Text(
+                      platform
+                          ? AppLocale.tr('ADMIN', 'ADMIN')
+                          : AppLocale.tr('AI 客服', 'CLOUD'),
+                      style: const TextStyle(
+                        fontFamily: 'SportsChinese',
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF5347EE),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (canReturnToWebsite && !narrow) ...[
+                    TextButton.icon(
+                      onPressed: openWebsite,
+                      icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                      label: Text(
+                        AppLocale.tr('KitSpry 官网', 'KitSpry.com'),
+                        style: const TextStyle(
+                          fontFamily: 'SportsChinese',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF475569),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  const LanguageSwitchButton(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KitSpryHeroShowcase extends StatelessWidget {
+  const _KitSpryHeroShowcase({required this.platform});
+
+  final bool platform;
+
+  @override
+  Widget build(BuildContext context) {
+    final features = platform
+        ? [
+            (Icons.domain_verification_rounded, AppLocale.tr('多租户隔离治理', 'Multi-Tenant Governance')),
+            (Icons.auto_graph_rounded, AppLocale.tr('AI 算力与配额审计', 'AI Quota & Usage Audit')),
+            (Icons.shield_outlined, AppLocale.tr('统一 Google 单点鉴权', 'Unified Google OAuth SSO')),
+            (Icons.bolt_rounded, AppLocale.tr('实时在线坐席监控', 'Live Seat Telemetry')),
+          ]
+        : [
+            (Icons.auto_awesome_rounded, AppLocale.tr('AI 知识库智能拟稿', 'AI Knowledge Drafts')),
+            (Icons.send_rounded, AppLocale.tr('Telegram 双向实时回复', '2-Way Telegram Sync')),
+            (Icons.groups_2_rounded, AppLocale.tr('不限坐席团队协作', 'Unlimited Agent Seats')),
+            (Icons.verified_user_rounded, AppLocale.tr('KitSpry 统一单点登录', 'KitSpry Unified SSO')),
+          ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE8FBF3),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: const Color(0xFFB7F0D8)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF006C4A),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                AppLocale.tr(
+                  'KitSpry Cloud 在线集群 · SLA 99.98%',
+                  'KitSpry Cloud Live Cluster · SLA 99.98%',
+                ),
+                style: const TextStyle(
+                  fontFamily: 'SportsChinese',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF006C4A),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        Text(
+          platform
+              ? AppLocale.tr('KeenChat 平台超管中心', 'KeenChat Platform Operations')
+              : AppLocale.tr('KeenChat AI 客服工作台', 'KeenChat AI Support Console'),
+          style: const TextStyle(
+            fontFamily: 'SportsChinese',
+            fontSize: 36,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF131B2E),
+            height: 1.25,
+            letterSpacing: -0.6,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          platform
+              ? AppLocale.tr(
+                  '统一管理多租户实例、企业授权配额与 AI 调用统计，与 KitSpry 全站单点登录无缝互通。',
+                  'Manage multi-tenant workspaces, enterprise quotas, and AI usage with unified KitSpry SSO.',
+                )
+              : AppLocale.tr(
+                  '连接官网访客挂件、H5 独立会话与 Telegram 双向消息流，AI 自动检索知识库辅助秒级响应。',
+                  'Unify website live chat, mobile H5 threads, and 2-way Telegram replies with AI-assisted answers.',
+                ),
+          style: const TextStyle(
+            fontFamily: 'SportsChinese',
+            fontSize: 15,
+            height: 1.7,
+            color: Color(0xFF55607A),
+          ),
+        ),
+        const SizedBox(height: 28),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final item in features)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.85),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E7FF)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(item.$1, size: 17, color: const Color(0xFF635BFF)),
+                    const SizedBox(width: 8),
+                    Text(
+                      item.$2,
+                      style: const TextStyle(
+                        fontFamily: 'SportsChinese',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF131B2E),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 36),
+        Text(
+          AppLocale.tr(
+            '© 2026 KitSpry Cloud · KeenChat AI 客服系统',
+            '© 2026 KitSpry Cloud · KeenChat AI Support Suite',
+          ),
+          style: const TextStyle(
+            fontFamily: 'SportsChinese',
+            fontSize: 12,
+            color: Color(0xFF8492A6),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _KitSpryLoginCard extends StatelessWidget {
+  const _KitSpryLoginCard({
     required this.theme,
     required this.platform,
     required this.title,
@@ -543,163 +479,242 @@ class _DesktopLoginForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = theme.colorScheme;
-    return Stack(
-      children: [
-        Positioned(
-          top: -60,
-          right: 40,
-          child: IgnorePointer(
-            child: Container(
-              width: 280,
-              height: 280,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.95),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14131B2E),
+            blurRadius: 48,
+            offset: Offset(0, 20),
+          ),
+          BoxShadow(
+            color: Color(0x0D635BFF),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(28, 28, 28, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF2F3FF),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  platform
+                      ? AppLocale.tr('平台超管门禁', 'Platform Admin')
+                      : AppLocale.tr('坐席工作台', 'Agent Workspace'),
+                  style: const TextStyle(
+                    fontFamily: 'SportsChinese',
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF5347EE),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (onSurfaceSwitch != null)
+                TextButton(
+                  onPressed: onSurfaceSwitch,
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF55607A),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: Text(
+                    platform
+                        ? AppLocale.tr('切换坐席登录 →', 'Agent Sign In →')
+                        : AppLocale.tr('平台超管 →', 'Admin →'),
+                    style: const TextStyle(
+                      fontFamily: 'SportsChinese',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            style: const TextStyle(
+              fontFamily: 'SportsChinese',
+              fontSize: 23,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF131B2E),
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
+            style: const TextStyle(
+              fontFamily: 'SportsChinese',
+              fontSize: 13,
+              height: 1.5,
+              color: Color(0xFF55607A),
+            ),
+          ),
+          const SizedBox(height: 22),
+          if (canOpenWebsite) ...[
+            DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(120),
                 gradient: const LinearGradient(
-                  colors: [Color(0x55845EF7), Color(0x333263FF)],
+                  colors: [Color(0xFF635BFF), Color(0xFF5347EE), Color(0xFF7928CA)],
+                ),
+                borderRadius: BorderRadius.circular(13),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x40635BFF),
+                    blurRadius: 20,
+                    offset: Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: FilledButton(
+                onPressed: () => openGoogleSso(platform ? 'platform' : 'agent'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 22,
+                      height: 22,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'G',
+                        style: TextStyle(
+                          color: Color(0xFF5347EE),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      AppLocale.tr('使用 Google 账号一键登录', 'Continue with Google'),
+                      style: const TextStyle(
+                        fontFamily: 'SportsChinese',
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
-        ),
-        SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 36),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.92),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xE6E7EDF6)),
-                    boxShadow: RelayTheme.softShadow(Brightness.light),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                const Expanded(child: Divider(color: Color(0xFFE2E7FF), height: 1)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    AppLocale.tr('或使用企业账号登录', 'OR WORKSPACE CREDENTIALS'),
+                    style: const TextStyle(
+                      fontFamily: 'SportsChinese',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF8492A6),
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          if (canReturnToWebsite)
-                            TextButton.icon(
-                              onPressed: openWebsite,
-                              icon: const Icon(Icons.arrow_back, size: 16),
-                              label: Text(AppLocale.tr('返回通语官网', 'Back to Website')),
-                            ),
-                          const Spacer(),
-                          const LanguageSwitchButton(),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: scheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            platform
-                                ? AppLocale.tr('平台管理员登录', 'Platform Admin')
-                                : AppLocale.tr('客服工作台登录', 'Agent Console'),
-                            style:
-                                TextStyle(fontSize: 12, color: scheme.primary),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 28,
-                          height: 1.4,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.8,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-                      Theme(
-                        data: theme.copyWith(
-                          inputDecorationTheme:
-                              theme.inputDecorationTheme.copyWith(
-                            filled: true,
-                            fillColor: const Color(0xFFF5F7FB),
-                            contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 14),
-                            border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide:
-                                    const BorderSide(color: Color(0xFFE7EDF6))),
-                            enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide:
-                                    const BorderSide(color: Color(0xFFE7EDF6))),
-                            focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                    color: Color(0xFF3263FF), width: 1.5)),
-                          ),
-                        ),
-                        child: AutofillGroup(child: child),
-                      ),
-                      const SizedBox(height: 16),
-                      TextButton.icon(
-                        onPressed: () => _showLoginHelp(
-                            context, platform, supportOrigin?.call()),
-                        icon: const Icon(Icons.help_outline, size: 16),
-                        label: const Text('需要登录帮助？'),
-                        style: TextButton.styleFrom(
-                            foregroundColor: scheme.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 22),
-                      const Divider(),
-                      if (canOpenWebsite && canReturnToWebsite)
-                        TextButton.icon(
-                          onPressed: openDownloads,
-                          icon: const Icon(Icons.download_outlined),
-                          label: const Text('安卓客户端下载 / iPhone 添加到桌面'),
-                        ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 12,
-                        runSpacing: 8,
-                        children: [
-                          Text(
-                            '通语企业服务',
-                            style: TextStyle(
-                                fontSize: 12, color: scheme.onSurfaceVariant),
-                          ),
-                          TextButton(
-                            onPressed: onSurfaceSwitch,
-                            child: Text(
-                              platform ? '客服工作台登录' : '平台管理员登录',
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                ),
+                const Expanded(child: Divider(color: Color(0xFFE2E7FF), height: 1)),
+              ],
+            ),
+            const SizedBox(height: 18),
+          ],
+          Theme(
+            data: theme.copyWith(
+              inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+                filled: true,
+                fillColor: const Color(0xFFFAF8FF),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFE2E7FF)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFE2E7FF)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      const BorderSide(color: Color(0xFF635BFF), width: 1.6),
                 ),
               ),
             ),
+            child: AutofillGroup(child: child),
           ),
-        ),
-      ],
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextButton.icon(
+                onPressed: () => _showLoginHelp(
+                  context,
+                  platform,
+                  supportOrigin?.call(),
+                ),
+                icon: const Icon(Icons.help_outline_rounded, size: 15),
+                label: Text(
+                  AppLocale.tr('登录遇到问题？', 'Need help?'),
+                  style: const TextStyle(
+                    fontFamily: 'SportsChinese',
+                    fontSize: 12,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFF64748B),
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+              if (canOpenWebsite && canReturnToWebsite)
+                TextButton.icon(
+                  onPressed: openDownloads,
+                  icon: const Icon(Icons.install_mobile_rounded, size: 15),
+                  label: Text(
+                    AppLocale.tr('客户端 / PWA', 'Apps / PWA'),
+                    style: const TextStyle(
+                      fontFamily: 'SportsChinese',
+                      fontSize: 12,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF64748B),
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -708,10 +723,18 @@ void _showLoginHelp(BuildContext context, bool platform, String? origin) {
   showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('登录帮助'),
-      content: Text(platform
-          ? '此入口仅供平台管理员使用。企业客服请切换到客服工作台登录。无法登录时，可联系通语技术支持。'
-          : '企业标识由企业管理员提供。请使用管理员为你创建的用户名和密码登录。账号停用或重置密码，请联系本企业客服主管。主管自己无法登录时，可联系通语技术支持。'),
+      title: Text(AppLocale.tr('登录说明', 'Sign-In Help')),
+      content: Text(
+        platform
+            ? AppLocale.tr(
+                '已授权管理员可直接点击上方 Google 按钮免密进入；也可使用平台超管账号与密码登录。',
+                'Authorized administrators can sign in directly with Google above, or enter operator credentials.',
+              )
+            : AppLocale.tr(
+                '支持使用已绑定的 Google 账号一键登录，或输入企业管理员分配的企业标识、账号与密码登录。',
+                'Sign in with your linked Google account in one click, or enter your workspace slug, username, and password.',
+              ),
+      ),
       actions: [
         TextButton(
           onPressed: () {
@@ -719,208 +742,18 @@ void _showLoginHelp(BuildContext context, bool platform, String? origin) {
             openPlatformSupport(
               context,
               origin: origin,
-              subject: '工作台登录求助',
+              subject: 'KeenChat 登录咨询',
             );
           },
-          child: const Text('联系通语技术支持'),
+          child: Text(AppLocale.tr('联系在线支持', 'Contact Support')),
         ),
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('知道了'),
+          child: Text(AppLocale.tr('知道了', 'Got it')),
         ),
       ],
     ),
   );
-}
-
-class _LoginHeroPanel extends StatelessWidget {
-  const _LoginHeroPanel({required this.kind});
-  final LoginHeroKind kind;
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(gradient: RelayTheme.loginHeroGradient),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -80,
-            right: -60,
-            child: IgnorePointer(
-              child: Container(
-                width: 320,
-                height: 320,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(0.12),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -40,
-            left: -30,
-            child: IgnorePointer(
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(80),
-                  color: const Color(0xFF12B886).withOpacity(0.20),
-                ),
-              ),
-            ),
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 56),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight:
-                      (constraints.maxHeight - 112).clamp(0, double.infinity),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.18),
-                                blurRadius: 20,
-                                offset: const Offset(0, 8),
-                              )
-                            ],
-                          ),
-                          child: const Icon(Icons.forum_rounded,
-                              color: Color(0xFF3263FF), size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '通语',
-                              style: TextStyle(
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                            Text(
-                              '企业客服工作台',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFFD7E2FF),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 40),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.bolt,
-                                    size: 14, color: Color(0xFF7EA8FF)),
-                                SizedBox(width: 6),
-                                Text(
-                                  '下一代智能企业客服生态系统',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Color(0xEEFFFFFF),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          const Text(
-                            '让每一次咨询，\n都有回应。',
-                            style: TextStyle(
-                              fontSize: 34,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              height: 1.4,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          const Text(
-                            '连接网站与 H5 咨询、团队协作接待与知识辅助，在同一个工作台完成服务。',
-                            style: TextStyle(
-                              fontSize: 14,
-                              height: 1.85,
-                              color: Color(0xFFDCE6FF),
-                            ),
-                          ),
-                          const SizedBox(height: 28),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final label in const [
-                                '网站嵌入',
-                                'H5 入口',
-                                '协作接待',
-                                '知识辅助',
-                              ])
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.14),
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                        color: Colors.white.withOpacity(0.20)),
-                                  ),
-                                  child: Text(
-                                    label,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Text(
-                      '© 2026 通语 TongYu. 保留所有权利。',
-                      style: TextStyle(fontSize: 11, color: Color(0x66FFFFFF)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// 服务器地址收进可折叠区，主表单只保留业务账号字段。
@@ -954,14 +787,14 @@ class LoginAdvancedServerField extends StatelessWidget {
           tilePadding: EdgeInsets.zero,
           childrenPadding: const EdgeInsets.only(bottom: 4, top: 4),
           title: Text(
-            '高级设置',
+            AppLocale.tr('高级连接设置', 'Server Connection'),
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
                   color: scheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
           ),
           subtitle: Text(
-            '连接地址（通常无需修改）',
+            AppLocale.tr('默认自动连接当前云端实例', 'Uses current cloud origin by default'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.outline,
                 ),
@@ -972,13 +805,14 @@ class LoginAdvancedServerField extends StatelessWidget {
               enabled: enabled,
               keyboardType: TextInputType.url,
               autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: '服务器地址',
-                hintText: 'chat.example.com 或 http://localhost:8080',
-                prefixIcon: Icon(Icons.dns_outlined),
+              decoration: InputDecoration(
+                labelText: AppLocale.tr('服务器地址', 'Server URL'),
+                hintText: 'https://chat.kitspry.com',
+                prefixIcon: const Icon(Icons.dns_outlined),
               ),
-              validator: (value) =>
-                  (value ?? '').trim().isEmpty ? '请填写服务器地址' : null,
+              validator: (value) => (value ?? '').trim().isEmpty
+                  ? AppLocale.tr('请填写服务器地址', 'Please enter server URL')
+                  : null,
             ),
           ],
         ),
@@ -987,7 +821,6 @@ class LoginAdvancedServerField extends StatelessWidget {
   }
 }
 
-/// 登录表单字段区的轻量分隔，把「连哪里」与「谁来登」分成两段阅读。
 class LoginFieldSection extends StatelessWidget {
   const LoginFieldSection({
     super.key,
@@ -1004,17 +837,16 @@ class LoginFieldSection extends StatelessWidget {
   }
 }
 
-/// 登录按钮文字必须自带中文字体。按钮 textStyle 会换掉主题字体，缺了它「登录」在网页上不显示。
 TextStyle _loginButtonText(bool narrow) => TextStyle(
       fontFamily: 'SportsChinese',
       fontFamilyFallback: const <String>['ChatEmoji'],
       color: Colors.white,
-      fontSize: narrow ? 16 : 15,
+      fontSize: narrow ? 15 : 14.5,
       fontWeight: FontWeight.w600,
-      letterSpacing: narrow ? 1.5 : 0.5,
+      letterSpacing: 0.4,
     );
 
-/// 登录主按钮：高度固定，忙碌态用进度圈替换文案，避免布局抖动。
+/// 账号密码次级提交按钮：采用深靛石板色 (#131B2E)，与顶部紫蓝渐变 Google 主按钮拉开清晰层级。
 class LoginSubmitButton extends StatelessWidget {
   const LoginSubmitButton({
     super.key,
@@ -1030,54 +862,40 @@ class LoginSubmitButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 560;
-    final radius = narrow ? 16.0 : 14.0;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RelayTheme.actionGradient,
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: narrow
-            ? [
-                BoxShadow(
-                  color: const Color(0xFF3263FF).withOpacity(0.35),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : RelayTheme.popShadow(),
-      ),
-      child: FilledButton(
-        onPressed: busy ? null : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          disabledBackgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          minimumSize: Size.fromHeight(narrow ? 48 : 46),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radius)),
-          textStyle: TextStyle(
-            // 与主题按钮相同：这里再写一遍，避免本按钮的 textStyle 把中文字体覆盖掉。
-            fontFamily: 'SportsChinese',
-            fontFamilyFallback: const <String>['ChatEmoji'],
-            color: Colors.white,
-            fontSize: narrow ? 16 : 15,
-            fontWeight: FontWeight.w600,
-            letterSpacing: narrow ? 1.5 : 0.5,
-          ),
+    const radius = 12.0;
+    return FilledButton(
+      onPressed: busy ? null : onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: const Color(0xFF131B2E),
+        disabledBackgroundColor: const Color(0xFF94A3B8),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        minimumSize: Size.fromHeight(narrow ? 47 : 45),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
         ),
-        child: busy
-            ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2.2, color: Colors.white)),
-                const SizedBox(width: 10),
-                Text('正在登录…', style: _loginButtonText(narrow)),
-              ])
-            : Text(label, style: _loginButtonText(narrow)),
+        textStyle: _loginButtonText(narrow),
       ),
+      child: busy
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(
+                  width: 17,
+                  height: 17,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.1,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  AppLocale.tr('正在验证…', 'Signing in…'),
+                  style: _loginButtonText(narrow),
+                ),
+              ],
+            )
+          : Text(label, style: _loginButtonText(narrow)),
     );
   }
 }

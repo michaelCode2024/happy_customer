@@ -843,7 +843,7 @@ location.href = '${widget.api.server}/groups.html?groupId=' + encodeURIComponent
         // 落点写进代码第一行：注释跟着复制一起走，用户粘完还记得贴哪儿。
         code: script.isEmpty
             ? ''
-            : '<!-- 通语客服：粘到 </body> 之前 -->\n$script',
+            : '<!-- KeenChat AI 客服：粘到 </body> 之前 -->\n$script',
         language: CodeLanguage.html,
       ),
       CodeVariant(

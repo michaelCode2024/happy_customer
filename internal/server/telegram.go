@@ -31,6 +31,19 @@ func (a *API) loadTenantTelegramCreds(ctx context.Context, tenantID uuid.UUID) t
 	return creds
 }
 
+// tenantTelegramOnline reports whether the tenant has an active Telegram bridge
+// capable of receiving visitor notices and replying, so the widget stays online
+// even when no web agent console session is open.
+func (a *API) tenantTelegramOnline(ctx context.Context, tenantID uuid.UUID) bool {
+	if a.telegram == nil {
+		return false
+	}
+	if a.telegram.DefaultEnabled() {
+		return true
+	}
+	return a.loadTenantTelegramCreds(ctx, tenantID).Active()
+}
+
 func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conversationID uuid.UUID, view messageView) {
 	if a.telegram == nil || view.Private {
 		return
@@ -77,6 +90,7 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 			Source:         source,
 			Referrer:       referrer,
 			Content:        content,
+			ConsoleURL:     a.cfg.PublicBaseURL + "/console/?surface=agent",
 		})
 	}()
 }
@@ -250,9 +264,10 @@ func (a *API) adminTestTelegram(w http.ResponseWriter, r *http.Request, p auth.P
 	}
 	brand := strings.TrimSpace(in.Brand)
 	if brand == "" {
-		brand = "KeenChat / 通语"
+		brand = "KitSpry & 天问在线客服"
 	}
-	if err := a.telegram.SendTestMessage(r.Context(), token, chatID, brand); err != nil {
+	consoleURL := a.cfg.PublicBaseURL + "/console/?surface=agent"
+	if err := a.telegram.SendTestMessage(r.Context(), token, chatID, brand, consoleURL); err != nil {
 		fail(w, 400, "测试发送失败："+err.Error())
 		return
 	}

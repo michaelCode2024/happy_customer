@@ -6,7 +6,7 @@ import 'package:tongyu_agent_console/src/util/app_locale.dart';
 /// 品牌字号档位：侧栏用紧凑，登录英雄区放大，保证第一眼先看到产品名。
 enum TongYuBrandSize { compact, regular, large, hero }
 
-/// 展示品牌「通语」。协议头、存储键和模块名同为 TongYu / tongyu。
+/// 展示品牌「KeenChat」。协议头、存储键和模块名同为 TongYu / tongyu。
 class TongYuBrand extends StatelessWidget {
   const TongYuBrand({
     super.key,
@@ -84,7 +84,7 @@ class TongYuBrand extends StatelessWidget {
   }
 }
 
-/// 通语 Logo 图形：双对话气泡，与官网使用相同的轮廓和品牌色。
+/// KeenChat Logo 图形：双对话气泡，与官网使用相同的轮廓和品牌色。
 class TongYuLogoMark extends StatelessWidget {
   const TongYuLogoMark({super.key, this.size = 36});
 

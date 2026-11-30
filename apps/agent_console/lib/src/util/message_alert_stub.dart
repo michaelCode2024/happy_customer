@@ -80,7 +80,7 @@ Future<bool> isBatteryOptimizationExempt() async {
   }
 }
 
-/// 跳转到系统电池优化设置，引导用户把通语设为不受限制。返回是否成功拉起设置页。
+/// 跳转到系统电池优化设置，引导用户把KeenChat设为不受限制。返回是否成功拉起设置页。
 Future<bool> openBatteryOptimizationSettings() async {
   if (defaultTargetPlatform != TargetPlatform.android) return false;
   try {
@@ -143,7 +143,7 @@ Widget messageAlertSettings({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
               const _BatteryOptimizationCard(),
             ])));
 
-/// 安卓：引导坐席把通语设为电池优化「不受限制」，最大化后台轮询提醒的及时性。
+/// 安卓：引导坐席把KeenChat设为电池优化「不受限制」，最大化后台轮询提醒的及时性。
 /// 非安卓直接不渲染；iOS / Web 不走本机轮询，没有此设置。
 class _BatteryOptimizationCard extends StatefulWidget {
   const _BatteryOptimizationCard();
@@ -210,7 +210,7 @@ class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '长时间息屏后收不到提醒？多半是系统把通语后台「冻」了。'
+                      '长时间息屏后收不到提醒？多半是系统把KeenChat后台「冻」了。'
                       '把它设为电池优化「不受限制」，本机轮询提醒才会持续及时。',
                       style: theme.textTheme.bodySmall?.copyWith(height: 1.45),
                     ),

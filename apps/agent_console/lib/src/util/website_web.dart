@@ -17,7 +17,10 @@ bool get canReturnToWebsite =>
     !html.window.matchMedia('(display-mode: fullscreen)').matches &&
     _IosNavigator(web.window.navigator).standalone != true;
 
-/// 官网与工作台共用部署域名；不带令牌、企业标识或登录表单内容。
-void openWebsite() => html.window.location.assign('/');
+/// 官网统一指向 KitSpry 总官网。
+void openWebsite() => html.window.location.assign('https://kitspry.com/zh/keenchat/');
 
 void openDownloads() => html.window.open('/downloads/', '_blank');
+
+void openGoogleSso(String surface) =>
+    html.window.location.assign('/api/v1/auth/google?surface=${Uri.encodeQueryComponent(surface)}');

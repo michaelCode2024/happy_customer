@@ -288,7 +288,7 @@ footer a{color:var(--muted)}
       <rect width="32" height="32" rx="9" fill="url(#mk)"/>
       <path d="M9 10.6h14v8.6h-7.1L11.6 22v-2.8H9z" fill="#fff"/>
     </svg>
-    <span class="brand-name">通语</span>
+    <span class="brand-name">KeenChat</span>
   </a>
   <div class="doc-pick">
     <select id="doc-switch" aria-label="切换文档">
@@ -320,7 +320,7 @@ footer a{color:var(--muted)}
 </div>
 
 <footer>
-  <span>通语 · 开放接口文档{{if .Version}} {{.Version}}{{end}}{{if .Updated}} · 更新于 {{.Updated}}{{end}}</span>
+  <span>KeenChat · 开放接口文档{{if .Version}} {{.Version}}{{end}}{{if .Updated}} · 更新于 {{.Updated}}{{end}}</span>
   <span>本页随服务端二进制发布 · <a href="{{.Markdown}}">Markdown</a> · <a href="{{.Spec}}">OpenAPI 3.1</a></span>
 </footer>
 

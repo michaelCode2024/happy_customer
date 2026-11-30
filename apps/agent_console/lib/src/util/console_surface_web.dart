@@ -24,3 +24,19 @@ void saveTabConsoleSurface(String value) {
         .replaceState(null, '', uri.replace(queryParameters: query).toString());
   }
 }
+
+String? consumeSsoTokenFromUrl(String expectedSurface) {
+  final uri = Uri.base;
+  final token = uri.queryParameters['sso_token'];
+  if (token == null || token.trim().isEmpty) return null;
+  final surface = uri.queryParameters['surface'] ?? 'agent';
+  if (surface != expectedSurface) return null;
+  final query = Map<String, String>.from(uri.queryParameters)..remove('sso_token');
+  final cleaned = query.isEmpty
+      ? uri.replace(queryParameters: null).toString().replaceFirst(RegExp(r'\?$'), '')
+      : uri.replace(queryParameters: query).toString();
+  html.window.history.replaceState(null, '', cleaned);
+  return token.trim();
+}
+
+String currentBrowserOrigin() => Uri.base.origin;

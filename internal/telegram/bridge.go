@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"log/slog"
 	"net/http"
@@ -41,6 +42,7 @@ type VisitorNotice struct {
 	Source         string
 	Referrer       string
 	Content        string
+	ConsoleURL     string
 }
 
 // ReplyFunc injects an agent reply, internal note, or resolution from Telegram into the live chat.
@@ -131,17 +133,64 @@ func (b *Bridge) RegisterWebhook(ctx context.Context, botToken, webhookURL, secr
 	return nil
 }
 
-// SendTestMessage verifies botToken + chatID connectivity.
-func (b *Bridge) SendTestMessage(ctx context.Context, botToken, chatID, brand string) error {
+func bjTimeString() string {
+	return time.Now().UTC().Add(8 * time.Hour).Format("2006-01-02 15:04:05")
+}
+
+func resolveProjectLabel(referrer, inboxName string) string {
+	r := strings.ToLower(strings.TrimSpace(referrer))
+	switch {
+	case strings.Contains(r, "sports.kitspry.com") || strings.Contains(r, "tianwen"):
+		return "天问体育 AI（sports.kitspry.com）"
+	case strings.Contains(r, "kitspry.com/keenchat") || strings.Contains(r, "kitspry.com/zh/keenchat"):
+		return "KitSpry 官网 · 通语 AI 客服专页"
+	case strings.Contains(r, "kitspry.com/paykit") || strings.Contains(r, "kitspry.com/zh/paykit"):
+		return "KitSpry 官网 · PayKit 多链收银专页"
+	case strings.Contains(r, "kitspry.com/sports-ai") || strings.Contains(r, "kitspry.com/zh/sports-ai"):
+		return "KitSpry 官网 · 天问白标合作专页"
+	case strings.Contains(r, "kitspry.com/commerce") || strings.Contains(r, "kitspry.com/zh/commerce"):
+		return "KitSpry 官网 · 全栈商城专页"
+	case strings.Contains(r, "kitspry.com"):
+		return "KitSpry 企业合作总官网"
+	}
+	if strings.TrimSpace(inboxName) != "" {
+		return strings.TrimSpace(inboxName)
+	}
+	return "在线客服咨询"
+}
+
+// SendTestMessage verifies botToken + chatID connectivity using clean Chinese HTML formatting.
+func (b *Bridge) SendTestMessage(ctx context.Context, botToken, chatID, brand, consoleURL string) error {
 	var resp struct {
 		OK          bool   `json:"ok"`
 		Description string `json:"description"`
 	}
-	text := fmt.Sprintf("✅ %s Telegram Bridge connected!\nVisitor messages will arrive here. Swipe/reply to any visitor message to answer live.", brand)
-	err := b.apiPost(ctx, b.client, botToken, "sendMessage", map[string]any{
-		"chat_id": chatID,
-		"text":    text,
-	}, &resp)
+	label := strings.TrimSpace(brand)
+	if label == "" {
+		label = "在线客服与商务咨询"
+	}
+	text := fmt.Sprintf(
+		"✅ <b>在线客服电报通知已连通</b>\n\n"+
+			"• <b>绑定渠道：</b>%s\n"+
+			"• <b>连通时间：</b><code>%s</code>（北京时间）\n"+
+			"• <b>使用说明：</b>网页与 H5 访客发来咨询时将实时推送至此；点击下方按钮即可进入坐席工作台接待回复。",
+		html.EscapeString(label),
+		bjTimeString(),
+	)
+	payload := map[string]any{
+		"chat_id":                  chatID,
+		"text":                     text,
+		"parse_mode":               "HTML",
+		"disable_web_page_preview": true,
+	}
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(consoleURL)), "https://") {
+		payload["reply_markup"] = map[string]any{
+			"inline_keyboard": [][]map[string]string{
+				{{"text": "🎧 打开客服工作台", "url": strings.TrimSpace(consoleURL)}},
+			},
+		}
+	}
+	err := b.apiPost(ctx, b.client, botToken, "sendMessage", payload, &resp)
 	if err != nil {
 		return err
 	}
@@ -151,7 +200,7 @@ func (b *Bridge) SendTestMessage(ctx context.Context, botToken, chatID, brand st
 	return nil
 }
 
-// NotifyVisitor sends a visitor message to Telegram using tenant credentials (or global fallback).
+// NotifyVisitor sends a structured Chinese HTML visitor card to Telegram.
 func (b *Bridge) NotifyVisitor(ctx context.Context, creds BotCredentials, notice VisitorNotice) {
 	active := creds
 	if !active.Active() {
@@ -162,29 +211,29 @@ func (b *Bridge) NotifyVisitor(ctx context.Context, creds BotCredentials, notice
 	}
 
 	visitor := strings.TrimSpace(notice.VisitorName)
-	if visitor == "" {
-		visitor = "Visitor #" + notice.ConversationID.String()[:6]
+	if visitor == "" || strings.HasPrefix(strings.ToLower(visitor), "visitor") {
+		visitor = "访客 #" + notice.ConversationID.String()[:6]
 	}
 	if email := strings.TrimSpace(notice.VisitorEmail); email != "" {
-		visitor += " <" + email + ">"
+		visitor += "（" + email + "）"
 	}
-	inbox := strings.TrimSpace(notice.InboxName)
-	if inbox == "" {
-		inbox = "Web Chat"
-	}
+	projectLabel := resolveProjectLabel(notice.Referrer, notice.InboxName)
 
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("💬 [%s] %s\n", inbox, visitor))
+	sb.WriteString("💬 <b>在线客服新客户咨询</b>\n\n")
+	sb.WriteString(fmt.Sprintf("• <b>来源项目：</b><b>%s</b>\n", html.EscapeString(projectLabel)))
+	sb.WriteString(fmt.Sprintf("• <b>访客标识：</b>%s\n", html.EscapeString(visitor)))
 	if ref := strings.TrimSpace(notice.Referrer); ref != "" {
-		sb.WriteString(fmt.Sprintf("🔗 %s\n", ref))
+		sb.WriteString(fmt.Sprintf("• <b>所在页面：</b><code>%s</code>\n", html.EscapeString(ref)))
 	}
-	sb.WriteString("────────────────\n")
-	sb.WriteString(strings.TrimSpace(notice.Content))
+	sb.WriteString(fmt.Sprintf("• <b>咨询时间：</b><code>%s</code>（北京时间）\n\n", bjTimeString()))
+	sb.WriteString("📝 <b>咨询内容：</b>\n")
+	sb.WriteString(html.EscapeString(strings.TrimSpace(notice.Content)))
 	sb.WriteString("\n\n")
-	if active.Bidirectional {
-		sb.WriteString(fmt.Sprintf("↩️ Reply to answer | /resolve | /note\n#KC:%s", notice.ConversationID.String()))
+	if active.Bidirectional && !strings.HasPrefix(strings.TrimSpace(active.ChatID), "-100") {
+		sb.WriteString(fmt.Sprintf("💡 <i>直接回复本条消息即可秒回访客（发 /resolve 结束会话）</i>\n<code>#KC:%s</code>", notice.ConversationID.String()))
 	} else {
-		sb.WriteString(fmt.Sprintf("🔔 Live Chat Alert\n#KC:%s", notice.ConversationID.String()))
+		sb.WriteString(fmt.Sprintf("🔖 会话编号：<code>#KC:%s</code>", notice.ConversationID.String()))
 	}
 
 	var threadID int64
@@ -195,10 +244,18 @@ func (b *Bridge) NotifyVisitor(ctx context.Context, creds BotCredentials, notice
 	payload := map[string]any{
 		"chat_id":                  strings.TrimSpace(active.ChatID),
 		"text":                     sb.String(),
+		"parse_mode":               "HTML",
 		"disable_web_page_preview": true,
 	}
 	if threadID > 0 {
 		payload["message_thread_id"] = threadID
+	}
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(notice.ConsoleURL)), "https://") {
+		payload["reply_markup"] = map[string]any{
+			"inline_keyboard": [][]map[string]string{
+				{{"text": "🎧 打开客服工作台立即回复", "url": strings.TrimSpace(notice.ConsoleURL)}},
+			},
+		}
 	}
 
 	var resp struct {

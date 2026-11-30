@@ -668,7 +668,7 @@ func (a *API) platformAIUsage(w http.ResponseWriter, r *http.Request, _ auth.Pri
 func (a *API) platformMeta(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	// 只说明 AI 是否可用。具体厂商和模型名不进入平台设置页。
 	respond(w, 200, map[string]any{
-		"product": "通语客服", "version": version,
+		"product": "KeenChat AI 客服", "version": version,
 		"model":            "",
 		"aiProvider":       aiPublicLabel(a.ai.Available()),
 		"aiAvailable":      a.ai.Available(),

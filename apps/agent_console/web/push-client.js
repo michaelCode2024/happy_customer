@@ -8,7 +8,7 @@ const pushWait=(promise,message)=>new Promise((resolve,reject)=>{
 function pushEnvironment(){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const installed=navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches===true;
-  if(ios&&!installed)throw new Error('请先在 Safari 中添加到主屏幕，再从主屏幕图标打开通语，开启手机系统通知');
+  if(ios&&!installed)throw new Error('请先在 Safari 中添加到主屏幕，再从主屏幕图标打开KeenChat，开启手机系统通知');
   if(!window.isSecureContext||!navigator.serviceWorker||!('PushManager' in window)||!('Notification' in window))
     throw new Error('当前环境不支持浏览器通知。请使用 HTTPS 打开。iPhone 请使用 iOS 16.4 或以上，并从主屏幕打开');
   if(Notification.permission==='denied')throw new Error('系统通知被阻止，请在浏览器或系统设置中允许通知后重新检查');
@@ -165,7 +165,7 @@ window.tongyuEnablePush=async function(server,token){
     if(error.name==='NotAllowedError'){
       const iosDevice=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
       message=Notification.permission==='denied'
-        ?(iosDevice?'系统通知未获允许，请到手机设置 → 通知 → 通语中允许通知':'系统通知未获允许，请在浏览器站点设置或系统通知里允许 Chrome')
+        ?(iosDevice?'系统通知未获允许，请到手机设置 → 通知 → KeenChat中允许通知':'系统通知未获允许，请在浏览器站点设置或系统通知里允许 Chrome')
         :'未获得系统通知授权，请再次点击开启，并在弹窗中选择允许';
     }
     if(error.name==='TimeoutError')message='网络连接超时，请重试';

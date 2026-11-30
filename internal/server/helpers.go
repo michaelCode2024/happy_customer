@@ -101,6 +101,9 @@ func (a *API) loadInbox(ctx handlerContext, publicKey string) (inboxContext, err
 	if !a.tenantActive(ctx, inbox.TenantID) {
 		return inbox, errors.New("该企业账号已停用")
 	}
+	if inbox.AgentsAvailable == 0 && a.tenantTelegramOnline(ctx, inbox.TenantID) {
+		inbox.AgentsAvailable = 1
+	}
 	return inbox, nil
 }
 

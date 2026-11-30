@@ -576,7 +576,7 @@ class _AndroidUpdateDialogState extends State<_AndroidUpdateDialog>
       _awaitingPermission = false;
       setState(() {
         _phase = _UpdatePhase.failed;
-        _error = '无法打开系统设置，请在设置中允许通语安装应用';
+        _error = '无法打开系统设置，请在设置中允许KeenChat安装应用';
       });
     }
   }
@@ -681,8 +681,8 @@ class _AndroidUpdateDialogState extends State<_AndroidUpdateDialog>
                 const SizedBox(height: 12),
                 Text(
                   _fileReady
-                      ? '请允许通语安装应用。允许后会打开安装界面。'
-                      : '请允许通语安装应用。允许后会自动开始下载。',
+                      ? '请允许KeenChat安装应用。允许后会打开安装界面。'
+                      : '请允许KeenChat安装应用。允许后会自动开始下载。',
                   style: TextStyle(
                     fontSize: 13,
                     color: Theme.of(context).colorScheme.error,
@@ -692,7 +692,7 @@ class _AndroidUpdateDialogState extends State<_AndroidUpdateDialog>
               if (_phase == _UpdatePhase.opened) ...[
                 const SizedBox(height: 12),
                 Text(
-                  '请在系统安装界面完成安装。装完后重新打开通语。',
+                  '请在系统安装界面完成安装。装完后重新打开KeenChat。',
                   style: TextStyle(fontSize: 13, color: muted),
                 ),
               ],

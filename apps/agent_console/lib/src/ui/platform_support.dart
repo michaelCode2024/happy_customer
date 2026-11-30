@@ -8,7 +8,7 @@ import 'package:tongyu_agent_console/src/ui/platform_support_frame.dart';
 import 'package:tongyu_agent_console/src/util/server_hint.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// 通语官方技术支持收件箱。企业标识 tongyu-support。
+/// KeenChat官方技术支持收件箱。企业标识 tongyu-support。
 /// 不使用官网商务入口；商务收件箱未建立，也不能拿它顶替。
 const officialSupportInboxKey = 'tongyu-official-support';
 
@@ -60,7 +60,7 @@ Uri platformSupportPage({
   final root = origin.trim().replaceAll(RegExp(r'/+$'), '');
   return Uri.parse('$root/h5/$officialSupportInboxKey').replace(
     queryParameters: <String, String>{
-      'title': '通语技术支持',
+      'title': 'KeenChat 技术支持',
       'displayName':
           _clip(displayName.trim().isEmpty ? '工作台访客' : displayName.trim(), 80),
       'subject': _clip(subject.trim().isEmpty ? '工作台技术支持' : subject.trim(), 80),
@@ -79,13 +79,13 @@ Future<void> openPlatformSupport(
 }) async {
   final root = resolveSupportOrigin(origin);
   if (root.isEmpty) {
-    _notice(context, '暂时无法打开通语技术支持');
+    _notice(context, '暂时无法打开KeenChat 技术支持');
     return;
   }
   final allowed = await _supportInboxAllowed(root);
   if (!context.mounted) return;
   if (!allowed) {
-    _notice(context, '通语技术支持入口未就绪，请稍后再试');
+    _notice(context, 'KeenChat 技术支持入口未就绪，请稍后再试');
     return;
   }
   final page = platformSupportPage(
@@ -96,7 +96,7 @@ Future<void> openPlatformSupport(
   if (!kIsWeb) {
     final opened = await launchUrl(page, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
-      _notice(context, '暂时无法打开通语技术支持');
+      _notice(context, '暂时无法打开KeenChat 技术支持');
     }
     return;
   }
@@ -118,7 +118,7 @@ Future<void> openPlatformSupport(
                 padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
                 child: Row(children: [
                   const Expanded(
-                    child: Text('通语技术支持',
+                    child: Text('KeenChat 技术支持',
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
@@ -132,7 +132,7 @@ Future<void> openPlatformSupport(
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  '账号停用和重置密码，请先联系本企业客服主管。这里只接通语技术支持。',
+                  '账号停用和重置密码，请先联系本企业客服主管。这里只接KeenChat 技术支持。',
                   style: TextStyle(fontSize: 12, height: 1.4),
                 ),
               ),
