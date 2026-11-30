@@ -287,6 +287,24 @@ class TongYuApi {
     );
   }
 
+  /// 探测当前浏览器是否已持有统一认证中心共享会话，命中时返回短期 ssoToken。
+  Future<String?> probeSsoSession() async {
+    try {
+      final body = await _send(
+        'GET',
+        '/api/v1/auth/sso-session',
+        authorized: false,
+      );
+      if (asBool(body['authenticated'])) {
+        final ssoToken = asString(body['ssoToken']).trim();
+        return ssoToken.isEmpty ? null : ssoToken;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<StoredSession> ssoLogin({
     required String server,
     required String ssoToken,

@@ -40,6 +40,8 @@ class PlatformController extends ChangeNotifier {
   Map<String, dynamic> _profile = {};
   bool get isSuperAdmin => _profile['role'] == 'SUPER_ADMIN';
   String get operatorName => (_profile['displayName'] ?? '平台管理员').toString();
+  /// 平台管理员的 Google 头像地址；未绑定时为空字符串。
+  String get operatorAvatarUrl => (_profile['avatarUrl'] ?? '').toString();
   String _server = '';
   PlatformOverview? _overview;
   List<TenantSummary> _tenants = const <TenantSummary>[];
@@ -103,39 +105,18 @@ class PlatformController extends ChangeNotifier {
   ///
   /// A stale token is not an error worth alarming the operator with: it is the
   Future<void> bootstrap() async {
+    consumeSsoFlagsFromUrl();
     final ssoToken = consumeSsoTokenFromUrl('platform');
     if (ssoToken != null) {
-      final origin = PlatformApi(server: currentBrowserOrigin()).server;
-      if (origin.isNotEmpty) {
-        final api = _makeApi(origin);
-        try {
-          final adminEmail = await api.ssoLogin(ssoToken);
-          final overview = await api.overview();
-          final meta = await api.meta();
-          _profile = await api.profile();
-          await _store.saveServer(origin);
-          await _store.savePlatformToken(api.token);
-          if (adminEmail.isNotEmpty) {
-            await _store.savePlatformEmail(adminEmail);
-          }
-          _api = api;
-          _server = origin;
-          _overview = overview;
-          _meta = meta;
-          _section = PlatformSection.overview;
-          _error = null;
-          _setPhase(PlatformPhase.ready);
-          unawaited(refreshTenants());
-          unawaited(refreshAiUsage());
-          return;
-        } on ApiException catch (failure) {
-          api.close();
-          _error = failure.message;
-        }
+      if (await _signInWithSsoToken(ssoToken)) {
+        return;
       }
     }
     _server = await _store.loadServer() ?? '';
     if (_server.isEmpty) {
+      if (await _tryWebAutoSso()) {
+        return;
+      }
       _setPhase(PlatformPhase.locked);
       return;
     }
@@ -143,6 +124,9 @@ class PlatformController extends ChangeNotifier {
     final api = _makeApi(_server);
     if (stored == null || stored.isEmpty) {
       _api = api;
+      if (await _tryWebAutoSso()) {
+        return;
+      }
       _setPhase(PlatformPhase.locked);
       return;
     }
@@ -159,6 +143,9 @@ class PlatformController extends ChangeNotifier {
         api.close();
         _api = null;
         await _store.clearPlatformToken();
+        if (await _tryWebAutoSso()) {
+          return;
+        }
         _setPhase(PlatformPhase.locked);
         return;
       }
@@ -167,6 +154,65 @@ class PlatformController extends ChangeNotifier {
       _error = failure.message;
       _setPhase(PlatformPhase.ready);
     }
+  }
+
+  /// 使用统一登录中心签发的短期 ssoToken 登录平台运营台。
+  Future<bool> _signInWithSsoToken(String ssoToken) async {
+    final origin = PlatformApi(server: currentBrowserOrigin()).server;
+    if (origin.isEmpty) {
+      return false;
+    }
+    final api = _makeApi(origin);
+    try {
+      final adminEmail = await api.ssoLogin(ssoToken);
+      final overview = await api.overview();
+      final meta = await api.meta();
+      _profile = await api.profile();
+      await _store.saveServer(origin);
+      await _store.savePlatformToken(api.token);
+      if (adminEmail.isNotEmpty) {
+        await _store.savePlatformEmail(adminEmail);
+      }
+      clearSsoSessionFlags();
+      _api = api;
+      _server = origin;
+      _overview = overview;
+      _meta = meta;
+      _section = PlatformSection.overview;
+      _error = null;
+      _setPhase(PlatformPhase.ready);
+      unawaited(refreshTenants());
+      unawaited(refreshAiUsage());
+      return true;
+    } on ApiException catch (failure) {
+      api.close();
+      _error = failure.message;
+      return false;
+    }
+  }
+
+  /// 在 Web 平台门面未登录时探测共享根域 SSO 会话，命中则直进内页，否则发起单次静默探测。
+  Future<bool> _tryWebAutoSso() async {
+    if (!kIsWeb) return false;
+    if (loadTabConsoleSurface() != 'platform' || !shouldAttemptAutoSso()) {
+      return false;
+    }
+    final origin = PlatformApi(server: currentBrowserOrigin()).server;
+    if (origin.isEmpty) return false;
+    final probeApi = _makeApi(origin);
+    try {
+      final probedToken = await probeApi.probeSsoSession();
+      if (probedToken != null && await _signInWithSsoToken(probedToken)) {
+        return true;
+      }
+    } finally {
+      probeApi.close();
+    }
+    if (_error == null && shouldAttemptSilentRedirect()) {
+      startSilentSsoRedirect('platform');
+      return true;
+    }
+    return false;
   }
 
   /// console.
@@ -240,6 +286,9 @@ class PlatformController extends ChangeNotifier {
     await _store.clearPlatformToken();
     // locked → 根路由回到平台登录页；不切换到客服门面。
     _setPhase(PlatformPhase.locked);
+    if (kIsWeb) {
+      redirectSsoLogout('platform');
+    }
   }
 
   void selectSection(PlatformSection section) {

@@ -9,6 +9,7 @@ import (
 )
 
 func (a *API) platformLogin(w http.ResponseWriter, r *http.Request) {
+	a.ensureSSOAvatarSchema(r.Context())
 	var in struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
@@ -17,8 +18,8 @@ func (a *API) platformLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var id uuid.UUID
-	var email, name, hash, status string
-	err := a.db.QueryRow(r.Context(), `select id,email,display_name,password_hash,status from platform_admin where email=$1`, strings.ToLower(strings.TrimSpace(in.Email))).Scan(&id, &email, &name, &hash, &status)
+	var email, name, avatarURL, hash, status string
+	err := a.db.QueryRow(r.Context(), `select id,email,display_name,coalesce(avatar_url,''),password_hash,status from platform_admin where email=$1`, strings.ToLower(strings.TrimSpace(in.Email))).Scan(&id, &email, &name, &avatarURL, &hash, &status)
 	if err != nil || status != "ACTIVE" || !auth.VerifyPassword(hash, in.Password) {
 		failCode(w, 401, "LOGIN_FAILED", "账号或密码错误")
 		return
@@ -43,16 +44,17 @@ func (a *API) platformLogin(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "登录失败")
 		return
 	}
-	respond(w, 200, map[string]any{"token": token, "expiresIn": 28800, "admin": map[string]any{"id": id, "email": email, "displayName": name}})
+	respond(w, 200, map[string]any{"token": token, "expiresIn": 28800, "admin": map[string]any{"id": id, "email": email, "displayName": name, "avatarUrl": avatarURL}})
 }
 
 func (a *API) platformMe(w http.ResponseWriter, r *http.Request, p auth.Principal) {
-	var email, name, role string
-	if err := a.db.QueryRow(r.Context(), `select email,display_name,role from platform_admin where id=$1`, p.PlatformAdminID).Scan(&email, &name, &role); err != nil {
+	a.ensureSSOAvatarSchema(r.Context())
+	var email, name, avatarURL, role string
+	if err := a.db.QueryRow(r.Context(), `select email,display_name,coalesce(avatar_url,''),role from platform_admin where id=$1`, p.PlatformAdminID).Scan(&email, &name, &avatarURL, &role); err != nil {
 		fail(w, 500, "读取账号失败")
 		return
 	}
-	respond(w, 200, map[string]any{"id": p.PlatformAdminID, "email": email, "displayName": name, "role": role})
+	respond(w, 200, map[string]any{"id": p.PlatformAdminID, "email": email, "displayName": name, "avatarUrl": avatarURL, "role": role})
 }
 
 func (a *API) platformLogout(w http.ResponseWriter, r *http.Request, p auth.Principal) {

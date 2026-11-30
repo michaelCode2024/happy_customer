@@ -47,6 +47,20 @@ class PlatformApi {
     }
   }
 
+  /// 探测当前浏览器是否已持有统一认证中心共享会话，命中时返回短期 ssoToken。
+  Future<String?> probeSsoSession() async {
+    try {
+      final body = await _send('GET', '/api/v1/auth/sso-session', authorized: false);
+      if (asBool(body['authenticated'])) {
+        final ssoToken = asString(body['ssoToken']).trim();
+        return ssoToken.isEmpty ? null : ssoToken;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<String> ssoLogin(String ssoToken) async {
     final body = await _send('POST', '/api/v1/platform/sso-login',
         body: <String, dynamic>{'ssoToken': ssoToken}, authorized: false);

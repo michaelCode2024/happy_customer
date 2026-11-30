@@ -137,6 +137,8 @@ class _PlatformPageState extends State<PlatformPage> {
                             title:
                                 _sectionTitles[controller.section] ?? '平台管理后台',
                             server: controller.server,
+                            operatorName: controller.operatorName,
+                            operatorAvatarUrl: controller.operatorAvatarUrl,
                             showBrand: !wide,
                             busy: controller.busy,
                             onRefresh: _refreshCurrent,
@@ -1094,6 +1096,8 @@ class _PlatformTopBar extends StatelessWidget {
   const _PlatformTopBar({
     required this.title,
     required this.server,
+    required this.operatorName,
+    required this.operatorAvatarUrl,
     required this.showBrand,
     required this.busy,
     required this.onRefresh,
@@ -1103,6 +1107,8 @@ class _PlatformTopBar extends StatelessWidget {
 
   final String title;
   final String server;
+  final String operatorName;
+  final String operatorAvatarUrl;
   final bool showBrand;
   final bool busy;
   final VoidCallback onRefresh;
@@ -1132,6 +1138,22 @@ class _PlatformTopBar extends StatelessWidget {
       description: descriptions[title] ?? ProductBrand.platformTitle,
       icon: icons[title] ?? Icons.admin_panel_settings_outlined,
       actions: [
+        if (operatorAvatarUrl.isNotEmpty) ...[
+          ClipOval(
+            child: Image.network(
+              operatorAvatarUrl,
+              width: 24,
+              height: 24,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
+        if (operatorName.isNotEmpty) ...[
+          Text(operatorName, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
+          const SizedBox(width: 6),
+        ],
         IconButton(
             tooltip: '刷新',
             onPressed: busy ? null : onRefresh,

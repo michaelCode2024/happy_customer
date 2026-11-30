@@ -90,31 +90,19 @@ class SessionController extends ChangeNotifier {
   /// reset the password), and finding that out on the first message send is far
   /// worse than finding it out during start-up.
   Future<void> bootstrap() async {
+    consumeSsoFlagsFromUrl();
     final ssoToken = consumeSsoTokenFromUrl('agent');
     if (ssoToken != null) {
-      final origin = TongYuApi.normalizeServer(currentBrowserOrigin());
-      if (origin.isNotEmpty) {
-        final api = _apiFactory(origin);
-        try {
-          final signedIn = await api.ssoLogin(server: origin, ssoToken: ssoToken);
-          api.configureOffline(tenant: signedIn.tenant.id, agent: signedIn.agent.id);
-          await _store.save(signedIn, sessionWindowSeconds);
-          await _store.saveServer(origin);
-          _api = api;
-          _lastServer = origin;
-          _session = signedIn;
-          _error = null;
-          _setPhase(SessionPhase.loggedIn);
-          return;
-        } on ApiException catch (failure) {
-          api.close();
-          _error = failure.message;
-        }
+      if (await _signInWithSsoToken(ssoToken)) {
+        return;
       }
     }
     _lastServer = await _store.loadServer() ?? '';
     final stored = await _store.load();
     if (stored == null) {
+      if (await _tryWebAutoSso()) {
+        return;
+      }
       _setPhase(SessionPhase.loggedOut);
       return;
     }
@@ -143,6 +131,9 @@ class SessionController extends ChangeNotifier {
         _api = null;
         _session = null;
         _lastServer = stored.server;
+        if (await _tryWebAutoSso()) {
+          return;
+        }
         _setPhase(SessionPhase.loggedOut);
         return;
       }
@@ -151,6 +142,57 @@ class SessionController extends ChangeNotifier {
       _error = failure.message;
       _setPhase(SessionPhase.loggedIn);
     }
+  }
+
+  /// 使用统一登录中心签发的短期 ssoToken 换取企业坐席会话并进入工作台。
+  Future<bool> _signInWithSsoToken(String ssoToken) async {
+    final origin = TongYuApi.normalizeServer(currentBrowserOrigin());
+    if (origin.isEmpty) {
+      return false;
+    }
+    final api = _apiFactory(origin);
+    try {
+      final signedIn = await api.ssoLogin(server: origin, ssoToken: ssoToken);
+      api.configureOffline(tenant: signedIn.tenant.id, agent: signedIn.agent.id);
+      await _store.save(signedIn, sessionWindowSeconds);
+      await _store.saveServer(origin);
+      clearSsoSessionFlags();
+      _api = api;
+      _lastServer = origin;
+      _session = signedIn;
+      _error = null;
+      _setPhase(SessionPhase.loggedIn);
+      return true;
+    } on ApiException catch (failure) {
+      api.close();
+      _error = failure.message;
+      return false;
+    }
+  }
+
+  /// 在 Web 客服门面未登录时探测共享根域 SSO 会话，命中则免跳转直进内页，否则发起单次静默探测。
+  Future<bool> _tryWebAutoSso() async {
+    if (!kIsWeb) return false;
+    final activeSurface = loadTabConsoleSurface() ?? 'agent';
+    if (activeSurface != 'agent' || !shouldAttemptAutoSso()) {
+      return false;
+    }
+    final origin = TongYuApi.normalizeServer(currentBrowserOrigin());
+    if (origin.isEmpty) return false;
+    final probeApi = _apiFactory(origin);
+    try {
+      final probedToken = await probeApi.probeSsoSession();
+      if (probedToken != null && await _signInWithSsoToken(probedToken)) {
+        return true;
+      }
+    } finally {
+      probeApi.close();
+    }
+    if (_error == null && shouldAttemptSilentRedirect()) {
+      startSilentSsoRedirect('agent');
+      return true;
+    }
+    return false;
   }
 
   Future<bool> login({
@@ -255,6 +297,9 @@ class SessionController extends ChangeNotifier {
     _session = null;
     _error = null;
     _setPhase(SessionPhase.loggedOut);
+    if (kIsWeb) {
+      redirectSsoLogout('agent');
+    }
   }
 
   /// Re-reads the profile, used after changing a display name.
@@ -288,6 +333,7 @@ class SessionController extends ChangeNotifier {
         id: current.agent.id,
         email: current.agent.email,
         displayName: current.agent.displayName,
+        avatarUrl: current.agent.avatarUrl,
         role: current.agent.role,
         presence: status,
         mustChangePassword: current.agent.mustChangePassword,

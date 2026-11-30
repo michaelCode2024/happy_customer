@@ -131,7 +131,8 @@ func (a *API) consoleLogin(w http.ResponseWriter, r *http.Request) {
 		values($1,'ONLINE', now())
 		on conflict (agent_id) do update set status='ONLINE', last_seen_at = now()`, account.ID)
 	var mustChange bool
-	_ = a.db.QueryRow(r.Context(), `select must_change_password from agent where id=$1`, account.ID).Scan(&mustChange)
+	var avatarURL string
+	_ = a.db.QueryRow(r.Context(), `select must_change_password, coalesce(avatar_url, '') from agent where id=$1`, account.ID).Scan(&mustChange, &avatarURL)
 	a.recordAudit(r.Context(), account.TenantID, "AGENT", account.ID, "agent.login", "agent", account.ID, nil)
 
 	var tenantName, tenantSlug string
@@ -141,7 +142,7 @@ func (a *API) consoleLogin(w http.ResponseWriter, r *http.Request) {
 		"token":     token,
 		"expiresIn": int(a.cfg.AgentSessionTTL.Seconds()),
 		"agent": map[string]any{
-			"id": account.ID, "email": account.Email, "displayName": account.DisplayName, "role": account.Role,
+			"id": account.ID, "email": account.Email, "displayName": account.DisplayName, "avatarUrl": avatarURL, "role": account.Role,
 			"presence": "ONLINE", "mustChangePassword": mustChange,
 		},
 		"tenant":  map[string]any{"id": account.TenantID, "name": tenantName, "slug": tenantSlug},
@@ -158,14 +159,15 @@ func (a *API) consoleLogout(w http.ResponseWriter, r *http.Request, p auth.Princ
 }
 
 func (a *API) consoleMe(w http.ResponseWriter, r *http.Request, p auth.Principal) {
-	var displayName, email, role, presence string
+	a.ensureSSOAvatarSchema(r.Context())
+	var displayName, avatarURL, email, role, presence string
 	var maxConcurrent int
 	var mustChange bool
 	err := a.db.QueryRow(r.Context(), `
-		select ag.display_name, ag.email, ag.role, ag.max_concurrent, coalesce(ap.status,'OFFLINE'), ag.must_change_password
+		select ag.display_name, coalesce(ag.avatar_url, ''), ag.email, ag.role, ag.max_concurrent, coalesce(ap.status,'OFFLINE'), ag.must_change_password
 		  from agent ag left join agent_presence ap on ap.agent_id = ag.id
 		 where ag.id = $1 and ag.tenant_id = $2`, p.AgentID, p.TenantID).
-		Scan(&displayName, &email, &role, &maxConcurrent, &presence, &mustChange)
+		Scan(&displayName, &avatarURL, &email, &role, &maxConcurrent, &presence, &mustChange)
 	if err != nil {
 		fail(w, 404, "坐席不存在")
 		return
@@ -177,7 +179,7 @@ func (a *API) consoleMe(w http.ResponseWriter, r *http.Request, p auth.Principal
 	_ = a.db.QueryRow(r.Context(), `select count(*)::int from conversation
 		where tenant_id=$1 and assignee_id=$2 and status <> 'RESOLVED'`, p.TenantID, p.AgentID).Scan(&openConversations)
 	respond(w, 200, map[string]any{
-		"id": p.AgentID, "email": email, "displayName": displayName, "role": role,
+		"id": p.AgentID, "email": email, "displayName": displayName, "avatarUrl": avatarURL, "role": role,
 		"presence": presence, "maxConcurrent": maxConcurrent, "openConversations": openConversations,
 		"mustChangePassword": mustChange,
 		"tenant":             map[string]any{"id": p.TenantID, "name": tenantName, "slug": tenantSlug},

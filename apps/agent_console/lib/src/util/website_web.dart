@@ -22,5 +22,12 @@ void openWebsite() => html.window.location.assign('https://kitspry.com/zh/keench
 
 void openDownloads() => html.window.open('/downloads/', '_blank');
 
-void openGoogleSso(String surface) =>
-    html.window.location.assign('/api/v1/auth/google?surface=${Uri.encodeQueryComponent(surface)}');
+/// 清除当前标签页的退出/探测标记后跳转 Google 账号选择器登录。
+void openGoogleSso(String surface) {
+  try {
+    html.window.sessionStorage.remove('kc_logged_out');
+    html.window.sessionStorage.remove('kc_sso_probed');
+  } catch (_) {}
+  html.window.location.assign(
+      '/api/v1/auth/google?surface=${Uri.encodeQueryComponent(surface)}&prompt=select_account');
+}

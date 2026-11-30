@@ -63,6 +63,7 @@ class AgentProfile {
     required this.email,
     required this.displayName,
     required this.role,
+    this.avatarUrl = '',
     this.presence,
     this.mustChangePassword = false,
   });
@@ -72,6 +73,7 @@ class AgentProfile {
         email: asString(json['email']),
         displayName: asString(json['displayName']),
         role: asString(json['role']),
+        avatarUrl: asString(json['avatarUrl']),
         presence: asNullableString(json['presence']),
         mustChangePassword: asBool(json['mustChangePassword']),
       );
@@ -79,6 +81,9 @@ class AgentProfile {
   final String id;
   final String email;
   final String displayName;
+
+  /// Google 账号同步的头像地址；未绑定时为空字符串。
+  final String avatarUrl;
 
   /// Enterprise roles: SUPERVISOR or AGENT.
   final String role;
@@ -97,6 +102,7 @@ class AgentProfile {
         'id': id,
         'email': email,
         'displayName': displayName,
+        'avatarUrl': avatarUrl,
         'role': role,
         if (presence != null) 'presence': presence,
         'mustChangePassword': mustChangePassword,

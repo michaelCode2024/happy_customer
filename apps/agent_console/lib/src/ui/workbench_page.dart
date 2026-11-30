@@ -969,6 +969,18 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                             api: widget.session.api,
                             onTestInAppPush: _workbench.previewInAppPush),
                         const SizedBox(width: 8),
+                        if (agent?.avatarUrl.isNotEmpty == true) ...[
+                          ClipOval(
+                            child: Image.network(
+                              agent!.avatarUrl,
+                              width: 24,
+                              height: 24,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
                         Text(agent?.displayName ?? '',
                             style: const TextStyle(fontSize: 12))
                       ])),

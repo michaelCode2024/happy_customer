@@ -589,18 +589,37 @@ class _SettingsPageState extends State<SettingsPage> {
                           color: theme.colorScheme.primary.withOpacity(.09),
                           borderRadius: BorderRadius.circular(9),
                         ),
+                        clipBehavior: Clip.antiAlias,
                         alignment: Alignment.center,
-                        child: Text(
-                          (agent?.displayName.isNotEmpty == true
-                                  ? agent!.displayName
-                                  : '我')
-                              .characters
-                              .first,
-                          style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.primary),
-                        ),
+                        child: agent?.avatarUrl.isNotEmpty == true
+                            ? Image.network(
+                                agent!.avatarUrl,
+                                width: 34,
+                                height: 34,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Text(
+                                  (agent.displayName.isNotEmpty
+                                          ? agent.displayName
+                                          : '我')
+                                      .characters
+                                      .first,
+                                  style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: theme.colorScheme.primary),
+                                ),
+                              )
+                            : Text(
+                                (agent?.displayName.isNotEmpty == true
+                                        ? agent!.displayName
+                                        : '我')
+                                    .characters
+                                    .first,
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: theme.colorScheme.primary),
+                              ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
