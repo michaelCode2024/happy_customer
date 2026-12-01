@@ -153,9 +153,22 @@ func (c *Client) CreateDeposit(ctx context.Context, in CreateOrderInput) (Create
 	return envelope.Data, nil
 }
 
-// VerifyWebhook verifies a DEPOSIT_CONFIRMED webhook payload signed by NexaVault.
+// VerifyWebhook verifies a DEPOSIT_CONFIRMED webhook payload signed by NexaVault,
+// enforcing HMAC-SHA256 signature integrity and a ±5 minute replay window on timestamp.
 func (c *Client) VerifyWebhook(payload map[string]any) bool {
 	if c == nil || strings.TrimSpace(c.cfg.MerchantSecret) == "" {
+		return false
+	}
+	tsRaw := strings.TrimSpace(stringifyValue(payload["timestamp"]))
+	tsMs, err := strconv.ParseInt(tsRaw, 10, 64)
+	if err != nil || tsMs <= 0 {
+		return false
+	}
+	diff := time.Now().UnixMilli() - tsMs
+	if diff < 0 {
+		diff = -diff
+	}
+	if diff > 5*60*1000 {
 		return false
 	}
 	signVal, _ := payload["sign"].(string)

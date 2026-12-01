@@ -117,10 +117,7 @@ func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth
 		total = total * 0.85
 	}
 	amountStr := strconv.FormatFloat(total, 'f', 2, 64)
-	amountStr = strings.TrimSuffix(strings.TrimSuffix(amountStr, "0"), ".")
-	if strings.HasSuffix(amountStr, ".") {
-		amountStr = strings.TrimSuffix(amountStr, ".")
-	}
+	amountStr = strings.TrimRight(strings.TrimRight(amountStr, "0"), ".")
 
 	lang := strings.ToLower(strings.TrimSpace(in.Lang))
 	if lang != "en" {
@@ -232,6 +229,30 @@ func (a *API) checkoutWebhook(w http.ResponseWriter, r *http.Request) {
 	if matched == nil {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("SUCCESS"))
+		return
+	}
+
+	// Verify settlement coin and paid amount against server-side plan catalog before granting subscription.
+	coin := strings.ToUpper(strings.TrimSpace(fmt.Sprint(payload["coin"])))
+	if coin != "USDT" && coin != "USDC" {
+		a.logger.Warn("checkout webhook unsupported coin", "mchOrderNo", mchOrderNo, "coin", coin)
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	unitPrice, pErr := strconv.ParseFloat(matched.PriceUSD, 64)
+	if pErr != nil || unitPrice <= 0 {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	expectedTotal := unitPrice * float64(months)
+	if months >= 12 {
+		expectedTotal = expectedTotal * 0.85
+	}
+	actualStr := strings.TrimSpace(fmt.Sprint(payload["actualAmount"]))
+	actualAmt, aErr := strconv.ParseFloat(actualStr, 64)
+	if aErr != nil || actualAmt+0.0045 < expectedTotal {
+		a.logger.Warn("checkout webhook underpaid", "mchOrderNo", mchOrderNo, "expected", expectedTotal, "actual", actualStr)
+		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
