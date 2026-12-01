@@ -22,6 +22,7 @@ type planCatalogItem struct {
 	Plan                string   `json:"plan"`
 	TitleZh             string   `json:"titleZh"`
 	TitleEn             string   `json:"titleEn"`
+	BillingCycle        string   `json:"billingCycle"`
 	PriceUSD            string   `json:"priceUsd"`
 	SeatLimit           int      `json:"seatLimit"`
 	MonthlyMessageLimit int      `json:"monthlyMessageLimit"`
@@ -30,31 +31,64 @@ type planCatalogItem struct {
 	HighlightsEn        []string `json:"highlightsEn"`
 }
 
+// checkoutCatalog returns the self-service plan catalog aligned with KitSpry enterprise pricing:
+// - STARTER: $399/mo monthly team entry plan
+// - GROWTH: $3,999/yr Managed Cloud annual plan (unlimited seats, equivalent to ~$333.2/mo)
+// - ENTERPRISE: $9,999/yr Private VPS annual plan (dedicated server, unlimited seats/domains)
 func (a *API) checkoutCatalog() []planCatalogItem {
 	cfg := a.cfg.Checkout
-	starter := firstNonEmpty(cfg.StarterPriceUSD, "19")
-	growth := firstNonEmpty(cfg.GrowthPriceUSD, "49")
-	ent := firstNonEmpty(cfg.EntPriceUSD, "129")
+	starter := firstNonEmpty(cfg.StarterPriceUSD, "399")
+	growth := firstNonEmpty(cfg.GrowthPriceUSD, "3999")
+	ent := firstNonEmpty(cfg.EntPriceUSD, "9999")
 	return []planCatalogItem{
 		{
-			Plan: "STARTER", TitleZh: "专业版 Starter", TitleEn: "Starter Plan",
-			PriceUSD: starter, SeatLimit: 3, MonthlyMessageLimit: 15000, MonthlyAILimit: 1000,
-			HighlightsZh: []string{"3 个客服坐席 · 每月 15,000 条消息", "网站/H5 实时聊天 + 群聊与开放 API", "Telegram 新消息实时推送"},
-			HighlightsEn: []string{"3 agent seats · 15,000 msgs/mo", "Web/H5 live chat, groups & Open API", "Instant Telegram notifications"},
+			Plan: "STARTER", TitleZh: "团队月付版 Starter", TitleEn: "Team Monthly Plan",
+			BillingCycle: "monthly",
+			PriceUSD: starter, SeatLimit: 10, MonthlyMessageLimit: 100000, MonthlyAILimit: 10000,
+			HighlightsZh: []string{"按月灵活订阅 · 适合中小团队快速试跑", "网站/H5 实时聊天 + AI 知识库与开放 API", "Telegram 新消息实时推送与双向回复"},
+			HighlightsEn: []string{"Flexible monthly billing · fast team onboarding", "Web/H5 live chat, AI knowledge base & Open API", "Instant Telegram notifications & 2-way replies"},
 		},
 		{
-			Plan: "GROWTH", TitleZh: "旗舰版 Growth", TitleEn: "Growth AI Plan",
-			PriceUSD: growth, SeatLimit: 10, MonthlyMessageLimit: 100000, MonthlyAILimit: 10000,
-			HighlightsZh: []string{"10 个客服坐席 · 每月 100,000 条消息", "AI 知识库全天候自动接待 + 坐席助手", "Telegram 双向秒回与多渠道自动引导"},
-			HighlightsEn: []string{"10 agent seats · 100,000 msgs/mo", "24/7 pgvector AI Auto-Reply & Agent Copilot", "2-Way Telegram live replies & automation"},
+			Plan: "GROWTH", TitleZh: "云托管年付版 Cloud", TitleEn: "Managed Cloud (Annual)",
+			BillingCycle: "annual",
+			PriceUSD: growth, SeatLimit: 9999, MonthlyMessageLimit: 1000000, MonthlyAILimit: 100000,
+			HighlightsZh: []string{"不限坐席零坐席税 · 折合仅 $333.2/月", "AI 知识库全天候自动接待 + 坐席助手", "Telegram 双向秒回、多渠道引导与 3 个域名"},
+			HighlightsEn: []string{"Unlimited seats · $0 per-seat tax (~$333.2/mo)", "24/7 pgvector AI Auto-Reply & Agent Copilot", "2-Way Telegram live replies & up to 3 domains"},
 		},
 		{
-			Plan: "ENTERPRISE", TitleZh: "企业版 Enterprise", TitleEn: "Enterprise Plan",
-			PriceUSD: ent, SeatLimit: 50, MonthlyMessageLimit: 1000000, MonthlyAILimit: 100000,
-			HighlightsZh: []string{"50 个客服坐席 · 每月 1,000,000 条消息", "服务端访客身份票据（SSO 跨端同步）", "全量白标去版权、S3 归档与 Webhook"},
-			HighlightsEn: []string{"50 agent seats · 1,000,000 msgs/mo", "Verified Visitor Identity SSO Tokens", "100% White-Label, S3 storage & Webhooks"},
+			Plan: "ENTERPRISE", TitleZh: "私有化部署版 Private", TitleEn: "Private VPS (Annual)",
+			BillingCycle: "annual",
+			PriceUSD: ent, SeatLimit: 9999, MonthlyMessageLimit: 10000000, MonthlyAILimit: 1000000,
+			HighlightsZh: []string{"独立服务器整套部署 · 100% 数据主权", "不限坐席与域名 · 服务端访客 SSO 票据", "全量白标去版权、S3 归档与 1v1 交付运维"},
+			HighlightsEn: []string{"Dedicated Private VPS deployment · 100% data ownership", "Unlimited seats & domains · Verified Visitor SSO", "100% White-Label, S3 storage & dedicated onboarding"},
 		},
 	}
+}
+
+// calculateCheckoutAmount computes the effective subscription duration (in months) and USD total.
+// Annual plans bill in whole 12-month periods using the flat annual PriceUSD (aligned with KitSpry);
+// monthly plans bill per month with a 15% discount when purchasing 12+ months at once.
+func calculateCheckoutAmount(item planCatalogItem, requestedMonths int) (int, float64, error) {
+	unitPrice, err := strconv.ParseFloat(item.PriceUSD, 64)
+	if err != nil || unitPrice <= 0 {
+		return 0, 0, fmt.Errorf("invalid plan unit price")
+	}
+	months := requestedMonths
+	if months <= 0 {
+		months = 1
+	}
+	if strings.EqualFold(item.BillingCycle, "annual") {
+		years := (months + 11) / 12
+		if years < 1 {
+			years = 1
+		}
+		return years * 12, unitPrice * float64(years), nil
+	}
+	total := unitPrice * float64(months)
+	if months >= 12 {
+		total = total * 0.85
+	}
+	return months, total, nil
 }
 
 // publicCheckoutPlans exposes self-service plan metadata to the website and console.
@@ -106,16 +140,12 @@ func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth
 		return
 	}
 
-	unitPrice, err := strconv.ParseFloat(matched.PriceUSD, 64)
-	if err != nil || unitPrice <= 0 {
+	effectiveMonths, total, err := calculateCheckoutAmount(*matched, months)
+	if err != nil {
 		fail(w, 500, "套餐价格配置不合法")
 		return
 	}
-	total := unitPrice * float64(months)
-	if months >= 12 {
-		// 15% annual discount
-		total = total * 0.85
-	}
+	months = effectiveMonths
 	amountStr := strconv.FormatFloat(total, 'f', 2, 64)
 	amountStr = strings.TrimRight(strings.TrimRight(amountStr, "0"), ".")
 
@@ -239,14 +269,10 @@ func (a *API) checkoutWebhook(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	unitPrice, pErr := strconv.ParseFloat(matched.PriceUSD, 64)
-	if pErr != nil || unitPrice <= 0 {
+	_, expectedTotal, pErr := calculateCheckoutAmount(*matched, months)
+	if pErr != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
-	}
-	expectedTotal := unitPrice * float64(months)
-	if months >= 12 {
-		expectedTotal = expectedTotal * 0.85
 	}
 	actualStr := strings.TrimSpace(fmt.Sprint(payload["actualAmount"]))
 	actualAmt, aErr := strconv.ParseFloat(actualStr, 64)

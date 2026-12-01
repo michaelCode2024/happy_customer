@@ -946,12 +946,17 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     final isRecommended = planKey == 'GROWTH';
     final title =
         isEn ? asString(plan['titleEn']) : asString(plan['titleZh']);
-    final monthlyPrice = double.tryParse(asString(plan['priceUsd'])) ?? 0;
-    final payableTotal = _billingMonths >= 12
-        ? monthlyPrice * _billingMonths * 0.85
-        : monthlyPrice * _billingMonths;
+    final isAnnualPlan =
+        asString(plan['billingCycle']).toLowerCase() == 'annual';
+    final basePrice = double.tryParse(asString(plan['priceUsd'])) ?? 0;
+    final payableTotal = isAnnualPlan
+        ? basePrice
+        : (_billingMonths >= 12
+            ? basePrice * _billingMonths * 0.85
+            : basePrice * _billingMonths);
     final payableText = _formatUsdAmount(payableTotal);
-    final originalAnnualText = _formatUsdAmount(monthlyPrice * _billingMonths);
+    final originalAnnualText = _formatUsdAmount(basePrice * _billingMonths);
+    final monthlyEquivText = _formatUsdAmount(basePrice / 12);
     final highlights =
         ((isEn ? plan['highlightsEn'] : plan['highlightsZh']) as List<dynamic>? ??
                 const [])
@@ -1007,13 +1012,25 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               ),
               const SizedBox(width: 6),
               Text(
-                'USDT/USDC · ${_billingMonths == 12 ? AppLocale.tr('年付实付', '12 mo total') : AppLocale.tr('月付实付', '/ mo')}',
+                isAnnualPlan
+                    ? 'USDT/USDC · ${AppLocale.tr('年付', '/ yr')}'
+                    : 'USDT/USDC · ${_billingMonths == 12 ? AppLocale.tr('年付实付', '12 mo total') : AppLocale.tr('月付实付', '/ mo')}',
                 style:
                     TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
               ),
             ],
           ),
-          if (_billingMonths >= 12) ...[
+          if (isAnnualPlan) ...[
+            const SizedBox(height: 2),
+            Text(
+              '${AppLocale.tr('折合约', 'Approx.')} \$$monthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('不限坐席 · 对齐 KitSpry 官网报价', 'Unlimited seats · KitSpry Official Rate')}',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: scheme.primary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ] else if (_billingMonths >= 12) ...[
             const SizedBox(height: 2),
             Text(
               '${AppLocale.tr('原价', 'List')} \$$originalAnnualText · ${AppLocale.tr('已享 85 折优惠', '15% annual discount applied')}',
@@ -1058,7 +1075,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             child: FilledButton.icon(
               onPressed: _creatingCheckoutPlan != null
                   ? null
-                  : () => _createCheckoutOrder(planKey),
+                  : () => _createCheckoutOrder(
+                        planKey,
+                        monthsOverride: isAnnualPlan ? 12 : null,
+                      ),
               icon: isSubmitting
                   ? const SizedBox(
                       width: 14,
@@ -1194,12 +1214,13 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   }
 
   /// 调用 `POST checkout/create` 生成 PayKit 收银台订单，并展示内联/弹窗支付链接与刷新按钮。
-  Future<void> _createCheckoutOrder(String planKey) async {
+  Future<void> _createCheckoutOrder(String planKey,
+      {int? monthsOverride}) async {
     setState(() => _creatingCheckoutPlan = planKey);
     try {
       final res = await widget.api.adminWrite('POST', 'checkout/create', {
         'plan': planKey,
-        'months': _billingMonths,
+        'months': monthsOverride ?? _billingMonths,
         'lang': AppLocale.current.value,
       });
       if (!mounted) return;
@@ -1288,34 +1309,37 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     );
   }
 
-  /// 返回后端下发的套餐目录，若尚未下发则回退至标准三档目录。
+  /// 返回后端下发的套餐目录，若尚未下发则回退至与 KitSpry 官网对齐的标准三档目录。
   List<Map<String, dynamic>> _resolvedPlanCatalog() {
     final catalog = asMapList(_subscription['catalog']);
     if (catalog.isNotEmpty) return catalog;
     return const [
       {
         'plan': 'STARTER',
-        'titleZh': '专业版 Starter',
-        'titleEn': 'Starter Plan',
-        'priceUsd': '19',
-        'highlightsZh': ['3 个客服坐席 · 每月 15,000 条消息', '网站/H5 实时聊天 + 群聊与开放 API', 'Telegram 新消息实时推送'],
-        'highlightsEn': ['3 agent seats · 15,000 msgs/mo', 'Web/H5 live chat, groups & Open API', 'Instant Telegram notifications'],
+        'titleZh': '团队月付版 Starter',
+        'titleEn': 'Team Monthly Plan',
+        'billingCycle': 'monthly',
+        'priceUsd': '399',
+        'highlightsZh': ['按月灵活订阅 · 适合中小团队快速试跑', '网站/H5 实时聊天 + AI 知识库与开放 API', 'Telegram 新消息实时推送与双向回复'],
+        'highlightsEn': ['Flexible monthly billing · fast team onboarding', 'Web/H5 live chat, AI knowledge base & Open API', 'Instant Telegram notifications & 2-way replies'],
       },
       {
         'plan': 'GROWTH',
-        'titleZh': '旗舰版 Growth',
-        'titleEn': 'Growth AI Plan',
-        'priceUsd': '49',
-        'highlightsZh': ['10 个客服坐席 · 每月 100,000 条消息', 'AI 知识库全天候自动接待 + 坐席助手', 'Telegram 双向秒回与多渠道自动引导'],
-        'highlightsEn': ['10 agent seats · 100,000 msgs/mo', '24/7 pgvector AI Auto-Reply & Agent Copilot', '2-Way Telegram live replies & automation'],
+        'titleZh': '云托管年付版 Cloud',
+        'titleEn': 'Managed Cloud (Annual)',
+        'billingCycle': 'annual',
+        'priceUsd': '3999',
+        'highlightsZh': ['不限坐席零坐席税 · 折合仅 \$333.2/月', 'AI 知识库全天候自动接待 + 坐席助手', 'Telegram 双向秒回、多渠道引导与 3 个域名'],
+        'highlightsEn': ['Unlimited seats · \$0 per-seat tax (~\$333.2/mo)', '24/7 pgvector AI Auto-Reply & Agent Copilot', '2-Way Telegram live replies & up to 3 domains'],
       },
       {
         'plan': 'ENTERPRISE',
-        'titleZh': '企业版 Enterprise',
-        'titleEn': 'Enterprise Plan',
-        'priceUsd': '129',
-        'highlightsZh': ['50 个客服坐席 · 每月 1,000,000 条消息', '服务端访客身份票据（SSO 跨端同步）', '全量白标去版权、S3 归档与 Webhook'],
-        'highlightsEn': ['50 agent seats · 1,000,000 msgs/mo', 'Verified Visitor Identity SSO Tokens', '100% White-Label, S3 storage & Webhooks'],
+        'titleZh': '私有化部署版 Private',
+        'titleEn': 'Private VPS (Annual)',
+        'billingCycle': 'annual',
+        'priceUsd': '9999',
+        'highlightsZh': ['独立服务器整套部署 · 100% 数据主权', '不限坐席与域名 · 服务端访客 SSO 票据', '全量白标去版权、S3 归档与 1v1 交付运维'],
+        'highlightsEn': ['Dedicated Private VPS deployment · 100% data ownership', 'Unlimited seats & domains · Verified Visitor SSO', '100% White-Label, S3 storage & dedicated onboarding'],
       },
     ];
   }

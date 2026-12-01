@@ -33,20 +33,20 @@
         '<li><span class="step">4</span><h3>Gap Insights</h3><p>Unanswered questions are ranked automatically so you can add 1-click answers.</p></li>',
       productHead: '<h2>One Unified Workbench + Mobile Telegram Bridge</h2><p>Built in Go + Flutter for ultra-low memory footprint and instant notifications across Web, Android, iOS PWA, and Telegram.</p>',
       integrateHead: '<h2>1-Line Embed for Any Website, Shopify, or WordPress</h2><p>Paste a single lightweight Shadow-DOM script tag, or install our official WordPress &amp; WooCommerce plugin.</p>',
-      plansHead: '<h2>Simple Cloud Plans &amp; Buy-Once Self-Hosted License</h2><p>Subscribe monthly or buy the full Docker + Go + Flutter self-hosted package once forever with zero recurring fees.</p>',
+      plansHead: '<h2>Transparent Enterprise Plans — Zero Per-Seat Tax</h2><p>Start flexibly with monthly team billing, or lock in unlimited-seat annual Managed Cloud ($3,999/yr) and Private VPS ($9,999/yr) plans.</p>',
       footerBottom: '<span>KeenChat · Self-Hosted AI Live Chat &amp; Telegram Support</span><span>Multi-language ready: EN · 中文 · ES · JA</span>',
-      starterTitle: 'Starter Plan',
-      starterDesc: 'For solo founders & indie storefronts',
-      starterItems: ['Web, Shopify & WordPress live chat', 'Telegram instant notifications', '3 seats · 15,000 msgs/mo'],
-      starterCta: 'Start ($19/mo)',
-      growthTitle: 'Growth AI Plan',
-      growthDesc: '24/7 AI reception + 2-Way Telegram replies',
-      growthItems: ['pgvector AI Knowledge Base & Copilot', '2-Way Telegram live replies & Forum Topics', '10 seats · 100,000 msgs/mo'],
-      growthCta: 'Upgrade Now ($49/mo)',
-      proTitle: 'Self-Hosted Pro Kit ($149)',
-      proDesc: 'Buy once, self-host on Docker forever',
-      proItems: ['Full Go + Flutter + Widget deployment kit', '100% White-Label · Unlimited seats', 'Zero monthly SaaS fees'],
-      proCta: 'Buy Self-Hosted Pro ($149)',
+      starterTitle: 'Team Monthly Plan',
+      starterDesc: 'Flexible monthly onboarding for growing teams',
+      starterItems: ['Web, Shopify & WordPress live chat + AI KB', 'Telegram instant notifications & 2-way replies', 'Open API & fast team setup'],
+      starterCta: 'Start ($399/mo)',
+      growthTitle: 'Managed Cloud (Annual)',
+      growthDesc: 'Unlimited seats (~$333.2/mo) · 24/7 AI + Telegram',
+      growthItems: ['Unlimited agent seats · $0 per-seat tax', 'pgvector AI Knowledge Base & Agent Copilot', '2-Way Telegram live replies & up to 3 domains'],
+      growthCta: 'Subscribe ($3,999/yr)',
+      proTitle: 'Private VPS ($9,999/yr)',
+      proDesc: 'Dedicated private server deployment · 100% data ownership',
+      proItems: ['Dedicated Go + Flutter + Widget deployment', '100% White-Label · Unlimited seats & domains', 'Verified Visitor SSO, S3 archive & 1-on-1 ops'],
+      proCta: 'Book Private VPS ($9,999/yr)',
     },
     es: {
       htmlLang: 'es',
@@ -69,20 +69,20 @@
         '<li><span class="step">4</span><h3>Mejora Continua</h3><p>Agrupa dudas no resueltas de los últimos 30 días para añadirlas en 1 clic.</p></li>',
       productHead: '<h2>Una Sola Consola + Puente Bidireccional con Telegram</h2><p>Desarrollado en Go + Flutter con consumo mínimo de RAM y alertas instantáneas en Web, Android, iOS y Telegram.</p>',
       integrateHead: '<h2>Integración en 1 Línea para Web, Shopify o WordPress</h2><p>Copia una etiqueta script ligera sin afectar la velocidad de tu tienda online.</p>',
-      plansHead: '<h2>Planes Cloud y Licencia Self-Hosted de Pago Único</h2><p>Pago mensual flexible o compra única de código y paquete Docker sin cuotas mensuales.</p>',
+      plansHead: '<h2>Planes Empresariales Transparentes Sin Impuesto por Agente</h2><p>Comienza con pago mensual flexible o elige nuestros planes anuales con agentes ilimitados: Cloud ($3,999/año) o VPS Privado ($9,999/año).</p>',
       footerBottom: '<span>KeenChat · Plataforma de Chat con IA y Telegram</span><span>Multilenguaje: EN · 中文 · ES · JA</span>',
-      starterTitle: 'Plan Inicial',
-      starterDesc: 'Para tiendas independientes y emprendedores',
-      starterItems: ['Chat en vivo para Web, Shopify y WordPress', 'Alertas instantáneas en Telegram', '3 agentes · 15,000 msj/mes'],
-      starterCta: 'Empezar ($19/mes)',
-      growthTitle: 'Plan Growth IA',
-      growthDesc: 'Recepción IA 24/7 + Respuestas desde Telegram',
-      growthItems: ['Base de conocimientos IA + Copiloto', 'Respuestas bidireccionales en Telegram', '10 agentes · 100,000 msj/mes'],
-      growthCta: 'Activar ($49/mes)',
-      proTitle: 'Licencia Self-Hosted Pro ($149)',
-      proDesc: 'Pago único · Despliegue propio en Docker',
-      proItems: ['Paquete completo Go + Flutter + Widget', '100% Marca Blanca · Agentes ilimitados', 'Cero cuotas mensuales'],
-      proCta: 'Comprar Licencia ($149)',
+      starterTitle: 'Plan Mensual de Equipo',
+      starterDesc: 'Inicio flexible mes a mes para equipos en crecimiento',
+      starterItems: ['Chat en vivo para Web, Shopify y WordPress + IA', 'Alertas instantáneas y respuestas en Telegram', 'API abierta y puesta en marcha rápida'],
+      starterCta: 'Empezar ($399/mes)',
+      growthTitle: 'Cloud Administrado (Anual)',
+      growthDesc: 'Agentes ilimitados (~$333.2/mes) · IA 24/7 + Telegram',
+      growthItems: ['Agentes ilimitados · $0 por asiento extra', 'Base de conocimientos IA + Copiloto', 'Respuestas bidireccionales en Telegram · hasta 3 dominios'],
+      growthCta: 'Activar ($3,999/año)',
+      proTitle: 'VPS Privado ($9,999/año)',
+      proDesc: 'Despliegue en servidor propio · 100% soberanía de datos',
+      proItems: ['Despliegue dedicado Go + Flutter + Widget', '100% Marca Blanca · Agentes y dominios ilimitados', 'SSO de visitantes, archivo S3 y soporte 1a1'],
+      proCta: 'Solicitar VPS ($9,999/año)',
     },
     ja: {
       htmlLang: 'ja',
@@ -105,20 +105,20 @@
         '<li><span class="step">4</span><h3>未解決質問の自動集計</h3><p>過去 30 日間の未解決質問を頻度順に表示し、ワンクリックで追記。</p></li>',
       productHead: '<h2>統合ワークベンチ + モバイル＆Telegram 連携</h2><p>Go + Flutter 採用で低メモリ動作。Web・Android・iOS PWA で通知を逃しません。</p>',
       integrateHead: '<h2>タグ 1 行で Web サイト・Shopify・WordPress に導入</h2><p>軽量スクリプトを貼り付けるだけで、PC・スマホ・アプリすべてに対応します。</p>',
-      plansHead: '<h2>クラウド月額プラン＆買い切りセルフホスト版</h2><p>手軽なクラウド利用はもちろん、自社サーバーで永久運用できる買い切りパッケージもご用意。</p>',
+      plansHead: '<h2>席数課金なしの明快な法人料金プラン</h2><p>柔軟な月額チーム導入から、席数無制限のマネージドクラウド年額 ($3,999/年)・専用 VPS 導入 ($9,999/年) まで選択可能。</p>',
       footerBottom: '<span>KeenChat · AI チャット＆カスタマーサポート基盤</span><span>多言語対応: EN · 中文 · ES · JA</span>',
-      starterTitle: 'スタータープラン',
-      starterDesc: '個人開発・小規模 EC サイト向け',
-      starterItems: ['Web / Shopify / WordPress チャット', 'Telegram 即時通知', '3 席 · 月 15,000 通まで'],
-      starterCta: '利用開始 ($19/月)',
-      growthTitle: 'Growth AI プラン',
-      growthDesc: '24 時間 AI 応答 + Telegram 双方向返信',
-      growthItems: ['AI ナレッジベース＆返信アシスタント', 'Telegram からの直接返信に対応', '10 席 · 月 100,000 通まで'],
-      growthCta: '今すぐ開始 ($49/月)',
-      proTitle: 'Self-Hosted 買い切り版 ($149)',
-      proDesc: '一度の購入で自社 Docker 環境に永久導入',
-      proItems: ['Go + Flutter + Widget フルセット', '完全ホワイトラベル · 席数無制限', '月額費用ゼロ'],
-      proCta: '買い切り版を購入 ($149)',
+      starterTitle: 'チーム月額プラン',
+      starterDesc: 'まずは月額から始めたい成長チーム向け',
+      starterItems: ['Web / Shopify / WordPress チャット + AI ナレッジ', 'Telegram 即時通知＆双方向返信', 'オープン API と迅速な導入'],
+      starterCta: '利用開始 ($399/月)',
+      growthTitle: 'マネージドクラウド (年額)',
+      growthDesc: '席数無制限 (月換算約 $333.2) · 24 時間 AI 応答',
+      growthItems: ['オペレーター席数無制限・追加席課金ゼロ', 'AI ナレッジベース＆返信アシスタント', 'Telegram 双方向返信・最大 3 ドメイン対応'],
+      growthCta: '今すぐ契約 ($3,999/年)',
+      proTitle: 'プライベート VPS 導入 ($9,999/年)',
+      proDesc: '自社専用サーバー環境・データ完全主権',
+      proItems: ['Go + Flutter + Widget フル環境専有構築', '完全ホワイトラベル・席数＆ドメイン無制限', 'SSO 認証・S3 保管・専任エンジニア支援'],
+      proCta: '専用導入を相談 ($9,999/年)',
     },
   };
 
@@ -176,7 +176,7 @@
         '<a class="btn btn-primary" href="/console/?surface=agent&lang=' + currentLang + '">' + t.growthCta + '</a></article>' +
         '<article class="plan"><h3>' + t.proTitle + '</h3><p>' + t.proDesc + '</p>' +
         '<ul>' + mkList(t.proItems) + '</ul>' +
-        '<button class="btn btn-ghost" type="button" data-open="business" data-prefill="Purchase KeenChat Self-Hosted Pro ($149)">' + t.proCta + '</button></article>';
+        '<button class="btn btn-ghost" type="button" data-open="business" data-prefill="Inquire KeenChat Private VPS ($9,999/yr)">' + t.proCta + '</button></article>';
       return;
     }
 
@@ -184,20 +184,28 @@
     var proUrl = cachedCatalog.proSourceUrl || '';
     var isZh = currentLang === 'zh';
     var d = DICT[currentLang] || DICT.en;
+    var fmtPrice = function (raw) {
+      var n = Number(raw);
+      return Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(raw || '');
+    };
     var cards = plans.map(function (p) {
       var featured = p.plan === 'GROWTH' ? ' featured' : '';
       var btnCls = p.plan === 'GROWTH' ? 'btn btn-primary' : 'btn btn-ghost';
       var title = isZh ? p.titleZh : p.titleEn;
       var items = (isZh ? p.highlightsZh : p.highlightsEn) || [];
       var liHtml = items.map(function (it) { return '<li>' + it + '</li>'; }).join('');
+      var isAnnual = String(p.billingCycle || '').toLowerCase() === 'annual';
+      var priceText = fmtPrice(p.priceUsd);
+      var unitZh = isAnnual ? '年' : '月';
+      var unitEn = isAnnual ? 'yr' : 'mo';
       var ctaLabel = isZh
-        ? '在线开通 — $' + p.priceUsd + '/月'
-        : 'Subscribe — $' + p.priceUsd + '/mo';
+        ? '在线开通 — $' + priceText + '/' + unitZh
+        : 'Subscribe — $' + priceText + '/' + unitEn;
       var consoleHref = '/console/?surface=agent&lang=' + (isZh ? 'zh' : 'en');
       return (
         '<article class="plan' + featured + '">' +
         '<h3>' + title + '</h3>' +
-        '<p>$' + p.priceUsd + (isZh ? ' / 月（支持多链免实名收银台自动开通）' : ' / month (USDC · USDT Checkout)') + '</p>' +
+        '<p>$' + priceText + (isZh ? ' / ' + unitZh + '（支持多链免实名收银台自动开通）' : ' / ' + (isAnnual ? 'year' : 'month') + ' (USDC · USDT Checkout)') + '</p>' +
         '<ul>' + liHtml + '</ul>' +
         '<a class="' + btnCls + '" href="' + consoleHref + '">' + ctaLabel + '</a>' +
         '</article>'
