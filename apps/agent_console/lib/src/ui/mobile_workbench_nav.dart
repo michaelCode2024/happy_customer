@@ -4,7 +4,9 @@ import 'package:tongyu_agent_console/src/realtime/console_socket.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/notification_center.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
     if (dart.library.html) 'package:tongyu_agent_console/src/util/message_alert_web.dart';
@@ -171,7 +173,7 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
                     ],
                   ),
                   Text(
-                    session.tenant?.name ?? '工作空间',
+                    session.tenant?.name ?? AppLocale.tr('工作空间', 'Workspace'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -183,10 +185,14 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ],
               ),
             ),
+            // 彩色国旗语言切换
+            const LanguageSwitchButton(compact: true),
+            const SizedBox(width: 6),
             // 声音开关
             messageSoundButton(
                 api: session.api,
                 onTestInAppPush: workbench.previewInAppPush),
+            const SizedBox(width: 4),
             // 通知中心
             NotificationCenter(
               api: session.api,
@@ -253,29 +259,25 @@ class MobileBottomNavBar extends StatelessWidget {
           children: [
             _buildNavItem(
               index: 0,
-              label: '消息',
-              icon: Icons.chat_bubble_outline_rounded,
-              activeIcon: Icons.chat_bubble_rounded,
+              label: AppLocale.tr('消息', 'Chats'),
+              glyph: KeenChatGlyph.messages,
               badgeCount: unreadCount,
             ),
             _buildNavItem(
               index: 1,
-              label: '工作台',
-              icon: Icons.dashboard_outlined,
-              activeIcon: Icons.dashboard_rounded,
+              label: AppLocale.tr('工作台', 'Desk'),
+              glyph: KeenChatGlyph.overview,
             ),
             if (showKnowledge)
               _buildNavItem(
                 index: 2,
-                label: '知识库',
-                icon: Icons.menu_book_outlined,
-                activeIcon: Icons.menu_book_rounded,
+                label: AppLocale.tr('知识库', 'KB'),
+                glyph: KeenChatGlyph.knowledge,
               ),
             _buildNavItem(
               index: showKnowledge ? 3 : 2,
-              label: '更多',
-              icon: Icons.apps_outlined,
-              activeIcon: Icons.apps_rounded,
+              label: AppLocale.tr('更多', 'More'),
+              glyph: KeenChatGlyph.more,
             ),
           ],
         ),
@@ -283,15 +285,16 @@ class MobileBottomNavBar extends StatelessWidget {
     );
   }
 
-  /// 构建底部导航项，选中态采用淡紫胶囊高亮框配品牌色图标与粗体文字。
+  /// 构建底部导航项，选中态采用淡紫胶囊高亮框配双色调矢量图标与粗体文字。
   Widget _buildNavItem({
     required int index,
     required String label,
-    required IconData icon,
-    required IconData activeIcon,
+    required KeenChatGlyph glyph,
     int? badgeCount,
   }) {
     final selected = currentIndex == index;
+    final fgColor =
+        selected ? RelayTheme.indigo : const Color(0xFF64748B);
 
     return Expanded(
       child: InkWell(
@@ -322,12 +325,12 @@ class MobileBottomNavBar extends StatelessWidget {
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Icon(
-                      selected ? activeIcon : icon,
-                      size: 22,
-                      color: selected
-                          ? RelayTheme.indigo
-                          : const Color(0xFF7B879E),
+                    KeenChatVectorIcon(
+                      glyph: glyph,
+                      color: fgColor,
+                      size: 21,
+                      strokeWidth: selected ? 2.0 : 1.75,
+                      duotoneOpacity: selected ? 0.24 : 0.12,
                     ),
                     if (badgeCount != null && badgeCount > 0)
                       Positioned(
@@ -436,30 +439,42 @@ class MobileMoreHubPage extends StatelessWidget {
                 bottom: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        '更多',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 26,
-                          letterSpacing: -0.4,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppLocale.tr('更多', 'More'),
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 26,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              [
+                                if (tenantName != null &&
+                                    tenantName!.isNotEmpty)
+                                  tenantName!,
+                                if (agentName != null && agentName!.isNotEmpty)
+                                  agentName!,
+                              ].join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        [
-                          if (tenantName != null && tenantName!.isNotEmpty)
-                            tenantName!,
-                          if (agentName != null && agentName!.isNotEmpty)
-                            agentName!,
-                        ].join(' · '),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontSize: 13,
-                        ),
-                      ),
+                      const SizedBox(width: 12),
+                      const LanguageSwitchButton(compact: true),
                     ],
                   ),
                 ),
@@ -551,6 +566,17 @@ class _MoreHubTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final resolvedGlyph = KeenChatIconPalettes.glyphForIconData(entry.icon);
+    final palette = switch (resolvedGlyph) {
+      KeenChatGlyph.groups => KeenChatIconPalettes.groups,
+      KeenChatGlyph.stats => KeenChatIconPalettes.analytics,
+      KeenChatGlyph.integrations => KeenChatIconPalettes.integration,
+      KeenChatGlyph.automation => KeenChatIconPalettes.ai,
+      KeenChatGlyph.channels => KeenChatIconPalettes.channels,
+      KeenChatGlyph.enterprise => KeenChatIconPalettes.enterprise,
+      KeenChatGlyph.settings => KeenChatIconPalettes.settings,
+      _ => KeenChatIconPalettes.inbox,
+    };
     return InkWell(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -560,15 +586,15 @@ class _MoreHubTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: RelayTheme.blue.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              alignment: Alignment.center,
-              child: Icon(entry.icon, size: 20, color: RelayTheme.blue),
+            KeenChatColorBadge(
+              icon: entry.icon,
+              glyph: resolvedGlyph,
+              palette: palette,
+              size: 36,
+              iconSize: 18,
+              radius: 10,
+              filled: false,
+              elevated: false,
             ),
             const SizedBox(width: 12),
             Expanded(

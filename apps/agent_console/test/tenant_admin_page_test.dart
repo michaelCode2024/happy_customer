@@ -41,6 +41,7 @@ void main() {
                 'plan': 'ENTERPRISE',
                 'features': {'ai': false, 'integrations': true}
               },
+            '/api/v1/admin/tenant' => {'conversationAutoCloseMinutes': 30},
             _ => throw StateError('unexpected ${request.url.path}'),
           };
           return http.Response.bytes(utf8.encode(jsonEncode(data)), 200);
@@ -52,6 +53,10 @@ void main() {
         theme: ThemeData(
             useMaterial3: true, splashFactory: NoSplash.splashFactory),
         home: TenantAdminPage(api: api)));
+    await tester.pumpAndSettle();
+    expect(find.text('套餐与续费'), findsWidgets);
+    expect(find.textContaining('对齐 KitSpry'), findsNothing);
+    await tester.tap(find.text('团队成员').first);
     await tester.pumpAndSettle();
     expect(find.text('添加成员'), findsWidgets);
     expect(find.textContaining('剩余 8'), findsOneWidget);
@@ -109,6 +114,7 @@ void main() {
                 'plan': 'TRIAL',
                 'features': {'ai': false}
               },
+            '/api/v1/admin/tenant' => {'conversationAutoCloseMinutes': 30},
             _ => throw StateError('unexpected ${request.url.path}'),
           };
           return http.Response.bytes(utf8.encode(jsonEncode(data)), 200);

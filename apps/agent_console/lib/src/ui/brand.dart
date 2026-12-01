@@ -107,18 +107,23 @@ class _TongYuMarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 36, size.height / 36);
-    final blue = Paint()..color = const Color(0xFF635BFF);
+    final bgRect = const Rect.fromLTWH(2, 3, 25, 23);
+    final brandPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF6E67FF), Color(0xFF4F46E5)],
+      ).createShader(bgRect);
     canvas.drawRRect(
-        RRect.fromRectAndRadius(
-            const Rect.fromLTWH(2, 3, 25, 23), const Radius.circular(9)),
-        blue);
+        RRect.fromRectAndRadius(bgRect, const Radius.circular(9)),
+        brandPaint);
     canvas.drawPath(
         Path()
           ..moveTo(8, 23)
           ..lineTo(8, 31)
           ..lineTo(17, 24)
           ..close(),
-        blue);
+        brandPaint);
     canvas.drawPath(
         Path()
           ..moveTo(14, 12)
@@ -693,6 +698,7 @@ class ConsoleIconRail extends StatelessWidget {
     required Color primary,
   }) {
     final palette = KeenChatIconPalettes.forSectionId(item.id);
+    final glyph = KeenChatIconPalettes.glyphForSectionId(item.id);
     final labelColor = selected
         ? primary
         : (dark ? const Color(0xFFCBD5E1) : const Color(0xFF3A435C));
@@ -728,10 +734,12 @@ class ConsoleIconRail extends StatelessWidget {
                       children: [
                         KeenChatColorBadge(
                           icon: item.icon,
+                          glyph: glyph,
                           palette: palette,
                           size: 30,
                           iconSize: 16,
                           radius: 9,
+                          filled: selected,
                           elevated: selected,
                         ),
                         const SizedBox(height: 4),
@@ -795,10 +803,12 @@ class ConsoleIconRail extends StatelessWidget {
                 ),
                 KeenChatColorBadge(
                   icon: item.icon,
+                  glyph: glyph,
                   palette: palette,
                   size: 28,
                   iconSize: 15,
                   radius: 8.5,
+                  filled: selected,
                   elevated: selected,
                 ),
                 const SizedBox(width: 9),
@@ -825,17 +835,31 @@ class ConsoleIconRail extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF4E5),
-                      borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: const Color(0xFFFED7AA)),
-                    ),
-                    child: Text(
-                      item.badgeText!,
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFC2410C),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
                       ),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const KeenChatVectorIcon(
+                          glyph: KeenChatGlyph.crownPro,
+                          color: Color(0xFFFDE68A),
+                          size: 9.5,
+                          strokeWidth: 2,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          item.badgeText!,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                            color: Color(0xFFFDE68A),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

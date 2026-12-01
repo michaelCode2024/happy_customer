@@ -378,14 +378,13 @@ Future<void> _dispatchMessageAlert(String name, String body,
 Widget messageSoundButton({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
     ValueListenableBuilder<bool>(
       valueListenable: _soundEnabled,
-      builder: (context, enabled, _) => IconButton(
+      builder: (context, enabled, _) => MessageSoundPillButton(
+        enabled: enabled,
         tooltip: enabled
-            ? '声音提醒：${_soundChoices[_soundChoice]}（点击设置）'
-            : '声音提醒已关闭（点击设置）',
-        icon: Icon(
-            enabled ? Icons.volume_up_outlined : Icons.volume_off_outlined,
-            size: 20),
-        onPressed: () => showDialog<void>(
+            ? '声音提醒：${_soundChoices[_soundChoice]}（点击左侧快速静音，右侧调音色）'
+            : '声音提醒已静音（点击左侧快速开启，右侧调音色）',
+        onToggleEnabled: () => _setSoundEnabled(!enabled),
+        onOpenSettings: () => showDialog<void>(
             context: context,
             builder: (ctx) => AlertDialog(
                   title: const Text('消息与声音提醒'),

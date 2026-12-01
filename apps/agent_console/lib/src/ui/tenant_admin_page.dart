@@ -6,8 +6,10 @@ import 'package:tongyu_agent_console/src/util/format.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/support_assets_page.dart';
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
@@ -18,15 +20,20 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// 企业管理员的自助管理空间；所有数据仍由服务端按当前企业鉴权。
 class TenantAdminPage extends StatefulWidget {
-  const TenantAdminPage(
-      {super.key,
-      required this.api,
-      this.tenantSlug = '',
-      this.supportVisitorName = '',
-      this.onMemberSaved});
+  const TenantAdminPage({
+    super.key,
+    required this.api,
+    this.tenantSlug = '',
+    this.supportVisitorName = '',
+    this.initialTab = 0,
+    this.onMemberSaved,
+  });
   final TongYuApi api;
   final String tenantSlug;
   final String supportVisitorName;
+
+  /// 默认打开的页签索引（0=套餐与续费）。
+  final int initialTab;
   final Future<void> Function()? onMemberSaved;
   @override
   State<TenantAdminPage> createState() => _TenantAdminPageState();
@@ -240,26 +247,56 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   }
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-      // 自动回复 / 渠道管理已提到左侧一级菜单，这里只留企业账号与入口。
+  Widget build(BuildContext context) {
+    final safeIndex = widget.initialTab.clamp(0, 4);
+    return DefaultTabController(
       length: 5,
+      initialIndex: safeIndex,
       child: Scaffold(
         appBar: WorkspaceAppBar(
-            title: '企业管理',
-            description: '管理团队、客服入口与服务用量',
+            title: AppLocale.tr('企业管理', 'Organization'),
+            description: AppLocale.tr(
+                '管理商业套餐、团队坐席与客服入口', 'Manage plans, team seats, and support inboxes'),
             icon: Icons.apartment_outlined,
             actions: [
               IconButton(
                   onPressed: _loading ? null : _load,
-                  tooltip: '刷新',
+                  tooltip: AppLocale.tr('刷新', 'Refresh'),
                   icon: const Icon(Icons.refresh))
             ],
             bottom: TabBar(isScrollable: true, tabs: [
-              const Tab(text: '团队成员'),
-              const Tab(text: '客服入口'),
-              Tab(text: AppLocale.tr('套餐与续费', 'Plans & Billing')),
-              const Tab(text: '操作记录'),
-              const Tab(text: '团队素材'),
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(AppLocale.tr('套餐与续费', 'Plans & Billing')),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF635BFF), Color(0xFF7C3AED)],
+                        ),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: const Text(
+                        'PRO',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Tab(text: AppLocale.tr('团队成员', 'Team')),
+              Tab(text: AppLocale.tr('客服入口', 'Inboxes')),
+              Tab(text: AppLocale.tr('操作记录', 'Audit Log')),
+              Tab(text: AppLocale.tr('团队素材', 'Assets')),
             ])),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -268,13 +305,15 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                     padding: const EdgeInsets.all(24),
                     child: ErrorBanner(message: _error!, onDismiss: _load))
                 : TabBarView(children: [
+                    _usage(),
                     _memberList(),
                     _inboxList(),
-                    _usage(),
                     _auditList(),
                     SupportAssetsPage(api: widget.api, embedded: true),
                   ]),
-      ));
+      ),
+    );
+  }
 
   Widget _heading(String title, String description, String action,
           VoidCallback callback) =>
@@ -641,32 +680,62 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     );
   }
 
-  /// 构建顶部当前套餐状态卡片，展示套餐名称、状态徽章、到期时间及三项用量进度条。
+  /// 构建顶部当前套餐状态卡片，展示商业版本勋章、到期时间及三列实时用量微卡片。
   Widget _buildCurrentPlanCard(String currentPlan, String status, bool isEn) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     final statusColor = _statusToneColor(status, scheme);
     final serviceEndText = _subscription['serviceEndsAt'] == null
         ? AppLocale.tr('长期有效', 'No expiration')
         : fullTime(asDate(_subscription['serviceEndsAt']));
 
-    return WorkspaceCard(
-      padding: const EdgeInsets.all(18),
+    final usedSeats = asInt(_subscription['usedSeats']);
+    final seatLimit = asInt(_subscription['seatLimit']);
+    final usedMsgs = asInt(_subscription['usedMessages']);
+    final msgLimit = asInt(_subscription['monthlyMessageLimit']);
+    final usedAi = asInt(_subscription['usedAi']);
+    final aiLimit = asInt(_subscription['monthlyAiLimit']);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF1A202E) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: dark
+              ? scheme.outlineVariant.withAlpha(110)
+              : const Color(0xFFE2E7FF),
+        ),
+        boxShadow: WbTokens.cardShadow(context),
+      ),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: scheme.primary.withOpacity(.10),
-                  borderRadius: BorderRadius.circular(10),
+                  gradient: RelayTheme.actionGradient,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: RelayTheme.indigo.withAlpha(56),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-                child: Icon(Icons.workspace_premium_outlined,
-                    size: 19, color: scheme.primary),
+                alignment: Alignment.center,
+                child: const KeenChatVectorIcon(
+                  glyph: KeenChatGlyph.crownPro,
+                  color: Colors.white,
+                  size: 20,
+                  strokeWidth: 1.9,
+                ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -682,12 +751,31 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                               .textTheme
                               .titleMedium
                               ?.copyWith(
-                                  fontSize: 16.5, fontWeight: FontWeight.w700),
+                                  fontSize: 18, fontWeight: FontWeight.w800),
                         ),
                         _statusPill(
                           _localizedBillingStatus(status, isEn),
                           statusColor,
                         ),
+                        if (currentPlan == 'ENTERPRISE' ||
+                            currentPlan == 'GROWTH')
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF131B2E),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              currentPlan == 'ENTERPRISE' ? 'PRO' : 'CLOUD',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFFFDE68A),
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -702,7 +790,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   ],
                 ),
               ),
-              if (asString(_subscription['proSourceUrl']).isNotEmpty)
+              if (asString(_subscription['proSourceUrl']).isNotEmpty) ...[
                 OutlinedButton.icon(
                   onPressed: () => launchUrl(
                     Uri.parse(asString(_subscription['proSourceUrl'])),
@@ -712,31 +800,158 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   label: Text(
                       AppLocale.tr('私有化源码包', 'Self-Hosted Kit')),
                 ),
-              const SizedBox(width: 8),
+                const SizedBox(width: 8),
+              ],
               OutlinedButton.icon(
                 onPressed: _loading ? null : _load,
-                icon: const Icon(Icons.refresh, size: 16),
+                icon: const Icon(Icons.refresh_rounded, size: 16),
                 label: Text(AppLocale.tr('刷新状态', 'Refresh')),
               ),
             ],
           ),
           const SizedBox(height: 18),
-          _usageRow(
-            AppLocale.tr('活跃坐席', 'Active Seats'),
-            asInt(_subscription['usedSeats']),
-            asInt(_subscription['seatLimit']),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final threeCol = constraints.maxWidth >= 680;
+              final cards = [
+                _quotaTile(
+                  label: AppLocale.tr('活跃坐席', 'Active Seats'),
+                  used: usedSeats,
+                  limit: seatLimit,
+                  glyph: KeenChatGlyph.groups,
+                  tone: const Color(0xFF635BFF),
+                ),
+                _quotaTile(
+                  label: AppLocale.tr('本月消息额度', 'Monthly Messages'),
+                  used: usedMsgs,
+                  limit: msgLimit,
+                  glyph: KeenChatGlyph.messages,
+                  tone: const Color(0xFF0284C7),
+                ),
+                _quotaTile(
+                  label: AppLocale.tr('本月 AI 回复', 'Monthly AI Replies'),
+                  used: usedAi,
+                  limit: aiLimit,
+                  glyph: KeenChatGlyph.aiSparkle,
+                  tone: const Color(0xFF059669),
+                ),
+              ];
+              if (threeCol) {
+                return Row(
+                  children: [
+                    for (var i = 0; i < cards.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 12),
+                      Expanded(child: cards[i]),
+                    ],
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  for (var i = 0; i < cards.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 10),
+                    cards[i],
+                  ],
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 14),
-          _usageRow(
-            AppLocale.tr('本月消息量', 'Monthly Messages'),
-            asInt(_subscription['usedMessages']),
-            asInt(_subscription['monthlyMessageLimit']),
+        ],
+      ),
+    );
+  }
+
+  /// 构建单个资源额度微卡片，展示格式化千分位用量、上限与进度条。
+  Widget _quotaTile({
+    required String label,
+    required int used,
+    required int limit,
+    required KeenChatGlyph glyph,
+    required Color tone,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final ratio = limit > 0 ? (used / limit).clamp(0.0, 1.0) : 0.0;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: dark ? scheme.surfaceContainerLow : const Color(0xFFF8F9FE),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: dark
+              ? scheme.outlineVariant.withAlpha(90)
+              : const Color(0xFFE7EAF6),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              KeenChatVectorIcon(
+                glyph: glyph,
+                color: tone,
+                size: 15,
+                strokeWidth: 1.85,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              Text(
+                '${(ratio * 100).toStringAsFixed(0)}%',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: tone,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
-          _usageRow(
-            AppLocale.tr('本月 AI 回复', 'Monthly AI Replies'),
-            asInt(_subscription['usedAi']),
-            asInt(_subscription['monthlyAiLimit']),
+          const SizedBox(height: 8),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: _formatCommaInt(used),
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                TextSpan(
+                  text: ' / ${_formatCommaInt(limit)}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 5,
+              color: tone,
+              backgroundColor:
+                  dark ? scheme.surfaceContainerHighest : const Color(0xFFE2E7FF),
+            ),
           ),
         ],
       ),
@@ -834,13 +1049,18 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     );
   }
 
-  /// 构建中部自助升级对比区，提供按月/按年胶囊切换与三列响应式套餐卡片。
+  /// 构建中部自助升级对比区，展示多链结算信任标识与三列商业化套餐卡片。
   Widget _buildPlanComparisonSection(
     String currentPlan,
     List<Map<String, dynamic>> plans,
     bool isEn,
   ) {
     final scheme = Theme.of(context).colorScheme;
+    final hasActivePaidTier = plans.any(
+      (p) => asString(p['plan']).toUpperCase() == currentPlan,
+    );
+    final currentTierRank = _planRank(currentPlan);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -858,62 +1078,72 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   AppLocale.tr(
-                    '支持多链 USDT/USDC 实时结算，链上确认后自动叠加有效期',
-                    'Multi-chain USDT/USDC settlement; validity extends automatically after confirmation',
+                    '支持多链 USDT / USDC 实时结算，链上确认后自动叠加服务有效期',
+                    'Multi-chain USDT/USDC settlement; validity extends automatically upon confirmation',
                   ),
                   style: TextStyle(
                       fontSize: 12.5, color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
-            SegmentedButton<int>(
-              style: ButtonStyle(
-                shape: WidgetStatePropertyAll(
-                  RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999)),
-                ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
               ),
-              segments: [
-                ButtonSegment<int>(
-                  value: 1,
-                  label: Text(AppLocale.tr('按月开通', 'Monthly')),
-                ),
-                ButtonSegment<int>(
-                  value: 12,
-                  label: Text(
-                      AppLocale.tr('按年开通（立省 15%）', 'Annual (Save 15%)')),
-                ),
-              ],
-              selected: {_billingMonths},
-              onSelectionChanged: (s) =>
-                  setState(() => _billingMonths = s.first),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.verified_user_rounded,
+                      size: 14, color: Color(0xFF059669)),
+                  const SizedBox(width: 6),
+                  Text(
+                    AppLocale.tr(
+                      'USDT · USDC 秒级自动开通',
+                      'Instant USDT · USDC Activation',
+                    ),
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF047857),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         LayoutBuilder(
           builder: (context, constraints) {
             final isThreeCol = constraints.maxWidth >= 820;
             if (isThreeCol) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < plans.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 14),
-                    Expanded(
-                      child: _buildPlanCard(
-                        plans[i],
-                        currentPlan: currentPlan,
-                        isEn: isEn,
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < plans.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 14),
+                      Expanded(
+                        child: _buildPlanCard(
+                          plans[i],
+                          currentPlan: currentPlan,
+                          currentTierRank: currentTierRank,
+                          hasActivePaidTier: hasActivePaidTier,
+                          isEn: isEn,
+                          stretchHeight: true,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               );
             }
             return Column(
@@ -923,7 +1153,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   _buildPlanCard(
                     plans[i],
                     currentPlan: currentPlan,
+                    currentTierRank: currentTierRank,
+                    hasActivePaidTier: hasActivePaidTier,
                     isEn: isEn,
+                    stretchHeight: false,
                   ),
                 ],
               ],
@@ -934,16 +1167,25 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     );
   }
 
-  /// 构建单个套餐对比卡片，展示标记、折后 USDT/USDC 金额、核心权益及 PayKit 支付按钮。
+  /// 构建单个商业套餐对比卡片，严格确保仅当前套餐或体验期唯一推荐卡呈高亮态。
   Widget _buildPlanCard(
     Map<String, dynamic> plan, {
     required String currentPlan,
+    required int currentTierRank,
+    required bool hasActivePaidTier,
     required bool isEn,
+    required bool stretchHeight,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     final planKey = asString(plan['plan']).toUpperCase();
+    final planRank = _planRank(planKey);
     final isCurrent = planKey == currentPlan;
-    final isRecommended = planKey == 'GROWTH';
+    // 仅当企业尚未命中任何付费档位（例如处于试用期）时高亮推荐档，避免同时出现两张高亮卡片。
+    final isRecommended = !hasActivePaidTier && planKey == 'GROWTH';
+    final isHighlighted = isCurrent || isRecommended;
+    final isUpgrade = !isCurrent && planRank > currentTierRank;
+
     final title =
         isEn ? asString(plan['titleEn']) : asString(plan['titleZh']);
     final isAnnualPlan =
@@ -964,20 +1206,17 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             .toList();
     final isSubmitting = _creatingCheckoutPlan == planKey;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isRecommended
-              ? scheme.primary
-              : (isCurrent ? scheme.tertiary : scheme.outlineVariant),
-          width: isRecommended ? 1.6 : 1,
-        ),
-        boxShadow: WbTokens.softShadow(context),
-      ),
-      padding: const EdgeInsets.all(18),
+    final accentBorder = isHighlighted
+        ? RelayTheme.indigo
+        : (dark ? scheme.outlineVariant : const Color(0xFFE4E7F5));
+
+    final bodyContent = Container(
+      color: isHighlighted && !dark
+          ? const Color(0xFFFAF9FF)
+          : Colors.transparent,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       child: Column(
+        mainAxisSize: stretchHeight ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -986,15 +1225,43 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 child: Text(
                   title,
                   style: const TextStyle(
-                      fontSize: 15.5, fontWeight: FontWeight.w700),
+                      fontSize: 15.5, fontWeight: FontWeight.w800),
                 ),
               ),
               if (isCurrent)
-                _statusPill(
-                    AppLocale.tr('当前套餐', 'Current'), scheme.tertiary)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 9, vertical: 3.5),
+                  decoration: BoxDecoration(
+                    gradient: RelayTheme.actionGradient,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const KeenChatVectorIcon(
+                        glyph: KeenChatGlyph.crownPro,
+                        color: Colors.white,
+                        size: 11,
+                        strokeWidth: 2,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        AppLocale.tr('当前套餐', 'Current'),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
               else if (isRecommended)
                 _statusPill(
-                    AppLocale.tr('推荐', 'Recommended'), scheme.primary),
+                  AppLocale.tr('推荐方案', 'Recommended'),
+                  RelayTheme.indigo,
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -1005,47 +1272,77 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               Text(
                 '\$$payableText',
                 style: TextStyle(
-                  fontSize: 26,
+                  fontSize: 28,
                   fontWeight: FontWeight.w800,
-                  color: scheme.onSurface,
+                  letterSpacing: -0.6,
+                  color: isHighlighted ? RelayTheme.indigo : scheme.onSurface,
                 ),
               ),
               const SizedBox(width: 6),
               Text(
                 isAnnualPlan
                     ? 'USDT/USDC · ${AppLocale.tr('年付', '/ yr')}'
-                    : 'USDT/USDC · ${_billingMonths == 12 ? AppLocale.tr('年付实付', '12 mo total') : AppLocale.tr('月付实付', '/ mo')}',
-                style:
-                    TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                    : 'USDT/USDC · ${_billingMonths == 12 ? AppLocale.tr('年付实付', '12 mo') : AppLocale.tr('月付', '/ mo')}',
+                style: TextStyle(
+                    fontSize: 12, color: scheme.onSurfaceVariant),
               ),
             ],
           ),
-          if (isAnnualPlan) ...[
-            const SizedBox(height: 2),
-            Text(
-              '${AppLocale.tr('折合约', 'Approx.')} \$$monthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('不限坐席 · 对齐 KitSpry 官网报价', 'Unlimited seats · KitSpry Official Rate')}',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: scheme.primary,
-                fontWeight: FontWeight.w500,
+          if (!isAnnualPlan) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                color: dark
+                    ? scheme.surfaceContainerHighest
+                    : const Color(0xFFF2F3FF),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _billingCycleChip(
+                    label: AppLocale.tr('按月开通', 'Monthly'),
+                    selected: _billingMonths == 1,
+                    onTap: () => setState(() => _billingMonths = 1),
+                  ),
+                  _billingCycleChip(
+                    label: AppLocale.tr('年付 85 折', 'Annual -15%'),
+                    selected: _billingMonths == 12,
+                    onTap: () => setState(() => _billingMonths = 12),
+                  ),
+                ],
               ),
             ),
-          ] else if (_billingMonths >= 12) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 6),
             Text(
-              '${AppLocale.tr('原价', 'List')} \$$originalAnnualText · ${AppLocale.tr('已享 85 折优惠', '15% annual discount applied')}',
+              _billingMonths >= 12
+                  ? '${AppLocale.tr('原价', 'List')} \$$originalAnnualText · ${AppLocale.tr('已享年付 85 折优惠', '15% annual discount applied')}'
+                  : AppLocale.tr(
+                      '按月灵活订阅 · 随时可升级至年付不限坐席',
+                      'Flexible monthly billing · upgrade anytime',
+                    ),
               style: TextStyle(
                 fontSize: 11.5,
-                color: scheme.primary,
+                color: _billingMonths >= 12
+                    ? RelayTheme.indigo
+                    : scheme.onSurfaceVariant,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ] else ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text(
-              '${AppLocale.tr('标准月费', 'Monthly rate')}: \$${asString(plan['priceUsd'])}/${AppLocale.tr('月', 'mo')}',
-              style:
-                  TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+              planKey == 'ENTERPRISE'
+                  ? '${AppLocale.tr('折合约', 'Approx.')} \$$monthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('独立服务器整套交付 · 不限坐席', 'Dedicated server · Unlimited seats')}'
+                  : '${AppLocale.tr('折合约', 'Approx.')} \$$monthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('不限坐席零坐席税 · 云端全托管', 'Unlimited seats · Fully managed cloud')}',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: isHighlighted
+                    ? RelayTheme.indigo
+                    : scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
           const SizedBox(height: 14),
@@ -1057,48 +1354,190 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.check_circle_rounded,
-                      size: 16, color: scheme.primary),
+                  Icon(
+                    Icons.check_circle_rounded,
+                    size: 16,
+                    color: isHighlighted
+                        ? RelayTheme.indigo
+                        : const Color(0xFF059669),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       item,
-                      style: const TextStyle(fontSize: 12.5, height: 1.35),
+                      style: const TextStyle(fontSize: 12.5, height: 1.38),
                     ),
                   ),
                 ],
               ),
             ),
+          if (stretchHeight) const Spacer(),
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _creatingCheckoutPlan != null
-                  ? null
-                  : () => _createCheckoutOrder(
-                        planKey,
-                        monthsOverride: isAnnualPlan ? 12 : null,
+            height: 42,
+            child: isHighlighted
+                ? FilledButton.icon(
+                    onPressed: _creatingCheckoutPlan != null
+                        ? null
+                        : () => _createCheckoutOrder(
+                              planKey,
+                              monthsOverride: isAnnualPlan ? 12 : null,
+                            ),
+                    icon: isSubmitting
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.bolt_rounded, size: 17),
+                    label: Text(
+                      isCurrent
+                          ? AppLocale.tr(
+                              '续期当前套餐 (PayKit)', 'Renew Current Plan')
+                          : AppLocale.tr('立即开通推荐方案', 'Subscribe Now'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  )
+                : OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: isUpgrade
+                          ? RelayTheme.indigo
+                          : scheme.onSurfaceVariant,
+                      side: BorderSide(
+                        color: isUpgrade
+                            ? RelayTheme.indigo.withAlpha(140)
+                            : scheme.outlineVariant,
                       ),
-              icon: isSubmitting
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Icon(Icons.bolt_rounded, size: 17),
-              label: Text(
-                isCurrent
-                    ? AppLocale.tr('使用 PayKit 付 U 续期',
-                        'Renew with PayKit (USDT/USDC)')
-                    : AppLocale.tr('使用 PayKit 付 U 升级/续期',
-                        'Upgrade with PayKit (USDT/USDC)'),
-              ),
-            ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _creatingCheckoutPlan != null
+                        ? null
+                        : () => _createCheckoutOrder(
+                              planKey,
+                              monthsOverride: isAnnualPlan ? 12 : null,
+                            ),
+                    icon: isSubmitting
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.payments_outlined, size: 16),
+                    label: Text(
+                      isUpgrade
+                          ? AppLocale.tr('升级到此版本', 'Upgrade to This Tier')
+                          : AppLocale.tr('按此档位购买', 'Purchase This Plan'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
           ),
         ],
       ),
     );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF1A202E) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: accentBorder,
+          width: isHighlighted ? 1.8 : 1.0,
+        ),
+        boxShadow: isHighlighted
+            ? [
+                BoxShadow(
+                  color: RelayTheme.indigo.withAlpha(dark ? 40 : 24),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : WbTokens.softShadow(context),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: stretchHeight ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 4,
+            decoration: BoxDecoration(
+              gradient: isHighlighted
+                  ? RelayTheme.actionGradient
+                  : LinearGradient(
+                      colors: [
+                        const Color(0xFFE2E7FF).withAlpha(dark ? 50 : 180),
+                        const Color(0xFFE2E7FF).withAlpha(dark ? 50 : 180),
+                      ],
+                    ),
+            ),
+          ),
+          if (stretchHeight) Expanded(child: bodyContent) else bodyContent,
+        ],
+      ),
+    );
+  }
+
+  Widget _billingCycleChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: selected
+              ? const [
+                  BoxShadow(
+                    color: Color(0x14131B2E),
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? RelayTheme.indigo : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 返回套餐档位等级数值，用于判断升级或降级按钮呈现风格。
+  static int _planRank(String plan) => switch (plan.toUpperCase()) {
+        'TRIAL' => 0,
+        'STARTER' => 1,
+        'GROWTH' => 2,
+        'ENTERPRISE' => 3,
+        _ => 0,
+      };
+
+  /// 为大额整数添加千分位逗号分隔符，提升额度读取清晰度。
+  static String _formatCommaInt(int value) {
+    final raw = value.toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < raw.length; i++) {
+      if (i > 0 && (raw.length - i) % 3 == 0) {
+        buf.write(',');
+      }
+      buf.write(raw[i]);
+    }
+    return buf.toString();
   }
 
   /// 构建底部「订阅与续费账单记录」卡片列表，展示单号、套餐时长、金额、状态与时间。
@@ -1309,7 +1748,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     );
   }
 
-  /// 返回后端下发的套餐目录，若尚未下发则回退至与 KitSpry 官网对齐的标准三档目录。
+  /// 返回后端下发的套餐目录，若尚未下发则回退至标准三档商业套餐目录。
   List<Map<String, dynamic>> _resolvedPlanCatalog() {
     final catalog = asMapList(_subscription['catalog']);
     if (catalog.isNotEmpty) return catalog;

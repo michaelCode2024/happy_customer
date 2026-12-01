@@ -1512,7 +1512,13 @@ class _ThreadHeader extends StatelessWidget {
                     child: OutlinedButton.icon(
                       key: const ValueKey('desk-resolve-mark'),
                       onPressed: () => _markResolved(context),
-                      icon: const Icon(Icons.check_rounded, size: 15),
+                      icon: KeenChatVectorIcon(
+                        glyph: KeenChatGlyph.resolve,
+                        color: theme.brightness == Brightness.dark
+                            ? const Color(0xFF6EE7B7)
+                            : RelayTheme.teal,
+                        size: 15,
+                      ),
                       label: const Text(
                         '标记解决',
                         maxLines: 1,
@@ -1555,7 +1561,11 @@ class _ThreadHeader extends StatelessWidget {
                   child: OutlinedButton.icon(
                     key: const ValueKey('desk-transfer-open'),
                     onPressed: () => _showTransfer(context),
-                    icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                    icon: KeenChatVectorIcon(
+                      glyph: KeenChatGlyph.transfer,
+                      color: theme.colorScheme.onSurfaceVariant,
+                      size: 15,
+                    ),
                     label: const Text(
                       '转交',
                       maxLines: 1,
@@ -1584,20 +1594,36 @@ class _ThreadHeader extends StatelessWidget {
               IconButton(
                 tooltip: '客户资料',
                 onPressed: onOpenProfile,
-                icon: const Icon(Icons.person_outline),
+                icon: KeenChatVectorIcon(
+                  glyph: KeenChatGlyph.profile,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  size: 19,
+                ),
               ),
             if (MediaQuery.sizeOf(context).width >= 760)
               IconButton(
                 tooltip: searchOpen ? '关闭搜索' : '搜索会话内容',
                 onPressed: onToggleSearch,
                 isSelected: searchOpen,
-                icon: Icon(searchOpen ? Icons.search_off : Icons.search),
+                icon: KeenChatVectorIcon(
+                  glyph: searchOpen
+                      ? KeenChatGlyph.searchOff
+                      : KeenChatGlyph.search,
+                  color: searchOpen
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurfaceVariant,
+                  size: 19,
+                ),
               ),
             if (MediaQuery.sizeOf(context).width < 760 && onOpenAssist != null)
               TextButton.icon(
                   key: const ValueKey('mobile-ai-assist'),
                   onPressed: onOpenAssist,
-                  icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                  icon: const KeenChatVectorIcon(
+                    glyph: KeenChatGlyph.aiSparkle,
+                    color: RelayTheme.indigo,
+                    size: 17,
+                  ),
                   label: const Text('AI'),
                   style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 8))),
@@ -4573,13 +4599,15 @@ class _MobileComposerState extends State<_MobileComposer> {
     c.focusNode.requestFocus();
   }
 
-  /// 构建顶部紧凑型图标工具按钮，统一尺寸与语义提示。
+  /// 构建顶部紧凑型图标工具按钮，优先渲染自研双色调矢量图标并保留原有尺寸与提示语义。
   Widget _compactToolButton({
     required String tooltip,
     required IconData icon,
     required VoidCallback? onPressed,
     Color? color,
   }) {
+    final glyph = KeenChatIconPalettes.glyphForIconData(icon);
+    final effectiveColor = color ?? const Color(0xFF646A73);
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
@@ -4590,7 +4618,14 @@ class _MobileComposerState extends State<_MobileComposer> {
         visualDensity: VisualDensity.compact,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      icon: Icon(icon, size: 18, color: color),
+      icon: glyph != null
+          ? KeenChatVectorIcon(
+              glyph: glyph,
+              color: effectiveColor,
+              size: 17,
+              strokeWidth: 1.8,
+            )
+          : Icon(icon, size: 18, color: effectiveColor),
     );
   }
 
@@ -5237,7 +5272,11 @@ class _CannedMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
       tooltip: '常用回复',
-      icon: const Icon(Icons.bolt_outlined, color: RelayTheme.amber),
+      icon: const KeenChatVectorIcon(
+        glyph: KeenChatGlyph.canned,
+        color: RelayTheme.amber,
+        size: 18,
+      ),
       onSelected: onPick,
       itemBuilder: (context) => <PopupMenuEntry<String>>[
         for (final entry in canned)

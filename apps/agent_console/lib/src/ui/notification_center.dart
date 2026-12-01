@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import '../api/tongyu_api.dart';
 import '../api/models.dart';
 import '../util/message_alert_stub.dart'
@@ -713,46 +715,87 @@ class _NotificationCenterState extends State<NotificationCenter> {
   @override
   Widget build(BuildContext context) {
     final hasUnread = _unread > 0;
-    return Semantics(
-      button: true,
-      label: hasUnread ? '消息中心，$_unread 条未读' : '消息中心',
-      identifier: 'desk.notifications.open',
-      child: IconButton(
-        key: const ValueKey('desk-notifications-open'),
-        tooltip: '消息中心 · $_unread 条未读',
-        onPressed: _open,
-        // 有未读时用浅红底 + 实心铃铛 + 红色角标，避免灰线图标淹没在顶栏里。
-        icon: Badge(
-          isLabelVisible: hasUnread,
-          backgroundColor: const Color(0xFFE53935),
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-          label: Text(
-            _unread > 99 ? '99+' : '$_unread',
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-              height: 1.1,
-            ),
-          ),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: hasUnread ? const Color(0xFFFFEBEE) : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              border:
-                  hasUnread ? Border.all(color: const Color(0xFFFFCDD2)) : null,
-            ),
-            child: Icon(
-              hasUnread
-                  ? Icons.notifications_active_rounded
-                  : Icons.notifications_none_rounded,
-              size: 22,
-              color:
-                  hasUnread ? const Color(0xFFE53935) : const Color(0xFF334155),
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = hasUnread
+        ? const Color(0xFFE11D48)
+        : (dark ? const Color(0xFFCBD5E1) : const Color(0xFF334155));
+    final bg = hasUnread
+        ? (dark ? const Color(0xFF3B121D) : const Color(0xFFFFF1F2))
+        : (dark ? const Color(0xFF1E2638) : const Color(0xFFF8FAFC));
+    final border = hasUnread
+        ? (dark ? const Color(0xFFF43F5E).withAlpha(110) : const Color(0xFFFECDD3))
+        : (dark ? const Color(0xFF334155) : const Color(0xFFE2E8F0));
+
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLocale.current,
+      builder: (context, _, __) => Semantics(
+        button: true,
+        label: hasUnread ? '消息中心，$_unread 条未读' : '消息中心',
+        identifier: 'desk.notifications.open',
+        child: Tooltip(
+          message: AppLocale.tr(
+              '消息通知中心 · $_unread 条未读', 'Notifications · $_unread unread'),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const ValueKey('desk-notifications-open'),
+              borderRadius: BorderRadius.circular(999),
+              onTap: _open,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                height: 32,
+                padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    KeenChatVectorIcon(
+                      glyph: KeenChatGlyph.bellInbox,
+                      color: fg,
+                      size: 16,
+                      strokeWidth: 1.85,
+                      duotoneOpacity: hasUnread ? 0.25 : 0.14,
+                    ),
+                    if (!compact) ...[
+                      const SizedBox(width: 5),
+                      Text(
+                        AppLocale.tr('通知', 'Inbox'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                    if (hasUnread) ...[
+                      const SizedBox(width: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5.5, vertical: 1.5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE11D48),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          _unread > 99 ? '99+' : '$_unread',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

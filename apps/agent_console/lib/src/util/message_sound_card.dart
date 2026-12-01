@@ -1,4 +1,154 @@
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
+
+/// 顶栏声音状态分体式胶囊按钮。
+///
+/// 明确区分「通知中心」与「提示音开关」：开启态以翠绿底色配声波图标与状态文字展示，
+/// 静音态以玫红底色配斜杠静音图标展示；宽屏支持左区一键切换静音/开启、右区打开播报设置弹窗。
+class MessageSoundPillButton extends StatelessWidget {
+  /// 创建一个顶栏声音状态分体式胶囊按钮。
+  ///
+  /// [enabled] 控制当前提示音开启或静音状态，[onToggleEnabled] 为一键切换回调，
+  /// [onOpenSettings] 打开完整的播报音色与桌面通知设置弹窗。
+  const MessageSoundPillButton({
+    super.key,
+    required this.enabled,
+    required this.onToggleEnabled,
+    required this.onOpenSettings,
+    this.tooltip,
+  });
+
+  final bool enabled;
+  final VoidCallback onToggleEnabled;
+  final VoidCallback onOpenSettings;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final compact = MediaQuery.sizeOf(context).width < 600;
+
+    final bg = enabled
+        ? (dark ? const Color(0xFF0B3B2B) : const Color(0xFFECFDF5))
+        : (dark ? const Color(0xFF3B121D) : const Color(0xFFFFF1F2));
+    final border = enabled
+        ? (dark ? const Color(0xFF10B981).withAlpha(110) : const Color(0xFFA7F3D0))
+        : (dark ? const Color(0xFFF43F5E).withAlpha(110) : const Color(0xFFFECDD3));
+    final fg = enabled
+        ? (dark ? const Color(0xFF6EE7B7) : const Color(0xFF047857))
+        : (dark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C));
+
+    final label = compact
+        ? (enabled ? AppLocale.tr('声音', 'Sound') : AppLocale.tr('静音', 'Muted'))
+        : (enabled
+            ? AppLocale.tr('声音已开', 'Sound On')
+            : AppLocale.tr('已静音', 'Muted'));
+
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLocale.current,
+      builder: (context, _, __) {
+        return Tooltip(
+          message: tooltip ??
+              (enabled
+                  ? AppLocale.tr('提示音已开启 · 点击快速静音或右侧调音色',
+                      'Sound alerts on · tap to mute or configure')
+                  : AppLocale.tr('提示音已静音 · 点击开启或右侧调音色',
+                      'Sound alerts muted · tap to enable or configure')),
+          child: Container(
+            height: 32,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  borderRadius: const BorderRadius.horizontal(
+                    left: Radius.circular(999),
+                  ),
+                  onTap: compact ? onOpenSettings : onToggleEnabled,
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      left: compact ? 8 : 10,
+                      right: compact ? 8 : 7,
+                      top: 4,
+                      bottom: 4,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        KeenChatVectorIcon(
+                          glyph: enabled
+                              ? KeenChatGlyph.soundOn
+                              : KeenChatGlyph.soundMuted,
+                          color: fg,
+                          size: 16,
+                          strokeWidth: 1.9,
+                          duotoneOpacity: 0.22,
+                        ),
+                        const SizedBox(width: 5),
+                        if (enabled && !compact) ...[
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: fg,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: compact ? 11.5 : 12,
+                            fontWeight: FontWeight.w700,
+                            color: fg,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (!compact) ...[
+                  Container(
+                    width: 1,
+                    height: 16,
+                    color: border,
+                  ),
+                  InkWell(
+                    borderRadius: const BorderRadius.horizontal(
+                      right: Radius.circular(999),
+                    ),
+                    onTap: onOpenSettings,
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        left: 5,
+                        right: 8,
+                        top: 4,
+                        bottom: 4,
+                      ),
+                      child: Icon(
+                        Icons.tune_rounded,
+                        size: 13.5,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 
 /// 网页与客户端共用选择界面，提醒播放和存储仍由各端处理。
 class MessageSoundCard extends StatelessWidget {

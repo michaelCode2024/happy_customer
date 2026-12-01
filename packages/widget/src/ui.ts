@@ -778,6 +778,33 @@ export class WidgetView {
       : this.#options.embedded
         ? `<button type="button" class="rd-icon rd-page-back" title="${escapeAttr(s.back)}" aria-label="${escapeAttr(s.back)}">${ICONS.back}</button>`
         : `<button type="button" class="rd-icon rd-minimize" title="${escapeAttr(s.minimize)}" aria-label="${escapeAttr(s.minimize)}">${ICONS.minimize}</button><button type="button" class="rd-icon rd-close" title="${escapeAttr(s.close)}" aria-label="${escapeAttr(s.close)}">${ICONS.close}</button>`;
+/** 渲染当前语言对应的彩色圆形国旗 SVG 徽标（zh=五星红旗，en=星条旗）。 */
+function widgetFlagSvg(lang: WidgetLang): string {
+  if (lang === 'en') {
+    return '<svg class="rd-lang-flag" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">' +
+      '<defs><clipPath id="rd-us"><circle cx="12" cy="12" r="11"/></clipPath></defs>' +
+      '<g clip-path="url(#rd-us)">' +
+      '<rect width="24" height="24" fill="#fff"/>' +
+      '<rect y="0" width="24" height="3.5" fill="#B22234"/>' +
+      '<rect y="7" width="24" height="3.5" fill="#B22234"/>' +
+      '<rect y="14" width="24" height="3.5" fill="#B22234"/>' +
+      '<rect y="20.5" width="24" height="3.5" fill="#B22234"/>' +
+      '<rect width="12.5" height="13.5" fill="#3C3B6E"/>' +
+      '<circle cx="3.2" cy="3.2" r="0.9" fill="#fff"/><circle cx="6.3" cy="3.2" r="0.9" fill="#fff"/><circle cx="9.4" cy="3.2" r="0.9" fill="#fff"/>' +
+      '<circle cx="4.7" cy="6.6" r="0.9" fill="#fff"/><circle cx="7.9" cy="6.6" r="0.9" fill="#fff"/>' +
+      '<circle cx="3.2" cy="10" r="0.9" fill="#fff"/><circle cx="6.3" cy="10" r="0.9" fill="#fff"/><circle cx="9.4" cy="10" r="0.9" fill="#fff"/>' +
+      '</g></svg>';
+  }
+  return '<svg class="rd-lang-flag" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="11" fill="#DE2910"/>' +
+    '<polygon points="7.2,5.0 8.1,7.6 10.8,7.6 8.6,9.2 9.4,11.8 7.2,10.2 5.0,11.8 5.8,9.2 3.6,7.6 6.3,7.6" fill="#FFDE00"/>' +
+    '<circle cx="13.2" cy="5.0" r="1.05" fill="#FFDE00"/><circle cx="15.1" cy="7.5" r="1.05" fill="#FFDE00"/>' +
+    '<circle cx="14.7" cy="10.8" r="1.05" fill="#FFDE00"/><circle cx="12.4" cy="13.0" r="1.05" fill="#FFDE00"/>' +
+    '</svg>';
+}
+
+    const langFlag = widgetFlagSvg(this.#lang);
+    const langCodeText = this.#lang === 'en' ? 'EN' : '中文';
     /**
      * 渲染客服面板主体结构：顶部渐变栏集成搜索与语言切换，底部为双层输入卡片与悬浮表情面板。
      */
@@ -796,7 +823,7 @@ export class WidgetView {
         </div>
         <div class="rd-header-actions">
           <button type="button" class="rd-icon rd-history" title="${escapeAttr(s.history)}" aria-label="${escapeAttr(s.history)}">${ICONS.search}</button>
-          <button type="button" class="rd-lang-toggle" title="${escapeAttr(s.langToggleTitle)}" aria-label="${escapeAttr(s.langToggleTitle)}">${escapeHtml(s.langToggleLabel)}</button>
+          <button type="button" class="rd-lang-toggle" title="${escapeAttr(s.langToggleTitle)}" aria-label="${escapeAttr(s.langToggleTitle)}">${langFlag}<span>${langCodeText}</span></button>
           <button type="button" class="rd-icon rd-back" title="${escapeAttr(s.backToList)}" hidden>${ICONS.back}</button>
           ${windowControls}
         </div>
@@ -3004,7 +3031,8 @@ ${this.#options.embedded ? `
 .rd-tool svg { width: 26px; height: 26px; }
 .rd-tool:hover span { border-color: ${accent}; }
 .rd-upload-status { padding: 4px 16px 10px; font-size: 12px; color: ${accent}; }
-.rd-lang-toggle { display: inline-flex; align-items: center; justify-content: center; height: 28px; min-width: 30px; padding: 0 7px; border: 1px solid ${light ? '#e5e7eb' : '#374151'}; border-radius: 7px; background: transparent; color: ${light ? '#4b5563' : '#d1d5db'}; font: 700 11px/1 var(--rd-font); cursor: pointer; align-self: center; }
+.rd-lang-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; min-width: 30px; padding: 0 8px 0 6px; border: 1px solid ${light ? '#e5e7eb' : '#374151'}; border-radius: 999px; background: transparent; color: ${light ? '#4b5563' : '#d1d5db'}; font: 700 11px/1 var(--rd-font); cursor: pointer; align-self: center; }
+.rd-lang-flag { flex-shrink: 0; border-radius: 999px; display: block; }
 .rd-lang-toggle:hover { border-color: ${accent}; color: ${accent}; }
 .rd-powered { display: flex; justify-content: center; padding: 3px 12px 6px; background: ${light ? '#ffffff' : '#1e1f24'}; }
 .rd-powered a { font-size: 11px; color: ${light ? '#94a3b8' : '#64748b'}; text-decoration: none; }

@@ -234,11 +234,25 @@
     }
   }
 
-  var LANG_CODES = { zh: 'ZH', en: 'EN', es: 'ES', ja: 'JA' };
-  var LANG_TRIGGER_LABELS = { zh: '中文 (简体)', en: 'English', es: 'Español', ja: '日本語' };
+  var LANG_CODES = { zh: 'CN', en: 'US', es: 'ES', ja: 'JP' };
+  var LANG_TRIGGER_LABELS = { zh: '简体中文', en: 'English', es: 'Español', ja: '日本語' };
+
+  /** 返回对应语言的彩色圆形国旗 SVG 标记。 */
+  function flagSvg(code) {
+    if (code === 'zh') {
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#DE2910"/><polygon points="7.2,5.0 8.1,7.6 10.8,7.6 8.6,9.2 9.4,11.8 7.2,10.2 5.0,11.8 5.8,9.2 3.6,7.6 6.3,7.6" fill="#FFDE00"/><circle cx="13.2" cy="5.0" r="1.05" fill="#FFDE00"/><circle cx="15.1" cy="7.5" r="1.05" fill="#FFDE00"/><circle cx="14.7" cy="10.8" r="1.05" fill="#FFDE00"/><circle cx="12.4" cy="13.0" r="1.05" fill="#FFDE00"/></svg>';
+    }
+    if (code === 'es') {
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><clipPath id="ks-es"><circle cx="12" cy="12" r="11"/></clipPath></defs><g clip-path="url(#ks-es)"><rect width="24" height="24" fill="#AA151B"/><rect y="6.5" width="24" height="11" fill="#F1BF00"/><circle cx="7.5" cy="12" r="2.2" fill="#AA151B"/></g></svg>';
+    }
+    if (code === 'ja') {
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/><circle cx="12" cy="12" r="5.2" fill="#BC002D"/></svg>';
+    }
+    return '<svg class="ks-lang-flag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><clipPath id="ks-us"><circle cx="12" cy="12" r="11"/></clipPath></defs><g clip-path="url(#ks-us)"><rect width="24" height="24" fill="#FFFFFF"/><rect y="0" width="24" height="3.5" fill="#B22234"/><rect y="7" width="24" height="3.5" fill="#B22234"/><rect y="14" width="24" height="3.5" fill="#B22234"/><rect y="20.5" width="24" height="3.5" fill="#B22234"/><rect width="12.5" height="13.5" fill="#3C3B6E"/><circle cx="3.2" cy="3.2" r="0.9" fill="#fff"/><circle cx="6.3" cy="3.2" r="0.9" fill="#fff"/><circle cx="9.4" cy="3.2" r="0.9" fill="#fff"/><circle cx="4.7" cy="6.6" r="0.9" fill="#fff"/><circle cx="7.9" cy="6.6" r="0.9" fill="#fff"/><circle cx="3.2" cy="10" r="0.9" fill="#fff"/><circle cx="6.3" cy="10" r="0.9" fill="#fff"/><circle cx="9.4" cy="10" r="0.9" fill="#fff"/></g></svg>';
+  }
 
   /**
-   * 注入统一地球浮层语言切换器（Globe Popover Menu）样式。
+   * 注入统一彩色国旗浮层语言切换器样式。
    */
   function ensureLangStyles() {
     if (document.getElementById('ks-lang-dd-style')) return;
@@ -246,11 +260,11 @@
     st.id = 'ks-lang-dd-style';
     st.textContent =
       '.ks-lang-dd{position:relative;display:inline-block}' +
-      '.ks-lang-trigger{list-style:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 10px;border-radius:999px;background:#fff;border:1px solid #e2e7ff;color:#131b2e;font-size:13px;font-weight:600;cursor:pointer;user-select:none;box-shadow:0 2px 8px rgba(19,27,46,.05);transition:border-color .18s,box-shadow .18s,background .18s;white-space:nowrap}' +
+      '.ks-lang-trigger{list-style:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 9px;border-radius:999px;background:#fff;border:1px solid #e2e7ff;color:#131b2e;font-size:13px;font-weight:600;cursor:pointer;user-select:none;box-shadow:0 2px 8px rgba(19,27,46,.05);transition:border-color .18s,box-shadow .18s,background .18s;white-space:nowrap}' +
       '.ks-lang-trigger::-webkit-details-marker{display:none}' +
       '.ks-lang-trigger:hover{border-color:#93b4fd;background:#faf8ff;box-shadow:0 4px 12px rgba(37,99,235,.10)}' +
       '.ks-lang-dd[open] .ks-lang-trigger{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}' +
-      '.ks-lang-globe{width:16px;height:16px;color:#2563eb;flex-shrink:0}' +
+      '.ks-lang-flag{flex-shrink:0;border-radius:999px;box-shadow:0 1px 2px rgba(19,27,46,.12)}' +
       '.ks-lang-chev{width:14px;height:14px;color:#64748b;transition:transform .2s;flex-shrink:0}' +
       '.ks-lang-dd[open] .ks-lang-chev{transform:rotate(180deg);color:#2563eb}' +
       '.ks-lang-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:90;min-width:196px;padding:6px;border-radius:14px;background:#fff;border:1px solid #e2e7ff;box-shadow:0 14px 36px rgba(19,27,46,.12),0 2px 6px rgba(19,27,46,.04);display:flex;flex-direction:column;gap:2px}' +
@@ -266,7 +280,7 @@
   }
 
   /**
-   * 挂载或同步 KeenChat 官网 4 语种地球浮层语言切换器。
+   * 挂载或同步 KeenChat 官网 4 语种彩色国旗语言切换器。
    */
   function ensureLangSelect() {
     ensureLangStyles();
@@ -279,14 +293,14 @@
       next.setAttribute('data-lang-dd', '');
       next.innerHTML =
         '<summary class="ks-lang-trigger" aria-label="Select language">' +
-        '<svg class="ks-lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19Z"/></svg>' +
+        '<span class="ks-lang-flag-wrap">' + flagSvg(currentLang) + '</span>' +
         '<span class="ks-lang-current"></span>' +
         '<svg class="ks-lang-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 7.5 10 12l4.5-4.5"/></svg>' +
         '</summary>' +
         '<div class="ks-lang-menu" role="menu">' +
         SUPPORTED.map(function (code) {
           return '<button type="button" class="ks-lang-item" role="menuitemradio" data-lang-opt="' + code + '">' +
-            '<span class="ks-lang-left"><span>' + LANG_LABELS[code] + '</span><span class="ks-lang-code">' + (LANG_CODES[code] || code.toUpperCase()) + '</span></span>' +
+            '<span class="ks-lang-left">' + flagSvg(code) + '<span>' + LANG_LABELS[code] + '</span><span class="ks-lang-code">' + (LANG_CODES[code] || code.toUpperCase()) + '</span></span>' +
             '<svg class="ks-lang-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5 8.2 14.2 15.5 6.8"/></svg>' +
             '</button>';
         }).join('') +
@@ -310,6 +324,8 @@
         if (ev.key === 'Escape') dd.removeAttribute('open');
       });
     }
+    var flagWrap = dd.querySelector('.ks-lang-flag-wrap');
+    if (flagWrap) flagWrap.innerHTML = flagSvg(currentLang);
     var curEl = dd.querySelector('.ks-lang-current');
     if (curEl) curEl.textContent = LANG_TRIGGER_LABELS[currentLang] || LANG_LABELS[currentLang] || 'English';
     dd.querySelectorAll('[data-lang-opt]').forEach(function (btn) {
@@ -325,7 +341,7 @@
 
     if (currentLang === 'zh') {
       document.documentElement.lang = 'zh-CN';
-      document.title = '通语 TongYu · AI 自动接待的企业客服平台';
+      document.title = 'KeenChat AI 客服 · 智能接待与双向 Telegram 客服平台';
     } else {
       var d = DICT[currentLang] || DICT.en;
       document.documentElement.lang = d.htmlLang;

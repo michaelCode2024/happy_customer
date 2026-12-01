@@ -20,6 +20,7 @@ import 'package:tongyu_agent_console/src/util/app_update.dart';
 import 'dart:async';
 import 'package:tongyu_agent_console/src/ui/overview_page.dart';
 import 'package:tongyu_agent_console/src/ui/brand.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 
 import 'package:flutter/material.dart';
@@ -132,15 +133,19 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
   Timer? _planRefresh;
   StreamSubscription<String>? _notificationNavigation;
   Map<String, dynamic> _features = {};
+  String _currentPlan = '';
   bool _loadingPlan = false;
   Future<void> _refreshPlan() async {
     if (_loadingPlan) return;
     _loadingPlan = true;
     try {
       final result = await widget.session.api.entitlements();
-      if (mounted)
-        setState(() =>
-            _features = Map<String, dynamic>.from(result['features'] as Map));
+      if (mounted) {
+        setState(() {
+          _features = Map<String, dynamic>.from(result['features'] as Map);
+          _currentPlan = (result['plan'] ?? '').toString().toUpperCase();
+        });
+      }
     } catch (_) {
       // The API rechecks the plan on every protected operation.
     } finally {
@@ -980,14 +985,22 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                   tooltip: AppLocale.tr('配置侧栏菜单', 'Configure menu'),
                   visualDensity: VisualDensity.compact,
                   onPressed: _showMenuConfigDialog,
-                  icon: const Icon(Icons.tune_rounded, size: 18),
+                  icon: KeenChatVectorIcon(
+                    glyph: KeenChatGlyph.menuTune,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: 17,
+                  ),
                 ),
               if (canOpenWebsite)
                 IconButton(
                   tooltip: AppLocale.tr('手机客户端下载', 'Mobile apps'),
                   visualDensity: VisualDensity.compact,
                   onPressed: openDownloads,
-                  icon: const Icon(Icons.phone_android_rounded, size: 18),
+                  icon: KeenChatVectorIcon(
+                    glyph: KeenChatGlyph.mobileApp,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: 17,
+                  ),
                 ),
             ];
 
@@ -1088,8 +1101,23 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                           ),
                         ] else
                           const Spacer(),
+                        if (_currentPlan.isNotEmpty &&
+                            agent?.role == 'SUPERVISOR') ...[
+                          _PlanTierBadge(
+                            plan: _currentPlan,
+                            onTap: () => setState(
+                              () => _section = WorkbenchSection.enterprise,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
                         _ConnectionBadge(workbench: _workbench),
-                        const SizedBox(width: 6),
+                        Container(
+                          width: 1,
+                          height: 18,
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                         NotificationCenter(
                           api: widget.session.api,
                           onConversation: (id) async {
@@ -1098,6 +1126,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                             await _workbench.select(id);
                           },
                         ),
+                        const SizedBox(width: 8),
                         messageSoundButton(
                             api: widget.session.api,
                             onTestInAppPush: _workbench.previewInAppPush),
@@ -1532,6 +1561,76 @@ class _RailLeading extends StatelessWidget {
         'AGENT' => '客服坐席',
         _ => role,
       };
+}
+
+/// 桌面端顶栏右侧商业版本身份胶囊，点击直达企业管理套餐与续费页签。
+class _PlanTierBadge extends StatelessWidget {
+  const _PlanTierBadge({required this.plan, required this.onTap});
+
+  final String plan;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = plan.toUpperCase();
+    final isTrial = normalized == 'TRIAL' || normalized.isEmpty;
+    final label = switch (normalized) {
+      'ENTERPRISE' => AppLocale.tr('企业版 PRO', 'Enterprise PRO'),
+      'GROWTH' => AppLocale.tr('云托管版', 'Managed Cloud'),
+      'STARTER' => AppLocale.tr('团队月付版', 'Starter'),
+      _ => AppLocale.tr('体验版 · 升级', 'Trial · Upgrade'),
+    };
+    return Tooltip(
+      message: AppLocale.tr('查看当前商业套餐与续费', 'Manage plan & billing'),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            gradient: isTrial
+                ? const LinearGradient(
+                    colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)],
+                  )
+                : const LinearGradient(
+                    colors: [Color(0xFF131B2E), Color(0xFF283044)],
+                  ),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: isTrial
+                  ? const Color(0xFFFDBA74)
+                  : const Color(0xFF334155),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              KeenChatVectorIcon(
+                glyph: KeenChatGlyph.crownPro,
+                color: isTrial
+                    ? const Color(0xFFC2410C)
+                    : const Color(0xFFFDE68A),
+                size: 13,
+                strokeWidth: 2,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: isTrial
+                      ? const Color(0xFF9A3412)
+                      : const Color(0xFFFDE68A),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A small dot plus label describing the realtime channel.

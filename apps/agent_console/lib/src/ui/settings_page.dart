@@ -11,6 +11,7 @@ import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/app_platform.dart';
 import 'package:tongyu_agent_console/src/util/app_update.dart';
 import 'package:tongyu_agent_console/src/util/website.dart';
@@ -460,7 +461,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
             'appearance': _Section(
-              title: '外观',
+              title: AppLocale.tr('外观与语言', 'Appearance & Language'),
               children: <Widget>[
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -471,6 +472,16 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 14),
+                Text(
+                  AppLocale.tr('界面语言', 'Interface Language'),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const LanguageInlineSelector(),
               ],
             ),
             'signout': _Section(

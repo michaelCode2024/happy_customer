@@ -92,11 +92,20 @@ Future<bool> openBatteryOptimizationSettings() async {
 }
 
 Widget messageSoundButton({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
-    Builder(
-    builder: (context) => IconButton(
-        tooltip: '声音提醒与发送者播报',
-        icon: const Icon(Icons.record_voice_over_outlined),
-        onPressed: () => showDialog<void>(
+    ValueListenableBuilder<bool>(
+      valueListenable: _enabled,
+      builder: (context, enabled, _) => MessageSoundPillButton(
+        enabled: enabled,
+        tooltip: enabled
+            ? '声音提醒与发送者播报已开启（点击左侧快速静音）'
+            : '声音提醒已静音（点击左侧快速开启）',
+        onToggleEnabled: () {
+          final next = !enabled;
+          _enabled.value = next;
+          _channel.invokeMethod<void>(
+              'saveSettings', {'enabled': next, 'style': _style}).catchError((_) {});
+        },
+        onOpenSettings: () => showDialog<void>(
             context: context,
             builder: (ctx) => AlertDialog(
                     title: const Text('声音提醒'),
@@ -116,7 +125,9 @@ Widget messageSoundButton({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
                       TextButton(
                           onPressed: () => Navigator.pop(ctx),
                           child: const Text('完成'))
-                    ]))));
+                    ])),
+      ),
+    );
 Widget messageAlertSettings({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
     StatefulBuilder(
     builder: (context, refresh) => ValueListenableBuilder<bool>(
