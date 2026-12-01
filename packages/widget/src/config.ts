@@ -32,6 +32,9 @@ export interface TongYuWidgetOptions {
   welcomeMessage?: string;
   welcomeMessageZh?: string;
   welcomeMessageEn?: string;
+  quickPrompts?: string[];
+  quickPromptsZh?: string[];
+  quickPromptsEn?: string[];
   offlineMessage?: string;
   offlineMessageZh?: string;
   offlineMessageEn?: string;
@@ -148,8 +151,11 @@ export const DEFAULTS = {
   parentOrigin: '*',
 };
 
-export type ResolvedOptions = Omit<Required<TongYuWidgetOptions>, 'onEvent' | 'bridge' | 'attributes'> &
-  Pick<TongYuWidgetOptions, 'onEvent' | 'bridge' | 'attributes'>;
+export type ResolvedOptions = Omit<
+  Required<TongYuWidgetOptions>,
+  'onEvent' | 'bridge' | 'attributes' | 'quickPrompts' | 'quickPromptsZh' | 'quickPromptsEn'
+> &
+  Pick<TongYuWidgetOptions, 'onEvent' | 'bridge' | 'attributes' | 'quickPrompts' | 'quickPromptsZh' | 'quickPromptsEn'>;
 
 /** Fills in every optional field so the rest of the code never re-checks. */
 export function resolveOptions(input: TongYuWidgetOptions): ResolvedOptions {

@@ -3940,62 +3940,71 @@ class _ComposerState extends State<_Composer> {
       );
     }
 
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 模式 Tab 与工具同一行，去掉下方独立工具栏占高。
-          Row(
+      color: isDark ? scheme.surface : RelayTheme.canvasLight,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: isDark ? scheme.surfaceContainerLow : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isDark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
+          ),
+          boxShadow: RelayTheme.softShadow(theme.brightness),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _ComposerModeTab(
-                label: '回复客户',
-                selected: !noteMode,
-                tone: scheme.primary,
-                onTap: () => onToggleNote(false),
-              ),
-              const SizedBox(width: 6),
-              _ComposerModeTab(
-                label: '内部备注',
-                selected: noteMode,
-                tone: const Color(0xFFF97316),
-                onTap: () => onToggleNote(true),
-              ),
-              Container(
-                width: 1,
-                height: 18,
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                color: scheme.outlineVariant,
-              ),
-              OverlayPortal.overlayChildLayoutBuilder(
-                controller: _emojiPortal,
-                overlayChildBuilder: (context, info) {
-                  return ComposerEmojiPopover(
-                    info: info,
-                    tapGroup: _emojiTapGroup,
-                    onDismiss: _emojiPortal.hide,
-                    onPick: insert,
-                  );
-                },
-                child: TapRegion(
-                  groupId: _emojiTapGroup,
-                  child: IconButton(
-                    tooltip: '表情',
-                    padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: _emojiPortal.toggle,
-                    icon: const Icon(Icons.sentiment_satisfied_alt_outlined,
-                        size: 20, color: RelayTheme.amber),
+              // 模式 Tab 与常用工具同一行，保持桌面输入卡片紧凑清晰。
+              Row(
+                children: [
+                  _ComposerModeTab(
+                    label: '回复客户',
+                    selected: !noteMode,
+                    tone: scheme.primary,
+                    onTap: () => onToggleNote(false),
                   ),
-                ),
-              ),
+                  const SizedBox(width: 6),
+                  _ComposerModeTab(
+                    label: '内部备注',
+                    selected: noteMode,
+                    tone: const Color(0xFFF97316),
+                    onTap: () => onToggleNote(true),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 18,
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    color: scheme.outlineVariant,
+                  ),
+                  OverlayPortal.overlayChildLayoutBuilder(
+                    controller: _emojiPortal,
+                    overlayChildBuilder: (context, info) {
+                      return ComposerEmojiPopover(
+                        info: info,
+                        tapGroup: _emojiTapGroup,
+                        onDismiss: _emojiPortal.hide,
+                        onPick: insert,
+                      );
+                    },
+                    child: TapRegion(
+                      groupId: _emojiTapGroup,
+                      child: IconButton(
+                        tooltip: '表情',
+                        padding: EdgeInsets.zero,
+                        constraints:
+                            const BoxConstraints(minWidth: 32, minHeight: 32),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _emojiPortal.toggle,
+                        icon: const Icon(Icons.sentiment_satisfied_alt_outlined,
+                            size: 20, color: RelayTheme.amber),
+                      ),
+                    ),
+                  ),
               toolIcon(
                 tooltip: lockPublicReply
                     ? lockedHint
@@ -4162,21 +4171,30 @@ class _ComposerState extends State<_Composer> {
                                       ? '输入回复内容…（$pasteShortcutLabel 可粘贴文件）'
                                       : '输入回复内容…',
                       filled: true,
-                      fillColor: scheme.surfaceContainerLow,
+                      fillColor:
+                          isDark ? scheme.surfaceContainerLow : RelayTheme.canvasLight,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: scheme.outlineVariant),
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? scheme.outlineVariant
+                              : const Color(0xFFE2E7FF),
+                        ),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: scheme.outlineVariant),
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? scheme.outlineVariant
+                              : const Color(0xFFE2E7FF),
+                        ),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         borderSide:
-                            BorderSide(color: scheme.primary, width: 1.2),
+                            const BorderSide(color: RelayTheme.blue, width: 1.4),
                       ),
-                      contentPadding: const EdgeInsets.fromLTRB(12, 12, 88, 12),
+                      contentPadding: const EdgeInsets.fromLTRB(12, 12, 112, 12),
                       hintStyle: theme.textTheme.bodyMedium
                           ?.copyWith(color: scheme.outline),
                     ),
@@ -4184,13 +4202,13 @@ class _ComposerState extends State<_Composer> {
                 ),
               ),
               Positioned(
-                right: 8,
-                bottom: 8,
+                right: 10,
+                bottom: 10,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: sending ? null : RelayTheme.actionGradient,
                     color: sending ? scheme.primary : null,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: FilledButton(
                     style: FilledButton.styleFrom(
@@ -4199,10 +4217,11 @@ class _ComposerState extends State<_Composer> {
                       disabledBackgroundColor: Colors.transparent,
                       disabledForegroundColor: Colors.white,
                       shadowColor: Colors.transparent,
-                      minimumSize: const Size(0, 28),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
+                      shape: const StadiumBorder(),
                     ),
                     onPressed: sending ? null : onSend,
                     child: sending
@@ -4213,8 +4232,11 @@ class _ComposerState extends State<_Composer> {
                                 strokeWidth: 2, color: Colors.white),
                           )
                         : Text(
-                            noteMode ? '保存备注' : '发送',
-                            style: const TextStyle(fontSize: 12),
+                            noteMode ? '保存备注' : '发送回复 ↑',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                   ),
                 ),
@@ -4222,6 +4244,8 @@ class _ComposerState extends State<_Composer> {
             ],
           ),
         ],
+      ),
+    ),
       ),
     );
   }
@@ -4272,9 +4296,9 @@ class _MobileComposer extends StatefulWidget {
 }
 
 class _MobileComposerState extends State<_MobileComposer> {
-  bool _tools = false;
   bool _emojiOpen = false;
   bool _voiceMode = false;
+
   @override
   void initState() {
     super.initState();
@@ -4290,11 +4314,11 @@ class _MobileComposerState extends State<_MobileComposer> {
     }
   }
 
+  /// 输入框获焦时自动收起语音与表情面板，保证软键盘弹出空间完整。
   void _focus() {
     if (!mounted || !widget.composer.focusNode.hasFocus) return;
-    if (_tools || _voiceMode || _emojiOpen) {
+    if (_voiceMode || _emojiOpen) {
       setState(() {
-        _tools = false;
         _voiceMode = false;
         _emojiOpen = false;
       });
@@ -4307,6 +4331,7 @@ class _MobileComposerState extends State<_MobileComposer> {
     super.dispose();
   }
 
+  /// 将选中的表情插入光标所在位置并保持输入框焦点。
   void _insert(String text) {
     final c = widget.composer;
     final selection = c.controller.selection;
@@ -4320,77 +4345,53 @@ class _MobileComposerState extends State<_MobileComposer> {
     c.focusNode.requestFocus();
   }
 
+  /// 构建顶部紧凑型图标工具按钮，统一尺寸与语义提示。
+  Widget _compactToolButton({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback? onPressed,
+    Color? color,
+  }) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(28, 28),
+        fixedSize: const Size(28, 28),
+        padding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      icon: Icon(icon, size: 18, color: color),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = widget.composer;
-    final s = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final s = theme.colorScheme;
     final dark = s.brightness == Brightness.dark;
-    // 皮肤仍用项目主色，只有「一栏三件套 + 「+」⇄发送」的格局对齐微信。
-    final background = dark ? s.surface : const Color(0xFFF7F9FF);
-    final iconColor =
-        _tools ? RelayTheme.blue : RelayTheme.blue.withValues(alpha: .85);
-    Widget tool(
-      IconData icon,
-      String label,
-      VoidCallback? action, {
-      required Color accent,
-      required Color soft,
-    }) {
-      return TextButton(
-        onPressed: action,
-        style: TextButton.styleFrom(padding: EdgeInsets.zero),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: action == null
-                    ? s.surfaceContainerHighest.withValues(alpha: .45)
-                    : soft,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                icon,
-                size: 23,
-                color: action == null ? s.outline : accent,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: action == null ? s.outline : accent,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
+    final background = dark ? s.surface : RelayTheme.canvasLight;
+    final blocked = c.uploading || c.lockPublicReply;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final voiceEnabled =
         !c.sending && !c.uploading && !c.noteMode && !c.lockPublicReply;
+    final mutedIcon = dark ? const Color(0xFF9CA3AF) : const Color(0xFF646A73);
+
     return BrowserBottomChrome(
       color: background,
       child: Container(
         key: const ValueKey('mobile-composer'),
-        padding: EdgeInsets.fromLTRB(8, 8, 8, 8 + bottomInset),
-        decoration: BoxDecoration(
-          color: background,
-          border: Border(
-              top: BorderSide(color: s.outlineVariant.withValues(alpha: .55))),
-        ),
+        padding: EdgeInsets.fromLTRB(10, 8, 10, 8 + bottomInset),
+        color: background,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (c.statusHint != null)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8, left: 4, right: 4),
+                padding: const EdgeInsets.only(bottom: 6, left: 4, right: 4),
                 child: Text(
                   c.statusHint!,
                   style: TextStyle(fontSize: 12, color: s.onSurfaceVariant),
@@ -4402,319 +4403,381 @@ class _MobileComposerState extends State<_MobileComposer> {
                 child: Text(c.uploadError!,
                     style: TextStyle(color: s.error, fontSize: 12)),
               ),
-            if (c.noteMode)
-              Row(children: [
-                const Expanded(
-                  child: Text(
-                    '内部备注 · 仅团队可见',
-                    style: TextStyle(fontSize: 12, color: RelayTheme.violet),
-                  ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: dark ? s.surfaceContainerLow : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: dark ? s.outlineVariant : const Color(0xFFE2E7FF),
                 ),
-                TextButton(
-                  onPressed: () => c.onToggleNote(false),
-                  child: const Text('取消'),
-                ),
-              ]),
-            if (c.quote != null)
-              Row(children: [
-                const Icon(Icons.reply, size: 16),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '回复 ${c.quote!.senderName}：${c.quote!.content}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-                IconButton(
-                  tooltip: '取消引用',
-                  onPressed: c.onClearQuote,
-                  icon: const Icon(Icons.close, size: 16),
-                ),
-              ]),
-            if (c.pending.isNotEmpty)
-              Wrap(spacing: 6, children: [
-                for (final a in c.pending)
-                  InputChip(
-                    label: Text(a.fileName),
-                    onPressed: () => _openAttachmentPreview(
-                      context,
-                      a,
-                      c.fileUrl(a.url),
-                      [
-                        for (final item in c.pending)
-                          if (item.isImage) c.fileUrl(item.url),
+                boxShadow: RelayTheme.softShadow(theme.brightness),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 顶部一行集成模式切换与高频工具入口，取消九宫格抽屉。
+                    SizedBox(
+                      height: 34,
+                      child: Row(
+                        children: [
+                          InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () => c.onToggleNote(false),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: !c.noteMode
+                                    ? RelayTheme.blueSoft
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '回复客户',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: !c.noteMode
+                                      ? RelayTheme.blue
+                                      : mutedIcon,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () {
+                              c.onToggleNote(true);
+                              setState(() => _voiceMode = false);
+                              c.focusNode.requestFocus();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: c.noteMode
+                                    ? const Color(0xFFFFF7ED)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '内部备注',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.noteMode
+                                      ? const Color(0xFFF97316)
+                                      : mutedIcon,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _compactToolButton(
+                                      tooltip: '表情',
+                                      icon: Icons
+                                          .sentiment_satisfied_alt_outlined,
+                                      color: _emojiOpen
+                                          ? RelayTheme.blue
+                                          : mutedIcon,
+                                      onPressed: () {
+                                        c.focusNode.unfocus();
+                                        setState(() {
+                                          _emojiOpen = !_emojiOpen;
+                                          if (_emojiOpen) _voiceMode = false;
+                                        });
+                                      },
+                                    ),
+                                    _compactToolButton(
+                                      tooltip: '相册',
+                                      icon: Icons.photo_outlined,
+                                      color: blocked ? s.outline : mutedIcon,
+                                      onPressed:
+                                          blocked ? null : c.onPickImage,
+                                    ),
+                                    _compactToolButton(
+                                      tooltip: '拍摄',
+                                      icon: Icons.photo_camera_outlined,
+                                      color: blocked ? s.outline : mutedIcon,
+                                      onPressed:
+                                          blocked ? null : c.onPickCamera,
+                                    ),
+                                    if (c.supportsFiles)
+                                      _compactToolButton(
+                                        tooltip: '文件',
+                                        icon: Icons.attach_file,
+                                        color: blocked ? s.outline : mutedIcon,
+                                        onPressed:
+                                            blocked ? null : c.onPickFile,
+                                      ),
+                                    if (c.canned.isNotEmpty)
+                                      _compactToolButton(
+                                        tooltip: '常用回复',
+                                        icon: Icons.bolt_outlined,
+                                        color: RelayTheme.amber,
+                                        onPressed: () {
+                                          MobileCannedBottomSheet.show(
+                                            context: context,
+                                            canned: c.canned,
+                                            onSelect: (selected) {
+                                              c.controller.text = selected;
+                                              c.controller.selection =
+                                                  TextSelection.collapsed(
+                                                      offset: selected.length);
+                                              c.onChanged(selected);
+                                              setState(() {
+                                                _emojiOpen = false;
+                                                _voiceMode = false;
+                                              });
+                                              c.focusNode.requestFocus();
+                                            },
+                                          );
+                                        },
+                                      ),
+                                    if (c.onOpenSearch != null)
+                                      _compactToolButton(
+                                        tooltip: '聊天记录',
+                                        icon: Icons.search,
+                                        color: mutedIcon,
+                                        onPressed: () {
+                                          setState(() {
+                                            _emojiOpen = false;
+                                            _voiceMode = false;
+                                          });
+                                          c.onOpenSearch!();
+                                        },
+                                      ),
+                                    _compactToolButton(
+                                      tooltip: _voiceMode ? '键盘' : '语音',
+                                      icon: _voiceMode
+                                          ? Icons.keyboard_outlined
+                                          : Icons.mic_none_outlined,
+                                      color: voiceEnabled
+                                          ? (_voiceMode
+                                              ? RelayTheme.blue
+                                              : mutedIcon)
+                                          : s.outline,
+                                      onPressed: voiceEnabled
+                                          ? () {
+                                              final next = !_voiceMode;
+                                              if (next) {
+                                                c.focusNode.unfocus();
+                                                setState(() {
+                                                  _voiceMode = true;
+                                                  _emojiOpen = false;
+                                                });
+                                              } else {
+                                                setState(
+                                                    () => _voiceMode = false);
+                                                c.focusNode.requestFocus();
+                                              }
+                                            }
+                                          : null,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (c.noteMode)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Row(children: [
+                          const Expanded(
+                            child: Text(
+                              '内部备注 · 仅团队可见',
+                              style: TextStyle(
+                                  fontSize: 12, color: RelayTheme.violet),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => c.onToggleNote(false),
+                            child: const Text('取消'),
+                          ),
+                        ]),
+                      ),
+                    if (c.quote != null)
+                      Row(children: [
+                        const Icon(Icons.reply, size: 16),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '回复 ${c.quote!.senderName}：${c.quote!.content}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: '取消引用',
+                          onPressed: c.onClearQuote,
+                          icon: const Icon(Icons.close, size: 16),
+                        ),
+                      ]),
+                    if (c.pending.isNotEmpty)
+                      Wrap(spacing: 6, children: [
+                        for (final a in c.pending)
+                          InputChip(
+                            label: Text(a.fileName),
+                            onPressed: () => _openAttachmentPreview(
+                              context,
+                              a,
+                              c.fileUrl(a.url),
+                              [
+                                for (final item in c.pending)
+                                  if (item.isImage) c.fileUrl(item.url),
+                              ],
+                            ),
+                            onDeleted: () => c.onRemovePending(a.id),
+                          ),
+                      ]),
+                    const SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: _voiceMode
+                              ? VoiceHoldButton(
+                                  enabled: voiceEnabled,
+                                  onRecorded: c.onHoldVoice,
+                                  onError: c.onVoiceError,
+                                )
+                              : Container(
+                                  constraints:
+                                      const BoxConstraints(minHeight: 40),
+                                  decoration: BoxDecoration(
+                                    color: dark
+                                        ? s.surfaceContainerLow
+                                        : RelayTheme.canvasLight,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: dark
+                                          ? s.outlineVariant
+                                          : const Color(0xFFE2E7FF),
+                                    ),
+                                  ),
+                                  child: TextField(
+                                    controller: c.controller,
+                                    focusNode: c.focusNode,
+                                    minLines: 1,
+                                    maxLines: 5,
+                                    onChanged: c.onChanged,
+                                    textInputAction: TextInputAction.newline,
+                                    keyboardType: TextInputType.multiline,
+                                    style: withWebEmojiFallback(const TextStyle(
+                                        fontSize: 15, height: 1.5)),
+                                    decoration: InputDecoration(
+                                      hintText: c.noteMode
+                                          ? '添加内部备注…'
+                                          : c.lockPublicReply
+                                              ? ((c.statusHint != null &&
+                                                      c.statusHint!.isNotEmpty)
+                                                  ? c.statusHint!
+                                                  : '请先完成接待或转派')
+                                              : c.visitorTyping
+                                                  ? '对方正在输入…'
+                                                  : supportsClipboardImagePaste
+                                                      ? '输入消息…（$pasteShortcutLabel 可粘贴文件）'
+                                                      : '输入消息…',
+                                      isDense: true,
+                                      filled: false,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      contentPadding: const EdgeInsets.fromLTRB(
+                                          12, 9, 12, 9),
+                                    ),
+                                  ),
+                                ),
+                        ),
+                        if (!_voiceMode) ...[
+                          const SizedBox(width: 8),
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: c.controller,
+                            builder: (context, value, _) {
+                              final busy = c.sending || c.uploading;
+                              final hasPayload = value.text.trim().isNotEmpty ||
+                                  c.pending.isNotEmpty;
+                              final canSend =
+                                  !busy && !c.lockPublicReply && hasPayload;
+                              return Tooltip(
+                                message: c.noteMode ? '保存备注' : '发送',
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: canSend || busy
+                                        ? RelayTheme.actionGradient
+                                        : null,
+                                    color: canSend || busy
+                                        ? null
+                                        : s.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: Colors.transparent,
+                                      foregroundColor: Colors.white,
+                                      disabledBackgroundColor:
+                                          Colors.transparent,
+                                      disabledForegroundColor: busy
+                                          ? Colors.white
+                                          : s.onSurfaceVariant,
+                                      shadowColor: Colors.transparent,
+                                      minimumSize: const Size(64, 40),
+                                      visualDensity: VisualDensity.standard,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 14),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    onPressed: canSend ? c.onSend : null,
+                                    child: busy
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : Text(
+                                            c.noteMode ? '保存' : '发送',
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       ],
                     ),
-                    onDeleted: () => c.onRemovePending(a.id),
-                  ),
-              ]),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                IconButton(
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(44, 44),
-                    fixedSize: const Size(44, 44),
-                    // 主题整体是 compact（-8 高），这里要精确 44 才能和访客端对齐。
-                    visualDensity: VisualDensity.standard,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: EdgeInsets.zero,
-                  ),
-                  tooltip: _voiceMode ? '键盘' : '语音',
-                  onPressed: voiceEnabled
-                      ? () {
-                          final next = !_voiceMode;
-                          if (next) {
-                            c.focusNode.unfocus();
-                            setState(() {
-                              _voiceMode = true;
-                              _tools = false;
-                              _emojiOpen = false;
-                            });
-                          } else {
-                            setState(() => _voiceMode = false);
-                            c.focusNode.requestFocus();
-                          }
-                        }
-                      : null,
-                  icon: Icon(
-                    _voiceMode
-                        ? Icons.keyboard_outlined
-                        : Icons.mic_none_outlined,
-                    size: 24,
-                    color: voiceEnabled ? RelayTheme.magenta : s.outline,
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _voiceMode
-                      ? VoiceHoldButton(
-                          enabled: voiceEnabled,
-                          onRecorded: c.onHoldVoice,
-                          onError: c.onVoiceError,
-                        )
-                      : Container(
-                          constraints: const BoxConstraints(minHeight: 44),
-                          decoration: BoxDecoration(
-                            color: s.surface,
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(
-                                color: s.outlineVariant.withValues(alpha: .6)),
-                          ),
-                          child: TextField(
-                            controller: c.controller,
-                            focusNode: c.focusNode,
-                            minLines: 1,
-                            maxLines: 5,
-                            onChanged: c.onChanged,
-                            textInputAction: TextInputAction.newline,
-                            keyboardType: TextInputType.multiline,
-                            style: withWebEmojiFallback(
-                                const TextStyle(fontSize: 15, height: 1.6)),
-                            decoration: InputDecoration(
-                              hintText: c.noteMode
-                                  ? '添加内部备注…'
-                                  : c.lockPublicReply
-                                      ? ((c.statusHint != null &&
-                                              c.statusHint!.isNotEmpty)
-                                          ? c.statusHint!
-                                          : '请先完成接待或转派')
-                                      : c.visitorTyping
-                                          ? '对方正在输入…'
-                                          : supportsClipboardImagePaste
-                                              ? '输入消息…（$pasteShortcutLabel 可粘贴文件）'
-                                              : '输入消息…',
-                              isDense: true,
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding:
-                                  const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                            ),
-                          ),
-                        ),
-                ),
-                const SizedBox(width: 8),
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: c.controller,
-                  builder: (context, value, _) {
-                    final busy = c.sending || c.uploading;
-                    final hasPayload =
-                        value.text.trim().isNotEmpty || c.pending.isNotEmpty;
-                    // 与访客端一致：语音模式下右侧固定为「+」，不出发送。
-                    final showSend = !_voiceMode && (hasPayload || busy);
-                    if (!showSend) {
-                      return IconButton(
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size(44, 44),
-                          fixedSize: const Size(44, 44),
-                          visualDensity: VisualDensity.standard,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          padding: EdgeInsets.zero,
-                        ),
-                        tooltip: _tools ? '收起工具' : '展开工具',
-                        onPressed: () {
-                          c.focusNode.unfocus();
-                          setState(() {
-                            _tools = !_tools;
-                            if (_tools) _emojiOpen = false;
-                          });
-                        },
-                        icon: Icon(
-                          _tools ? Icons.close : Icons.add_circle_outline,
-                          size: 24,
-                          color: iconColor,
-                        ),
-                      );
-                    }
-                    final canSend = !busy && !c.lockPublicReply && hasPayload;
-                    return Tooltip(
-                      message: c.noteMode ? '保存备注' : '发送',
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          // 借微信「+」的位置，主色仍是项目蓝渐变。
-                          gradient: canSend || busy
-                              ? RelayTheme.actionGradient
-                              : null,
-                          color: canSend || busy
-                              ? null
-                              : s.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            foregroundColor: Colors.white,
-                            disabledBackgroundColor: Colors.transparent,
-                            disabledForegroundColor:
-                                busy ? Colors.white : s.onSurfaceVariant,
-                            shadowColor: Colors.transparent,
-                            minimumSize: const Size(58, 44),
-                            visualDensity: VisualDensity.standard,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          onPressed: canSend ? c.onSend : null,
-                          child: busy
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Text(c.noteMode ? '保存' : '发送',
-                                  style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600)),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
+              ),
             ),
             if (_emojiOpen)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: ComposerEmojiPanel(onPick: _insert),
-              ),
-            if (_tools)
-              Padding(
-                padding: const EdgeInsets.only(top: 16, bottom: 4),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    const gap = 12.0;
-                    final width = (constraints.maxWidth - gap * 3) / 4;
-                    final blocked = c.uploading || c.lockPublicReply;
-                    final tiles = <Widget>[
-                      tool(
-                        Icons.sentiment_satisfied_alt_outlined,
-                        '表情',
-                        () {
-                          c.focusNode.unfocus();
-                          setState(() {
-                            _emojiOpen = !_emojiOpen;
-                            if (_emojiOpen) {
-                              _tools = false;
-                              _voiceMode = false;
-                            }
-                          });
-                        },
-                        accent: RelayTheme.amber,
-                        soft: RelayTheme.amberSoft,
-                      ),
-                      tool(Icons.photo_outlined, '相册',
-                          blocked ? null : c.onPickImage,
-                          accent: RelayTheme.teal, soft: RelayTheme.tealSoft),
-                      tool(Icons.photo_camera_outlined, '拍摄',
-                          blocked ? null : c.onPickCamera,
-                          accent: RelayTheme.violet,
-                          soft: RelayTheme.violetSoft),
-                      if (c.supportsFiles)
-                        tool(Icons.folder_outlined, '文件',
-                            blocked ? null : c.onPickFile,
-                            accent: RelayTheme.blue, soft: RelayTheme.blueSoft),
-                      if (c.canned.isNotEmpty)
-                        tool(Icons.chat_bubble_outline, '常用回复', () {
-                          MobileCannedBottomSheet.show(
-                            context: context,
-                            canned: c.canned,
-                            onSelect: (selected) {
-                              c.controller.text = selected;
-                              c.controller.selection = TextSelection.collapsed(
-                                  offset: selected.length);
-                              c.onChanged(selected);
-                              setState(() {
-                                _tools = false;
-                                _voiceMode = false;
-                              });
-                              c.focusNode.requestFocus();
-                            },
-                          );
-                        },
-                            accent: RelayTheme.magenta,
-                            soft: RelayTheme.magentaSoft),
-                      tool(
-                        Icons.edit_outlined,
-                        '内部备注',
-                        () {
-                          c.onToggleNote(true);
-                          setState(() {
-                            _tools = false;
-                            _voiceMode = false;
-                          });
-                          c.focusNode.requestFocus();
-                        },
-                        accent: RelayTheme.blueDeep,
-                        soft: RelayTheme.blueSoft,
-                      ),
-                      if (c.onOpenSearch != null)
-                        tool(Icons.search, '聊天记录', () {
-                          setState(() {
-                            _tools = false;
-                            _voiceMode = false;
-                          });
-                          c.onOpenSearch!();
-                        }, accent: RelayTheme.muted, soft: RelayTheme.blueSoft),
-                    ];
-                    return Wrap(
-                      spacing: gap,
-                      runSpacing: 16,
-                      children: [
-                        for (final tile in tiles)
-                          SizedBox(width: width, child: tile),
-                      ],
-                    );
-                  },
-                ),
               ),
           ],
         ),

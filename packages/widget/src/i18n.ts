@@ -38,6 +38,9 @@ export interface WidgetStrings {
   formatDate: (date: Date) => string;
   emojiPickerLabel: string;
   emojiCategoriesLabel: string;
+  emojiPopoverTitle: string;
+  emojiClickHint: string;
+  emojiFrequentLabel: string;
   emojiCatSmileys: string;
   emojiCatMood: string;
   emojiCatGestures: string;
@@ -121,8 +124,8 @@ export interface WidgetStrings {
 const ZH: WidgetStrings = {
   defaultTitle: 'KeenChat 在线客服',
   defaultEmbeddedTitle: '在线客服',
-  defaultSubtitle: 'KeenChat 为您服务',
-  placeholder: '请输入消息…',
+  defaultSubtitle: '售前与技术工程师在线',
+  placeholder: '请简述您的部署或合作需求...',
   searchPlaceholder: '搜索本会话的聊天记录',
   closeSearch: '关闭搜索',
   backToList: '返回会话列表',
@@ -156,10 +159,13 @@ const ZH: WidgetStrings = {
   formatDate: (date) => `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`,
   emojiPickerLabel: '选择表情',
   emojiCategoriesLabel: '表情分类',
+  emojiPopoverTitle: '快捷表情',
+  emojiClickHint: '点击插入',
+  emojiFrequentLabel: '常用表情',
   emojiCatSmileys: '笑脸',
-  emojiCatMood: '心情',
+  emojiCatMood: '商务',
   emojiCatGestures: '手势',
-  emojiCatDaily: '日常',
+  emojiCatDaily: '庆祝',
   statusConnecting: '正在连接…',
   statusConnectFailed: '连接失败',
   statusOfflineDefault: '当前离线，留言稍后回复',
@@ -250,8 +256,8 @@ const ZH: WidgetStrings = {
 const EN: WidgetStrings = {
   defaultTitle: 'KeenChat Support',
   defaultEmbeddedTitle: 'Live Support',
-  defaultSubtitle: 'We typically reply in a few minutes',
-  placeholder: 'Type a message…',
+  defaultSubtitle: 'Sales & Engineering Online',
+  placeholder: 'Ask about deployment or pricing...',
   searchPlaceholder: 'Search messages in this chat',
   closeSearch: 'Close search',
   backToList: 'Back to conversations',
@@ -286,10 +292,13 @@ const EN: WidgetStrings = {
     date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
   emojiPickerLabel: 'Choose emoji',
   emojiCategoriesLabel: 'Emoji categories',
+  emojiPopoverTitle: 'Express Reactions',
+  emojiClickHint: 'Click to insert',
+  emojiFrequentLabel: 'Frequently Used',
   emojiCatSmileys: 'Smileys',
-  emojiCatMood: 'Mood',
+  emojiCatMood: 'Business',
   emojiCatGestures: 'Gestures',
-  emojiCatDaily: 'Objects',
+  emojiCatDaily: 'Celebration',
   statusConnecting: 'Connecting…',
   statusConnectFailed: 'Connection failed',
   statusOfflineDefault: 'Currently offline, leave a message',

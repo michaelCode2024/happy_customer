@@ -387,7 +387,6 @@ export class WidgetView {
   #recordTimer?: ReturnType<typeof setInterval>;
   #recording = false;
   #requestingMicrophone = false;
-  #toolsNode?: HTMLDivElement;
   #emojiNode?: HTMLDivElement;
   #lightbox?: HTMLDivElement;
   #lightboxImage?: HTMLImageElement;
@@ -779,17 +778,24 @@ export class WidgetView {
       : this.#options.embedded
         ? `<button type="button" class="rd-icon rd-page-back" title="${escapeAttr(s.back)}" aria-label="${escapeAttr(s.back)}">${ICONS.back}</button>`
         : `<button type="button" class="rd-icon rd-minimize" title="${escapeAttr(s.minimize)}" aria-label="${escapeAttr(s.minimize)}">${ICONS.minimize}</button><button type="button" class="rd-icon rd-close" title="${escapeAttr(s.close)}" aria-label="${escapeAttr(s.close)}">${ICONS.close}</button>`;
+    /**
+     * 渲染客服面板主体结构：顶部渐变栏集成搜索与语言切换，底部为双层输入卡片与悬浮表情面板。
+     */
     panel.innerHTML = `
       <header class="rd-header">
         <div class="rd-header-main">
           <span class="rd-avatar">${this.#brandImg(ICONS.chat, true)}</span>
           <div class="rd-heading">
-            <strong>${escapeHtml(this.#windowTitle())}</strong>
+            <div class="rd-title-row">
+              <strong>${escapeHtml(this.#windowTitle())}</strong>
+              <span class="rd-ai-pill" hidden>AI+</span>
+            </div>
             <span class="rd-service-subtitle">${escapeHtml(subtitleText)}</span>
             <span class="rd-subtitle"></span>
           </div>
         </div>
         <div class="rd-header-actions">
+          <button type="button" class="rd-icon rd-history" title="${escapeAttr(s.history)}" aria-label="${escapeAttr(s.history)}">${ICONS.search}</button>
           <button type="button" class="rd-lang-toggle" title="${escapeAttr(s.langToggleTitle)}" aria-label="${escapeAttr(s.langToggleTitle)}">${escapeHtml(s.langToggleLabel)}</button>
           <button type="button" class="rd-icon rd-back" title="${escapeAttr(s.backToList)}" hidden>${ICONS.back}</button>
           ${windowControls}
@@ -824,21 +830,38 @@ export class WidgetView {
           <span class="rd-reply-body"><strong></strong><small></small></span>
           <button type="button" class="rd-icon rd-reply-close" title="${escapeAttr(s.cancelQuote)}">${ICONS.close}</button>
         </div>
-        <div class="rd-composer-row">
-          <button type="button" class="rd-icon rd-mic" title="${escapeAttr(s.voice)}" aria-label="${escapeAttr(s.voice)}" aria-pressed="false" hidden>${ICONS.mic}</button>
-          <textarea class="rd-input" rows="1" placeholder="${escapeAttr(inputPlaceholder)}" maxlength="4000"></textarea>
-          <button type="button" class="rd-hold" hidden aria-live="polite" aria-label="${escapeAttr(s.holdToTalk)}">${escapeHtml(s.holdToTalk)}</button>
-          <button type="submit" class="rd-send" title="${escapeAttr(s.send)}" aria-label="${escapeAttr(s.send)}" hidden disabled>${escapeHtml(s.send)}</button>
-          <button type="button" class="rd-icon rd-more-toggle" title="${escapeAttr(s.moreAttachments)}" aria-label="${escapeAttr(s.moreAttachments)}" aria-expanded="false">${ICONS.plus}</button>
+        <div class="rd-emojis" role="dialog" aria-label="${escapeAttr(s.emojiPickerLabel)}" hidden>
+          <div class="rd-emoji-head">
+            <span>😊 ${escapeHtml(s.emojiPopoverTitle)}</span>
+            <small>${escapeHtml(s.emojiClickHint)}</small>
+          </div>
+          <div class="rd-emoji-frequent">
+            <span class="rd-emoji-freq-label">${escapeHtml(s.emojiFrequentLabel)}</span>
+            <div class="rd-emoji-freq-row">
+              <button type="button" class="rd-emoji" aria-label="😀">😀</button><button type="button" class="rd-emoji" aria-label="😊">😊</button><button type="button" class="rd-emoji" aria-label="😂">😂</button><button type="button" class="rd-emoji" aria-label="👍">👍</button><button type="button" class="rd-emoji" aria-label="🙏">🙏</button><button type="button" class="rd-emoji" aria-label="❤️">❤️</button><button type="button" class="rd-emoji" aria-label="🎉">🎉</button><button type="button" class="rd-emoji" aria-label="🚀">🚀</button>
+            </div>
+          </div>
+          <div class="rd-emoji-tabs" role="tablist" aria-label="${escapeAttr(s.emojiCategoriesLabel)}"><button type="button" role="tab" aria-selected="true" data-emoji-category="0">${escapeHtml(s.emojiCatSmileys)}</button><button type="button" role="tab" aria-selected="false" data-emoji-category="2">${escapeHtml(s.emojiCatGestures)}</button><button type="button" role="tab" aria-selected="false" data-emoji-category="1">${escapeHtml(s.emojiCatMood)}</button><button type="button" role="tab" aria-selected="false" data-emoji-category="3">${escapeHtml(s.emojiCatDaily)}</button></div>
+          <div class="rd-emoji-grid" data-emoji-group="0"><button type="button" class="rd-emoji" aria-label="😀">😀</button><button type="button" class="rd-emoji" aria-label="😃">😃</button><button type="button" class="rd-emoji" aria-label="😄">😄</button><button type="button" class="rd-emoji" aria-label="😁">😁</button><button type="button" class="rd-emoji" aria-label="😆">😆</button><button type="button" class="rd-emoji" aria-label="😅">😅</button><button type="button" class="rd-emoji" aria-label="😂">😂</button><button type="button" class="rd-emoji" aria-label="🤣">🤣</button><button type="button" class="rd-emoji" aria-label="😊">😊</button><button type="button" class="rd-emoji" aria-label="🙂">🙂</button><button type="button" class="rd-emoji" aria-label="🙃">🙃</button><button type="button" class="rd-emoji" aria-label="😉">😉</button><button type="button" class="rd-emoji" aria-label="😌">😌</button><button type="button" class="rd-emoji" aria-label="😍">😍</button><button type="button" class="rd-emoji" aria-label="🥰">🥰</button><button type="button" class="rd-emoji" aria-label="😘">😘</button><button type="button" class="rd-emoji" aria-label="😋">😋</button><button type="button" class="rd-emoji" aria-label="😛">😛</button><button type="button" class="rd-emoji" aria-label="😜">😜</button><button type="button" class="rd-emoji" aria-label="🤪">🤪</button><button type="button" class="rd-emoji" aria-label="🤔">🤔</button><button type="button" class="rd-emoji" aria-label="🤭">🤭</button><button type="button" class="rd-emoji" aria-label="🤫">🤫</button><button type="button" class="rd-emoji" aria-label="🫡">🫡</button></div>
+          <div class="rd-emoji-grid" data-emoji-group="1" hidden><button type="button" class="rd-emoji" aria-label="😎">😎</button><button type="button" class="rd-emoji" aria-label="🤩">🤩</button><button type="button" class="rd-emoji" aria-label="🥳">🥳</button><button type="button" class="rd-emoji" aria-label="😏">😏</button><button type="button" class="rd-emoji" aria-label="😒">😒</button><button type="button" class="rd-emoji" aria-label="😔">😔</button><button type="button" class="rd-emoji" aria-label="😢">😢</button><button type="button" class="rd-emoji" aria-label="😭">😭</button><button type="button" class="rd-emoji" aria-label="😤">😤</button><button type="button" class="rd-emoji" aria-label="😠">😠</button><button type="button" class="rd-emoji" aria-label="😡">😡</button><button type="button" class="rd-emoji" aria-label="🤯">🤯</button><button type="button" class="rd-emoji" aria-label="😳">😳</button><button type="button" class="rd-emoji" aria-label="🥺">🥺</button><button type="button" class="rd-emoji" aria-label="😱">😱</button><button type="button" class="rd-emoji" aria-label="😨">😨</button><button type="button" class="rd-emoji" aria-label="😰">😰</button><button type="button" class="rd-emoji" aria-label="😥">😥</button><button type="button" class="rd-emoji" aria-label="😓">😓</button><button type="button" class="rd-emoji" aria-label="🤗">🤗</button><button type="button" class="rd-emoji" aria-label="🥱">🥱</button><button type="button" class="rd-emoji" aria-label="😴">😴</button><button type="button" class="rd-emoji" aria-label="😷">😷</button><button type="button" class="rd-emoji" aria-label="🤒">🤒</button></div>
+          <div class="rd-emoji-grid" data-emoji-group="2" hidden><button type="button" class="rd-emoji" aria-label="👍">👍</button><button type="button" class="rd-emoji" aria-label="👎">👎</button><button type="button" class="rd-emoji" aria-label="👏">👏</button><button type="button" class="rd-emoji" aria-label="🙌">🙌</button><button type="button" class="rd-emoji" aria-label="👐">👐</button><button type="button" class="rd-emoji" aria-label="🤝">🤝</button><button type="button" class="rd-emoji" aria-label="🙏">🙏</button><button type="button" class="rd-emoji" aria-label="💪">💪</button><button type="button" class="rd-emoji" aria-label="👌">👌</button><button type="button" class="rd-emoji" aria-label="✌️">✌️</button><button type="button" class="rd-emoji" aria-label="🤞">🤞</button><button type="button" class="rd-emoji" aria-label="🤟">🤟</button><button type="button" class="rd-emoji" aria-label="🤘">🤘</button><button type="button" class="rd-emoji" aria-label="🤙">🤙</button><button type="button" class="rd-emoji" aria-label="👋">👋</button><button type="button" class="rd-emoji" aria-label="🤚">🤚</button><button type="button" class="rd-emoji" aria-label="✋">✋</button><button type="button" class="rd-emoji" aria-label="🖐️">🖐️</button><button type="button" class="rd-emoji" aria-label="👊">👊</button><button type="button" class="rd-emoji" aria-label="✊">✊</button><button type="button" class="rd-emoji" aria-label="🤛">🤛</button><button type="button" class="rd-emoji" aria-label="🤜">🤜</button><button type="button" class="rd-emoji" aria-label="🙋">🙋</button><button type="button" class="rd-emoji" aria-label="🫶">🫶</button></div>
+          <div class="rd-emoji-grid" data-emoji-group="3" hidden><button type="button" class="rd-emoji" aria-label="❤️">❤️</button><button type="button" class="rd-emoji" aria-label="🧡">🧡</button><button type="button" class="rd-emoji" aria-label="💛">💛</button><button type="button" class="rd-emoji" aria-label="💚">💚</button><button type="button" class="rd-emoji" aria-label="💙">💙</button><button type="button" class="rd-emoji" aria-label="💜">💜</button><button type="button" class="rd-emoji" aria-label="🖤">🖤</button><button type="button" class="rd-emoji" aria-label="🤍">🤍</button><button type="button" class="rd-emoji" aria-label="💕">💕</button><button type="button" class="rd-emoji" aria-label="💖">💖</button><button type="button" class="rd-emoji" aria-label="💯">💯</button><button type="button" class="rd-emoji" aria-label="✅">✅</button><button type="button" class="rd-emoji" aria-label="🎉">🎉</button><button type="button" class="rd-emoji" aria-label="🎊">🎊</button><button type="button" class="rd-emoji" aria-label="🎁">🎁</button><button type="button" class="rd-emoji" aria-label="🌹">🌹</button><button type="button" class="rd-emoji" aria-label="🌸">🌸</button><button type="button" class="rd-emoji" aria-label="☀️">☀️</button><button type="button" class="rd-emoji" aria-label="🌈">🌈</button><button type="button" class="rd-emoji" aria-label="⭐">⭐</button><button type="button" class="rd-emoji" aria-label="🔥">🔥</button><button type="button" class="rd-emoji" aria-label="☕">☕</button><button type="button" class="rd-emoji" aria-label="🍰">🍰</button><button type="button" class="rd-emoji" aria-label="🎈">🎈</button></div>
         </div>
-        <div class="rd-tools" hidden>
-          <button type="button" class="rd-tool rd-emoji-toggle"><span>${ICONS.smile}</span>${escapeHtml(s.emoji)}</button>
-          <button type="button" class="rd-tool" data-picker="image"><span>${ICONS.image}</span>${escapeHtml(s.image)}</button>
-          <button type="button" class="rd-tool" data-picker="camera"><span>${ICONS.camera}</span>${escapeHtml(s.camera)}</button>
-          <button type="button" class="rd-tool" data-picker="file"><span>${ICONS.clip}</span>${escapeHtml(s.file)}</button>
-          <button type="button" class="rd-tool rd-history"><span>${ICONS.search}</span>${escapeHtml(s.history)}</button>
+        <div class="rd-composer-card">
+          <div class="rd-composer-top">
+            <textarea class="rd-input" rows="1" placeholder="${escapeAttr(inputPlaceholder)}" maxlength="4000"></textarea>
+            <button type="button" class="rd-hold" hidden aria-live="polite" aria-label="${escapeAttr(s.holdToTalk)}">${escapeHtml(s.holdToTalk)}</button>
+          </div>
+          <div class="rd-composer-bar">
+            <div class="rd-composer-tools">
+              <button type="button" class="rd-tool-btn rd-emoji-toggle" title="${escapeAttr(s.emoji)}" aria-label="${escapeAttr(s.emoji)}" aria-expanded="false">${ICONS.smile}</button>
+              <button type="button" class="rd-tool-btn" data-picker="image" title="${escapeAttr(s.image)}" aria-label="${escapeAttr(s.image)}">${ICONS.image}</button>
+              <button type="button" class="rd-tool-btn" data-picker="file" title="${escapeAttr(s.file)}" aria-label="${escapeAttr(s.file)}">${ICONS.clip}</button>
+              <button type="button" class="rd-tool-btn rd-mic" title="${escapeAttr(s.voice)}" aria-label="${escapeAttr(s.voice)}" aria-pressed="false">${ICONS.mic}</button>
+            </div>
+            <button type="submit" class="rd-send" title="${escapeAttr(s.send)}" aria-label="${escapeAttr(s.send)}" disabled><span>${escapeHtml(s.send)}</span><span class="rd-send-arrow" aria-hidden="true">↑</span></button>
+          </div>
         </div>
-        <div class="rd-emojis" aria-label="${escapeAttr(s.emojiPickerLabel)}" hidden><div class="rd-emoji-tabs" role="tablist" aria-label="${escapeAttr(s.emojiCategoriesLabel)}"><button type="button" role="tab" aria-selected="true" data-emoji-category="0">${escapeHtml(s.emojiCatSmileys)}</button><button type="button" role="tab" aria-selected="false" data-emoji-category="1">${escapeHtml(s.emojiCatMood)}</button><button type="button" role="tab" aria-selected="false" data-emoji-category="2">${escapeHtml(s.emojiCatGestures)}</button><button type="button" role="tab" aria-selected="false" data-emoji-category="3">${escapeHtml(s.emojiCatDaily)}</button></div><div class="rd-emoji-grid" data-emoji-group="0"><button type="button" class="rd-emoji" aria-label="😀">😀</button><button type="button" class="rd-emoji" aria-label="😃">😃</button><button type="button" class="rd-emoji" aria-label="😄">😄</button><button type="button" class="rd-emoji" aria-label="😁">😁</button><button type="button" class="rd-emoji" aria-label="😆">😆</button><button type="button" class="rd-emoji" aria-label="😅">😅</button><button type="button" class="rd-emoji" aria-label="😂">😂</button><button type="button" class="rd-emoji" aria-label="🤣">🤣</button><button type="button" class="rd-emoji" aria-label="😊">😊</button><button type="button" class="rd-emoji" aria-label="🙂">🙂</button><button type="button" class="rd-emoji" aria-label="🙃">🙃</button><button type="button" class="rd-emoji" aria-label="😉">😉</button><button type="button" class="rd-emoji" aria-label="😌">😌</button><button type="button" class="rd-emoji" aria-label="😍">😍</button><button type="button" class="rd-emoji" aria-label="🥰">🥰</button><button type="button" class="rd-emoji" aria-label="😘">😘</button><button type="button" class="rd-emoji" aria-label="😋">😋</button><button type="button" class="rd-emoji" aria-label="😛">😛</button><button type="button" class="rd-emoji" aria-label="😜">😜</button><button type="button" class="rd-emoji" aria-label="🤪">🤪</button><button type="button" class="rd-emoji" aria-label="🤔">🤔</button><button type="button" class="rd-emoji" aria-label="🤭">🤭</button><button type="button" class="rd-emoji" aria-label="🤫">🤫</button><button type="button" class="rd-emoji" aria-label="🫡">🫡</button></div><div class="rd-emoji-grid" data-emoji-group="1" hidden><button type="button" class="rd-emoji" aria-label="😎">😎</button><button type="button" class="rd-emoji" aria-label="🤩">🤩</button><button type="button" class="rd-emoji" aria-label="🥳">🥳</button><button type="button" class="rd-emoji" aria-label="😏">😏</button><button type="button" class="rd-emoji" aria-label="😒">😒</button><button type="button" class="rd-emoji" aria-label="😔">😔</button><button type="button" class="rd-emoji" aria-label="😢">😢</button><button type="button" class="rd-emoji" aria-label="😭">😭</button><button type="button" class="rd-emoji" aria-label="😤">😤</button><button type="button" class="rd-emoji" aria-label="😠">😠</button><button type="button" class="rd-emoji" aria-label="😡">😡</button><button type="button" class="rd-emoji" aria-label="🤯">🤯</button><button type="button" class="rd-emoji" aria-label="😳">😳</button><button type="button" class="rd-emoji" aria-label="🥺">🥺</button><button type="button" class="rd-emoji" aria-label="😱">😱</button><button type="button" class="rd-emoji" aria-label="😨">😨</button><button type="button" class="rd-emoji" aria-label="😰">😰</button><button type="button" class="rd-emoji" aria-label="😥">😥</button><button type="button" class="rd-emoji" aria-label="😓">😓</button><button type="button" class="rd-emoji" aria-label="🤗">🤗</button><button type="button" class="rd-emoji" aria-label="🥱">🥱</button><button type="button" class="rd-emoji" aria-label="😴">😴</button><button type="button" class="rd-emoji" aria-label="😷">😷</button><button type="button" class="rd-emoji" aria-label="🤒">🤒</button></div><div class="rd-emoji-grid" data-emoji-group="2" hidden><button type="button" class="rd-emoji" aria-label="👍">👍</button><button type="button" class="rd-emoji" aria-label="👎">👎</button><button type="button" class="rd-emoji" aria-label="👏">👏</button><button type="button" class="rd-emoji" aria-label="🙌">🙌</button><button type="button" class="rd-emoji" aria-label="👐">👐</button><button type="button" class="rd-emoji" aria-label="🤝">🤝</button><button type="button" class="rd-emoji" aria-label="🙏">🙏</button><button type="button" class="rd-emoji" aria-label="💪">💪</button><button type="button" class="rd-emoji" aria-label="👌">👌</button><button type="button" class="rd-emoji" aria-label="✌️">✌️</button><button type="button" class="rd-emoji" aria-label="🤞">🤞</button><button type="button" class="rd-emoji" aria-label="🤟">🤟</button><button type="button" class="rd-emoji" aria-label="🤘">🤘</button><button type="button" class="rd-emoji" aria-label="🤙">🤙</button><button type="button" class="rd-emoji" aria-label="👋">👋</button><button type="button" class="rd-emoji" aria-label="🤚">🤚</button><button type="button" class="rd-emoji" aria-label="✋">✋</button><button type="button" class="rd-emoji" aria-label="🖐️">🖐️</button><button type="button" class="rd-emoji" aria-label="👊">👊</button><button type="button" class="rd-emoji" aria-label="✊">✊</button><button type="button" class="rd-emoji" aria-label="🤛">🤛</button><button type="button" class="rd-emoji" aria-label="🤜">🤜</button><button type="button" class="rd-emoji" aria-label="🙋">🙋</button><button type="button" class="rd-emoji" aria-label="🫶">🫶</button></div><div class="rd-emoji-grid" data-emoji-group="3" hidden><button type="button" class="rd-emoji" aria-label="❤️">❤️</button><button type="button" class="rd-emoji" aria-label="🧡">🧡</button><button type="button" class="rd-emoji" aria-label="💛">💛</button><button type="button" class="rd-emoji" aria-label="💚">💚</button><button type="button" class="rd-emoji" aria-label="💙">💙</button><button type="button" class="rd-emoji" aria-label="💜">💜</button><button type="button" class="rd-emoji" aria-label="🖤">🖤</button><button type="button" class="rd-emoji" aria-label="🤍">🤍</button><button type="button" class="rd-emoji" aria-label="💕">💕</button><button type="button" class="rd-emoji" aria-label="💖">💖</button><button type="button" class="rd-emoji" aria-label="💯">💯</button><button type="button" class="rd-emoji" aria-label="✅">✅</button><button type="button" class="rd-emoji" aria-label="🎉">🎉</button><button type="button" class="rd-emoji" aria-label="🎊">🎊</button><button type="button" class="rd-emoji" aria-label="🎁">🎁</button><button type="button" class="rd-emoji" aria-label="🌹">🌹</button><button type="button" class="rd-emoji" aria-label="🌸">🌸</button><button type="button" class="rd-emoji" aria-label="☀️">☀️</button><button type="button" class="rd-emoji" aria-label="🌈">🌈</button><button type="button" class="rd-emoji" aria-label="⭐">⭐</button><button type="button" class="rd-emoji" aria-label="🔥">🔥</button><button type="button" class="rd-emoji" aria-label="☕">☕</button><button type="button" class="rd-emoji" aria-label="🍰">🍰</button><button type="button" class="rd-emoji" aria-label="🎈">🎈</button></div></div>
         <div class="rd-upload-status" role="status" hidden></div>
         <input type="file" class="rd-upload-input" data-kind="file" multiple hidden>
         <input type="file" class="rd-upload-input" data-kind="image" accept="image/*" multiple hidden>
@@ -911,23 +934,21 @@ export class WidgetView {
     this.#voiceMask = panel.querySelector('.rd-voice-mask') as HTMLDivElement;
     this.#voiceToast = panel.querySelector('.rd-voice-toast') as HTMLDivElement;
 
-    this.#toolsNode = panel.querySelector('.rd-tools') as HTMLDivElement;
     this.#emojiNode = panel.querySelector('.rd-emojis') as HTMLDivElement;
-    const more = panel.querySelector('.rd-more-toggle') as HTMLButtonElement;
     const emojiToggle = panel.querySelector('.rd-emoji-toggle') as HTMLButtonElement;
+    /** 收起悬浮表情面板并同步触发按钮状态。 */
     const closePanels = () => {
-      this.#toolsNode!.hidden = true;
       this.#emojiNode!.hidden = true;
-      more.setAttribute('aria-expanded', 'false');
+      emojiToggle.setAttribute('aria-expanded', 'false');
     };
-    // 点消息区空白（或气泡外区域）收起「+」工具栏 / 表情面板，对齐常见 IM 交互。
+    /** 点击消息区空白处自动收起悬浮表情面板。 */
     const thread = panel.querySelector('.rd-thread') as HTMLDivElement;
     thread.addEventListener('pointerdown', () => {
-      if (this.#toolsNode!.hidden && this.#emojiNode!.hidden) return;
+      if (this.#emojiNode!.hidden) return;
       closePanels();
     });
-    // Keep touch taps from moving focus to the button and fighting the soft keyboard.
-    [more, emojiToggle, panel.querySelector('.rd-mic') as HTMLButtonElement].forEach(button => button.addEventListener('pointerdown', event => event.preventDefault()));
+    // 防止触屏点击工具按钮时抢占焦点导致软键盘闪烁。
+    [emojiToggle, panel.querySelector('.rd-mic') as HTMLButtonElement].forEach(button => button.addEventListener('pointerdown', event => event.preventDefault()));
     panel.querySelectorAll<HTMLButtonElement>('[data-emoji-category]').forEach(button => {
       button.addEventListener('pointerdown', event => event.preventDefault());
       button.addEventListener('click', () => {
@@ -935,23 +956,20 @@ export class WidgetView {
         panel.querySelectorAll<HTMLElement>('[data-emoji-group]').forEach(group => { group.hidden = group.dataset.emojiGroup !== button.dataset.emojiCategory; });
       });
     });
-    more.addEventListener('click', () => {
-      if (this.#voiceMode) this.#setVoiceMode(false);
-      const open = this.#toolsNode!.hidden;
-      if (open) this.#input?.blur();
-      closePanels();
-      this.#toolsNode!.hidden = !open;
-      more.setAttribute('aria-expanded', String(open));
-    });
-    // 表情入口在「+」面板里（对齐微信）；点开表情时收起工具格。
+    /** 点击表情图标直接切换悬浮表情面板显示状态，并同步更新定位高度变量。 */
     emojiToggle.addEventListener('click', () => {
       if (this.#voiceMode) this.#setVoiceMode(false);
-      if (this.#input) this.#input.blur();
+      const open = this.#emojiNode!.hidden;
+      if (open) {
+        this.#input?.blur();
+        this.#syncComposerHeight();
+      }
       closePanels();
-      this.#toolsNode!.hidden = true;
-      this.#emojiNode!.hidden = false;
+      this.#emojiNode!.hidden = !open;
+      emojiToggle.setAttribute('aria-expanded', String(open));
     });
     panel.querySelectorAll<HTMLButtonElement>('[data-picker]').forEach(button => button.addEventListener('click', () => {
+      closePanels();
       const picker = panel.querySelector<HTMLInputElement>(`input[data-kind="${button.dataset.picker}"]`);
       picker?.click();
     }));
@@ -971,7 +989,7 @@ export class WidgetView {
     });
     panel.querySelectorAll<HTMLButtonElement>('.rd-emoji').forEach(button => button.addEventListener('click', () => {
       const input = this.#input!;
-      // 在当前光标处插入，避免选表情时覆盖已经输入的咨询内容。
+      // 在当前光标位置插入表情，保留已输入的咨询文本。
       const emoji = button.textContent ?? '';
       if (input.value.length - (input.selectionEnd - input.selectionStart) + emoji.length > input.maxLength) return;
       input.setRangeText(emoji, input.selectionStart, input.selectionEnd, 'end');
@@ -1007,7 +1025,7 @@ export class WidgetView {
       this.#handlers.onTyping();
     });
     this.#input.addEventListener('keydown', (event) => {
-      // 手机软键盘 Enter 多半是换行；桌面才用 Enter 发送（Shift+Enter 换行）。
+      // 移动端软键盘 Enter 默认换行，桌面端 Enter 发送（Shift+Enter 换行）。
       const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && !coarse) {
         event.preventDefault();
@@ -1022,7 +1040,7 @@ export class WidgetView {
           this.#hideMsgMenu();
           return;
         }
-        if (!this.#toolsNode?.hidden || !this.#emojiNode?.hidden) {
+        if (!this.#emojiNode?.hidden) {
           closePanels();
           return;
         }
@@ -1173,16 +1191,17 @@ export class WidgetView {
     slot.appendChild(panel);
   }
 
+  /**
+   * 同步发送按钮可用状态：语音模式下隐藏，文本模式常驻显示并在空白输入时置灰禁用。
+   */
   #syncSendButton(): void {
     const hasText = Boolean(this.#input?.value.trim());
     const send = this.#composer?.querySelector<HTMLButtonElement>('.rd-send');
-    const more = this.#composer?.querySelector<HTMLButtonElement>('.rd-more-toggle');
-    // 微信逻辑：有文字时「+」换成「发送」；语音模式下「+」常驻。
     if (send) {
-      send.hidden = this.#voiceMode || !hasText;
+      send.hidden = this.#voiceMode;
       send.disabled = !hasText;
     }
-    if (more) more.hidden = hasText && !this.#voiceMode;
+    this.#syncComposerHeight();
   }
 
   #syncLauncher(snapshot: Snapshot): void {
@@ -1232,6 +1251,11 @@ export class WidgetView {
     }
     const composer = this.#composer as HTMLFormElement;
     composer.hidden = ended;
+    const aiPill = panel.querySelector('.rd-ai-pill') as HTMLElement | null;
+    if (aiPill) {
+      aiPill.hidden = !snapshot.aiEnabled;
+    }
+    this.#syncComposerHeight();
     const uploadStatus = composer.querySelector('.rd-upload-status') as HTMLElement;
     uploadStatus.hidden = snapshot.uploading === 0;
     uploadStatus.textContent = snapshot.uploading
@@ -1365,12 +1389,27 @@ export class WidgetView {
     });
   }
 
+  /**
+   * 解析当前语言下的预设快捷问题列表，作为服务端未配置引导问题时的本地兜底。
+   */
+  #resolvedQuickPrompts(): string[] {
+    const byLang = this.#lang === 'en' ? this.#options.quickPromptsEn : this.#options.quickPromptsZh;
+    if (byLang?.length) return byLang;
+    return this.#options.quickPrompts ?? [];
+  }
+
+  /**
+   * 渲染欢迎卡片内的引导问题胶囊与入口卡片；若服务端未返回问题则回退到本地预设问题。
+   */
   #welcomeSuggestions(snapshot: Snapshot): string {
     const s = widgetStrings(this.#lang);
-    const c=snapshot.automation;if(!c)return '';
-    return `<div class="rd-welcome-suggestions">${c.guideText || c.guideQuestions?.length ? `<div class="rd-guide-title">${escapeHtml(c.guideText || s.guideTitleDefault)}</div>` : ''}
-      <div class="rd-channel-row">${(c.guideQuestions??[]).map(q=>`<button type="button" class="rd-channel-chip" data-question="${escapeAttr(q)}">${escapeHtml(q)}</button>`).join('')}</div>
-      ${(c.cards??[]).map(i=>`<div class="rd-channel-card">${i.imageUrl && /^https?:\/\//i.test(i.imageUrl)?`<img src="${escapeAttr(i.imageUrl)}" alt="" loading="lazy">`:''}<div><strong>${escapeHtml(i.title)}</strong><p>${escapeHtml(i.description||'')}</p>${this.#channelItemHtml(i)}</div></div>`).join('')}</div>`;
+    const c = snapshot.automation;
+    const questions = c?.guideQuestions?.length ? c.guideQuestions : this.#resolvedQuickPrompts();
+    const cards = c?.cards ?? [];
+    if (!c?.guideText && !questions.length && !cards.length) return '';
+    return `<div class="rd-welcome-suggestions">${c?.guideText || questions.length ? `<div class="rd-guide-title">${escapeHtml(c?.guideText || s.guideTitleDefault)}</div>` : ''}
+      <div class="rd-channel-row">${questions.map(q => `<button type="button" class="rd-channel-chip" data-question="${escapeAttr(q)}">${escapeHtml(q)}</button>`).join('')}</div>
+      ${cards.map(i => `<div class="rd-channel-card">${i.imageUrl && /^https?:\/\//i.test(i.imageUrl) ? `<img src="${escapeAttr(i.imageUrl)}" alt="" loading="lazy">` : ''}<div><strong>${escapeHtml(i.title)}</strong><p>${escapeHtml(i.description || '')}</p>${this.#channelItemHtml(i)}</div></div>`).join('')}</div>`;
   }
 
   #welcomeHtml(snapshot: Snapshot): string {
@@ -2595,6 +2634,17 @@ export class WidgetView {
     const height = input.scrollHeight + border;
     input.style.height = Math.min(height, 120) + 'px';
     input.style.overflowY = height > 120 ? 'auto' : 'hidden';
+    this.#syncComposerHeight();
+  }
+
+  /**
+   * 同步底部输入区高度 CSS 变量，确保悬浮表情面板始终贴合输入框上方而不遮挡输入内容。
+   */
+  #syncComposerHeight(): void {
+    const composer = this.#composer;
+    if (!composer) return;
+    const h = composer.offsetHeight || 112;
+    composer.style.setProperty('--rd-composer-h', `${h}px`);
   }
 
   #sanitizeCss(css: string): string {
@@ -3136,24 +3186,54 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
   .rd-messages { padding: 12px; gap: 14px; }
 }
 ` : ''}
-/* 与坐席工作台统一的外观；企业主色、嵌入模式和全部功能继续由配置驱动。 */
-.rd-panel { border-radius: 17px; border-color: ${light ? '#e9edf3' : '#303848'}; }
-.rd-panel:not(.is-embedded) { width: 360px; }
-.rd-header { background: ${accent}; color: ${accentInk}; padding: 22px 20px; border-bottom: 0; }
-.rd-heading strong { color: ${accentInk}; font-size: 18px; }
-.rd-subtitle, .rd-service-subtitle { color: ${accentInk}; font-size: 11px; opacity: .78; }
+/* KitSpry Luminous 浅色系统风格：渐变顶栏、双层白卡输入框、悬浮表情面板与高对比度访客气泡。 */
+.rd-panel { border-radius: 20px; border-color: ${light ? '#E2E7FF' : '#303848'}; box-shadow: 0 20px 50px rgba(19, 27, 46, 0.14); }
+.rd-panel:not(.is-embedded) { width: 400px; max-width: calc(100vw - 24px); height: 640px; max-height: calc(100dvh - 100px); }
+.rd-header { background: linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 78%, #004AC6) 100%); color: ${accentInk}; padding: 16px 18px; border-bottom: 0; }
+.rd-header-main > .rd-avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.28); color: ${accentInk}; flex-shrink: 0; }
+.rd-title-row { display: flex; align-items: center; gap: 6px; }
+.rd-heading strong { color: ${accentInk}; font-size: 16px; }
+.rd-ai-pill { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font: 700 10px/1.2 var(--rd-font); letter-spacing: 0.4px; color: ${accentInk}; background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.3); }
+.rd-ai-pill[hidden] { display: none; }
+.rd-subtitle, .rd-service-subtitle { color: ${accentInk}; font-size: 11px; opacity: .85; }
 .rd-header-actions .rd-icon { color: ${accentInk}; background: transparent; }
 .rd-header-actions .rd-icon:hover { background: color-mix(in srgb, ${accentInk} 18%, transparent); color: ${accentInk}; }
 .rd-header-actions .rd-lang-toggle { color: ${accentInk}; border-color: color-mix(in srgb, ${accentInk} 48%, transparent); background: color-mix(in srgb, ${accentInk} 12%, transparent); }
 .rd-header-actions .rd-lang-toggle:hover { color: ${accentInk}; border-color: ${accentInk}; background: color-mix(in srgb, ${accentInk} 24%, transparent); }
 .rd-header .rd-page-back { color: ${accentInk}; }
-.rd-composer-row .rd-input::placeholder { font-size: 14px; line-height: 22px; }
-.rd-body, .rd-messages { background: ${light ? '#fafbfd' : '#171b24'}; }
-.rd-messages { padding: 20px 16px; gap: 20px; }
-.rd-empty { border-color: ${light ? '#e9edf3' : '#303848'}; box-shadow: none; padding: 16px; }
-.rd-bubble { background: ${light ? '#ffffff' : '#2a2f38'}; padding: 12px 15px; border-color: ${light ? '#e9edf3' : '#303848'}; box-shadow: none; border-radius: 2px 10px 10px 10px; }
-.rd-row.is-mine .rd-bubble { background: ${light ? accent + '12' : accent}; color: ${light ? '#202b3d' : '#fff'}; border-color: ${light ? accent + '20' : accent}; border-radius: 10px 2px 10px 10px; }
+.rd-body, .rd-messages { background: ${light ? '#FAF8FF' : '#171B24'}; }
+.rd-messages { padding: 18px 16px; gap: 18px; }
+.rd-empty { background: ${light ? '#FFFFFF' : '#222733'}; border-color: ${light ? '#E2E7FF' : '#303848'}; border-radius: 16px; box-shadow: 0 4px 16px rgba(19, 27, 46, 0.05); padding: 16px; }
+.rd-bubble { background: ${light ? '#FFFFFF' : '#2A2F38'}; padding: 12px 15px; border-color: ${light ? '#E2E7FF' : '#303848'}; box-shadow: 0 2px 8px rgba(19, 27, 46, 0.04); border-radius: 4px 16px 16px 16px; }
+.rd-row.is-mine .rd-bubble { background: ${accent}; color: ${accentInk}; border-color: ${accent}; border-radius: 16px 4px 16px 16px; box-shadow: 0 4px 14px color-mix(in srgb, ${accent} 24%, transparent); }
 .rd-avatar.sm { border-radius: 10px; }
+.rd-composer { position: relative; border-top: 0; background: ${light ? '#FAF8FF' : '#1E1F24'}; padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.rd-composer-card { background: ${light ? '#FFFFFF' : '#222733'}; border: 1px solid ${light ? '#E2E7FF' : '#303848'}; border-radius: 16px; padding: 10px 12px 8px; box-shadow: 0 4px 16px rgba(19, 27, 46, 0.06); }
+.rd-composer-top { display: flex; align-items: stretch; }
+.rd-composer-top .rd-input { flex: 1 1 0%; width: 100%; min-width: 0; min-height: 44px; max-height: 120px; border: 0; background: transparent; padding: 2px 2px 6px; font-size: 14px; line-height: 1.5; color: ${light ? '#131B2E' : '#F3F4F6'}; resize: none; outline: none; }
+.rd-composer-top .rd-input::placeholder { color: #8F959E; font-size: 14px; line-height: 1.5; }
+.rd-composer-top .rd-hold { flex: 1 1 0%; width: 100%; min-height: 44px; border-radius: 12px; }
+.rd-composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid ${light ? '#F2F3FF' : '#2E3440'}; }
+.rd-composer-tools { display: flex; align-items: center; gap: 4px; }
+.rd-tool-btn { width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: ${light ? '#646A73' : '#9CA3AF'}; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s, color .15s; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.rd-tool-btn svg { width: 20px; height: 20px; }
+.rd-tool-btn:hover, .rd-tool-btn[aria-expanded="true"] { background: ${light ? '#EEF0FF' : '#303848'}; color: ${accent}; }
+.rd-send { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 68px; height: 34px; padding: 0 14px; white-space: nowrap; flex-shrink: 0; border: 0; border-radius: 999px; background: linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 78%, #004AC6) 100%); color: ${accentInk}; font: 600 13px/1 var(--rd-font); cursor: pointer; box-shadow: 0 4px 12px color-mix(in srgb, ${accent} 28%, transparent); transition: opacity .15s, transform .15s; }
+.rd-send[hidden] { display: none; }
+.rd-send:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+.rd-send-arrow { font-size: 14px; line-height: 1; }
+.rd-emojis { position: absolute; bottom: calc(var(--rd-composer-h, 112px) + 8px); left: 14px; right: 14px; height: auto; max-height: 296px; overflow-y: auto; padding: 12px; border-radius: 16px; background: ${light ? '#FFFFFF' : '#222733'}; border: 1px solid ${light ? '#E2E7FF' : '#303848'}; box-shadow: 0 16px 36px rgba(19, 27, 46, 0.14); z-index: 20; }
+.rd-emojis[hidden] { display: none; }
+.rd-emoji-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: ${light ? '#131B2E' : '#F3F4F6'}; }
+.rd-emoji-head small { font-size: 11px; font-weight: 400; color: #8F959E; }
+.rd-emoji-frequent { padding: 6px 8px; margin-bottom: 8px; border-radius: 12px; background: ${light ? '#FAF8FF' : '#1A1E29'}; }
+.rd-emoji-freq-label { display: block; font-size: 11px; color: #8F959E; margin-bottom: 4px; }
+.rd-emoji-freq-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.rd-emoji-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.rd-emoji-tabs button { flex: 1; border: 0; padding: 6px 0; border-radius: 999px; background: transparent; color: ${light ? '#646A73' : '#9CA3AF'}; cursor: pointer; font: inherit; font-size: 12px; }
+.rd-emoji-tabs button[aria-selected="true"] { background: ${light ? '#EEF0FF' : '#303848'}; color: ${accent}; font-weight: 600; }
+.rd-emoji { font-size: 20px; padding: 5px 0; border-radius: 8px; }
+.rd-powered { background: transparent; padding: 6px 8px 0; }
 .is-embedded.rd-panel { border-radius: 0; }
 /* PC 嵌入必须压过前面的 400px 浮层，否则宽屏里仍是一扇手机窗，返回键也会留在顶栏左侧。 */
 .rd-panel.is-embedded.is-desktop {
@@ -3173,10 +3253,9 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 .is-embedded.is-desktop .rd-messages { padding: 24px 32px 16px; }
 .is-embedded.is-desktop .rd-bubble-group,
 .is-embedded.is-desktop .rd-row.is-mine .rd-bubble-group { max-width: min(720px, 72%); }
-.is-embedded.is-desktop .rd-composer-row { padding: 12px 24px; }
+.is-embedded.is-desktop .rd-composer { padding: 10px 24px 14px; }
 .is-embedded.is-desktop .rd-empty { max-width: 720px; }
-/* composer（rd-composer / rd-composer-row / rd-input / rd-hold / rd-send）只在基础层定义，避免多处覆盖；配色仍由企业主色驱动。 */
-@media (max-width: 480px) { .rd-panel:not(.is-embedded) { width: 100vw; border-radius: 0; } .rd-header { padding: 14px 16px; } }
+@media (max-width: 480px) { .rd-panel:not(.is-embedded) { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; } .rd-header { padding: 14px 16px; } }
 `;
   }
 }

@@ -164,10 +164,8 @@ void main() {
                 .getSize(find.byKey(const ValueKey('mobile-composer')))
                 .height,
             lessThan(160));
-        await tester.tap(find.byTooltip('展开工具'));
-        await tester.pumpAndSettle();
-        expect(find.text('相册'), findsOneWidget);
-        expect(find.text('拍摄'), findsOneWidget);
+        expect(find.byTooltip('相册'), findsOneWidget);
+        expect(find.byTooltip('拍摄'), findsOneWidget);
       }
       final field = find.byType(TextField).first;
       await tester.tap(find.text('内部备注'));

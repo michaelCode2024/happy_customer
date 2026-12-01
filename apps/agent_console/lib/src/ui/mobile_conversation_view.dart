@@ -83,7 +83,7 @@ class _MobileConversationListViewState
         }
 
         return Container(
-          color: isDark ? theme.colorScheme.surface : const Color(0xFFF7F9FC),
+          color: isDark ? theme.colorScheme.surface : RelayTheme.canvasLight,
           child: Column(
             children: [
               // 移动端顶部搜索与筛选区

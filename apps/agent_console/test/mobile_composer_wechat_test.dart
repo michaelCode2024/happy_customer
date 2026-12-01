@@ -82,38 +82,33 @@ void main() {
     expect(find.byKey(const ValueKey('mobile-composer')), findsOneWidget);
   }
 
-  /// 输入框外框：带 minHeight 44 的那个容器（内含 1px 描边）。
+  /// 输入框外框：带 minHeight 40 的圆角输入容器。
   final _inputBox = find.byWidgetPredicate((w) =>
       w is Container &&
       w.constraints != null &&
-      w.constraints!.minHeight == 44);
+      w.constraints!.minHeight == 40);
   final _sendButton =
       find.ancestor(of: find.text('发送'), matching: find.byType(FilledButton));
 
-  testWidgets('空输入只有语音与「+」，三者同高同底边', (tester) async {
+  testWidgets('空输入直接展示工具栏与常驻禁用发送按钮', (tester) async {
     await pumpPhone(tester);
-    final mic = tester.getRect(find.byTooltip('语音'));
-    final plus = tester.getRect(find.byTooltip('展开工具'));
-    final box = tester.getRect(_inputBox);
-    expect(mic.height, 44);
-    expect(plus.height, 44);
-    expect(box.height, 44);
-    expect(mic.bottom, plus.bottom);
-    expect(box.bottom, plus.bottom);
-    expect(find.text('发送'), findsNothing);
+    expect(find.byTooltip('表情'), findsOneWidget);
+    expect(find.byTooltip('相册'), findsOneWidget);
+    expect(find.byTooltip('语音'), findsOneWidget);
+    expect(_inputBox, findsOneWidget);
+    expect(_sendButton, findsOneWidget);
+    expect(tester.widget<FilledButton>(_sendButton).onPressed, isNull);
   });
 
-  testWidgets('输入内容后「+」换成 58x44 主色发送', (tester) async {
+  testWidgets('输入内容后发送按钮启用并呈现主色渐变', (tester) async {
     await pumpPhone(tester);
     await tester.enterText(find.byType(TextField), '你好');
     await tester.pumpAndSettle();
-    expect(find.byTooltip('展开工具'), findsNothing);
+    expect(tester.widget<FilledButton>(_sendButton).onPressed, isNotNull);
     final send = tester.getRect(_sendButton);
     final box = tester.getRect(_inputBox);
-    expect(send.height, 44);
-    expect(send.width, greaterThanOrEqualTo(58));
+    expect(send.height, greaterThanOrEqualTo(40));
     expect(send.bottom, box.bottom);
-    // 格局借微信，配色仍是项目蓝渐变。
     final chrome = tester.widget<DecoratedBox>(find
         .ancestor(of: find.text('发送'), matching: find.byType(DecoratedBox))
         .first);
@@ -121,45 +116,34 @@ void main() {
         RelayTheme.actionGradient);
   });
 
-  testWidgets('表情收进「+」面板，与访客端一致', (tester) async {
+  testWidgets('点击表情图标直接展开表情面板并插入输入框', (tester) async {
     await pumpPhone(tester);
-    await tester.tap(find.byTooltip('展开工具'));
+    await tester.tap(find.byTooltip('表情'));
     await tester.pumpAndSettle();
-    expect(find.text('表情'), findsOneWidget);
-    expect(find.text('相册'), findsOneWidget);
-    expect(find.text('拍摄'), findsOneWidget);
-    await tester.tap(find.text('表情'));
-    await tester.pumpAndSettle();
-    expect(find.text('😀'), findsOneWidget);
-    await tester.tap(find.text('😀'));
+    expect(find.text('常用表情符号'), findsNothing);
+    expect(find.text('😊 常用表情符号'), findsOneWidget);
+    expect(find.text('😀'), findsAtLeastNWidgets(1));
+    await tester.tap(find.text('😀').first);
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
         contains('😀'));
   });
 
-  testWidgets('聊天记录是手机端唯一搜索入口，与访客端一致', (tester) async {
+  testWidgets('点击顶部聊天记录图标直接唤起会话搜索栏', (tester) async {
     await pumpPhone(tester);
-    expect(find.byTooltip('搜索会话内容'), findsNothing);
-    await tester.tap(find.byTooltip('展开工具'));
-    await tester.pumpAndSettle();
-    expect(find.text('聊天记录'), findsOneWidget);
-    await tester.ensureVisible(find.text('聊天记录'));
-    await tester.tap(find.text('聊天记录'));
+    expect(find.byTooltip('聊天记录'), findsOneWidget);
+    await tester.tap(find.byTooltip('聊天记录'));
     await tester.pumpAndSettle();
     expect(find.text('搜索本会话的消息'), findsOneWidget);
     expect(find.byTooltip('关闭搜索'), findsOneWidget);
   });
 
-  testWidgets('语音模式换成 44 高按住说话，右侧仍是「+」', (tester) async {
+  testWidgets('语音模式切换为按住说话并隐藏发送按钮', (tester) async {
     await pumpPhone(tester);
     await tester.tap(find.byTooltip('语音'));
     await tester.pumpAndSettle();
-    final hold = tester.getRect(find.ancestor(
-        of: find.text('按住 说话'), matching: find.byType(AnimatedContainer)));
-    final mic = tester.getRect(find.byTooltip('键盘'));
-    expect(hold.height, 44);
-    expect(hold.bottom, mic.bottom);
-    expect(find.byTooltip('展开工具'), findsOneWidget);
+    expect(find.text('按住 说话'), findsOneWidget);
+    expect(find.byTooltip('键盘'), findsOneWidget);
     expect(find.text('发送'), findsNothing);
   });
 }
