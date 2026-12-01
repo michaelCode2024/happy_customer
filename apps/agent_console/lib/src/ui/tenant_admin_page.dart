@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
@@ -40,6 +41,15 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   bool _canAI = false;
   int _autoCloseMinutes = 30;
   bool _savingAutoClose = false;
+
+  /// 套餐对比区当前选中的计费周期月数（1=按月开通，12=按年开通 85 折）。
+  int _billingMonths = 1;
+
+  /// 正在发起 PayKit 收银台下单的套餐标识；为空表示当前无进行中的下单请求。
+  String? _creatingCheckoutPlan;
+
+  /// 最近一次创建的 PayKit 收银台订单信息，用于在页面内联展示支付链接与刷新入口。
+  Map<String, dynamic>? _latestCheckout;
   @override
   void initState() {
     super.initState();
@@ -244,12 +254,12 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   tooltip: '刷新',
                   icon: const Icon(Icons.refresh))
             ],
-            bottom: const TabBar(isScrollable: true, tabs: [
-              Tab(text: '团队成员'),
-              Tab(text: '客服入口'),
-              Tab(text: '套餐与用量'),
-              Tab(text: '操作记录'),
-              Tab(text: '团队素材'),
+            bottom: TabBar(isScrollable: true, tabs: [
+              const Tab(text: '团队成员'),
+              const Tab(text: '客服入口'),
+              Tab(text: AppLocale.tr('套餐与续费', 'Plans & Billing')),
+              const Tab(text: '操作记录'),
+              const Tab(text: '团队素材'),
             ])),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -582,203 +592,793 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 ),
               )),
       ]);
-  Widget _usage() =>
-      ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
-        const WorkspaceHeading('套餐与用量', '查看当前服务额度与本月实际使用情况'),
-        WorkspaceCard(
-            padding: const EdgeInsets.all(18),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withOpacity(.08),
-                      borderRadius: BorderRadius.circular(8)),
-                  child: Icon(Icons.workspace_premium_outlined,
-                      size: 17, color: Theme.of(context).colorScheme.primary),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(planLabel(asString(_subscription['plan'])),
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontSize: 16)),
-                        Text(
-                            '订阅状态：${billingStatusLabel(asString(_subscription['status']))}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant)),
-                      ]),
-                ),
-              ]),
-              const SizedBox(height: 18),
-              _usageRow('活跃坐席', asInt(_subscription['usedSeats']),
-                  asInt(_subscription['seatLimit'])),
-              const SizedBox(height: 18),
-              _usageRow('本月消息', asInt(_subscription['usedMessages']),
-                  asInt(_subscription['monthlyMessageLimit'])),
-              const SizedBox(height: 18),
-              _usageRow('本月 AI 回复', asInt(_subscription['usedAi']),
-                  asInt(_subscription['monthlyAiLimit'])),
-              const SizedBox(height: 18),
-              Divider(color: Theme.of(context).colorScheme.outlineVariant),
-              const SizedBox(height: 12),
-              Text(
-                  '服务截止：${_subscription['serviceEndsAt'] == null ? '长期有效' : fullTime(asDate(_subscription['serviceEndsAt']))}',
-                  style: Theme.of(context).textTheme.bodySmall),
-              if (_subscription['plan'] == 'TRIAL') ...[
-                const SizedBox(height: 4),
-                Text('试用截止：${fullTime(asDate(_subscription['trialEndsAt']))}',
-                    style: Theme.of(context).textTheme.bodySmall)
-              ],
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 12,
-                runSpacing: 10,
-                children: [
-                  FilledButton.icon(
-                    onPressed: _openCheckoutUpgradeDialog,
-                    icon: const Icon(Icons.bolt_rounded, size: 17),
-                    label: Text(AppLocale.tr('在线续费 / 升级套餐（自有收银台）', 'Upgrade / Renew Plan (Instant Checkout)')),
-                  ),
-                  if (asString(_subscription['proSourceUrl']).isNotEmpty)
-                    OutlinedButton.icon(
-                      onPressed: () => launchUrl(
-                        Uri.parse(asString(_subscription['proSourceUrl'])),
-                        mode: LaunchMode.externalApplication,
-                      ),
-                      icon: const Icon(Icons.download_for_offline_outlined, size: 17),
-                      label: Text(AppLocale.tr('买断私有化部署源码包', 'Buy Self-Hosted Source Kit')),
-                    ),
-                  OutlinedButton.icon(
-                    onPressed: _loading ? null : _load,
-                    icon: const Icon(Icons.refresh, size: 16),
-                    label: Text(AppLocale.tr('刷新到账状态', 'Refresh Plan Status')),
-                  ),
-                ],
-              ),
-            ])),
-        const SizedBox(height: 12),
+  /// 渲染「套餐与续费」页签，包含当前套餐状态、三列自助升级对比区及订阅账单记录。
+  Widget _usage() {
+    final isEn = AppLocale.isEn;
+    final currentPlan = asString(_subscription['plan']).toUpperCase();
+    final status = asString(_subscription['status']).toUpperCase();
+    final plans = _resolvedPlanCatalog();
+    final orders = asMapList(_subscription['orders']);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      children: [
+        WorkspaceHeading(
+          AppLocale.tr('套餐与续费', 'Plans & Billing'),
+          AppLocale.tr(
+            '查看当前服务额度、按需付 U 升级续期并追踪账单记录',
+            'Review active quotas, upgrade or renew with USDT/USDC, and track billing history',
+          ),
+        ),
+        _buildCurrentPlanCard(currentPlan, status, isEn),
+        if (_latestCheckout != null) ...[
+          const SizedBox(height: 16),
+          _buildPendingCheckoutBanner(_latestCheckout!),
+        ],
+        const SizedBox(height: 20),
+        _buildPlanComparisonSection(currentPlan, plans, isEn),
+        const SizedBox(height: 20),
+        _buildOrdersSection(orders, isEn),
+        const SizedBox(height: 14),
         Center(
           child: TextButton.icon(
             onPressed: () => openPlatformSupport(
               context,
               origin: widget.api.server,
               displayName: widget.supportVisitorName,
-              subject: '工作台席位与套餐',
+              subject: AppLocale.tr('工作台席位与套餐', 'Workspace Seats & Billing'),
             ),
             icon: const Icon(Icons.headset_mic_outlined, size: 16),
-            label: const Text('如需增加坐席、提升额度或变更套餐，请联系KeenChat 技术支持'),
-          ),
-        ),
-      ]);
-  Future<void> _openCheckoutUpgradeDialog() async {
-    final catalog = asMapList(_subscription['catalog']);
-    String selectedPlan = 'GROWTH';
-    int months = 1;
-    bool submitting = false;
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDlg) {
-          final isEn = AppLocale.isEn;
-          final plans = catalog.isNotEmpty
-              ? catalog
-              : <Map<String, dynamic>>[
-                  {'plan': 'STARTER', 'titleZh': '专业版 Starter', 'titleEn': 'Starter Plan', 'priceUsd': '19'},
-                  {'plan': 'GROWTH', 'titleZh': '旗舰版 Growth', 'titleEn': 'Growth AI Plan', 'priceUsd': '49'},
-                  {'plan': 'ENTERPRISE', 'titleZh': '企业版 Enterprise', 'titleEn': 'Enterprise Plan', 'priceUsd': '129'},
-                ];
-          return AlertDialog(
-            title: Text(AppLocale.tr('选择升级 / 续费套餐（自有免实名收银台）', 'Upgrade / Renew Workspace Plan')),
-            content: SizedBox(
-              width: 480,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SegmentedButton<int>(
-                    segments: [
-                      ButtonSegment(value: 1, label: Text(AppLocale.tr('按月开通 (1个月)', '1 Month'))),
-                      ButtonSegment(value: 12, label: Text(AppLocale.tr('按年开通 (85折)', '12 Months (-15%)'))),
-                    ],
-                    selected: {months},
-                    onSelectionChanged: (s) => setDlg(() => months = s.first),
-                  ),
-                  const SizedBox(height: 14),
-                  for (final p in plans)
-                    RadioListTile<String>(
-                      contentPadding: EdgeInsets.zero,
-                      value: asString(p['plan']),
-                      groupValue: selectedPlan,
-                      onChanged: (v) {
-                        if (v != null) setDlg(() => selectedPlan = v);
-                      },
-                      title: Text(
-                        '${isEn ? asString(p['titleEn']) : asString(p['titleZh'])}  —  \$${asString(p['priceUsd'])} / ${isEn ? 'mo' : '月'}',
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
-                      ),
-                      subtitle: Text(
-                        ((isEn ? p['highlightsEn'] : p['highlightsZh']) as List<dynamic>? ?? const [])
-                            .map((e) => e.toString())
-                            .join(' · '),
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                ],
+            label: Text(
+              AppLocale.tr(
+                '如需定制坐席、私有化部署或对公转账，请联系 KeenChat 技术支持',
+                'Need custom seats or dedicated deployment? Contact KeenChat Support',
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: submitting ? null : () => Navigator.pop(ctx),
-                child: Text(AppLocale.tr('取消', 'Cancel')),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 构建顶部当前套餐状态卡片，展示套餐名称、状态徽章、到期时间及三项用量进度条。
+  Widget _buildCurrentPlanCard(String currentPlan, String status, bool isEn) {
+    final scheme = Theme.of(context).colorScheme;
+    final statusColor = _statusToneColor(status, scheme);
+    final serviceEndText = _subscription['serviceEndsAt'] == null
+        ? AppLocale.tr('长期有效', 'No expiration')
+        : fullTime(asDate(_subscription['serviceEndsAt']));
+
+    return WorkspaceCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withOpacity(.10),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.workspace_premium_outlined,
+                    size: 19, color: scheme.primary),
               ),
-              FilledButton.icon(
-                onPressed: submitting
-                    ? null
-                    : () async {
-                        setDlg(() => submitting = true);
-                        try {
-                          final res = await widget.api.adminWrite('POST', 'checkout/create', {
-                            'plan': selectedPlan,
-                            'months': months,
-                            'lang': AppLocale.current.value,
-                          });
-                          final url = asString(res['checkoutUrl']);
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          if (url.isNotEmpty) {
-                            await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                            _notice(AppLocale.tr('已打开收银台，链上确认后套餐自动生效！', 'Checkout opened! Plan activates automatically once confirmed.'));
-                          }
-                        } on ApiException catch (e) {
-                          if (mounted) _notice(e.message);
-                        } finally {
-                          if (ctx.mounted) setDlg(() => submitting = false);
-                        }
-                      },
-                icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                label: Text(AppLocale.tr('前往收银台支付 (USDC/USDT)', 'Proceed to Checkout (USDC/USDT)')),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          _localizedPlanName(currentPlan, isEn),
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                                  fontSize: 16.5, fontWeight: FontWeight.w700),
+                        ),
+                        _statusPill(
+                          _localizedBillingStatus(status, isEn),
+                          statusColor,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${AppLocale.tr('服务有效期至', 'Valid until')}：$serviceEndText'
+                      '${currentPlan == 'TRIAL' && _subscription['trialEndsAt'] != null ? ' · ${AppLocale.tr('试用截止', 'Trial ends')} ${fullTime(asDate(_subscription['trialEndsAt']))}' : ''}',
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              if (asString(_subscription['proSourceUrl']).isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse(asString(_subscription['proSourceUrl'])),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.download_for_offline_outlined, size: 16),
+                  label: Text(
+                      AppLocale.tr('私有化源码包', 'Self-Hosted Kit')),
+                ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: _loading ? null : _load,
+                icon: const Icon(Icons.refresh, size: 16),
+                label: Text(AppLocale.tr('刷新状态', 'Refresh')),
               ),
             ],
-          );
-        },
+          ),
+          const SizedBox(height: 18),
+          _usageRow(
+            AppLocale.tr('活跃坐席', 'Active Seats'),
+            asInt(_subscription['usedSeats']),
+            asInt(_subscription['seatLimit']),
+          ),
+          const SizedBox(height: 14),
+          _usageRow(
+            AppLocale.tr('本月消息量', 'Monthly Messages'),
+            asInt(_subscription['usedMessages']),
+            asInt(_subscription['monthlyMessageLimit']),
+          ),
+          const SizedBox(height: 14),
+          _usageRow(
+            AppLocale.tr('本月 AI 回复', 'Monthly AI Replies'),
+            asInt(_subscription['usedAi']),
+            asInt(_subscription['monthlyAiLimit']),
+          ),
+        ],
       ),
     );
   }
+
+  /// 构建内联 PayKit 收银台订单横幅，展示支付链接、复制按钮与刷新到账状态入口。
+  Widget _buildPendingCheckoutBanner(Map<String, dynamic> order) {
+    final scheme = Theme.of(context).colorScheme;
+    final url = asString(order['checkoutUrl']);
+    final orderNo = firstNonEmpty(
+        asString(order['orderNo']), asString(order['mchOrderNo']));
+    final amount = asString(order['amountUsd']);
+    final plan = asString(order['plan']);
+    final months = asInt(order['months']);
+
+    return WorkspaceCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.payments_outlined, size: 18, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  AppLocale.tr(
+                    'PayKit 收银台订单已生成 · 请完成链上支付',
+                    'PayKit Checkout Ready · Complete On-Chain Payment',
+                  ),
+                  style: const TextStyle(
+                      fontSize: 13.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                tooltip: AppLocale.tr('收起', 'Dismiss'),
+                onPressed: () => setState(() => _latestCheckout = null),
+                icon: const Icon(Icons.close, size: 18),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${AppLocale.tr('单号', 'Order')}: $orderNo · '
+            '${_localizedPlanName(plan, AppLocale.isEn)} ($months ${AppLocale.tr('个月', 'mo')}) · '
+            '$amount USDT/USDC',
+            style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+          ),
+          if (url.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            SelectableText(
+              url,
+              style: TextStyle(
+                fontSize: 12,
+                color: scheme.primary,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              if (url.isNotEmpty)
+                FilledButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse(url),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: Text(AppLocale.tr('打开 PayKit 收银台', 'Open PayKit Checkout')),
+                ),
+              if (url.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: url));
+                    if (mounted) {
+                      _notice(AppLocale.tr('已复制收银台链接', 'Checkout URL copied'));
+                    }
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 15),
+                  label: Text(AppLocale.tr('复制链接', 'Copy Link')),
+                ),
+              OutlinedButton.icon(
+                onPressed: _loading ? null : _load,
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: Text(AppLocale.tr('刷新到账状态', 'Refresh Status')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 构建中部自助升级对比区，提供按月/按年胶囊切换与三列响应式套餐卡片。
+  Widget _buildPlanComparisonSection(
+    String currentPlan,
+    List<Map<String, dynamic>> plans,
+    bool isEn,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          runSpacing: 12,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppLocale.tr('自助升级与续费', 'Self-Serve Upgrade & Renewal'),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  AppLocale.tr(
+                    '支持多链 USDT/USDC 实时结算，链上确认后自动叠加有效期',
+                    'Multi-chain USDT/USDC settlement; validity extends automatically after confirmation',
+                  ),
+                  style: TextStyle(
+                      fontSize: 12.5, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            SegmentedButton<int>(
+              style: ButtonStyle(
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999)),
+                ),
+              ),
+              segments: [
+                ButtonSegment<int>(
+                  value: 1,
+                  label: Text(AppLocale.tr('按月开通', 'Monthly')),
+                ),
+                ButtonSegment<int>(
+                  value: 12,
+                  label: Text(
+                      AppLocale.tr('按年开通（立省 15%）', 'Annual (Save 15%)')),
+                ),
+              ],
+              selected: {_billingMonths},
+              onSelectionChanged: (s) =>
+                  setState(() => _billingMonths = s.first),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isThreeCol = constraints.maxWidth >= 820;
+            if (isThreeCol) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < plans.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 14),
+                    Expanded(
+                      child: _buildPlanCard(
+                        plans[i],
+                        currentPlan: currentPlan,
+                        isEn: isEn,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            }
+            return Column(
+              children: [
+                for (var i = 0; i < plans.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  _buildPlanCard(
+                    plans[i],
+                    currentPlan: currentPlan,
+                    isEn: isEn,
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  /// 构建单个套餐对比卡片，展示标记、折后 USDT/USDC 金额、核心权益及 PayKit 支付按钮。
+  Widget _buildPlanCard(
+    Map<String, dynamic> plan, {
+    required String currentPlan,
+    required bool isEn,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final planKey = asString(plan['plan']).toUpperCase();
+    final isCurrent = planKey == currentPlan;
+    final isRecommended = planKey == 'GROWTH';
+    final title =
+        isEn ? asString(plan['titleEn']) : asString(plan['titleZh']);
+    final monthlyPrice = double.tryParse(asString(plan['priceUsd'])) ?? 0;
+    final payableTotal = _billingMonths >= 12
+        ? monthlyPrice * _billingMonths * 0.85
+        : monthlyPrice * _billingMonths;
+    final payableText = _formatUsdAmount(payableTotal);
+    final originalAnnualText = _formatUsdAmount(monthlyPrice * _billingMonths);
+    final highlights =
+        ((isEn ? plan['highlightsEn'] : plan['highlightsZh']) as List<dynamic>? ??
+                const [])
+            .map((e) => e.toString())
+            .toList();
+    final isSubmitting = _creatingCheckoutPlan == planKey;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isRecommended
+              ? scheme.primary
+              : (isCurrent ? scheme.tertiary : scheme.outlineVariant),
+          width: isRecommended ? 1.6 : 1,
+        ),
+        boxShadow: WbTokens.softShadow(context),
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                      fontSize: 15.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (isCurrent)
+                _statusPill(
+                    AppLocale.tr('当前套餐', 'Current'), scheme.tertiary)
+              else if (isRecommended)
+                _statusPill(
+                    AppLocale.tr('推荐', 'Recommended'), scheme.primary),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '\$$payableText',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'USDT/USDC · ${_billingMonths == 12 ? AppLocale.tr('年付实付', '12 mo total') : AppLocale.tr('月付实付', '/ mo')}',
+                style:
+                    TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          if (_billingMonths >= 12) ...[
+            const SizedBox(height: 2),
+            Text(
+              '${AppLocale.tr('原价', 'List')} \$$originalAnnualText · ${AppLocale.tr('已享 85 折优惠', '15% annual discount applied')}',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: scheme.primary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 2),
+            Text(
+              '${AppLocale.tr('标准月费', 'Monthly rate')}: \$${asString(plan['priceUsd'])}/${AppLocale.tr('月', 'mo')}',
+              style:
+                  TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Divider(color: scheme.outlineVariant.withOpacity(.7), height: 1),
+          const SizedBox(height: 12),
+          for (final item in highlights)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.check_circle_rounded,
+                      size: 16, color: scheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      item,
+                      style: const TextStyle(fontSize: 12.5, height: 1.35),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _creatingCheckoutPlan != null
+                  ? null
+                  : () => _createCheckoutOrder(planKey),
+              icon: isSubmitting
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.bolt_rounded, size: 17),
+              label: Text(
+                isCurrent
+                    ? AppLocale.tr('使用 PayKit 付 U 续期',
+                        'Renew with PayKit (USDT/USDC)')
+                    : AppLocale.tr('使用 PayKit 付 U 升级/续期',
+                        'Upgrade with PayKit (USDT/USDC)'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 构建底部「订阅与续费账单记录」卡片列表，展示单号、套餐时长、金额、状态与时间。
+  Widget _buildOrdersSection(List<Map<String, dynamic>> orders, bool isEn) {
+    final scheme = Theme.of(context).colorScheme;
+    return WorkspaceCard(
+      title: AppLocale.tr('订阅与续费账单记录', 'Subscription & Renewal Orders'),
+      subtitle: AppLocale.tr(
+        '记录通过 PayKit 收银台发起的最近订单与链上到账状态',
+        'Recent PayKit checkout orders and on-chain settlement status',
+      ),
+      icon: Icons.receipt_long_rounded,
+      padding: orders.isEmpty
+          ? const EdgeInsets.all(20)
+          : const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: orders.isEmpty
+          ? WorkspaceEmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: AppLocale.tr('暂无订阅账单记录', 'No subscription orders yet'),
+              description: AppLocale.tr(
+                '选择上方任意套餐发起 PayKit 支付后，订单将在此实时留档',
+                'Orders appear here once you initiate a PayKit checkout above',
+              ),
+            )
+          : Column(
+              children: [
+                for (var i = 0; i < orders.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                        height: 1,
+                        color: scheme.outlineVariant.withOpacity(.6)),
+                  _buildOrderRow(orders[i], isEn),
+                ],
+              ],
+            ),
+    );
+  }
+
+  /// 构建单条账单记录行。
+  Widget _buildOrderRow(Map<String, dynamic> order, bool isEn) {
+    final scheme = Theme.of(context).colorScheme;
+    final orderNo = firstNonEmpty(
+        asString(order['orderNo']), asString(order['mchOrderNo']));
+    final plan = asString(order['plan']).toUpperCase();
+    final months = asInt(order['months']);
+    final amountUsd = asString(order['amountUsd']);
+    final status = asString(order['status']).toUpperCase();
+    final isPaid = status == 'PAID';
+    final timeRaw = isPaid && order['paidAt'] != null
+        ? order['paidAt']
+        : order['createdAt'];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: (isPaid ? Colors.green : scheme.primary).withOpacity(.10),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(
+              isPaid
+                  ? Icons.check_circle_outline_rounded
+                  : Icons.schedule_rounded,
+              size: 18,
+              color: isPaid ? Colors.green.shade700 : scheme.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${_localizedPlanName(plan, isEn)} · ${months > 0 ? months : 1} ${AppLocale.tr('个月', 'mo')}',
+                      style: const TextStyle(
+                          fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                    _statusPill(
+                      isPaid
+                          ? AppLocale.tr('已到账', 'Paid')
+                          : AppLocale.tr('待支付', 'Pending'),
+                      isPaid ? Colors.green.shade700 : Colors.orange.shade800,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${AppLocale.tr('单号', 'Order')}: $orderNo · ${fullTime(asDate(timeRaw))}',
+                  style: TextStyle(
+                      fontSize: 11.5, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          if (amountUsd.isNotEmpty)
+            Text(
+              '\$$amountUsd',
+              style: const TextStyle(
+                  fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 调用 `POST checkout/create` 生成 PayKit 收银台订单，并展示内联/弹窗支付链接与刷新按钮。
+  Future<void> _createCheckoutOrder(String planKey) async {
+    setState(() => _creatingCheckoutPlan = planKey);
+    try {
+      final res = await widget.api.adminWrite('POST', 'checkout/create', {
+        'plan': planKey,
+        'months': _billingMonths,
+        'lang': AppLocale.current.value,
+      });
+      if (!mounted) return;
+      setState(() => _latestCheckout = res);
+      await _load();
+      if (!mounted) return;
+      await _showCheckoutCreatedDialog(res);
+    } on ApiException catch (e) {
+      if (mounted) _notice(e.message);
+    } finally {
+      if (mounted) setState(() => _creatingCheckoutPlan = null);
+    }
+  }
+
+  /// 弹窗展示新建的 PayKit 收银台链接、外链跳转按钮与到账状态刷新按钮。
+  Future<void> _showCheckoutCreatedDialog(Map<String, dynamic> order) async {
+    final url = asString(order['checkoutUrl']);
+    final orderNo = firstNonEmpty(
+        asString(order['orderNo']), asString(order['mchOrderNo']));
+    final amountUsd = asString(order['amountUsd']);
+    final plan = asString(order['plan']);
+    final months = asInt(order['months']);
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(AppLocale.tr('PayKit 收银台已就绪', 'PayKit Checkout Ready')),
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${_localizedPlanName(plan, AppLocale.isEn)} · $months ${AppLocale.tr('个月', 'mo')} · $amountUsd USDT/USDC',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${AppLocale.tr('订单号', 'Order No')}: $orderNo',
+                style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(ctx).colorScheme.onSurfaceVariant),
+              ),
+              if (url.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Theme.of(ctx).colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                        color: Theme.of(ctx).colorScheme.outlineVariant),
+                  ),
+                  child: SelectableText(
+                    url,
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(ctx).colorScheme.primary),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _load();
+            },
+            child: Text(AppLocale.tr('刷新到账状态', 'Refresh Status')),
+          ),
+          if (url.isNotEmpty)
+            FilledButton.icon(
+              onPressed: () => launchUrl(
+                Uri.parse(url),
+                mode: LaunchMode.externalApplication,
+              ),
+              icon: const Icon(Icons.open_in_new_rounded, size: 16),
+              label: Text(AppLocale.tr('前往收银台支付', 'Open Checkout')),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 返回后端下发的套餐目录，若尚未下发则回退至标准三档目录。
+  List<Map<String, dynamic>> _resolvedPlanCatalog() {
+    final catalog = asMapList(_subscription['catalog']);
+    if (catalog.isNotEmpty) return catalog;
+    return const [
+      {
+        'plan': 'STARTER',
+        'titleZh': '专业版 Starter',
+        'titleEn': 'Starter Plan',
+        'priceUsd': '19',
+        'highlightsZh': ['3 个客服坐席 · 每月 15,000 条消息', '网站/H5 实时聊天 + 群聊与开放 API', 'Telegram 新消息实时推送'],
+        'highlightsEn': ['3 agent seats · 15,000 msgs/mo', 'Web/H5 live chat, groups & Open API', 'Instant Telegram notifications'],
+      },
+      {
+        'plan': 'GROWTH',
+        'titleZh': '旗舰版 Growth',
+        'titleEn': 'Growth AI Plan',
+        'priceUsd': '49',
+        'highlightsZh': ['10 个客服坐席 · 每月 100,000 条消息', 'AI 知识库全天候自动接待 + 坐席助手', 'Telegram 双向秒回与多渠道自动引导'],
+        'highlightsEn': ['10 agent seats · 100,000 msgs/mo', '24/7 pgvector AI Auto-Reply & Agent Copilot', '2-Way Telegram live replies & automation'],
+      },
+      {
+        'plan': 'ENTERPRISE',
+        'titleZh': '企业版 Enterprise',
+        'titleEn': 'Enterprise Plan',
+        'priceUsd': '129',
+        'highlightsZh': ['50 个客服坐席 · 每月 1,000,000 条消息', '服务端访客身份票据（SSO 跨端同步）', '全量白标去版权、S3 归档与 Webhook'],
+        'highlightsEn': ['50 agent seats · 1,000,000 msgs/mo', 'Verified Visitor Identity SSO Tokens', '100% White-Label, S3 storage & Webhooks'],
+      },
+    ];
+  }
+
+  /// 将套餐标识格式化为当前界面语言的显示名称。
+  String _localizedPlanName(String plan, bool isEn) {
+    if (!isEn) return planLabel(plan);
+    return switch (plan.toUpperCase()) {
+      'TRIAL' => 'Trial',
+      'STARTER' => 'Starter',
+      'GROWTH' => 'Growth',
+      'ENTERPRISE' => 'Enterprise',
+      _ => plan,
+    };
+  }
+
+  /// 将订阅状态码格式化为当前界面语言的显示文本。
+  String _localizedBillingStatus(String status, bool isEn) {
+    if (!isEn) return billingStatusLabel(status);
+    return switch (status.toUpperCase()) {
+      'ACTIVE' => 'Active',
+      'TRIALING' => 'Trialing',
+      'PAST_DUE' => 'Past Due',
+      'CANCELED' => 'Canceled',
+      'EXPIRED' => 'Expired',
+      _ => status,
+    };
+  }
+
+  /// 根据订阅状态码返回语义徽章前景色。
+  Color _statusToneColor(String status, ColorScheme scheme) =>
+      switch (status.toUpperCase()) {
+        'ACTIVE' => Colors.green.shade700,
+        'TRIALING' => scheme.primary,
+        'PAST_DUE' || 'EXPIRED' || 'CANCELED' => scheme.error,
+        _ => scheme.onSurfaceVariant,
+      };
+
+  /// 渲染带浅色背景与圆角边框的状态胶囊徽章。
+  Widget _statusPill(String text, Color tone) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(
+          color: tone.withOpacity(.10),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: tone.withOpacity(.28)),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+              fontSize: 11, fontWeight: FontWeight.w600, color: tone),
+        ),
+      );
+
+  /// 格式化美元金额并去除小数末尾多余的零。
+  String _formatUsdAmount(double value) {
+    final fixed = value.toStringAsFixed(2);
+    if (fixed.endsWith('.00')) return fixed.substring(0, fixed.length - 3);
+    if (fixed.endsWith('0')) return fixed.substring(0, fixed.length - 1);
+    return fixed;
+  }
+
+  /// 返回首个非空字符串；均为空时返回空串。
+  String firstNonEmpty(String a, String b) => a.trim().isNotEmpty ? a : b;
 
   Widget _usageRow(String label, int used, int limit) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

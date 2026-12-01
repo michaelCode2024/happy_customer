@@ -175,7 +175,8 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
               Icon(Icons.verified_user_outlined),
               SizedBox(width: 12),
               Expanded(
-                  child: Text('手动分配模式 · 暂未接入支付\n套餐、额度及服务期限仅由超级管理员调整。',
+                  child: Text(
+                      'PayKit 多链自动续期 + 超管人工调额双模式 · 企业可在工作台自助付 U 升级续期，超管亦可在此手动调整额度',
                       style: TextStyle(height: 1.8)))
             ])),
         const SizedBox(height: 20),

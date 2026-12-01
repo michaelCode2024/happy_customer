@@ -1,10 +1,12 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -301,4 +303,126 @@ func (a *API) checkoutWebhook(w http.ResponseWriter, r *http.Request) {
 	})
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	_, _ = w.Write([]byte("SUCCESS"))
+}
+
+// checkoutOrderItem represents a tenant subscription checkout record merged from audit_log events.
+type checkoutOrderItem struct {
+	OrderNo    string     `json:"orderNo"`
+	MchOrderNo string     `json:"mchOrderNo"`
+	Plan       string     `json:"plan"`
+	Months     int        `json:"months"`
+	AmountUSD  string     `json:"amountUsd,omitempty"`
+	TxHash     string     `json:"txHash,omitempty"`
+	Status     string     `json:"status"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	PaidAt     *time.Time `json:"paidAt,omitempty"`
+}
+
+// checkoutAuditRow holds a raw checkout audit_log entry prior to order merging.
+type checkoutAuditRow struct {
+	Action    string
+	Detail    []byte
+	CreatedAt time.Time
+}
+
+// recentCheckoutOrders queries the tenant's recent checkout.created and checkout.paid audit records
+// and returns up to 20 merged order summaries ordered newest first.
+func (a *API) recentCheckoutOrders(ctx context.Context, tenantID uuid.UUID) []checkoutOrderItem {
+	if a.db == nil {
+		return []checkoutOrderItem{}
+	}
+	rows, err := a.db.Query(ctx, `
+		select action, detail, created_at
+		from audit_log
+		where tenant_id = $1 and action in ('checkout.created', 'checkout.paid')
+		order by created_at desc
+		limit 60`, tenantID)
+	if err != nil {
+		if a.logger != nil {
+			a.logger.Warn("query recent checkout orders failed", "tenantId", tenantID, "error", err)
+		}
+		return []checkoutOrderItem{}
+	}
+	defer rows.Close()
+
+	var auditRows []checkoutAuditRow
+	for rows.Next() {
+		var row checkoutAuditRow
+		if scanErr := rows.Scan(&row.Action, &row.Detail, &row.CreatedAt); scanErr != nil {
+			continue
+		}
+		auditRows = append(auditRows, row)
+	}
+	return mergeCheckoutOrders(auditRows, 20)
+}
+
+// mergeCheckoutOrders combines checkout.created and checkout.paid audit rows by merchant order number
+// (falling back to gateway order number) so each order appears once with its latest payment status.
+func mergeCheckoutOrders(rows []checkoutAuditRow, limit int) []checkoutOrderItem {
+	if len(rows) == 0 || limit <= 0 {
+		return []checkoutOrderItem{}
+	}
+	byKey := make(map[string]*checkoutOrderItem, len(rows))
+	for _, row := range rows {
+		var d struct {
+			OrderNo    string `json:"orderNo"`
+			MchOrderNo string `json:"mchOrderNo"`
+			Plan       string `json:"plan"`
+			Months     int    `json:"months"`
+			AmountUSD  string `json:"amountUsd"`
+			TxHash     string `json:"txHash"`
+		}
+		if len(row.Detail) > 0 {
+			_ = json.Unmarshal(row.Detail, &d)
+		}
+		key := firstNonEmpty(strings.TrimSpace(d.MchOrderNo), strings.TrimSpace(d.OrderNo))
+		if key == "" {
+			continue
+		}
+		item, exists := byKey[key]
+		if !exists {
+			item = &checkoutOrderItem{
+				Status:    "PENDING",
+				CreatedAt: row.CreatedAt,
+			}
+			byKey[key] = item
+		}
+		if d.OrderNo != "" {
+			item.OrderNo = d.OrderNo
+		}
+		if d.MchOrderNo != "" {
+			item.MchOrderNo = d.MchOrderNo
+		}
+		if d.Plan != "" {
+			item.Plan = d.Plan
+		}
+		if d.Months > 0 {
+			item.Months = d.Months
+		}
+		if d.AmountUSD != "" {
+			item.AmountUSD = d.AmountUSD
+		}
+		if d.TxHash != "" {
+			item.TxHash = d.TxHash
+		}
+		if row.Action == "checkout.created" {
+			item.CreatedAt = row.CreatedAt
+		} else if row.Action == "checkout.paid" {
+			item.Status = "PAID"
+			paidAt := row.CreatedAt
+			item.PaidAt = &paidAt
+		}
+	}
+
+	out := make([]checkoutOrderItem, 0, len(byKey))
+	for _, item := range byKey {
+		out = append(out, *item)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].CreatedAt.After(out[j].CreatedAt)
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out
 }

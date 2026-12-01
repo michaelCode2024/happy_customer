@@ -146,6 +146,8 @@ func (a *API) adminUpdateTenant(w http.ResponseWriter, r *http.Request, p auth.P
 	respond(w, 200, map[string]any{"status": "OK"})
 }
 
+// adminSubscription returns the tenant's active plan quotas, usage counters,
+// checkout availability, plan catalog, and recent subscription order records.
 func (a *API) adminSubscription(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	q, err := readQuota(r.Context(), a.db, p.TenantID)
 	if err != nil {
@@ -161,6 +163,7 @@ func (a *API) adminSubscription(w http.ResponseWriter, r *http.Request, p auth.P
 		"checkoutEnabled": a.checkout != nil && a.checkout.Enabled(),
 		"proSourceUrl":    a.cfg.Checkout.ProSourceURL,
 		"catalog":         a.checkoutCatalog(),
+		"orders":          a.recentCheckoutOrders(r.Context(), p.TenantID),
 	})
 }
 
