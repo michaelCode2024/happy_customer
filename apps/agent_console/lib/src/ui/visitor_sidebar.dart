@@ -6,9 +6,10 @@ import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
+import 'package:tongyu_agent_console/src/ui/ai_assist_panel.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
-import 'package:tongyu_agent_console/src/ui/ai_assist_panel.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 
 /// The right pane: everything known about the person on the other side.
 ///
@@ -207,189 +208,307 @@ class _VisitorSidebarState extends State<VisitorSidebar> {
           _noteSessionRating(visitor.id);
         }
         final scheme = Theme.of(context).colorScheme;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.showHeader)
-              Container(
-                height: 56,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.centerLeft,
-                decoration: BoxDecoration(
-                  border:
-                      Border(bottom: BorderSide(color: scheme.outlineVariant)),
+        final dark = scheme.brightness == Brightness.dark;
+
+        /// 构造客户资料侧栏的 16px 悬浮白卡容器。
+        Widget infoCard(Widget child) => Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF1A202E) : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: dark
+                      ? scheme.outlineVariant.withAlpha(110)
+                      : const Color(0xFFECEFFA),
                 ),
-                child: Text(
-                  '客户资料',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
-                children: <Widget>[
-                  _header(context, visitor),
-                  if (widget.workbench.selected?.tags.isNotEmpty ?? false) ...[
-                    const SizedBox(height: 12),
-                    Wrap(spacing: 6, runSpacing: 6, children: [
-                      for (final tag in widget.workbench.selected!.tags)
-                        Chip(
-                            label: Text(tag),
-                            visualDensity: VisualDensity.compact),
-                    ]),
-                  ],
-                  const SizedBox(height: 16),
-                  _facts(context, visitor),
-                  if (widget.workbench.detail?.conversation.id ==
-                          widget.workbench.selectedId &&
-                      widget.workbench.detail?.rating != null) ...<Widget>[
-                    const SizedBox(height: 18),
-                    _sessionRating(context, widget.workbench.detail!.rating!),
-                  ],
-                  if (widget.workbench.cannedForSelection.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    const Divider(),
-                    const SizedBox(height: 14),
-                    _sectionTitle(context, '快捷回复'),
-                    const SizedBox(height: 8),
-                    for (final reply in widget.workbench.cannedForSelection)
-                      Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            title: Text(reply.content,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall),
-                            trailing: IconButton(
-                                tooltip: '复制快捷回复',
-                                icon: const Icon(Icons.copy_outlined, size: 16),
-                                onPressed: () => copyToClipboard(
-                                    context, reply.content, '快捷回复')),
-                          )),
-                  ],
-                  const SizedBox(height: 18),
-                  if (visitor.attributes.isNotEmpty) ...<Widget>[
-                    _sectionTitle(context, '自定义属性'),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: <Widget>[
-                        for (final entry in visitor.attributes.entries)
-                          Chip(
-                            label: Text(
-                              '${entry.key}: ${_renderValue(entry.value)}',
-                              style: Theme.of(context).textTheme.labelSmall,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                          ),
+                boxShadow: dark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: const Color(0xFF131B2E).withAlpha(10),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
                       ],
-                    ),
-                    const SizedBox(height: 18),
-                  ],
-                  _sectionTitle(context, '显示名称'),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _displayName,
-                    readOnly: _watchingOnly,
-                    decoration: InputDecoration(
-                      labelText: '昵称',
-                      suffixIcon: IconButton(
-                        tooltip: '保存',
-                        icon: const Icon(Icons.check),
-                        onPressed: _watchingOnly ? null : _saveDisplayName,
+              ),
+              child: child,
+            );
+
+        return ColoredBox(
+          color: dark ? scheme.surface : RelayTheme.pageBg,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.showHeader)
+                Container(
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  alignment: Alignment.centerLeft,
+                  decoration: BoxDecoration(
+                    color: dark ? scheme.surface : Colors.white,
+                    border: Border(
+                        bottom: BorderSide(color: scheme.outlineVariant)),
+                  ),
+                  child: Text(
+                    '客户资料',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+                  children: <Widget>[
+                    infoCard(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _header(context, visitor),
+                          if (widget.workbench.selected?.tags.isNotEmpty ??
+                              false) ...[
+                            const SizedBox(height: 12),
+                            Wrap(spacing: 6, runSpacing: 6, children: [
+                              for (final tag in widget.workbench.selected!.tags)
+                                Chip(
+                                    label: Text(tag),
+                                    visualDensity: VisualDensity.compact),
+                            ]),
+                          ],
+                          const SizedBox(height: 12),
+                          _facts(context, visitor),
+                          if (widget.workbench.detail?.conversation.id ==
+                                  widget.workbench.selectedId &&
+                              widget.workbench.detail?.rating != null) ...[
+                            const SizedBox(height: 12),
+                            _sessionRating(
+                                context, widget.workbench.detail!.rating!),
+                          ],
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 18),
-                  _sectionTitle(context, '内部备注', count: _notes.length),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _note,
-                    readOnly: _watchingOnly,
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: _watchingOnly
-                          ? '已交给其他客服，只能查看'
-                          : '记录只有同事可见的信息：订单号、承诺、投诉背景…',
-                      suffixIcon: IconButton(
-                        tooltip: '添加备注',
-                        icon: _savingNote
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.add_comment_outlined),
-                        onPressed: _watchingOnly ? null : _addNote,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        _error!,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: Theme.of(context).colorScheme.error,
+                    if (widget.workbench.cannedForSelection.isNotEmpty)
+                      infoCard(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionTitle(
+                              context,
+                              '快捷回复',
+                              icon: Icons.bolt_rounded,
+                              palette: KeenChatIconPalettes.knowledge,
                             ),
-                      ),
-                    ),
-                  if (_loading && _notes.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Center(
-                        child: SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                            const SizedBox(height: 8),
+                            for (final reply
+                                in widget.workbench.cannedForSelection)
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                decoration: BoxDecoration(
+                                  color: dark
+                                      ? scheme.surfaceContainerLow
+                                      : const Color(0xFFFAF8FF),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border:
+                                      Border.all(color: scheme.outlineVariant),
+                                ),
+                                child: ListTile(
+                                  dense: true,
+                                  title: Text(reply.content,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall),
+                                  trailing: IconButton(
+                                      tooltip: '复制快捷回复',
+                                      icon: const Icon(Icons.copy_outlined,
+                                          size: 16),
+                                      onPressed: () => copyToClipboard(
+                                          context, reply.content, '快捷回复')),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                  for (final note in _notes) _NoteRow(note: note),
-                  const SizedBox(height: 18),
-                  if (widget.onAdopt != null &&
-                      widget.workbench.messages.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: AiAssistPanel(
-                        api: widget.workbench.api,
-                        conversationId: widget.workbench.selected!.id,
-                        messages: widget.workbench.messages,
-                        onAdopt: widget.onAdopt!,
+                    if (visitor.attributes.isNotEmpty)
+                      infoCard(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionTitle(
+                              context,
+                              '自定义属性',
+                              icon: Icons.tune_rounded,
+                              palette: KeenChatIconPalettes.analytics,
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: <Widget>[
+                                for (final entry in visitor.attributes.entries)
+                                  Chip(
+                                    label: Text(
+                                      '${entry.key}: ${_renderValue(entry.value)}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    infoCard(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _sectionTitle(
+                            context,
+                            '显示名称',
+                            icon: Icons.badge_outlined,
+                            palette: KeenChatIconPalettes.overview,
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _displayName,
+                            readOnly: _watchingOnly,
+                            decoration: InputDecoration(
+                              labelText: '昵称',
+                              suffixIcon: IconButton(
+                                tooltip: '保存',
+                                icon: const Icon(Icons.check_rounded),
+                                onPressed:
+                                    _watchingOnly ? null : _saveDisplayName,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  _sectionTitle(context, '历史会话', count: _history.length),
-                  const SizedBox(height: 8),
-                  for (final conversation in _history)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      title: Text(
-                        conversation.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    infoCard(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _sectionTitle(
+                            context,
+                            '内部备注',
+                            count: _notes.length,
+                            icon: Icons.sticky_note_2_outlined,
+                            palette: KeenChatIconPalettes.warning,
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _note,
+                            readOnly: _watchingOnly,
+                            minLines: 2,
+                            maxLines: 4,
+                            decoration: InputDecoration(
+                              hintText: _watchingOnly
+                                  ? '已交给其他客服，只能查看'
+                                  : '记录只有同事可见的信息：订单号、承诺、投诉背景…',
+                              suffixIcon: IconButton(
+                                tooltip: '添加备注',
+                                icon: _savingNote
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2),
+                                      )
+                                    : const Icon(Icons.add_comment_outlined),
+                                onPressed: _watchingOnly ? null : _addNote,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          if (_error != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                _error!,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color:
+                                          Theme.of(context).colorScheme.error,
+                                    ),
+                              ),
+                            ),
+                          if (_loading && _notes.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                              ),
+                            ),
+                          for (final note in _notes) _NoteRow(note: note),
+                        ],
                       ),
-                      subtitle: Text(
-                        '${relativeTime(conversation.lastMessageAt ?? conversation.createdAt)} · '
-                        '${_statusLabel(conversation.status)}',
-                      ),
-                      onTap: conversation.id == widget.workbench.selectedId
-                          ? null
-                          : () => widget.workbench.select(conversation.id),
-                      trailing: conversation.id == widget.workbench.selectedId
-                          ? const Icon(Icons.arrow_left, size: 16)
-                          : null,
                     ),
-                ],
+                    if (widget.onAdopt != null &&
+                        widget.workbench.messages.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: AiAssistPanel(
+                          api: widget.workbench.api,
+                          conversationId: widget.workbench.selected!.id,
+                          messages: widget.workbench.messages,
+                          onAdopt: widget.onAdopt!,
+                        ),
+                      ),
+                    infoCard(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _sectionTitle(
+                            context,
+                            '历史会话',
+                            count: _history.length,
+                            icon: Icons.history_rounded,
+                            palette: KeenChatIconPalettes.inbox,
+                          ),
+                          const SizedBox(height: 6),
+                          for (final conversation in _history)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              dense: true,
+                              title: Text(
+                                conversation.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(
+                                '${relativeTime(conversation.lastMessageAt ?? conversation.createdAt)} · '
+                                '${_statusLabel(conversation.status)}',
+                              ),
+                              onTap: conversation.id ==
+                                      widget.workbench.selectedId
+                                  ? null
+                                  : () =>
+                                      widget.workbench.select(conversation.id),
+                              trailing: conversation.id ==
+                                      widget.workbench.selectedId
+                                  ? const Icon(Icons.arrow_left, size: 16)
+                                  : null,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -585,14 +704,32 @@ class _VisitorSidebarState extends State<VisitorSidebar> {
     );
   }
 
-  Widget _sectionTitle(BuildContext context, String title, {int? count}) {
+  /// 构建客户资料分组标题行，可选附带彩色微立体图标与数量角标。
+  Widget _sectionTitle(
+    BuildContext context,
+    String title, {
+    int? count,
+    IconData? icon,
+    KeenChatIconPalette? palette,
+  }) {
     final theme = Theme.of(context);
     return Row(
       children: <Widget>[
+        if (icon != null && palette != null) ...[
+          KeenChatColorBadge(
+            icon: icon,
+            palette: palette,
+            size: 22,
+            iconSize: 12.5,
+            radius: 6.5,
+            elevated: false,
+          ),
+          const SizedBox(width: 7),
+        ],
         Text(
           title,
           style: theme.textTheme.labelMedium?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
         if (count != null && count > 0) ...<Widget>[

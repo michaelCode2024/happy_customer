@@ -308,7 +308,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                     child: Row(
                                       children: [
                                         Icon(Icons.bolt,
-                                            size: 16, color: Color(0xFF3263FF)),
+                                            size: 16, color: Color(0xFF635BFF)),
                                         SizedBox(width: 8),
                                         // 安卓安装包=本机轮询；iOS/网页 PWA=Web Push。都不做厂商云推送。
                                         Text('开启后台消息提醒',

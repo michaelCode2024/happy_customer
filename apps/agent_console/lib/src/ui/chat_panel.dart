@@ -1,5 +1,6 @@
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/ai_assist_panel.dart';
 import 'package:tongyu_agent_console/src/ui/mobile_canned_sheet.dart';
@@ -1364,7 +1365,7 @@ class _ThreadHeader extends StatelessWidget {
       value: BrowserChrome.overlayFor(barColor),
       child: Container(
         height: 58 + status,
-        padding: EdgeInsets.fromLTRB(compact ? 2 : 14, status, 8, 0),
+        padding: EdgeInsets.fromLTRB(compact ? 4 : 20, status, 12, 0),
         decoration: BoxDecoration(
           color: barColor,
           border: Border(
@@ -1505,58 +1506,75 @@ class _ThreadHeader extends StatelessWidget {
               Padding(
                   padding: const EdgeInsets.only(left: 8),
                   child: Semantics(
-                          button: true,
-                          label: '标记解决',
-                          identifier: 'desk.resolve.mark',
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: RelayTheme.tealGradient,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: RelayTheme.teal.withOpacity(0.28),
-                                  blurRadius: 18,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                            child: FilledButton(
-                              key: const ValueKey('desk-resolve-mark'),
-                              onPressed: () => _markResolved(context),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                shadowColor: Colors.transparent,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: const Text('标记解决'),
-                            ),
-                          ),
-                        )),
+                    button: true,
+                    label: '标记解决',
+                    identifier: 'desk.resolve.mark',
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('desk-resolve-mark'),
+                      onPressed: () => _markResolved(context),
+                      icon: const Icon(Icons.check_rounded, size: 15),
+                      label: const Text(
+                        '标记解决',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: theme.brightness == Brightness.dark
+                            ? const Color(0xFF0B3B2B)
+                            : RelayTheme.resolveTint,
+                        foregroundColor: theme.brightness == Brightness.dark
+                            ? const Color(0xFF6EE7B7)
+                            : RelayTheme.teal,
+                        side: BorderSide(
+                          color: theme.brightness == Brightness.dark
+                              ? const Color(0xFF10B981).withAlpha(110)
+                              : RelayTheme.resolveBorder,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 13, vertical: 8),
+                        minimumSize: const Size(0, 34),
+                        shape: const StadiumBorder(),
+                        textStyle: RelayTheme.uiText(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  )),
             // 接待入口改到底部操作坞，顶栏不再重复「开始接待」。
             if (!watchingOnly &&
                 !conversation.isResolved &&
                 MediaQuery.sizeOf(context).width >= 760)
               Padding(
                 // Keep clear of top-bar notification bell hit area.
-                padding: const EdgeInsets.only(left: 10, right: 6),
+                padding: const EdgeInsets.only(left: 8, right: 4),
                 child: Semantics(
                   button: true,
                   label: '转交',
                   identifier: 'desk.transfer.open',
-                  child: TextButton.icon(
+                  child: OutlinedButton.icon(
                     key: const ValueKey('desk-transfer-open'),
                     onPressed: () => _showTransfer(context),
-                    icon: const Icon(Icons.swap_horiz, size: 18),
-                    label: const Text('转交'),
-                    style: TextButton.styleFrom(
+                    icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                    label: const Text(
+                      '转交',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: theme.brightness == Brightness.dark
+                          ? theme.colorScheme.surfaceContainerLow
+                          : Colors.white,
                       foregroundColor: theme.colorScheme.onSurfaceVariant,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      minimumSize: const Size(48, 40),
-                      tapTargetSize: MaterialTapTargetSize.padded,
+                      side: BorderSide(color: theme.colorScheme.outlineVariant),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      minimumSize: const Size(0, 34),
+                      shape: const StadiumBorder(),
+                      textStyle: RelayTheme.uiText(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ),
@@ -1859,7 +1877,10 @@ class _MessageList extends StatelessWidget {
       children: <Widget>[
         ListView.builder(
           controller: scroll,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.sizeOf(context).width >= 760 ? 22 : 14,
+            vertical: 16,
+          ),
           itemCount: rows.length + (workbench.hasMoreHistory ? 1 : 0),
           itemBuilder: (context, index) {
             if (workbench.hasMoreHistory && index == 0) {
@@ -2217,7 +2238,11 @@ class _DaySeparator extends StatelessWidget {
 ///
 /// A recalled message keeps its place as a tombstone rather than disappearing,
 /// so the transcript an agent scrolled past does not shift underneath them.
-class _MessageBubble extends StatelessWidget {
+/// 单条消息气泡组件。
+///
+/// 桌面端支持鼠标悬停显示悬浮彩色操作胶囊（回复、表情回应、置顶、转发、编辑/撤回），
+/// 平时隐藏以保持消息流清爽；移动端通过长按气泡呼出底部操作菜单。
+class _MessageBubble extends StatefulWidget {
   const _MessageBubble({
     required this.message,
     required this.selfId,
@@ -2254,6 +2279,27 @@ class _MessageBubble extends StatelessWidget {
   final VoidCallback onPin;
   final VoidCallback onForward;
 
+  @override
+  State<_MessageBubble> createState() => _MessageBubbleState();
+}
+
+class _MessageBubbleState extends State<_MessageBubble> {
+  bool _hovered = false;
+
+  ChatMessage get message => widget.message;
+  String get selfId => widget.selfId;
+  String Function(String) get fileUrl => widget.fileUrl;
+  List<String> get imageUrls => widget.imageUrls;
+  MessageReceipt get receipt => widget.receipt;
+  bool get flash => widget.flash;
+  VoidCallback get onRetry => widget.onRetry;
+  VoidCallback get onQuote => widget.onQuote;
+  VoidCallback get onEdit => widget.onEdit;
+  VoidCallback get onRecall => widget.onRecall;
+  VoidCallback get onReact => widget.onReact;
+  VoidCallback get onPin => widget.onPin;
+  VoidCallback get onForward => widget.onForward;
+
   /// The agent's own bubble keeps the reply bar and the quote control, but a
   /// system event or a note has none of them.
   bool get _mine => message.isMine(selfId);
@@ -2269,6 +2315,7 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDesktop = MediaQuery.sizeOf(context).width >= 760;
     // 自动回复走坐席侧气泡，不再与「已分配…」一类系统灰字混用。
     if (message.isAutomation) {
       return _AutomationReplyBubble(message: message, flash: flash);
@@ -2278,11 +2325,20 @@ class _MessageBubble extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Center(
-          child: Text(
-            message.content,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: theme.brightness == Brightness.dark
+                  ? theme.colorScheme.surfaceContainerHighest.withAlpha(110)
+                  : const Color(0xFFF0F2FA),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              message.content,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ),
@@ -2298,212 +2354,304 @@ class _MessageBubble extends StatelessWidget {
     }
 
     final isAgent = message.isFromAgent;
-    // 浅色主题：淡蓝底深色字；深色主题：实心蓝底白字。
-    final textColor = isAgent && theme.brightness == Brightness.dark
-        ? Colors.white
-        : theme.colorScheme.onSurface;
+    // 坐席气泡统一采用品牌电光紫渐变配纯白文字，与纯白访客气泡清晰区分。
+    final textColor = isAgent ? Colors.white : theme.colorScheme.onSurface;
+    final showHoverBar =
+        isDesktop && !message.isDeleted && message.sequence > 0;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Column(
-        crossAxisAlignment:
-            isAgent ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4, left: 4, right: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (message.isAi) ...<Widget>[
-                  Icon(Icons.auto_awesome,
-                      size: 12, color: theme.colorScheme.primary),
-                  const SizedBox(width: 4),
-                ],
-                Text(
-                  isAgent
-                      ? (message.senderName.isEmpty ? '我' : message.senderName)
-                      : (message.senderName.isEmpty
-                          ? '访客'
-                          : message.senderName),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (message.isAi) ...<Widget>[
-                  const SizedBox(width: 6),
+    return MouseRegion(
+      onEnter: isDesktop ? (_) => setState(() => _hovered = true) : null,
+      onExit: isDesktop ? (_) => setState(() => _hovered = false) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment:
+              isAgent ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4, left: 4, right: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (message.isAi) ...<Widget>[
+                    Icon(Icons.auto_awesome,
+                        size: 12, color: theme.colorScheme.primary),
+                    const SizedBox(width: 4),
+                  ],
                   Text(
-                    'AI 自动回复',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ],
-                if (message.isForwarded) ...<Widget>[
-                  const SizedBox(width: 6),
-                  Text(
-                    '转发',
+                    isAgent
+                        ? (message.senderName.isEmpty
+                            ? '我'
+                            : message.senderName)
+                        : (message.senderName.isEmpty
+                            ? '访客'
+                            : message.senderName),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
-                if (message.isEdited) ...<Widget>[
-                  const SizedBox(width: 6),
-                  Text(
-                    '已编辑',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  if (message.isAi) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Text(
+                      'AI 自动回复',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
-                  ),
+                  ],
+                  if (message.isForwarded) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Text(
+                      '转发',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  if (message.isEdited) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Text(
+                      '已编辑',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  if (message.isPinned) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Icon(Icons.push_pin,
+                        size: 11, color: theme.colorScheme.primary),
+                  ],
+                  if (showHoverBar) ...[
+                    const SizedBox(width: 8),
+                    AnimatedOpacity(
+                      duration: const Duration(milliseconds: 140),
+                      opacity: _hovered ? 1 : 0,
+                      child: IgnorePointer(
+                        ignoring: !_hovered,
+                        child: _BubbleActions(
+                          isAgent: isAgent,
+                          onQuote: onQuote,
+                          onReact: onReact,
+                          onPin: onPin,
+                          onForward: onForward,
+                          onEdit: _canEdit ? onEdit : null,
+                          onRecall: _canRecall ? onRecall : null,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
-                if (message.isPinned) ...<Widget>[
-                  const SizedBox(width: 6),
-                  Icon(Icons.push_pin,
-                      size: 11, color: theme.colorScheme.primary),
-                ],
-              ],
+              ),
             ),
-          ),
-          _BubbleShell(
-            flash: flash,
-            isAgent: isAgent,
-            onLongPress: message.isDeleted || message.sequence <= 0
-                ? null
-                : () {
-                    final actions = <String, VoidCallback>{
-                      '复制': () => copyToClipboard(
-                          context, message.content, '消息内容',
-                          onCopied: () =>
-                              _ChatTipScope.show(context, '消息内容已复制')),
-                      '引用回复': onQuote,
-                      '添加回应': onReact,
-                      '置顶': onPin,
-                      '转发到其它会话': onForward,
-                      if (_canEdit) '编辑': onEdit,
-                      if (_canRecall) '撤回': onRecall
-                    };
-                    showModalBottomSheet<void>(
+            _BubbleShell(
+              flash: flash,
+              isAgent: isAgent,
+              onLongPress: message.isDeleted || message.sequence <= 0
+                  ? null
+                  : () {
+                      final actions = <(String, IconData, KeenChatIconPalette, VoidCallback)>[
+                        (
+                          '复制消息',
+                          Icons.copy_rounded,
+                          KeenChatIconPalettes.overview,
+                          () => copyToClipboard(
+                              context, message.content, '消息内容',
+                              onCopied: () =>
+                                  _ChatTipScope.show(context, '消息内容已复制')),
+                        ),
+                        (
+                          '引用回复',
+                          Icons.reply_rounded,
+                          KeenChatIconPalettes.inbox,
+                          onQuote,
+                        ),
+                        (
+                          '添加表情回应',
+                          Icons.add_reaction_outlined,
+                          KeenChatIconPalettes.knowledge,
+                          onReact,
+                        ),
+                        (
+                          '置顶消息',
+                          Icons.push_pin_outlined,
+                          KeenChatIconPalettes.warning,
+                          onPin,
+                        ),
+                        (
+                          '转发到其它会话',
+                          Icons.forward_outlined,
+                          KeenChatIconPalettes.groups,
+                          onForward,
+                        ),
+                        if (_canEdit)
+                          (
+                            '编辑消息',
+                            Icons.edit_outlined,
+                            KeenChatIconPalettes.ai,
+                            onEdit,
+                          ),
+                        if (_canRecall)
+                          (
+                            '撤回消息',
+                            Icons.delete_outline_rounded,
+                            KeenChatIconPalettes.enterprise,
+                            onRecall,
+                          ),
+                      ];
+                      showModalBottomSheet<void>(
                         context: context,
                         useSafeArea: true,
                         isScrollControlled: true,
-                        builder: (sheet) => SafeArea(
-                            top: false,
-                            child: SingleChildScrollView(
-                                child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                  for (final entry in actions.entries)
-                                    ListTile(
-                                        title: Text(entry.key),
-                                        onTap: () {
-                                          Navigator.pop(sheet);
-                                          entry.value();
-                                        }),
-                                ]))));
-                  },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (message.replyTo != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: _QuoteBlock(
-                      quote: message.replyTo!,
-                      onSurface: isAgent,
-                    ),
-                  ),
-                if (message.isDeleted)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Icon(
-                        Icons.block,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '这条消息已被撤回',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontStyle: FontStyle.italic,
-                          color: theme.colorScheme.onSurfaceVariant,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.vertical(top: Radius.circular(20)),
                         ),
-                      ),
-                    ],
-                  )
-                else ...<Widget>[
-                  if (message.messageType == 'CARD' &&
-                      message.metadata['card'] is Map)
-                    _CommerceCard(
-                        card: Map<String, dynamic>.from(
-                            message.metadata['card'] as Map)),
-                  if (message.attachments.isNotEmpty)
-                    _Attachments(
-                      attachments: message.attachments,
-                      fileUrl: fileUrl,
-                      imageUrls: imageUrls,
-                      alignEnd: isAgent,
-                      voiceDuration: message.voiceDuration,
-                    ),
-                  if (message.content.trim().isNotEmpty &&
-                      !(message.messageType == 'CARD' &&
-                          message.metadata['card'] is Map))
+                        builder: (sheet) => SafeArea(
+                          top: false,
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 36,
+                                  height: 4,
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.outlineVariant,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                ),
+                                for (final item in actions)
+                                  ListTile(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    leading: KeenChatColorBadge(
+                                      icon: item.$2,
+                                      palette: item.$3,
+                                      size: 32,
+                                      iconSize: 16,
+                                      elevated: false,
+                                    ),
+                                    title: Text(
+                                      item.$1,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    onTap: () {
+                                      Navigator.pop(sheet);
+                                      item.$4();
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (message.replyTo != null)
                     Padding(
-                      padding: EdgeInsets.only(
-                        top: message.attachments.isEmpty ? 0 : 8,
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: _QuoteBlock(
+                        quote: message.replyTo!,
+                        onSurface: isAgent,
                       ),
-                      child: MediaQuery.sizeOf(context).width < 760
-                          ? Text(message.content,
-                              style: withWebEmojiFallback(
-                                  theme.textTheme.bodyMedium?.copyWith(
-                                        color: textColor,
-                                        fontSize: 15,
-                                        height: 1.65,
-                                      ) ??
-                                      TextStyle(
+                    ),
+                  if (message.isDeleted)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.block,
+                          size: 14,
+                          color: isAgent
+                              ? Colors.white70
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '这条消息已被撤回',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontStyle: FontStyle.italic,
+                            color: isAgent
+                                ? Colors.white70
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...<Widget>[
+                    if (message.messageType == 'CARD' &&
+                        message.metadata['card'] is Map)
+                      _CommerceCard(
+                          card: Map<String, dynamic>.from(
+                              message.metadata['card'] as Map)),
+                    if (message.attachments.isNotEmpty)
+                      _Attachments(
+                        attachments: message.attachments,
+                        fileUrl: fileUrl,
+                        imageUrls: imageUrls,
+                        alignEnd: isAgent,
+                        voiceDuration: message.voiceDuration,
+                      ),
+                    if (message.content.trim().isNotEmpty &&
+                        !(message.messageType == 'CARD' &&
+                            message.metadata['card'] is Map))
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: message.attachments.isEmpty ? 0 : 8,
+                        ),
+                        child: MediaQuery.sizeOf(context).width < 760
+                            ? Text(message.content,
+                                style: withWebEmojiFallback(
+                                    theme.textTheme.bodyMedium?.copyWith(
                                           color: textColor,
                                           fontSize: 15,
-                                          height: 1.65)))
-                          : SelectableText(
-                              message.content,
-                              style: withWebEmojiFallback(theme
-                                      .textTheme.bodyMedium
-                                      ?.copyWith(color: textColor) ??
-                                  TextStyle(color: textColor)),
-                            ),
-                    ),
+                                          height: 1.65,
+                                        ) ??
+                                        TextStyle(
+                                            color: textColor,
+                                            fontSize: 15,
+                                            height: 1.65)))
+                            : SelectableText(
+                                message.content,
+                                style: withWebEmojiFallback(theme
+                                        .textTheme.bodyMedium
+                                        ?.copyWith(color: textColor) ??
+                                    TextStyle(color: textColor)),
+                              ),
+                      ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          // 气泡下方固定展示发送时间；坐席消息再跟投递/已读状态。
-          Padding(
-            padding: const EdgeInsets.only(top: 4, left: 2, right: 2),
-            child: _MessageStatusRow(
-              sentAt: message.createdAt,
-              receipt: receipt,
-              alignEnd: isAgent,
-              error: message.error,
-              onRetry: receipt == MessageReceipt.failed ? onRetry : null,
-            ),
-          ),
-          if (message.reactions.isNotEmpty)
+            // 气泡下方固定展示发送时间；坐席消息再跟投递/已读状态。
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: _ReactionRow(reactions: message.reactions),
+              padding: const EdgeInsets.only(top: 4, left: 2, right: 2),
+              child: _MessageStatusRow(
+                sentAt: message.createdAt,
+                receipt: receipt,
+                alignEnd: isAgent,
+                error: message.error,
+                onRetry: receipt == MessageReceipt.failed ? onRetry : null,
+              ),
             ),
-          if (!message.isDeleted && message.sequence > 0)
-            _BubbleActions(
-              isAgent: isAgent,
-              onQuote: onQuote,
-              onReact: onReact,
-              onPin: onPin,
-              onForward: onForward,
-              onEdit: _canEdit ? onEdit : null,
-              onRecall: _canRecall ? onRecall : null,
-            ),
-        ],
+            if (message.reactions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: _ReactionRow(reactions: message.reactions),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -2611,6 +2759,7 @@ class _AutomationReplyBubble extends StatelessWidget {
           _BubbleShell(
             flash: flash,
             isAgent: true,
+            softAgentTint: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -2692,18 +2841,24 @@ class _AutomationReplyBubble extends StatelessWidget {
   }
 }
 
+/// 消息气泡外壳容器。
+///
+/// 坐席常规消息默认使用电光紫品牌渐变配纯白文字，访客消息使用纯白浮雕卡片；
+/// 当 [softAgentTint] 为 true（如自动回复步骤卡）时回退为浅薰衣草底配深色正文。
 class _BubbleShell extends StatelessWidget {
   const _BubbleShell({
     required this.flash,
     required this.isAgent,
     required this.child,
     this.onLongPress,
+    this.softAgentTint = false,
   });
 
   final bool flash;
   final bool isAgent;
   final Widget child;
   final VoidCallback? onLongPress;
+  final bool softAgentTint;
 
   @override
   Widget build(BuildContext context) {
@@ -2714,6 +2869,7 @@ class _BubbleShell extends StatelessWidget {
         ? RelayTheme.agentBubble(scheme)
         : RelayTheme.visitorBubble(scheme);
     final light = scheme.brightness == Brightness.light;
+    final useAgentGradient = isAgent && !softAgentTint;
     // 按内容收缩，只设最大宽度；短消息不再被撑成整行宽。
     return LayoutBuilder(builder: (context, constraints) {
       final maxBubble =
@@ -2728,14 +2884,12 @@ class _BubbleShell extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  // 浅色主题不用实心蓝渐变，改淡底；深色主题仍用主色渐变。
-                  gradient:
-                      isAgent && !light ? RelayTheme.actionGradient : null,
-                  color: isAgent
-                      ? (light ? bubbleColor : null)
-                      : (light && mobile ? Colors.white : bubbleColor),
+                  gradient: useAgentGradient ? RelayTheme.actionGradient : null,
+                  color: useAgentGradient
+                      ? null
+                      : (isAgent ? bubbleColor : (light ? Colors.white : bubbleColor)),
                   borderRadius: BorderRadius.only(
                     topLeft: const Radius.circular(16),
                     topRight: const Radius.circular(16),
@@ -2745,25 +2899,29 @@ class _BubbleShell extends StatelessWidget {
                   border: Border.all(
                     color: flash
                         ? scheme.primary
-                        : (isAgent
-                            ? (light
-                                ? const Color(0xFF3263FF).withOpacity(0.12)
-                                : Colors.transparent)
-                            : scheme.outlineVariant.withOpacity(.85)),
+                        : (useAgentGradient
+                            ? Colors.transparent
+                            : (isAgent
+                                ? RelayTheme.indigo.withAlpha(36)
+                                : (light
+                                    ? const Color(0xFFE7EAF6)
+                                    : scheme.outlineVariant.withAlpha(180)))),
                     width: flash ? 2 : 1,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF3263FF)
-                          .withOpacity(light ? 0.06 : 0.16),
-                      blurRadius: light ? 12 : 18,
-                      offset: const Offset(0, 6),
+                      color: useAgentGradient
+                          ? RelayTheme.indigo.withAlpha(light ? 56 : 70)
+                          : const Color(0xFF131B2E)
+                              .withAlpha(light ? 12 : 40),
+                      blurRadius: useAgentGradient ? 16 : 12,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
                 child: DefaultTextStyle.merge(
                   style: TextStyle(
-                    color: isAgent && !light ? Colors.white : scheme.onSurface,
+                    color: useAgentGradient ? Colors.white : scheme.onSurface,
                   ),
                   child: child,
                 ),
@@ -2785,17 +2943,17 @@ class _QuoteBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // onSurface=true 表示嵌在坐席蓝气泡内，引用条用半透明白。
-    final color = onSurface && theme.brightness == Brightness.dark
-        ? Colors.white.withOpacity(0.92)
+    // onSurface=true 表示嵌在坐席渐变气泡内，引用条使用半透明纯白文字与描边。
+    final color = onSurface
+        ? Colors.white.withAlpha(235)
         : theme.colorScheme.onSurfaceVariant;
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
       decoration: BoxDecoration(
         border: Border(
-          left: BorderSide(color: color.withAlpha(120), width: 3),
+          left: BorderSide(color: color.withAlpha(onSurface ? 180 : 120), width: 3),
         ),
-        color: color.withAlpha(20),
+        color: onSurface ? Colors.white.withAlpha(34) : color.withAlpha(20),
         borderRadius: const BorderRadius.only(
           topRight: Radius.circular(6),
           bottomRight: Radius.circular(6),
@@ -2867,12 +3025,9 @@ class _ReactionRow extends StatelessWidget {
   }
 }
 
-/// The hover actions under a bubble: reply, react, pin, and — for the agent's own
-/// text — edit and recall.
+/// 桌面端气泡悬浮彩色操作胶囊。
 ///
-/// They are always in the tree rather than revealed on hover, because the same
-/// build runs on touch screens where hover does not exist; the affordances are
-/// small and dimmed so they do not compete with the message.
+/// 仅在鼠标悬停于消息气泡区域时显现，收纳引用、回应、置顶、转发与编辑/撤回操作。
 class _BubbleActions extends StatelessWidget {
   const _BubbleActions({
     required this.isAgent,
@@ -2895,67 +3050,89 @@ class _BubbleActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     if (MediaQuery.sizeOf(context).width < 760) return const SizedBox.shrink();
-    return Opacity(
-      opacity: 0.65,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF1F2740) : Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: dark
+              ? theme.colorScheme.outlineVariant
+              : const Color(0xFFE2E7FF),
+        ),
+        boxShadow: dark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF131B2E).withAlpha(18),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          _MiniAction(icon: Icons.reply, tooltip: '引用回复', onPressed: onQuote),
-          _MiniAction(
-              icon: Icons.add_reaction_outlined,
-              tooltip: '添加回应',
-              onPressed: onReact),
-          _MiniAction(
+          KeenChatSoftIconButton(
+            icon: Icons.reply_rounded,
+            palette: KeenChatIconPalettes.inbox,
+            tooltip: '引用回复',
+            size: 24,
+            iconSize: 13.5,
+            onPressed: onQuote,
+          ),
+          const SizedBox(width: 3),
+          KeenChatSoftIconButton(
+            icon: Icons.add_reaction_outlined,
+            palette: KeenChatIconPalettes.knowledge,
+            tooltip: '添加回应',
+            size: 24,
+            iconSize: 13.5,
+            onPressed: onReact,
+          ),
+          const SizedBox(width: 3),
+          KeenChatSoftIconButton(
             icon: Icons.push_pin_outlined,
+            palette: KeenChatIconPalettes.warning,
             tooltip: '置顶',
+            size: 24,
+            iconSize: 13.5,
             onPressed: onPin,
           ),
-          _MiniAction(
+          const SizedBox(width: 3),
+          KeenChatSoftIconButton(
             icon: Icons.forward_outlined,
+            palette: KeenChatIconPalettes.groups,
             tooltip: '转发到其它会话',
+            size: 24,
+            iconSize: 13.5,
             onPressed: onForward,
           ),
-          if (onEdit != null)
-            _MiniAction(
-                icon: Icons.edit_outlined, tooltip: '编辑', onPressed: onEdit),
-          if (onRecall != null)
-            _MiniAction(
-              icon: Icons.delete_outline,
-              tooltip: '撤回',
-              onPressed: onRecall,
-              color: theme.colorScheme.error,
+          if (onEdit != null) ...[
+            const SizedBox(width: 3),
+            KeenChatSoftIconButton(
+              icon: Icons.edit_outlined,
+              palette: KeenChatIconPalettes.ai,
+              tooltip: '编辑',
+              size: 24,
+              iconSize: 13.5,
+              onPressed: onEdit,
             ),
+          ],
+          if (onRecall != null) ...[
+            const SizedBox(width: 3),
+            KeenChatSoftIconButton(
+              icon: Icons.delete_outline_rounded,
+              palette: KeenChatIconPalettes.enterprise,
+              tooltip: '撤回',
+              size: 24,
+              iconSize: 13.5,
+              onPressed: onRecall,
+            ),
+          ],
         ],
-      ),
-    );
-  }
-}
-
-class _MiniAction extends StatelessWidget {
-  const _MiniAction({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-    this.color,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onPressed;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: IconButton(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 15),
-        color: color,
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
       ),
     );
   }
@@ -3709,63 +3886,119 @@ class _BlockedReplyBarState extends State<_BlockedReplyBar>
     super.dispose();
   }
 
+  /// 构建已结束/只读会话的底部悬浮锁定卡片。
+  ///
+  /// 展示锁定图标、不可回复原因，以及直达内部备注模式的快捷按钮；
+  /// 当用户重复触发发送时通过 [_flash] 触发暖色边框闪烁反馈。
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     return AnimatedBuilder(
       animation: _flash,
       builder: (context, _) {
         final hot = _flash.value > 0.01;
-        return Material(
-          color: Theme.of(context).colorScheme.surface,
+        return ColoredBox(
+          color: dark ? theme.colorScheme.surface : RelayTheme.pageBg,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               decoration: BoxDecoration(
-                color: hot ? const Color(0xFFFFE0A3) : const Color(0xFFFFF8EB),
-                borderRadius: BorderRadius.circular(10),
+                color: hot
+                    ? const Color(0xFFFFF4D6)
+                    : (dark ? const Color(0xFF1A202E) : Colors.white),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: hot ? const Color(0xFFE8A317) : const Color(0xFFF0DBB8),
+                  color: hot
+                      ? const Color(0xFFF59E0B)
+                      : (dark
+                          ? theme.colorScheme.outlineVariant
+                          : const Color(0xFFE7EAF6)),
                 ),
+                boxShadow: dark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: const Color(0xFF131B2E).withAlpha(14),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.lock_outline,
-                        size: 16, color: Color(0xFF7A4E00)),
+                  const KeenChatColorBadge(
+                    icon: Icons.lock_outline,
+                    palette: KeenChatIconPalettes.warning,
+                    size: 38,
+                    iconSize: 19,
+                    radius: 11,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(widget.title,
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w600)),
+                        Text(
+                          widget.title,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
                         if (widget.detail.isNotEmpty)
-                          Text(widget.detail,
-                              style: const TextStyle(
-                                  fontSize: 12, color: Color(0xFF637B9E))),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              widget.detail,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                  if (widget.onWriteNote != null)
-                    OutlinedButton(
-                      onPressed: widget.onWriteNote,
-                      style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        foregroundColor: const Color(0xFF0C1D40),
+                  if (widget.onWriteNote != null) ...[
+                    const SizedBox(width: 10),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RelayTheme.actionGradient,
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: [
+                          BoxShadow(
+                            color: RelayTheme.indigo.withAlpha(64),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                       ),
-                      child: const Text('写内部备注'),
+                      child: FilledButton.icon(
+                        onPressed: widget.onWriteNote,
+                        icon: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text('写内部备注'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: Colors.white,
+                          shadowColor: Colors.transparent,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          minimumSize: const Size(0, 34),
+                          shape: const StadiumBorder(),
+                          textStyle: RelayTheme.uiText(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
+                  ],
                 ],
               ),
             ),
@@ -3921,25 +4154,6 @@ class _ComposerState extends State<_Composer> {
       focusNode.requestFocus();
     }
 
-    Widget toolIcon({
-      required String tooltip,
-      required IconData icon,
-      required VoidCallback? onPressed,
-      required Color accent,
-    }) {
-      final enabled = onPressed != null;
-      return IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        visualDensity: VisualDensity.compact,
-        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-        padding: EdgeInsets.zero,
-        iconSize: 20,
-        icon: Icon(icon,
-            color: enabled ? accent : scheme.outline.withOpacity(.7)),
-      );
-    }
-
     final isDark = theme.brightness == Brightness.dark;
     return Container(
       color: isDark ? scheme.surface : RelayTheme.canvasLight,
@@ -3993,39 +4207,39 @@ class _ComposerState extends State<_Composer> {
                     },
                     child: TapRegion(
                       groupId: _emojiTapGroup,
-                      child: IconButton(
+                      child: KeenChatSoftIconButton(
                         tooltip: '表情',
-                        padding: EdgeInsets.zero,
-                        constraints:
-                            const BoxConstraints(minWidth: 32, minHeight: 32),
-                        visualDensity: VisualDensity.compact,
+                        icon: Icons.sentiment_satisfied_alt_rounded,
+                        palette: KeenChatIconPalettes.knowledge,
                         onPressed: _emojiPortal.toggle,
-                        icon: const Icon(Icons.sentiment_satisfied_alt_outlined,
-                            size: 20, color: RelayTheme.amber),
                       ),
                     ),
                   ),
-              toolIcon(
-                tooltip: lockPublicReply
-                    ? lockedHint
-                    : supportsClipboardImagePaste
-                        ? '发送图片（也可 $pasteShortcutLabel 粘贴文件）'
-                        : '发送图片',
-                icon: Icons.image_outlined,
-                accent: RelayTheme.teal,
-                onPressed: uploading || lockPublicReply ? null : onPickImage,
-              ),
-              if (supportsFiles)
-                toolIcon(
-                  tooltip: lockPublicReply ? lockedHint : '发送文件',
-                  icon: Icons.folder_open_outlined,
-                  accent: RelayTheme.blue,
-                  onPressed: uploading || lockPublicReply ? null : onPickFile,
-                ),
-              IconTheme(
-                data: const IconThemeData(color: RelayTheme.magenta, size: 20),
-                child: voiceControl,
-              ),
+                  const SizedBox(width: 5),
+                  KeenChatSoftIconButton(
+                    tooltip: lockPublicReply
+                        ? lockedHint
+                        : supportsClipboardImagePaste
+                            ? '发送图片（也可 $pasteShortcutLabel 粘贴文件）'
+                            : '发送图片',
+                    icon: Icons.image_rounded,
+                    palette: KeenChatIconPalettes.overview,
+                    onPressed: uploading || lockPublicReply ? null : onPickImage,
+                  ),
+                  if (supportsFiles) ...[
+                    const SizedBox(width: 5),
+                    KeenChatSoftIconButton(
+                      tooltip: lockPublicReply ? lockedHint : '发送文件',
+                      icon: Icons.attach_file_rounded,
+                      palette: KeenChatIconPalettes.groups,
+                      onPressed: uploading || lockPublicReply ? null : onPickFile,
+                    ),
+                  ],
+                  const SizedBox(width: 4),
+                  IconTheme(
+                    data: const IconThemeData(color: Color(0xFFE11D48), size: 20),
+                    child: voiceControl,
+                  ),
               if (canned.isNotEmpty)
                 _CannedMenu(
                   canned: canned,
@@ -4207,8 +4421,17 @@ class _ComposerState extends State<_Composer> {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: sending ? null : RelayTheme.actionGradient,
-                    color: sending ? scheme.primary : null,
+                    color: sending ? RelayTheme.indigo : null,
                     borderRadius: BorderRadius.circular(999),
+                    boxShadow: sending
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: RelayTheme.indigo.withAlpha(88),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                   ),
                   child: FilledButton(
                     style: FilledButton.styleFrom(
@@ -4217,8 +4440,8 @@ class _ComposerState extends State<_Composer> {
                       disabledBackgroundColor: Colors.transparent,
                       disabledForegroundColor: Colors.white,
                       shadowColor: Colors.transparent,
-                      minimumSize: const Size(0, 32),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
                       shape: const StadiumBorder(),
@@ -4234,8 +4457,9 @@ class _ComposerState extends State<_Composer> {
                         : Text(
                             noteMode ? '保存备注' : '发送回复 ↑',
                             style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
                             ),
                           ),
                   ),
@@ -4299,6 +4523,9 @@ class _MobileComposerState extends State<_MobileComposer> {
   bool _emojiOpen = false;
   bool _voiceMode = false;
 
+  /// 移动端底部彩色九宫格扩展工具抽屉展开状态。
+  bool _toolsOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -4314,13 +4541,14 @@ class _MobileComposerState extends State<_MobileComposer> {
     }
   }
 
-  /// 输入框获焦时自动收起语音与表情面板，保证软键盘弹出空间完整。
+  /// 输入框获焦时自动收起语音、表情与工具抽屉，保证软键盘弹出空间完整。
   void _focus() {
     if (!mounted || !widget.composer.focusNode.hasFocus) return;
-    if (_voiceMode || _emojiOpen) {
+    if (_voiceMode || _emojiOpen || _toolsOpen) {
       setState(() {
         _voiceMode = false;
         _emojiOpen = false;
+        _toolsOpen = false;
       });
     }
   }
@@ -4566,7 +4794,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                                           : Icons.mic_none_outlined,
                                       color: voiceEnabled
                                           ? (_voiceMode
-                                              ? RelayTheme.blue
+                                              ? RelayTheme.indigo
                                               : mutedIcon)
                                           : s.outline,
                                       onPressed: voiceEnabled
@@ -4577,6 +4805,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                                                 setState(() {
                                                   _voiceMode = true;
                                                   _emojiOpen = false;
+                                                  _toolsOpen = false;
                                                 });
                                               } else {
                                                 setState(
@@ -4585,6 +4814,26 @@ class _MobileComposerState extends State<_MobileComposer> {
                                               }
                                             }
                                           : null,
+                                    ),
+                                    _compactToolButton(
+                                      tooltip: _toolsOpen ? '收起工具抽屉' : '更多工具',
+                                      icon: _toolsOpen
+                                          ? Icons.cancel_rounded
+                                          : Icons.add_circle_outline_rounded,
+                                      color: _toolsOpen
+                                          ? RelayTheme.indigo
+                                          : mutedIcon,
+                                      onPressed: () {
+                                        HapticFeedback.lightImpact();
+                                        c.focusNode.unfocus();
+                                        setState(() {
+                                          _toolsOpen = !_toolsOpen;
+                                          if (_toolsOpen) {
+                                            _emojiOpen = false;
+                                            _voiceMode = false;
+                                          }
+                                        });
+                                      },
                                     ),
                                   ],
                                 ),
@@ -4779,8 +5028,193 @@ class _MobileComposerState extends State<_MobileComposer> {
                 padding: const EdgeInsets.only(top: 8),
                 child: ComposerEmojiPanel(onPick: _insert),
               ),
+            if (_toolsOpen)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: _buildMobileToolDrawer(
+                  context: context,
+                  blocked: blocked,
+                  voiceEnabled: voiceEnabled,
+                  dark: dark,
+                ),
+              ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// 构建移动端底部彩色触控工具抽屉（4 列大触控网格）。
+  ///
+  /// 将高频附件、话术、检索、内部备注与语音切换收纳到彩色微立体图标网格中，
+  /// 提升手机单手操作效率与反馈感。
+  Widget _buildMobileToolDrawer({
+    required BuildContext context,
+    required bool blocked,
+    required bool voiceEnabled,
+    required bool dark,
+  }) {
+    final c = widget.composer;
+    final scheme = Theme.of(context).colorScheme;
+    final items = <(String, IconData, KeenChatIconPalette, VoidCallback?)>[
+      (
+        '相册图片',
+        Icons.photo_library_rounded,
+        KeenChatIconPalettes.overview,
+        blocked
+            ? null
+            : () {
+                setState(() => _toolsOpen = false);
+                c.onPickImage();
+              },
+      ),
+      (
+        '现场拍照',
+        Icons.photo_camera_rounded,
+        KeenChatIconPalettes.ai,
+        blocked
+            ? null
+            : () {
+                setState(() => _toolsOpen = false);
+                c.onPickCamera();
+              },
+      ),
+      if (c.supportsFiles)
+        (
+          '发送文件',
+          Icons.folder_rounded,
+          KeenChatIconPalettes.groups,
+          blocked
+              ? null
+              : () {
+                  setState(() => _toolsOpen = false);
+                  c.onPickFile();
+                },
+        ),
+      if (c.canned.isNotEmpty)
+        (
+          '快捷话术',
+          Icons.bolt_rounded,
+          KeenChatIconPalettes.knowledge,
+          () {
+            setState(() => _toolsOpen = false);
+            MobileCannedBottomSheet.show(
+              context: context,
+              canned: c.canned,
+              onSelect: (selected) {
+                c.controller.text = selected;
+                c.controller.selection =
+                    TextSelection.collapsed(offset: selected.length);
+                c.onChanged(selected);
+                c.focusNode.requestFocus();
+              },
+            );
+          },
+        ),
+      if (c.onOpenSearch != null)
+        (
+          '聊天记录',
+          Icons.search_rounded,
+          KeenChatIconPalettes.analytics,
+          () {
+            setState(() => _toolsOpen = false);
+            c.onOpenSearch!();
+          },
+        ),
+      (
+        c.noteMode ? '回复客户' : '内部备注',
+        c.noteMode ? Icons.reply_rounded : Icons.sticky_note_2_rounded,
+        KeenChatIconPalettes.warning,
+        () {
+          c.onToggleNote(!c.noteMode);
+          setState(() => _toolsOpen = false);
+          c.focusNode.requestFocus();
+        },
+      ),
+      (
+        '语音输入',
+        Icons.mic_rounded,
+        KeenChatIconPalettes.enterprise,
+        voiceEnabled
+            ? () {
+                c.focusNode.unfocus();
+                setState(() {
+                  _toolsOpen = false;
+                  _emojiOpen = false;
+                  _voiceMode = true;
+                });
+              }
+            : null,
+      ),
+      (
+        '快捷表情',
+        Icons.sentiment_satisfied_alt_rounded,
+        KeenChatIconPalettes.inbox,
+        () {
+          c.focusNode.unfocus();
+          setState(() {
+            _toolsOpen = false;
+            _voiceMode = false;
+            _emojiOpen = true;
+          });
+        },
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+      decoration: BoxDecoration(
+        color: dark ? scheme.surfaceContainerLow : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: dark ? scheme.outlineVariant : const Color(0xFFE7EAF6),
+        ),
+      ),
+      child: GridView.count(
+        crossAxisCount: 4,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 8,
+        childAspectRatio: 0.95,
+        children: [
+          for (final item in items)
+            InkWell(
+              onTap: item.$4 == null
+                  ? null
+                  : () {
+                      HapticFeedback.lightImpact();
+                      item.$4!();
+                    },
+              borderRadius: BorderRadius.circular(14),
+              child: Opacity(
+                opacity: item.$4 == null ? 0.42 : 1,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    KeenChatColorBadge(
+                      icon: item.$2,
+                      palette: item.$3,
+                      size: 44,
+                      iconSize: 22,
+                      radius: 13,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      item.$1,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -5019,7 +5453,7 @@ class _TransferDialogState extends State<_TransferDialog> {
                                               ? [
                                                   BoxShadow(
                                                     color:
-                                                        const Color(0xFF3263FF)
+                                                        const Color(0xFF635BFF)
                                                             .withOpacity(0.08),
                                                     blurRadius: 18,
                                                     offset: const Offset(0, 8),
@@ -5093,7 +5527,7 @@ class _TransferDialogState extends State<_TransferDialog> {
                                                   style: TextStyle(
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.w600,
-                                                    color: Color(0xFF3263FF),
+                                                    color: Color(0xFF635BFF),
                                                   ),
                                                 ),
                                               ),

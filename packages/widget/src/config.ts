@@ -147,7 +147,7 @@ export const DEFAULTS = {
   autoOpen: false,
   embedded: false,
   hidePoweredBy: false,
-  poweredByUrl: 'https://github.com/keenchat/keenchat',
+  poweredByUrl: 'https://kitspry.com/keenchat/',
   parentOrigin: '*',
 };
 

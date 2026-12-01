@@ -165,20 +165,26 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 			file = filepath.Join(console, "index.html")
 			path = "index.html"
 		}
-		// 脚本和图标仍用固定文件名，更新后必须重新验证。
-		// canvaskit.wasm 约 6MB 且未压缩；条件请求在现网没有变成 304，每次打开都会整包重下。
+		// 静态资源按类型设置缓存策略，并对可压缩大文件启用内存级 Gzip 缓存与 ETag 304 校验。
 		w.Header().Set("Cache-Control", consoleCacheControl(path))
-		if strings.HasSuffix(strings.ToLower(path), ".wasm") && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-			body, err := gzipWasm(file)
+		if shouldGzipConsoleAsset(path) && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			item, err := gzipConsoleAsset(file)
 			if err != nil {
-				http.Error(w, "读取引擎文件失败", http.StatusInternalServerError)
+				http.Error(w, "读取静态资源失败", http.StatusInternalServerError)
 				return
 			}
-			w.Header().Set("Content-Type", "application/wasm")
-			w.Header().Set("Content-Encoding", "gzip")
+			w.Header().Set("ETag", item.etag)
 			w.Header().Set("Vary", "Accept-Encoding")
-			w.Header().Set("Content-Length", strconv.Itoa(len(body)))
-			_, _ = w.Write(body)
+			if r.Header.Get("If-None-Match") == item.etag {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			if ct := consoleAssetContentType(path); ct != "" {
+				w.Header().Set("Content-Type", ct)
+			}
+			w.Header().Set("Content-Encoding", "gzip")
+			w.Header().Set("Content-Length", strconv.Itoa(len(item.body)))
+			_, _ = w.Write(item.body)
 			return
 		}
 		http.ServeFile(w, r, file)
@@ -204,59 +210,123 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 	})
 }
 
-// consoleCacheControl keeps HTML and scripts revalidated, and lets the browser
-// keep the Flutter engine and bundled fonts. Those files are several megabytes;
-// no-cache plus a broken conditional GET made every open download them again.
+// consoleCacheControl 为控制台静态资源返回分级缓存头。
+//
+// 引擎、静态中文字体与位图给予 7 天强缓存（配合 stale-while-revalidate）；
+// Flutter 每次构建会重新裁剪 MaterialIcons 与资源清单，此类文件与入口 HTML
+// 统一使用 no-cache（配合 ETag 304 校验），避免发版后新增图标被旧缓存遮蔽。
 func consoleCacheControl(path string) string {
 	lower := strings.ToLower(path)
 	switch {
+	case strings.Contains(lower, "materialicons"),
+		strings.Contains(lower, "assetmanifest"),
+		strings.Contains(lower, "fontmanifest"),
+		lower == "index.html",
+		lower == "flutter_bootstrap.js",
+		lower == "flutter_service_worker.js",
+		lower == "pwa-release.json",
+		lower == "build_stamp.json",
+		lower == "version.json":
+		return "no-cache"
 	case strings.HasPrefix(lower, "canvaskit/"),
+		strings.HasPrefix(lower, "assets/"),
+		strings.HasPrefix(lower, "icons/"),
 		strings.HasSuffix(lower, ".otf"),
 		strings.HasSuffix(lower, ".ttf"),
 		strings.HasSuffix(lower, ".woff2"):
-		return "public, max-age=86400"
+		return "public, max-age=604800, stale-while-revalidate=2592000"
+	case strings.HasSuffix(lower, ".js"),
+		strings.HasSuffix(lower, ".css"):
+		return "public, max-age=300, must-revalidate"
 	default:
 		return "no-cache"
 	}
 }
 
+// shouldGzipConsoleAsset 判断控制台静态文件是否适合启用内存 Gzip 压缩缓存。
+//
+// 跳过已自带压缩格式的 woff2 与位图图片，覆盖 wasm、js、css、json、svg 与 otf/ttf 字体。
+func shouldGzipConsoleAsset(path string) bool {
+	lower := strings.ToLower(path)
+	return strings.HasSuffix(lower, ".wasm") ||
+		strings.HasSuffix(lower, ".js") ||
+		strings.HasSuffix(lower, ".css") ||
+		strings.HasSuffix(lower, ".json") ||
+		strings.HasSuffix(lower, ".svg") ||
+		strings.HasSuffix(lower, ".otf") ||
+		strings.HasSuffix(lower, ".ttf")
+}
+
+// consoleAssetContentType 为常见控制台静态后缀提供明确的 MIME 类型。
+func consoleAssetContentType(path string) string {
+	lower := strings.ToLower(path)
+	switch {
+	case strings.HasSuffix(lower, ".wasm"):
+		return "application/wasm"
+	case strings.HasSuffix(lower, ".js"):
+		return "text/javascript; charset=utf-8"
+	case strings.HasSuffix(lower, ".css"):
+		return "text/css; charset=utf-8"
+	case strings.HasSuffix(lower, ".json"):
+		return "application/json; charset=utf-8"
+	case strings.HasSuffix(lower, ".svg"):
+		return "image/svg+xml"
+	case strings.HasSuffix(lower, ".otf"):
+		return "font/otf"
+	case strings.HasSuffix(lower, ".ttf"):
+		return "font/ttf"
+	default:
+		return ""
+	}
+}
+
 type gzippedFile struct {
 	mod  time.Time
+	size int64
+	etag string
 	body []byte
 }
 
-var gzipWasmCache sync.Map
+var gzipAssetCache sync.Map
 
-func gzipWasm(path string) ([]byte, error) {
+// gzipConsoleAsset 读取并按需缓存指定路径的 Gzip 压缩字节与弱 ETag。
+//
+// 当文件修改时间或原始大小变化时自动失效重建，避免发版后下发陈旧内容。
+func gzipConsoleAsset(path string) (gzippedFile, error) {
 	info, err := os.Stat(path)
 	if err != nil {
-		return nil, err
+		return gzippedFile{}, err
 	}
-	if cached, ok := gzipWasmCache.Load(path); ok {
+	if cached, ok := gzipAssetCache.Load(path); ok {
 		item := cached.(gzippedFile)
-		if item.mod.Equal(info.ModTime()) {
-			return item.body, nil
+		if item.mod.Equal(info.ModTime()) && item.size == info.Size() {
+			return item, nil
 		}
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return gzippedFile{}, err
 	}
 	var buf bytes.Buffer
-	zw, err := gzip.NewWriterLevel(&buf, gzip.BestSpeed)
+	zw, err := gzip.NewWriterLevel(&buf, gzip.DefaultCompression)
 	if err != nil {
-		return nil, err
+		return gzippedFile{}, err
 	}
 	if _, err := zw.Write(raw); err != nil {
 		_ = zw.Close()
-		return nil, err
+		return gzippedFile{}, err
 	}
 	if err := zw.Close(); err != nil {
-		return nil, err
+		return gzippedFile{}, err
 	}
-	body := buf.Bytes()
-	gzipWasmCache.Store(path, gzippedFile{mod: info.ModTime(), body: body})
-	return body, nil
+	item := gzippedFile{
+		mod:  info.ModTime(),
+		size: info.Size(),
+		etag: `W/"` + strconv.FormatInt(info.Size(), 16) + `-` + strconv.FormatInt(info.ModTime().Unix(), 16) + `"`,
+		body: buf.Bytes(),
+	}
+	gzipAssetCache.Store(path, item)
+	return item, nil
 }
 
 // setFrameAncestors lets the host product iframe /h5 while still allowing an

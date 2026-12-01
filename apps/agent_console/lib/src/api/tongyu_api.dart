@@ -305,6 +305,41 @@ class TongYuApi {
     }
   }
 
+  /// 最近一次登录或注册是否为系统自动新建的免费体验企业。
+  bool lastLoginNewlyProvisioned = false;
+
+  /// 自助注册 7 天免费体验企业并直接返回已签发的坐席会话。
+  Future<StoredSession> signup({
+    required String server,
+    required String companyName,
+    required String email,
+    required String password,
+    String displayName = '',
+  }) async {
+    final origin = normalizeServer(server);
+    final body = await _send(
+      'POST',
+      '/api/v1/console/signup',
+      origin: origin,
+      body: <String, dynamic>{
+        'companyName': companyName,
+        'email': email,
+        'password': password,
+        'displayName': displayName,
+      },
+      authorized: false,
+    );
+    token = asString(body['token']);
+    lastLoginNewlyProvisioned = asBool(body['newlyProvisioned']);
+    return StoredSession(
+      server: origin,
+      token: token,
+      agent: AgentProfile.fromJson(asMap(body['agent'])),
+      tenant: TenantInfo.fromJson(asMap(body['tenant'])),
+      inboxes: asMapList(body['inboxes']).map(InboxInfo.fromJson).toList(),
+    );
+  }
+
   Future<StoredSession> ssoLogin({
     required String server,
     required String ssoToken,
@@ -318,6 +353,7 @@ class TongYuApi {
       authorized: false,
     );
     token = asString(body['token']);
+    lastLoginNewlyProvisioned = asBool(body['newlyProvisioned']);
     return StoredSession(
       server: origin,
       token: token,

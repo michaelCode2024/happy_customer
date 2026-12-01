@@ -26,11 +26,13 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _server;
+  final _company = TextEditingController();
   final _tenant = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _passwordFocus = FocusNode();
   bool _obscure = true;
+  bool _isSignupMode = false;
   late bool _advancedOpen;
 
   @override
@@ -50,6 +52,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void dispose() {
     _server.dispose();
+    _company.dispose();
     _tenant.dispose();
     _email.dispose();
     _password.dispose();
@@ -70,6 +73,15 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
     FocusScope.of(context).unfocus();
+    if (_isSignupMode) {
+      await widget.session.signup(
+        server: _server.text,
+        companyName: _company.text.trim(),
+        email: _email.text.trim(),
+        password: _password.text,
+      );
+      return;
+    }
     await widget.session.login(
       server: _server.text,
       email: _email.text.trim(),
@@ -100,41 +112,69 @@ class _LoginPageState extends State<LoginPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 LoginFieldSection(
-                  label: AppLocale.tr('账号', 'Credentials'),
+                  label: _isSignupMode
+                      ? AppLocale.tr('免费开通 7 天体验空间', 'Create 7-Day Free Trial')
+                      : AppLocale.tr('账号', 'Credentials'),
                   child: Column(
                     children: [
-                      TextFormField(
-                        controller: _tenant,
-                        textInputAction: TextInputAction.next,
-                        enabled: !busy,
-                        autocorrect: false,
-                        decoration: InputDecoration(
-                          labelText: AppLocale.tr('企业标识', 'Workspace Slug'),
-                          hintText: AppLocale.tr('请输入企业标识', 'e.g. demo'),
-                          floatingLabelBehavior: FloatingLabelBehavior.always,
-                          prefixIcon: const Icon(Icons.business_outlined),
+                      if (_isSignupMode)
+                        TextFormField(
+                          controller: _company,
+                          textInputAction: TextInputAction.next,
+                          enabled: !busy,
+                          decoration: InputDecoration(
+                            labelText: AppLocale.tr('企业 / 网站名称', 'Workspace / Site Name'),
+                            hintText: AppLocale.tr('例如：我的品牌官网', 'e.g. My Brand Site'),
+                            floatingLabelBehavior: FloatingLabelBehavior.always,
+                            prefixIcon: const Icon(Icons.storefront_outlined),
+                          ),
+                          validator: (value) => (value ?? '').trim().isEmpty
+                              ? AppLocale.tr('请填写企业或网站名称', 'Please enter a workspace name')
+                              : null,
+                        )
+                      else
+                        TextFormField(
+                          controller: _tenant,
+                          textInputAction: TextInputAction.next,
+                          enabled: !busy,
+                          autocorrect: false,
+                          decoration: InputDecoration(
+                            labelText: AppLocale.tr('企业标识', 'Workspace Slug'),
+                            hintText: AppLocale.tr('请输入企业标识', 'e.g. demo'),
+                            floatingLabelBehavior: FloatingLabelBehavior.always,
+                            prefixIcon: const Icon(Icons.business_outlined),
+                          ),
+                          validator: (value) => (value ?? '').trim().isEmpty
+                              ? AppLocale.tr('请填写企业标识', 'Please enter workspace slug')
+                              : null,
                         ),
-                        validator: (value) =>
-                            (value ?? '').trim().isEmpty ? AppLocale.tr('请填写企业标识', 'Please enter workspace slug') : null,
-                      ),
                       SizedBox(height: gap),
                       TextFormField(
                         controller: _email,
                         autofillHints: const [AutofillHints.username],
                         enabled: !busy,
-                        keyboardType: TextInputType.text,
+                        keyboardType: _isSignupMode ? TextInputType.emailAddress : TextInputType.text,
                         autocorrect: false,
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
-                          labelText: AppLocale.tr('用户名', 'Email / Username'),
-                          hintText: AppLocale.tr('请输入用户名', 'Enter your email or username'),
+                          labelText: _isSignupMode
+                              ? AppLocale.tr('工作邮箱', 'Work Email')
+                              : AppLocale.tr('用户名', 'Email / Username'),
+                          hintText: _isSignupMode
+                              ? AppLocale.tr('用于登录与接收通知', 'name@company.com')
+                              : AppLocale.tr('请输入用户名', 'Enter your email or username'),
                           floatingLabelBehavior: FloatingLabelBehavior.always,
-                          prefixIcon: const Icon(Icons.person_outline),
+                          prefixIcon: Icon(_isSignupMode ? Icons.email_outlined : Icons.person_outline),
                         ),
                         validator: (value) {
                           final email = (value ?? '').trim();
                           if (email.isEmpty) {
-                            return AppLocale.tr('请填写用户名', 'Please enter username');
+                            return _isSignupMode
+                                ? AppLocale.tr('请填写工作邮箱', 'Please enter your email')
+                                : AppLocale.tr('请填写用户名', 'Please enter username');
+                          }
+                          if (_isSignupMode && !email.contains('@')) {
+                            return AppLocale.tr('请输入有效的邮箱地址', 'Please enter a valid email');
                           }
                           return null;
                         },
@@ -151,7 +191,9 @@ class _LoginPageState extends State<LoginPage> {
                         textInputAction: TextInputAction.done,
                         onFieldSubmitted: (_) => busy ? null : _submit(),
                         decoration: InputDecoration(
-                          labelText: AppLocale.tr('密码', 'Password'),
+                          labelText: _isSignupMode
+                              ? AppLocale.tr('设置密码（至少 8 位）', 'Password (min 8 chars)')
+                              : AppLocale.tr('密码', 'Password'),
                           hintText: AppLocale.tr('请输入密码', 'Enter your password'),
                           floatingLabelBehavior: FloatingLabelBehavior.always,
                           prefixIcon: const Icon(Icons.lock_outline),
@@ -167,8 +209,16 @@ class _LoginPageState extends State<LoginPage> {
                                 : () => setState(() => _obscure = !_obscure),
                           ),
                         ),
-                        validator: (value) =>
-                            (value ?? '').isEmpty ? AppLocale.tr('请填写密码', 'Please enter password') : null,
+                        validator: (value) {
+                          final pwd = value ?? '';
+                          if (pwd.isEmpty) {
+                            return AppLocale.tr('请填写密码', 'Please enter password');
+                          }
+                          if (_isSignupMode && pwd.length < 8) {
+                            return AppLocale.tr('密码至少需要 8 位字符', 'Password must be at least 8 characters');
+                          }
+                          return null;
+                        },
                       ),
                     ],
                   ),
@@ -190,9 +240,25 @@ class _LoginPageState extends State<LoginPage> {
                 ],
                 SizedBox(height: gap),
                 LoginSubmitButton(
-                  label: AppLocale.tr('登录', 'Sign In'),
+                  label: _isSignupMode
+                      ? AppLocale.tr('免费开通并获取嵌入代码', 'Start Free Trial & Get Embed Code')
+                      : AppLocale.tr('登录', 'Sign In'),
                   busy: busy,
                   onPressed: _submit,
+                ),
+                const SizedBox(height: 10),
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          widget.session.clearError();
+                          setState(() => _isSignupMode = !_isSignupMode);
+                        },
+                  child: Text(
+                    _isSignupMode
+                        ? AppLocale.tr('已有企业账号？返回登录', 'Already have a workspace? Sign in')
+                        : AppLocale.tr('还没有账号？免费注册 7 天体验（免绑卡）', 'New here? Start 7-day free trial'),
+                  ),
                 ),
               ],
             ),

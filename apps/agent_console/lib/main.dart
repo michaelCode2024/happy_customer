@@ -49,12 +49,6 @@ void main() {
     ));
   }
   runApp(const TongYuConsoleApp());
-  // 首帧后立刻预拉表情字体。
-  if (kIsWeb) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(ensureWebEmojiFont());
-    });
-  }
 }
 
 /// 同一安装包里的两套门面：客服工作台与平台运营后台。

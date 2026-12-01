@@ -315,12 +315,12 @@ class _PwaPanelState extends State<PwaPanel> {
       return ListTile(
         leading: Icon(
           Icons.system_update_alt_rounded,
-          color: update ? const Color(0xFF3263FF) : null,
+          color: update ? const Color(0xFF635BFF) : null,
         ),
         title: const Text('系统更新'),
         subtitle: Text(update ? '新版本已就绪，可立即更新' : '检查并安装网页版新版本'),
         trailing: update
-            ? const Icon(Icons.circle, size: 10, color: Color(0xFF3263FF))
+            ? const Icon(Icons.circle, size: 10, color: Color(0xFF635BFF))
             : const Icon(Icons.chevron_right),
         onTap: () async {
           await _action('checkUpdate');

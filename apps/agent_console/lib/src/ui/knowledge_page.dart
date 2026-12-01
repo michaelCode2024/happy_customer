@@ -297,7 +297,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
     return Scaffold(
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? Theme.of(context).scaffoldBackgroundColor
-            : const Color(0xFFEEF2FB),
+            : const Color(0xFFFAF8FF),
         body: LayoutBuilder(builder: (context, viewport) {
           final content =
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

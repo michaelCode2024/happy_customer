@@ -160,6 +160,7 @@ class SessionController extends ChangeNotifier {
       _api = api;
       _lastServer = origin;
       _session = signedIn;
+      _newlyProvisioned = api.lastLoginNewlyProvisioned;
       _error = null;
       _setPhase(SessionPhase.loggedIn);
       return true;
@@ -229,6 +230,64 @@ class SessionController extends ChangeNotifier {
       await _store.saveServer(origin);
       _lastServer = origin;
       _session = signedIn;
+      _newlyProvisioned = api.lastLoginNewlyProvisioned;
+      _busy = false;
+      _setPhase(SessionPhase.loggedIn);
+      return true;
+    } on ApiException catch (failure) {
+      _error = failure.isNetworkFailure
+          ? '${failure.message}\n请确认服务器地址与网络连通性。'
+          : failure.message;
+      _busy = false;
+      _setPhase(SessionPhase.loggedOut);
+      return false;
+    }
+  }
+
+  /// 是否刚通过自助注册或 Google 首次登录开通免费体验空间（用于展示首次嵌入代码引导）。
+  bool _newlyProvisioned = false;
+  bool get newlyProvisioned => _newlyProvisioned;
+
+  /// 消费首次开户引导标记，避免刷新或切页重复弹出。
+  void consumeNewlyProvisioned() {
+    if (!_newlyProvisioned) return;
+    _newlyProvisioned = false;
+    _notify();
+  }
+
+  /// 提交公开邮箱自助注册并直接进入新建的 7 天免费体验工作台。
+  Future<bool> signup({
+    required String server,
+    required String companyName,
+    required String email,
+    required String password,
+  }) async {
+    final origin = TongYuApi.normalizeServer(server);
+    if (origin.isEmpty) {
+      _error = '请填写服务器地址';
+      _notify();
+      return false;
+    }
+    _busy = true;
+    _error = null;
+    _setPhase(SessionPhase.authenticating);
+    _api?.close();
+    final api = _apiFactory(origin);
+    _api = api;
+    try {
+      final signedIn = await api.signup(
+        server: origin,
+        companyName: companyName,
+        email: email,
+        password: password,
+      );
+      api.configureOffline(
+          tenant: signedIn.tenant.id, agent: signedIn.agent.id);
+      await _store.save(signedIn, sessionWindowSeconds);
+      await _store.saveServer(origin);
+      _lastServer = origin;
+      _session = signedIn;
+      _newlyProvisioned = true;
       _busy = false;
       _setPhase(SessionPhase.loggedIn);
       return true;

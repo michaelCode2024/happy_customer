@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -16,6 +17,38 @@ import (
 	"github.com/tongyu/tongyu/internal/telegram"
 	"github.com/tongyu/tongyu/internal/webhook"
 )
+
+// isGlobalTelegramFallbackTenant 判断指定租户是否允许使用服务器全局默认 Telegram 机器人兜底。
+// 仅官方主租户允许回退全局配置，外部自助注册或独立商业租户必须绑定自有 Bot，避免访客消息跨租户串推。
+func (a *API) isGlobalTelegramFallbackTenant(ctx context.Context, tenantID uuid.UUID) bool {
+	if a.telegram == nil || !a.telegram.DefaultEnabled() {
+		return false
+	}
+	var slug string
+	var selfSignup bool
+	err := a.db.QueryRow(ctx, `
+		select lower(slug), coalesce((settings ->> 'selfSignup')::boolean, false)
+		  from tenant
+		 where id = $1`, tenantID).Scan(&slug, &selfSignup)
+	if err != nil || selfSignup {
+		return false
+	}
+	if configured := strings.ToLower(strings.TrimSpace(os.Getenv("TELEGRAM_FALLBACK_TENANT_SLUG"))); configured != "" {
+		return slug == configured
+	}
+	switch slug {
+	case "kitspry", "official", "default", "keenchat":
+		return true
+	}
+	var earliestID uuid.UUID
+	if err := a.db.QueryRow(ctx, `
+		select id from tenant
+		 where coalesce((settings ->> 'selfSignup')::boolean, false) = false
+		 order by created_at asc limit 1`).Scan(&earliestID); err == nil && earliestID == tenantID {
+		return true
+	}
+	return false
+}
 
 func (a *API) loadTenantTelegramCreds(ctx context.Context, tenantID uuid.UUID) telegram.BotCredentials {
 	var raw []byte
@@ -38,7 +71,7 @@ func (a *API) tenantTelegramOnline(ctx context.Context, tenantID uuid.UUID) bool
 	if a.telegram == nil {
 		return false
 	}
-	if a.telegram.DefaultEnabled() {
+	if a.isGlobalTelegramFallbackTenant(ctx, tenantID) {
 		return true
 	}
 	return a.loadTenantTelegramCreds(ctx, tenantID).Active()
@@ -61,7 +94,7 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 		defer cancel()
 
 		creds := a.loadTenantTelegramCreds(notifyCtx, tenantID)
-		if !creds.Active() && !a.telegram.DefaultEnabled() {
+		if !creds.Active() && !a.isGlobalTelegramFallbackTenant(notifyCtx, tenantID) {
 			return
 		}
 
@@ -181,7 +214,7 @@ func (a *API) adminGetTelegram(w http.ResponseWriter, r *http.Request, p auth.Pr
 		"forumTopics":           creds.ForumTopics,
 		"bidirectional":         a.cfg.Edition != "lite",
 		"webhookUrl":            a.cfg.PublicBaseURL + "/api/v1/integrations/telegram/webhook/" + p.TenantID.String(),
-		"globalFallbackEnabled": a.telegram != nil && a.telegram.DefaultEnabled(),
+		"globalFallbackEnabled": a.isGlobalTelegramFallbackTenant(r.Context(), p.TenantID),
 	})
 }
 

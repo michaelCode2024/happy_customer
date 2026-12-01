@@ -75,7 +75,7 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
                       height: 34,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF3263FF), Color(0xFF5B8CFF)],
+                          colors: [Color(0xFF635BFF), Color(0xFF4F46E5)],
                         ),
                         shape: BoxShape.circle,
                         boxShadow: [
@@ -283,6 +283,7 @@ class MobileBottomNavBar extends StatelessWidget {
     );
   }
 
+  /// 构建底部导航项，选中态采用淡紫胶囊高亮框配品牌色图标与粗体文字。
   Widget _buildNavItem({
     required int index,
     required String label,
@@ -303,66 +304,73 @@ class MobileBottomNavBar extends StatelessWidget {
         splashColor: Colors.transparent,
         highlightColor: Colors.transparent,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-                    decoration: BoxDecoration(
-                      color:
-                          selected ? RelayTheme.blueSoft : Colors.transparent,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFFEEF0FF) : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+              border: selected
+                  ? Border.all(color: const Color(0xFFC7D2FE), width: 0.9)
+                  : null,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
                       selected ? activeIcon : icon,
                       size: 22,
-                      color:
-                          selected ? RelayTheme.blue : const Color(0xFF8E9CAE),
+                      color: selected
+                          ? RelayTheme.indigo
+                          : const Color(0xFF7B879E),
                     ),
-                  ),
-                  if (badgeCount != null && badgeCount > 0)
-                    Positioned(
-                      top: -2,
-                      right: 2,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 4.5, vertical: 1),
-                        constraints:
-                            const BoxConstraints(minWidth: 16, minHeight: 16),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF3B30),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.white, width: 1.2),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          badgeCount > 99 ? '99+' : '$badgeCount',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
+                    if (badgeCount != null && badgeCount > 0)
+                      Positioned(
+                        top: -5,
+                        right: -10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4.5, vertical: 1),
+                          constraints:
+                              const BoxConstraints(minWidth: 16, minHeight: 16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF3B30),
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(color: Colors.white, width: 1.2),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            badgeCount > 99 ? '99+' : '$badgeCount',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected ? RelayTheme.blue : const Color(0xFF8E9CAE),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected
+                        ? RelayTheme.indigo
+                        : const Color(0xFF7B879E),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

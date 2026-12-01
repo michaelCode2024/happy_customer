@@ -264,32 +264,22 @@
       return !ios && !/Android/i.test(ua);
     }
     function tongyuBootConsole() {
-      tongyuAppendBootstrap('flutter_bootstrap.js');
+      var bust = /*__SPORTS_JS_BUST__*/'20261201205207';
+      tongyuAppendBootstrap('flutter_bootstrap.js?v=' + bust);
     }
-    // 电脑版有等待中的新版本时，先接管再刷新一次，页面起来就是新包，不弹更新窗。
-    if (!tongyuIsDesktop() || !navigator.serviceWorker) {
-      tongyuBootConsole();
-    } else {
-      var booted = false;
-      function bootOnce() {
-        if (booted) return;
-        booted = true;
-        tongyuBootConsole();
-      }
+    // 立即拉起 Flutter 主入口，不阻塞等待 ServiceWorker 查询；
+    // 桌面端在后台静默检查是否有待激活新版本，有则接管后自动刷新一次。
+    tongyuBootConsole();
+    if (tongyuIsDesktop() && navigator.serviceWorker) {
       var guard = 'tongyu.pc.silentReload';
-      var wait = setTimeout(bootOnce, 4000);
       navigator.serviceWorker.getRegistration('/console/').then(function (reg) {
         if (!reg || !reg.waiting) {
-          clearTimeout(wait);
           try { sessionStorage.removeItem(guard); } catch (e) {}
-          bootOnce();
           return;
         }
         try {
           if (sessionStorage.getItem(guard) === '1') {
             sessionStorage.removeItem(guard);
-            clearTimeout(wait);
-            bootOnce();
             return;
           }
         } catch (e) {}
@@ -297,15 +287,11 @@
         navigator.serviceWorker.addEventListener('controllerchange', function () {
           if (reloading) return;
           reloading = true;
-          clearTimeout(wait);
           try { sessionStorage.setItem(guard, '1'); } catch (e) {}
           location.reload();
         });
         reg.waiting.postMessage({type: 'ACTIVATE_QUIET'});
-      }).catch(function () {
-        clearTimeout(wait);
-        bootOnce();
-      });
+      }).catch(function () {});
     }
     setTimeout(function () {
       if (window.tongyuFirstFrameReady || document.getElementById('tongyu-load-retry')) return;

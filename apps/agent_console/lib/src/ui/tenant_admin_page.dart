@@ -335,7 +335,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 child: Row(children: [
                   Expanded(
                       child: _memberMetric('团队成员', _members.length,
-                          Icons.groups_2_outlined, const Color(0xFF3263FF))),
+                          Icons.groups_2_outlined, const Color(0xFF635BFF))),
                   const SizedBox(width: 10),
                   Expanded(
                       child: _memberMetric('在线成员', online, Icons.bolt_rounded,

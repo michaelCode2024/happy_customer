@@ -271,7 +271,61 @@ func (a *API) consoleSSOLogin(w http.ResponseWriter, r *http.Request) {
 		`).Scan(&agentID, &tenantID, &agentEmail, &displayName, &avatarURL, &role, &mustChange, &tenantName, &tenantSlug)
 	}
 	if err != nil {
-		failCode(w, 403, "SSO_NO_AGENT", "该 Google 邮箱尚未关联任何企业坐席账号，请联系企业主管开通")
+		// 外部新 Google 账号首次登录时自动开通 7 天免费体验企业与默认网站接入入口。
+		newlyProvisioned, provErr := a.provisionTrialTenant(r.Context(), trialProvisionInput{
+			CompanyName: strings.TrimSpace(claims.Name),
+			Email:       claims.Email,
+			DisplayName: strings.TrimSpace(claims.Name),
+			AvatarURL:   strings.TrimSpace(claims.Picture),
+		})
+		if provErr != nil {
+			a.logger.Warn("auto provision trial tenant via sso failed", "email", claims.Email, "error", provErr)
+			failCode(w, 500, "SSO_PROVISION_FAILED", "自动开通体验空间失败，请稍后重试")
+			return
+		}
+		agentID = newlyProvisioned.AgentID
+		tenantID = newlyProvisioned.TenantID
+		agentEmail = newlyProvisioned.Email
+		displayName = newlyProvisioned.DisplayName
+		avatarURL = newlyProvisioned.AvatarURL
+		role = auth.RoleSupervisor
+		tenantName = newlyProvisioned.TenantName
+		tenantSlug = newlyProvisioned.TenantSlug
+		isNewTenant := true
+
+		sessionID, _, sErr := a.authn.CreateSession(r.Context(), agentID, int(a.cfg.AgentSessionTTL.Hours()))
+		if sErr != nil {
+			fail(w, 500, "创建会话失败")
+			return
+		}
+		token, tErr := a.tokens.IssueAgent(auth.Principal{
+			TenantID:  tenantID,
+			AgentID:   agentID,
+			Email:     agentEmail,
+			Name:      displayName,
+			Role:      role,
+			SessionID: sessionID,
+		})
+		if tErr != nil {
+			fail(w, 500, "签发令牌失败")
+			return
+		}
+		_, _ = a.db.Exec(r.Context(), `insert into agent_presence(agent_id, status, last_seen_at)
+			values($1,'ONLINE', now())
+			on conflict (agent_id) do update set status='ONLINE', last_seen_at = now()`, agentID)
+		a.recordAudit(r.Context(), tenantID, "AGENT", agentID, "agent.sso_signup", "tenant", tenantID, map[string]any{"googleEmail": claims.Email})
+		inboxes, _ := a.agentInboxes(r.Context(), tenantID, agentID)
+		respond(w, 200, map[string]any{
+			"token":            token,
+			"expiresIn":        int(a.cfg.AgentSessionTTL.Seconds()),
+			"newlyProvisioned": isNewTenant,
+			"agent": map[string]any{
+				"id": agentID, "email": agentEmail, "displayName": displayName, "avatarUrl": avatarURL, "role": role,
+				"presence": "ONLINE", "mustChangePassword": false,
+			},
+			"tenant":  map[string]any{"id": tenantID, "name": tenantName, "slug": tenantSlug},
+			"inboxes": inboxes,
+		})
 		return
 	}
 
@@ -403,5 +457,217 @@ func (a *API) platformSSOLogin(w http.ResponseWriter, r *http.Request) {
 		"token":     token,
 		"expiresIn": 28800,
 		"admin":     map[string]any{"id": id, "email": email, "displayName": name, "avatarUrl": avatarURL},
+	})
+}
+
+// trialProvisionInput 定义自助开通免费体验企业的输入参数。
+type trialProvisionInput struct {
+	CompanyName  string
+	Email        string
+	DisplayName  string
+	PasswordHash string
+	AvatarURL    string
+}
+
+// trialProvisionResult 描述自助开通完成后返回的企业与首个坐席基础信息。
+type trialProvisionResult struct {
+	TenantID    uuid.UUID
+	TenantName  string
+	TenantSlug  string
+	AgentID     uuid.UUID
+	Email       string
+	DisplayName string
+	AvatarURL   string
+	InboxID     uuid.UUID
+	PublicKey   string
+}
+
+// provisionTrialTenant 在单事务内为外部新用户创建 7 天免费体验企业、主管账号与默认网站接入入口。
+// 免费体验默认分配 1 坐席、100 条月消息与 20 次月 AI 回复额度，并在 tenant.settings 标记 selfSignup=true 以隔离全局 TG 兜底。
+func (a *API) provisionTrialTenant(ctx context.Context, in trialProvisionInput) (trialProvisionResult, error) {
+	a.ensureSSOAvatarSchema(ctx)
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	prefix := email
+	if idx := strings.Index(email, "@"); idx > 0 {
+		prefix = email[:idx]
+	}
+	companyName := strings.TrimSpace(in.CompanyName)
+	if companyName == "" {
+		companyName = prefix + " Workspace"
+	}
+	displayName := strings.TrimSpace(in.DisplayName)
+	if displayName == "" {
+		displayName = prefix
+	}
+	pwdHash := in.PasswordHash
+	if pwdHash == "" {
+		rawToken, _, err := auth.NewOpaqueToken()
+		if err != nil {
+			return trialProvisionResult{}, err
+		}
+		pwdHash, err = auth.HashPassword(rawToken[:16])
+		if err != nil {
+			return trialProvisionResult{}, err
+		}
+	}
+
+	baseSlug := slugify(companyName)
+	if baseSlug == "" {
+		baseSlug = slugify(prefix)
+	}
+	if baseSlug == "" {
+		baseSlug = "ws"
+	}
+	if len(baseSlug) > 20 {
+		baseSlug = baseSlug[:20]
+	}
+	shortRand := strings.ReplaceAll(uuid.NewString(), "-", "")[:6]
+	slug := baseSlug + "-" + shortRand
+	publicKey := slug + "-web"
+
+	tenantID, ownerID, inboxID := uuid.New(), uuid.New(), uuid.New()
+	tx, err := a.db.Begin(ctx)
+	if err != nil {
+		return trialProvisionResult{}, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	settingsJSON, _ := json.Marshal(map[string]any{"selfSignup": true})
+	if _, err := tx.Exec(ctx, `
+		insert into tenant(id, name, slug, status, settings)
+		values($1, $2, $3, 'ACTIVE', $4::jsonb)`,
+		tenantID, companyName, slug, string(settingsJSON)); err != nil {
+		return trialProvisionResult{}, err
+	}
+	if _, err := tx.Exec(ctx, `
+		insert into tenant_subscription(tenant_id, plan, status, seat_limit, monthly_message_limit, trial_ends_at, monthly_ai_limit)
+		values($1, 'TRIAL', 'ACTIVE', 1, 100, now() + interval '7 days', 20)`,
+		tenantID); err != nil {
+		return trialProvisionResult{}, err
+	}
+	if _, err := tx.Exec(ctx, `
+		insert into agent(id, tenant_id, email, display_name, avatar_url, password_hash, role, status, max_concurrent, must_change_password)
+		values($1, $2, $3, $4, $5, $6, 'SUPERVISOR', 'ACTIVE', 0, false)`,
+		ownerID, tenantID, email, displayName, strings.TrimSpace(in.AvatarURL), pwdHash); err != nil {
+		return trialProvisionResult{}, err
+	}
+	if _, err := tx.Exec(ctx, `
+		insert into inbox(id, tenant_id, name, public_key, status, auto_assign, welcome_message)
+		values($1, $2, $3, $4, 'ACTIVE', true, $5)`,
+		inboxID, tenantID, companyName+" 网站客服", publicKey,
+		"你好，欢迎咨询！请问有什么可以帮您？ / Hi there! How can we help you today?"); err != nil {
+		return trialProvisionResult{}, err
+	}
+	if _, err := tx.Exec(ctx, `insert into agent_inbox(agent_id, inbox_id) values($1, $2)`, ownerID, inboxID); err != nil {
+		return trialProvisionResult{}, err
+	}
+	if _, err := tx.Exec(ctx, `
+		insert into ai_setting(inbox_id, tenant_id, enabled, handoff_message)
+		values($1, $2, true, '正在为您转接人工客服，请稍候。')`, inboxID, tenantID); err != nil {
+		return trialProvisionResult{}, err
+	}
+	if _, err := tx.Exec(ctx, `
+		insert into routing_rule(id, tenant_id, inbox_id, strategy, max_concurrent, enabled)
+		values($1, $2, $3, 'LOAD_BALANCED', 5, true)`, uuid.New(), tenantID, inboxID); err != nil {
+		return trialProvisionResult{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return trialProvisionResult{}, err
+	}
+	return trialProvisionResult{
+		TenantID:    tenantID,
+		TenantName:  companyName,
+		TenantSlug:  slug,
+		AgentID:     ownerID,
+		Email:       email,
+		DisplayName: displayName,
+		AvatarURL:   strings.TrimSpace(in.AvatarURL),
+		InboxID:     inboxID,
+		PublicKey:   publicKey,
+	}, nil
+}
+
+// consoleSignup 处理外部新用户的公开邮箱自助注册请求，自动开通 7 天免费体验企业并直接签发坐席工作台会话。
+func (a *API) consoleSignup(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		CompanyName string `json:"companyName"`
+		Email       string `json:"email"`
+		Password    string `json:"password"`
+		DisplayName string `json:"displayName"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if email == "" || !strings.Contains(email, "@") || len(email) > 120 {
+		fail(w, 400, "请输入有效的邮箱地址")
+		return
+	}
+	if len(in.Password) < 8 || len(in.Password) > 72 {
+		fail(w, 400, "密码长度需在 8 到 72 位之间")
+		return
+	}
+	companyName := strings.TrimSpace(in.CompanyName)
+	if len(companyName) > 60 {
+		companyName = companyName[:60]
+	}
+
+	var exists bool
+	if err := a.db.QueryRow(r.Context(), `select exists(select 1 from agent where lower(email) = $1)`, email).Scan(&exists); err == nil && exists {
+		failCode(w, 409, "EMAIL_TAKEN", "该邮箱已注册，请直接登录或使用 Google 账号登录")
+		return
+	}
+
+	hash, err := auth.HashPassword(in.Password)
+	if err != nil {
+		fail(w, 400, err.Error())
+		return
+	}
+
+	res, err := a.provisionTrialTenant(r.Context(), trialProvisionInput{
+		CompanyName:  companyName,
+		Email:        email,
+		DisplayName:  strings.TrimSpace(in.DisplayName),
+		PasswordHash: hash,
+	})
+	if err != nil {
+		a.logger.Warn("self signup provision failed", "email", email, "error", err)
+		fail(w, 500, "自助开通体验空间失败，请稍后重试")
+		return
+	}
+
+	sessionID, _, err := a.authn.CreateSession(r.Context(), res.AgentID, int(a.cfg.AgentSessionTTL.Hours()))
+	if err != nil {
+		fail(w, 500, "创建会话失败")
+		return
+	}
+	token, err := a.tokens.IssueAgent(auth.Principal{
+		TenantID:  res.TenantID,
+		AgentID:   res.AgentID,
+		Email:     res.Email,
+		Name:      res.DisplayName,
+		Role:      auth.RoleSupervisor,
+		SessionID: sessionID,
+	})
+	if err != nil {
+		fail(w, 500, "签发令牌失败")
+		return
+	}
+	_, _ = a.db.Exec(r.Context(), `insert into agent_presence(agent_id, status, last_seen_at)
+		values($1,'ONLINE', now())
+		on conflict (agent_id) do update set status='ONLINE', last_seen_at = now()`, res.AgentID)
+	a.recordAudit(r.Context(), res.TenantID, "AGENT", res.AgentID, "tenant.self_signup", "tenant", res.TenantID, map[string]any{"email": res.Email, "slug": res.TenantSlug})
+
+	inboxes, _ := a.agentInboxes(r.Context(), res.TenantID, res.AgentID)
+	respond(w, 201, map[string]any{
+		"token":            token,
+		"expiresIn":        int(a.cfg.AgentSessionTTL.Seconds()),
+		"newlyProvisioned": true,
+		"agent": map[string]any{
+			"id": res.AgentID, "email": res.Email, "displayName": res.DisplayName, "avatarUrl": "", "role": auth.RoleSupervisor,
+			"presence": "ONLINE", "mustChangePassword": false,
+		},
+		"tenant":  map[string]any{"id": res.TenantID, "name": res.TenantName, "slug": res.TenantSlug},
+		"inboxes": inboxes,
 	})
 }

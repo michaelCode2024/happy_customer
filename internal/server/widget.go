@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -117,6 +118,32 @@ type bootstrapRequest struct {
 	Referrer      string         `json:"referrer"`
 }
 
+// shouldHidePoweredBy 按租户当前有效订阅套餐判断是否隐藏访客端底部品牌标识。
+// 仅云托管年付（GROWTH）与私有化企业版（ENTERPRISE）享有白标免标识权益，免费体验与入门版默认展示裂变标识。
+func (a *API) shouldHidePoweredBy(ctx context.Context, tenantID uuid.UUID) bool {
+	var whiteLabel bool
+	err := a.db.QueryRow(ctx, `
+		select status = 'ACTIVE'
+		   and plan in ('GROWTH', 'ENTERPRISE')
+		   and (service_starts_at is null or service_starts_at <= now())
+		   and (service_ends_at is null or service_ends_at > now())
+		  from tenant_subscription
+		 where tenant_id = $1`, tenantID).Scan(&whiteLabel)
+	if err != nil {
+		return false
+	}
+	return whiteLabel
+}
+
+// resolvePoweredByURL 返回访客端底部裂变标识的落地页地址，默认指向 KitSpry KeenChat 产品页。
+func (a *API) resolvePoweredByURL() string {
+	u := strings.TrimSpace(a.cfg.PoweredByURL)
+	if u == "" || strings.Contains(strings.ToLower(u), "github.com") {
+		return "https://kitspry.com/keenchat/"
+	}
+	return u
+}
+
 func (a *API) widgetBootstrap(w http.ResponseWriter, r *http.Request) {
 	var in bootstrapRequest
 	if !decode(w, r, &in) {
@@ -222,7 +249,7 @@ func (a *API) widgetBootstrap(w http.ResponseWriter, r *http.Request) {
 		"expiresIn":   int(a.cfg.WidgetTokenTTL.Seconds()),
 		"inbox": map[string]any{"id": inbox.ID, "name": inbox.Name, "welcomeMessage": inbox.WelcomeMessage, "offlineMessage": inbox.OfflineMessage, "automation": a.publicAutomation(r.Context(), inbox.ID),
 			"logoUrl": inbox.LogoURL, "avatarUrl": inbox.AvatarURL, "fontFamily": inbox.FontFamily, "bubbleRadius": inbox.BubbleRadius, "customCss": inbox.CustomCSS, "reopenGraceMinutes": inbox.ReopenGrace,
-			"hidePoweredBy": a.cfg.Edition != "lite", "poweredByUrl": a.cfg.PoweredByURL},
+			"hidePoweredBy": a.shouldHidePoweredBy(r.Context(), inbox.TenantID), "poweredByUrl": a.resolvePoweredByURL()},
 		"aiEnabled":         inbox.AIEnabled && a.tenantHasFeature(r.Context(), inbox.TenantID, "ai") && a.ai.Available() && a.cfg.AI.AutoReplyEnabled,
 		"agentsOnline":      inbox.AgentsAvailable,
 		"openConversations": openConversations,
@@ -348,7 +375,7 @@ func (a *API) listConversations(w http.ResponseWriter, r *http.Request, p auth.P
 	}
 	// 恢复匿名历史及长连接重连时仍读取最新渠道皮肤，不能只在首次bootstrap应用。
 	respond(w, 200, map[string]any{"items": items, "agentsOnline": online, "aiEnabled": aiEnabled && a.tenantHasFeature(r.Context(), p.TenantID, "ai") && a.ai.Available() && a.cfg.AI.AutoReplyEnabled, "welcomeMessage": welcome, "offlineMessage": offline, "automation": a.publicAutomation(r.Context(), p.InboxID),
-		"inbox": map[string]any{"customCss": css, "logoUrl": logo, "avatarUrl": avatar, "fontFamily": font, "bubbleRadius": radius, "reopenGraceMinutes": reopenGrace, "hidePoweredBy": a.cfg.Edition != "lite", "poweredByUrl": a.cfg.PoweredByURL}})
+		"inbox": map[string]any{"customCss": css, "logoUrl": logo, "avatarUrl": avatar, "fontFamily": font, "bubbleRadius": radius, "reopenGraceMinutes": reopenGrace, "hidePoweredBy": a.shouldHidePoweredBy(r.Context(), p.TenantID), "poweredByUrl": a.resolvePoweredByURL()}})
 }
 
 func (a *API) getConversation(w http.ResponseWriter, r *http.Request, p auth.Principal) {

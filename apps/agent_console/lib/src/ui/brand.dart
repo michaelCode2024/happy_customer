@@ -1,5 +1,7 @@
-import 'package:tongyu_agent_console/src/ui/design_a.dart';
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/theme.dart';
+import 'package:tongyu_agent_console/src/ui/design_a.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/product_brand.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 
@@ -215,20 +217,30 @@ class _GoogleLogoPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+/// 侧栏导航项数据模型。
+///
+/// [id] 用于匹配彩色微立体图标色板，[group] 用于分组标题展示，
+/// [badgeText] 可用于展示如 PRO 等短标签。
 class WorkspaceNavItem {
   const WorkspaceNavItem(
     this.label,
     this.icon, {
+    this.id = '',
     this.count = 0,
     this.group = '',
+    this.badgeText,
   });
 
+  final String id;
   final String label;
   final IconData icon;
   final int count;
 
   /// 侧栏分组标题；相邻项相同则只显示一次，空串表示不分组。
   final String group;
+
+  /// 右侧辅助文字角标（如 PRO）。
+  final String? badgeText;
 }
 
 /// 同一套导航覆盖平台、企业后台；分组 + 左侧色条选中，降低「菜单很多」的压迫感。
@@ -450,10 +462,14 @@ class WorkspaceSidebar extends StatelessWidget {
   }
 }
 
-/// 客服工作台左侧图标轨：对齐 Stitch B 规范（w-14 / 58px 高密图标轨、左侧 3px 竖条指示、极浅底色）。
+/// 客服工作台桌面端左侧分组彩标侧栏。
 ///
-/// 宽屏只留图标和短标题，把横向空间留给会话；窄屏仍走底部 NavigationBar。
+/// 支持宽屏 204px 分组展开态与 76px 紧凑图标轨态平滑切换，
+/// 内置微立体彩色图标、选中态左侧色条与底部紧凑工具行。
 class ConsoleIconRail extends StatelessWidget {
+  /// 构造桌面端左侧导航侧栏。
+  ///
+  /// [collapsed] 控制是否收起为 76px 图标轨，[onToggleCollapse] 用于触发折叠切换。
   const ConsoleIconRail({
     super.key,
     required this.items,
@@ -462,6 +478,8 @@ class ConsoleIconRail extends StatelessWidget {
     this.avatar,
     this.footer,
     this.expanded = true,
+    this.collapsed = false,
+    this.onToggleCollapse,
     this.showBrand = true,
   });
 
@@ -471,185 +489,429 @@ class ConsoleIconRail extends StatelessWidget {
   final Widget? avatar;
   final Widget? footer;
 
-  /// true：图标旁显示菜单名；false：仅图标（兼容极窄布局）。
+  /// 兼容历史参数；为 false 时强制折叠为紧凑图标轨。
   final bool expanded;
+
+  /// 是否收起为 76px 紧凑图标轨。
+  final bool collapsed;
+
+  /// 点击折叠/展开按钮时的回调。
+  final VoidCallback? onToggleCollapse;
   final bool showBrand;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    // Stitch B：#f2f3ff 浅底色与 #e2e7ff 细边框
-    final rail = dark ? const Color(0xFF151922) : const Color(0xFFF2F3FF);
-    final border = dark ? const Color(0xFF283142) : const Color(0xFFE2E7FF);
-    final activeBg = dark ? const Color(0xFF1E283D) : const Color(0xFFEDF2FF);
-    final primary = dark ? const Color(0xFF5BA3FF) : const Color(0xFF3263FF);
+    final isCollapsed = collapsed || !expanded;
+    final targetWidth = isCollapsed
+        ? RelayTheme.agentRailWidth
+        : RelayTheme.agentSidebarWidth;
+    final surface = dark ? const Color(0xFF151922) : Colors.white;
+    final border = dark ? const Color(0xFF283142) : const Color(0xFFE7EAF6);
+    final activeBg = dark ? const Color(0xFF1F2740) : const Color(0xFFEEF0FF);
+    final primary = dark ? const Color(0xFF8B84FF) : RelayTheme.indigo;
 
-    return Container(
-      width: 78,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      width: targetWidth,
       decoration: BoxDecoration(
-        gradient: dark
-            ? null
-            : const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xC7FFFFFF), Color(0xEBF2F4FF)],
-              ),
-        color: dark ? rail : null,
-        border: Border(right: BorderSide(color: border.withOpacity(0.85))),
+        color: surface,
+        border: Border(right: BorderSide(color: border)),
         boxShadow: dark
             ? null
             : [
                 BoxShadow(
-                  color: const Color(0xFF3263FF).withOpacity(0.03),
-                  blurRadius: 24,
-                  offset: const Offset(4, 0),
+                  color: const Color(0xFF131B2E).withAlpha(8),
+                  blurRadius: 18,
+                  offset: const Offset(2, 0),
                 ),
               ],
       ),
       child: SafeArea(
-        child: Column(children: [
-          const SizedBox(height: 12),
-          if (showBrand)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 4),
-              child: TongYuLogoMark(size: 32),
-            ),
-          const SizedBox(height: 10),
-          Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildBrandHeader(context, dark, isCollapsed, border),
+            Expanded(
               child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Tooltip(
-                        message: items[i].label,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => onSelected(i),
-                            borderRadius: BorderRadius.circular(14),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 160),
-                              width: 58,
-                              padding: const EdgeInsets.only(top: 9, bottom: 6),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
-                                gradient: i == selectedIndex && !dark
-                                    ? const LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Color(0xFFE8EFFF),
-                                          Color(0xFFDFE8FF)
-                                        ],
-                                      )
-                                    : null,
-                                color: i == selectedIndex
-                                    ? (dark ? activeBg : null)
-                                    : Colors.transparent,
-                                boxShadow: i == selectedIndex && !dark
-                                    ? [
-                                        BoxShadow(
-                                          color: const Color(0xFF3263FF)
-                                              .withOpacity(0.10),
-                                          blurRadius: 18,
-                                          offset: const Offset(0, 8),
-                                        ),
-                                      ]
-                                    : null,
-                                border: i == selectedIndex && !dark
-                                    ? Border.all(
-                                        color: Colors.white.withOpacity(0.6))
-                                    : null,
-                              ),
-                              child: Stack(
-                                alignment: Alignment.center,
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(items[i].icon,
-                                            size: 17,
-                                            color: i == selectedIndex
-                                                ? primary
-                                                : const Color(0xFF637B9E)),
-                                        const SizedBox(height: 3),
-                                        Text(_railLabel(items[i].label),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                                fontSize: 10,
-                                                height: 1.2,
-                                                fontWeight: i == selectedIndex
-                                                    ? FontWeight.w600
-                                                    : FontWeight.w400,
-                                                color: i == selectedIndex
-                                                    ? primary
-                                                    : const Color(0xFF637B9E))),
-                                      ]),
-                                  if (items[i].count > 0)
-                                    Positioned(
-                                        top: -2,
-                                        right: 2,
-                                        child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 5, vertical: 1),
-                                            decoration: BoxDecoration(
-                                                gradient: const LinearGradient(
-                                                  colors: [
-                                                    Color(0xFFFF7A9A),
-                                                    Color(0xFFE64980)
-                                                  ],
-                                                ),
-                                                borderRadius:
-                                                    BorderRadius.circular(9),
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color:
-                                                        const Color(0xFFE64980)
-                                                            .withOpacity(0.28),
-                                                    blurRadius: 8,
-                                                    offset: const Offset(0, 3),
-                                                  ),
-                                                ]),
-                                            child: Text(
-                                                items[i].count > 99
-                                                    ? '99+'
-                                                    : '${items[i].count}',
-                                                style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 9,
-                                                    fontWeight:
-                                                        FontWeight.w600)))),
-                                ],
-                              ),
-                            ),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isCollapsed ? 8 : 10,
+                  vertical: 6,
+                ),
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    if (!isCollapsed &&
+                        items[i].group.isNotEmpty &&
+                        (i == 0 || items[i].group != items[i - 1].group))
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          10,
+                          i == 0 ? 4 : 14,
+                          8,
+                          6,
+                        ),
+                        child: Text(
+                          items[i].group,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                            color: dark
+                                ? const Color(0xFF7D87A3)
+                                : const Color(0xFF8B92AD),
                           ),
-                        ))),
-            ],
-          )),
-          const Padding(
-            padding: EdgeInsets.only(bottom: 6),
-            child: LanguageSwitchButton(compact: true),
-          ),
-          if (footer != null)
-            Container(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: border)),
+                        ),
+                      ),
+                    _buildNavItem(
+                      context: context,
+                      item: items[i],
+                      index: i,
+                      selected: i == selectedIndex,
+                      isCollapsed: isCollapsed,
+                      dark: dark,
+                      activeBg: activeBg,
+                      primary: primary,
+                    ),
+                  ],
+                ],
               ),
-              padding: const EdgeInsets.only(top: 4),
-              child: footer!,
             ),
-          if (avatar != null)
-            Padding(
-                padding: const EdgeInsets.only(bottom: 8, top: 2),
-                child: avatar!),
-        ]),
+            _buildFooterArea(context, dark, isCollapsed, border),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildBrandHeader(
+    BuildContext context,
+    bool dark,
+    bool isCollapsed,
+    Color border,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        isCollapsed ? 8 : 14,
+        12,
+        isCollapsed ? 8 : 10,
+        10,
+      ),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: border.withAlpha(180))),
+      ),
+      child: isCollapsed
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (showBrand) const TongYuLogoMark(size: 32),
+                if (onToggleCollapse != null) ...[
+                  const SizedBox(height: 6),
+                  Tooltip(
+                    message: AppLocale.tr('展开侧边栏', 'Expand sidebar'),
+                    child: InkWell(
+                      onTap: onToggleCollapse,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.keyboard_double_arrow_right_rounded,
+                          size: 16,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            )
+          : Row(
+              children: [
+                if (showBrand) const TongYuLogoMark(size: 30),
+                if (showBrand) const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        ProductBrand.nameEn,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.2,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        AppLocale.tr('智能客服工作台', 'AI Service Desk'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onToggleCollapse != null)
+                  Tooltip(
+                    message: AppLocale.tr('收起侧边栏', 'Collapse sidebar'),
+                    child: InkWell(
+                      onTap: onToggleCollapse,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.all(5),
+                        child: Icon(
+                          Icons.keyboard_double_arrow_left_rounded,
+                          size: 17,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildNavItem({
+    required BuildContext context,
+    required WorkspaceNavItem item,
+    required int index,
+    required bool selected,
+    required bool isCollapsed,
+    required bool dark,
+    required Color activeBg,
+    required Color primary,
+  }) {
+    final palette = KeenChatIconPalettes.forSectionId(item.id);
+    final labelColor = selected
+        ? primary
+        : (dark ? const Color(0xFFCBD5E1) : const Color(0xFF3A435C));
+
+    if (isCollapsed) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 5),
+        child: Tooltip(
+          message: item.label,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => onSelected(index),
+              borderRadius: BorderRadius.circular(14),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+                decoration: BoxDecoration(
+                  color: selected ? activeBg : Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                  border: selected
+                      ? Border.all(
+                          color: primary.withAlpha(dark ? 90 : 48),
+                        )
+                      : null,
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        KeenChatColorBadge(
+                          icon: item.icon,
+                          palette: palette,
+                          size: 30,
+                          iconSize: 16,
+                          radius: 9,
+                          elevated: selected,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _railLabel(item.label),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.2,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: labelColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (item.count > 0)
+                      Positioned(
+                        top: -2,
+                        right: 2,
+                        child: _buildCountBadge(item.count),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => onSelected(index),
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            decoration: BoxDecoration(
+              color: selected ? activeBg : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: selected
+                  ? Border.all(color: primary.withAlpha(dark ? 95 : 42))
+                  : null,
+            ),
+            child: Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 3,
+                  height: selected ? 20 : 0,
+                  margin: const EdgeInsets.only(right: 7),
+                  decoration: BoxDecoration(
+                    color: primary,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                KeenChatColorBadge(
+                  icon: item.icon,
+                  palette: palette,
+                  size: 28,
+                  iconSize: 15,
+                  radius: 8.5,
+                  elevated: selected,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.25,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: labelColor,
+                    ),
+                  ),
+                ),
+                if (item.count > 0) ...[
+                  const SizedBox(width: 6),
+                  _buildCountBadge(item.count),
+                ] else if (item.badgeText != null &&
+                    item.badgeText!.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF4E5),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: const Color(0xFFFED7AA)),
+                    ),
+                    child: Text(
+                      item.badgeText!,
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFC2410C),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCountBadge(int count) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+      decoration: BoxDecoration(
+        gradient: RelayTheme.actionGradient,
+        borderRadius: BorderRadius.circular(99),
+        boxShadow: [
+          BoxShadow(
+            color: RelayTheme.indigo.withAlpha(64),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFooterArea(
+    BuildContext context,
+    bool dark,
+    bool isCollapsed,
+    Color border,
+  ) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isCollapsed ? 6 : 10,
+        vertical: 8,
+      ),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: border.withAlpha(180))),
+      ),
+      child: isCollapsed
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const LanguageSwitchButton(compact: true),
+                if (footer != null) ...[
+                  const SizedBox(height: 4),
+                  footer!,
+                ],
+                if (avatar != null) ...[
+                  const SizedBox(height: 4),
+                  avatar!,
+                ],
+              ],
+            )
+          : Row(
+              children: [
+                const LanguageSwitchButton(compact: true),
+                const Spacer(),
+                if (footer != null) footer!,
+                if (avatar != null) ...[
+                  const SizedBox(width: 4),
+                  avatar!,
+                ],
+              ],
+            ),
     );
   }
 }

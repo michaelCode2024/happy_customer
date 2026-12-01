@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
+import 'package:tongyu_agent_console/src/theme.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 
 /// 工作台首页：先给「现在该做什么」，再给数字和最近会话。
@@ -93,39 +94,139 @@ class OverviewPage extends StatelessWidget {
         },
       );
 
+  /// 构建工作台顶部四项真实 KPI 卡片行。
+  ///
+  /// 全部指标直接绑定 [workbench] 实时状态，采用 16px 悬浮白卡与彩色微立体徽章图标。
   Widget _metricRow(BuildContext context, int unread, bool narrow) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+
+    Widget kpiCard({
+      required String label,
+      required String value,
+      required String caption,
+      required IconData icon,
+      required KeenChatIconPalette palette,
+      required VoidCallback onTap,
+    }) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF1A202E) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: dark
+                    ? scheme.outlineVariant.withAlpha(110)
+                    : const Color(0xFFECEFFA),
+              ),
+              boxShadow: dark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: const Color(0xFF131B2E).withAlpha(10),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    KeenChatColorBadge(
+                      icon: icon,
+                      palette: palette,
+                      size: 38,
+                      iconSize: 19,
+                      radius: 11,
+                    ),
+                    const Spacer(),
+                    Icon(
+                      Icons.arrow_outward_rounded,
+                      size: 16,
+                      color: scheme.outline,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final metrics = <Widget>[
-      WorkspaceKpiCard(
+      kpiCard(
         label: '待接待客户',
         value: '${workbench.queued}',
         icon: Icons.support_agent_rounded,
-        tone: workbench.queued > 0
-            ? const Color(0xFFF59F00)
-            : const Color(0xFF12B886),
+        palette: workbench.queued > 0
+            ? KeenChatIconPalettes.warning
+            : KeenChatIconPalettes.groups,
         caption: workbench.queued > 0 ? '排队中，尽快领取' : '队列已清空',
         onTap: onInbox,
       ),
-      WorkspaceKpiCard(
+      kpiCard(
         label: '未读消息',
         value: '$unread',
         icon: Icons.mark_chat_unread_rounded,
-        tone: const Color(0xFF3263FF),
+        palette: KeenChatIconPalettes.inbox,
         caption: unread > 0 ? '客户在等你回复' : '暂时没有未读',
         onTap: onInbox,
       ),
-      WorkspaceKpiCard(
+      kpiCard(
         label: '已加载会话',
         value: '${workbench.conversations.length}',
         icon: Icons.forum_rounded,
-        tone: const Color(0xFF845EF7),
+        palette: KeenChatIconPalettes.overview,
         caption: '当前接待视图',
         onTap: onInbox,
       ),
-      WorkspaceKpiCard(
+      kpiCard(
         label: '知识库',
         value: '标准答案',
         icon: Icons.menu_book_rounded,
-        tone: const Color(0xFF845EF7),
+        palette: KeenChatIconPalettes.knowledge,
         caption: '回复前先核对知识与口径',
         onTap: onKnowledge,
       ),
@@ -137,7 +238,7 @@ class OverviewPage extends StatelessWidget {
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 1.35,
+        childAspectRatio: 1.12,
         children: metrics,
       );
     }
@@ -170,7 +271,7 @@ class OverviewPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(WbTokens.cardRadius),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF3263FF).withOpacity(.18),
+            color: const Color(0xFF635BFF).withOpacity(.18),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -442,14 +543,14 @@ class _GreetingBar extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [
                     Color(0xFF5B4FD6),
-                    Color(0xFF3263FF),
+                    Color(0xFF635BFF),
                     Color(0xFF5B8CFF),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF3263FF).withOpacity(0.28),
+                    color: const Color(0xFF635BFF).withOpacity(0.28),
                     blurRadius: 24,
                     offset: const Offset(0, 10),
                   ),

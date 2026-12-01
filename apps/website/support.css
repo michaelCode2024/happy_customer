@@ -1,6 +1,6 @@
 .tongyu-dock{position:fixed;right:24px;bottom:24px;z-index:1000;display:grid;gap:8px;justify-items:end;font-family:"Plus Jakarta Sans","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif}
 .tongyu-dock button{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 20px 0 16px;border:0;border-radius:999px;font-family:inherit;font-size:14.5px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 14px 34px rgba(12,29,64,.18)}
-.tongyu-dock button:focus-visible{outline:2.5px solid #3263ff;outline-offset:3px}
+.tongyu-dock button:focus-visible{outline:2.5px solid #635BFF;outline-offset:3px}
 .tongyu-dock button[aria-busy=true]{cursor:progress;opacity:.75}
 .tongyu-dock .dock-ai{color:#fff;background:linear-gradient(120deg,#3a6bff 0%,#6b5cff 52%,#8f5ff7 100%);box-shadow:0 16px 38px rgba(107,92,255,.38)}
 .tongyu-dock .dock-support{color:#0c1d40;background:#fff;border:1px solid #e4eaf5}

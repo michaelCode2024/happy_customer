@@ -23,6 +23,7 @@ import 'package:tongyu_agent_console/src/ui/brand.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/realtime/console_socket.dart';
@@ -46,6 +47,7 @@ import 'package:tongyu_agent_console/src/ui/visitor_sidebar.dart';
 import 'package:tongyu_agent_console/src/ui/conversation_context_panel.dart';
 import 'package:tongyu_agent_console/src/util/attachment_picker.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
+import 'package:tongyu_agent_console/src/util/web_emoji_font.dart';
 import 'package:tongyu_agent_console/src/util/browser_history.dart';
 import 'package:tongyu_agent_console/src/util/voice_player.dart';
 
@@ -112,6 +114,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
 
   /// 登录后直接进客户消息，避免首页绕一圈才开始干活。
   WorkbenchSection _section = WorkbenchSection.conversations;
+
+  /// 桌面端左侧分组侧栏折叠状态；宽屏默认展开 204px，可手动收起为 76px 图标轨。
+  bool _sidebarCollapsed = false;
 
   /// 手机「更多」点进的二级页路由；与 section 切换分开，避免外层返回条 + 路由 pop 叠两次动画。
   BrowserBackPageRoute<void>? _moreChildRoute;
@@ -192,6 +197,18 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       if (runningOnAndroid) {
         unawaited(pushNeedsEnable(widget.session.api));
       }
+      if (widget.session.newlyProvisioned) {
+        widget.session.consumeNewlyProvisioned();
+        unawaited(_showOnboardingEmbedDialog());
+      }
+      // 登录后延迟 1.5 秒在后台按需拉取 Web 彩色表情字体，避免阻塞登录与工作台首屏渲染。
+      if (kIsWeb) {
+        Timer(const Duration(milliseconds: 1500), () {
+          if (mounted) {
+            unawaited(ensureWebEmojiFont());
+          }
+        });
+      }
     });
   }
 
@@ -207,6 +224,77 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
     await _workbench.refreshConversations();
     final id = hostConversationId ?? await initialNotificationConversation();
     if (mounted && id != null) await _workbench.select(id);
+  }
+
+  /// 为首次自助开通免费体验空间的新企业展示 30 秒快速嵌入指引与可复制脚本。
+  Future<void> _showOnboardingEmbedDialog() async {
+    if (!mounted) return;
+    final inboxes = widget.session.inboxes;
+    final firstInbox = inboxes.isNotEmpty ? inboxes.first : null;
+    final endpoint = widget.session.api.server.replaceAll(RegExp(r'/+$'), '');
+    final inboxKey = firstInbox?.publicKey ?? '';
+    final snippet = inboxKey.isNotEmpty
+        ? '<script>window.TongYuSettings={endpoint:"$endpoint",inboxKey:"$inboxKey"};</script>\n'
+            '<script src="$endpoint/widget.js" async></script>'
+        : '<script src="$endpoint/widget.js" async></script>';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(AppLocale.tr('免费体验空间已开通', '7-Day Free Trial Ready')),
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppLocale.tr(
+                  '已为您开通 7 天免费体验（含 1 坐席、100 条月消息与 20 次 AI 自动接待）。将下方两行代码粘贴到您网站的 </body> 前，即可立即测试访客对话：',
+                  'Your 7-day trial is active (1 seat, 100 messages/mo, 20 AI replies). Paste the snippet before </body> on your site to test live chat immediately:',
+                ),
+                style: Theme.of(ctx).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: SelectableText(
+                  snippet,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              setState(() => _section = WorkbenchSection.integrations);
+            },
+            child: Text(AppLocale.tr('前往应用接入', 'Open Integrations')),
+          ),
+          FilledButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: snippet));
+              if (!ctx.mounted) return;
+              Navigator.of(ctx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(AppLocale.tr('嵌入代码已复制，粘贴到网页即可体验', 'Embed snippet copied to clipboard')),
+                ),
+              );
+            },
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: Text(AppLocale.tr('一键复制嵌入代码', 'Copy Embed Code')),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openNotificationConversation(String id) {
@@ -811,6 +899,10 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             final useRail = width >= 900;
+            final effectiveCollapsed = _sidebarCollapsed || width < 1180;
+            final sidebarWidth = effectiveCollapsed
+                ? RelayTheme.agentRailWidth
+                : RelayTheme.agentSidebarWidth;
             // 传递实际剩余宽度，避免展开侧栏后仍按整屏宽度强行显示客户资料。
             final content = ReceptionGuidance(
               workbench: _workbench,
@@ -820,8 +912,8 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                 _workbench.dismissReceptionNotice();
                 unawaited(_workbench.select(conversation.id));
               },
-              // 图标轨固定 58（对齐 Stitch B）。接待区铺满剩余宽度，不再套一层圆角留白。
-              child: _bodyFor(useRail ? width - 78 : width),
+              // 接待区按当前侧栏实际宽度铺满剩余空间。
+              child: _bodyFor(useRail ? width - sidebarWidth : width),
             );
             final body = Column(children: [
               // 打开通知只留顶栏这一条，进工作台不再另弹居中卡片。
@@ -878,6 +970,27 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                       ),
               );
             }
+            final currentSpec = sections.firstWhere(
+              (s) => s.section == _section,
+              orElse: () => sections.first,
+            );
+            final footerActions = <Widget>[
+              if (agent?.role == 'SUPERVISOR')
+                IconButton(
+                  tooltip: AppLocale.tr('配置侧栏菜单', 'Configure menu'),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _showMenuConfigDialog,
+                  icon: const Icon(Icons.tune_rounded, size: 18),
+                ),
+              if (canOpenWebsite)
+                IconButton(
+                  tooltip: AppLocale.tr('手机客户端下载', 'Mobile apps'),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: openDownloads,
+                  icon: const Icon(Icons.phone_android_rounded, size: 18),
+                ),
+            ];
+
             return Scaffold(
               body: _withPushOverlay(Row(children: [
                 ListenableBuilder(
@@ -885,48 +998,50 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                     builder: (context, _) => ConsoleIconRail(
                           selectedIndex: sections
                               .indexWhere((spec) => spec.section == _section),
+                          collapsed: effectiveCollapsed,
+                          onToggleCollapse: width >= 1180
+                              ? () => setState(
+                                    () => _sidebarCollapsed =
+                                        !_sidebarCollapsed,
+                                  )
+                              : null,
                           onSelected: (index) => setState(
                               () => _section = sections[index].section),
                           items: [
                             for (final spec in sections)
                               WorkspaceNavItem(
-                                  spec.label,
-                                  _section == spec.section
-                                      ? spec.selectedIcon
-                                      : spec.icon,
-                                  count: spec.section ==
-                                          WorkbenchSection.conversations
-                                      ? _workbench.unread
-                                      : 0)
-                          ],
-                          footer:
-                              Column(mainAxisSize: MainAxisSize.min, children: [
-                            if (agent?.role == 'SUPERVISOR')
-                              IconButton(
-                                tooltip: '配置侧栏菜单',
-                                onPressed: _showMenuConfigDialog,
-                                icon: const Icon(Icons.tune_rounded, size: 20),
+                                spec.label,
+                                _section == spec.section
+                                    ? spec.selectedIcon
+                                    : spec.icon,
+                                id: spec.id,
+                                group: spec.group,
+                                count: spec.section ==
+                                        WorkbenchSection.conversations
+                                    ? _workbench.unread
+                                    : 0,
+                                badgeText:
+                                    spec.section == WorkbenchSection.enterprise
+                                        ? 'PRO'
+                                        : null,
                               ),
-                            NotificationCenter(
-                                api: widget.session.api,
-                                onConversation: _openNotificationConversation),
-                            if (canOpenWebsite)
-                              IconButton(
-                                  tooltip: '手机客户端下载',
-                                  onPressed: openDownloads,
-                                  icon: const Icon(Icons.phone_android,
-                                      size: 20)),
-                          ]),
-                          avatar: InkWell(
-                            onTap: () => setState(
-                                () => _section = WorkbenchSection.settings),
-                            child: _RailLeading(agent: agent, extended: false),
-                          ),
+                          ],
+                          footer: footerActions.isEmpty
+                              ? null
+                              : (effectiveCollapsed
+                                  ? Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: footerActions,
+                                    )
+                                  : Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: footerActions,
+                                    )),
                         )),
                 Expanded(
                     child: Column(children: [
                   Container(
-                      height: 48,
+                      height: 52,
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surface,
@@ -939,6 +1054,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                         Text(widget.session.tenant?.name ?? '工作空间',
                             style: TextStyle(
                                 fontSize: 13,
+                                fontWeight: FontWeight.w500,
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurfaceVariant)),
@@ -947,16 +1063,33 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                             child: Text('/',
                                 style: TextStyle(
                                     color: Color(0xFFBDC7D6), fontSize: 13))),
-                        Expanded(
+                        Text(currentSpec.label,
+                            style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.primary)),
+                        if (_section == WorkbenchSection.conversations) ...[
+                          const SizedBox(width: 10),
+                          Expanded(
                             child: Text(
-                                sections
-                                    .firstWhere((s) => s.section == _section)
-                                    .label,
-                                style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600))),
+                              AppLocale.tr(
+                                '实时多渠道会话接待与 AI 协同',
+                                'Live omnichannel inbox & AI assist',
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ] else
+                          const Spacer(),
                         _ConnectionBadge(workbench: _workbench),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 6),
                         NotificationCenter(
                           api: widget.session.api,
                           onConversation: (id) async {
@@ -969,20 +1102,67 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                             api: widget.session.api,
                             onTestInAppPush: _workbench.previewInAppPush),
                         const SizedBox(width: 8),
-                        if (agent?.avatarUrl.isNotEmpty == true) ...[
-                          ClipOval(
-                            child: Image.network(
-                              agent!.avatarUrl,
-                              width: 24,
-                              height: 24,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        InkWell(
+                          onTap: () => setState(
+                            () => _section = WorkbenchSection.settings,
+                          ),
+                          borderRadius: BorderRadius.circular(99),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest
+                                  .withAlpha(140),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (agent?.avatarUrl.isNotEmpty == true)
+                                  ClipOval(
+                                    child: Image.network(
+                                      agent!.avatarUrl,
+                                      width: 24,
+                                      height: 24,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          _RailLeading(
+                                        agent: agent,
+                                        extended: false,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  CircleAvatar(
+                                    radius: 12,
+                                    backgroundColor: RelayTheme.indigo,
+                                    child: Text(
+                                      (agent?.displayName.isNotEmpty == true)
+                                          ? agent!.displayName.characters.first
+                                          : 'A',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  agent?.displayName ?? '',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 6),
-                        ],
-                        Text(agent?.displayName ?? '',
-                            style: const TextStyle(fontSize: 12))
+                        ),
                       ])),
                   Expanded(child: body),
                 ])),
@@ -1177,28 +1357,20 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       onOpenAiAssist: openAiAssist,
     );
 
-    // 企点式三栏：会话列表 | 聊天 | 客户资料，竖分割线贴边。
+    // 企点式三栏：会话列表 | 聊天 | 客户资料，使用独立 VerticalDivider 避免被子面板底色遮盖。
+    final dividerColor = Theme.of(context).colorScheme.outlineVariant;
     return Row(
       children: <Widget>[
         SizedBox(
-          width: width >= 1200 ? 278 : 260,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? Theme.of(context).colorScheme.surface
-                  : const Color(0xFFFAFBFD),
-              border: Border(
-                right: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-              ),
-            ),
-            child: list,
-          ),
+          width: width >= 1200 ? 286 : 266,
+          child: list,
         ),
+        VerticalDivider(width: 1, thickness: 1, color: dividerColor),
         Expanded(
             child: ColoredBox(
-          color: Theme.of(context).colorScheme.surface,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Theme.of(context).colorScheme.surface
+              : RelayTheme.pageBg,
           child: _ProfileScope(
             open: width < 1120 && _profileOpen,
             onClose: () => setState(() => _profileOpen = false),
@@ -1212,25 +1384,16 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           ),
         )),
         if (inlineProfile) ...<Widget>[
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              border: Border(
-                left: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-              ),
-            ),
-            child: SizedBox(
-              width: width >= 1200 ? 326 : 310,
-              child: ConversationContextPanel(
-                workbench: _workbench,
-                activeTabNotifier: _contextPanelTab,
-                onAdopt: (text) {
-                  _assistDraft.value = null;
-                  _assistDraft.value = text;
-                },
-              ),
+          VerticalDivider(width: 1, thickness: 1, color: dividerColor),
+          SizedBox(
+            width: width >= 1200 ? 332 : 312,
+            child: ConversationContextPanel(
+              workbench: _workbench,
+              activeTabNotifier: _contextPanelTab,
+              onAdopt: (text) {
+                _assistDraft.value = null;
+                _assistDraft.value = text;
+              },
             ),
           ),
         ],

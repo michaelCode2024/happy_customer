@@ -1,11 +1,12 @@
-import 'package:tongyu_agent_console/src/ui/design_a.dart';
 import 'package:flutter/material.dart';
-import 'package:tongyu_agent_console/src/ui/assist_feedback_actions.dart';
-
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
+import 'package:tongyu_agent_console/src/theme.dart';
+import 'package:tongyu_agent_console/src/ui/assist_feedback_actions.dart';
+import 'package:tongyu_agent_console/src/ui/design_a.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/visitor_sidebar.dart';
 
 /// 右侧上下文与当前会话绑定；隐藏的标签页保留结果，切换会话时销毁旧草稿。
@@ -71,59 +72,109 @@ class _ConversationContextPanelState extends State<ConversationContextPanel> {
     }
   }
 
+  /// 构建右侧上下文面板。
+  ///
+  /// 顶部采用胶囊分段标签切换「客户资料」与「AI 助手」，
+  /// 面板采用纯白底面与中间聊天画布形成清晰层级对比。
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Column(children: [
-      SizedBox(
-          height: 48,
-          child: Row(children: [
-            for (var i = 0; i < 2; i++)
-              Expanded(
+    final dark = scheme.brightness == Brightness.dark;
+    return ColoredBox(
+      color: dark ? scheme.surface : Colors.white,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: dark
+                  ? scheme.surfaceContainerHighest
+                  : RelayTheme.surfaceLavender,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(children: [
+              for (var i = 0; i < 2; i++)
+                Expanded(
                   child: InkWell(
-                key:
-                    ValueKey(i == 0 ? 'context-tab-profile' : 'context-tab-ai'),
-                onTap: () => _switchTab(i),
-                child: Container(
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                      border: Border(
-                          bottom: BorderSide(
-                    color: _tab == i ? scheme.primary : scheme.outlineVariant,
-                    width: _tab == i ? 2 : 1,
-                  ))),
-                  child: Text(i == 0 ? '客户资料' : 'AI 助手',
-                      style: TextStyle(
+                    key: ValueKey(
+                        i == 0 ? 'context-tab-profile' : 'context-tab-ai'),
+                    onTap: () => _switchTab(i),
+                    borderRadius: BorderRadius.circular(9),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      decoration: BoxDecoration(
                         color: _tab == i
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      )),
+                            ? (dark ? const Color(0xFF283148) : Colors.white)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                        boxShadow: _tab == i && !dark
+                            ? [
+                                BoxShadow(
+                                  color: const Color(0xFF131B2E).withAlpha(14),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            i == 0
+                                ? Icons.person_outline_rounded
+                                : Icons.auto_awesome_rounded,
+                            size: 15,
+                            color: _tab == i
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            i == 0 ? '客户资料' : 'AI 助手',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: _tab == i
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                              fontWeight:
+                                  _tab == i ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              )),
-          ])),
-      Expanded(
-          child: IndexedStack(index: _tab, children: [
-        VisitorSidebar(workbench: widget.workbench, showHeader: false),
-        ListenableBuilder(
-            listenable: widget.workbench,
-            builder: (context, _) {
-              final id = widget.workbench.selectedId;
-              if (id == null)
-                return const SingleChildScrollView(
-                    padding: EdgeInsets.all(20),
-                    child: Column(
-                        children: [TongYuAiWelcome(), Text('选择会话，开始智能辅助')]));
-              return AiReceptionPanel(
-                key: ValueKey(id),
-                api: widget.workbench.api,
-                conversationId: id,
-                messages: widget.workbench.messages,
-                onAdopt: widget.onAdopt,
-              );
-            }),
-      ])),
-    ]);
+            ]),
+          ),
+        ),
+        Expanded(
+            child: IndexedStack(index: _tab, children: [
+          VisitorSidebar(workbench: widget.workbench, showHeader: false),
+          ListenableBuilder(
+              listenable: widget.workbench,
+              builder: (context, _) {
+                final id = widget.workbench.selectedId;
+                if (id == null) {
+                  return const SingleChildScrollView(
+                      padding: EdgeInsets.all(20),
+                      child: Column(
+                          children: [TongYuAiWelcome(), Text('选择会话，开始智能辅助')]));
+                }
+                return AiReceptionPanel(
+                  key: ValueKey(id),
+                  api: widget.workbench.api,
+                  conversationId: id,
+                  messages: widget.workbench.messages,
+                  onAdopt: widget.onAdopt,
+                );
+              }),
+        ])),
+      ]),
+    );
   }
 }
 
@@ -231,128 +282,288 @@ class _AiReceptionPanelState extends State<AiReceptionPanel> {
             ));
   }
 
+  /// 构建 AI 接待辅助卡片流。
+  ///
+  /// 将「智能辅助触发卡」「会话摘要」「推荐回复」「知识来源」拆分为独立 16px 圆角悬浮白卡，
+  /// 保持信息层级清晰并避免传统细线堆叠。
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     final suggestion = _results['SUGGEST'];
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const TongYuAiWelcome(compact: true),
-      const SizedBox(height: 14),
-      FilledButton.icon(
-          onPressed: _busy.isNotEmpty || _question.isEmpty ? null : _generate,
-          icon: const Icon(Icons.auto_awesome_outlined, size: 16),
-          label: Text(_busy.isNotEmpty
-              ? '正在生成辅助…'
-              : _results.isEmpty
-                  ? '生成会话辅助'
-                  : '更新会话辅助')),
-      // 摘要和推荐独立返回，来源随推荐返回；整个面板只显示一个等待状态。
-      if (_busy.isNotEmpty) ...[
-        const SizedBox(height: 10),
-        const LinearProgressIndicator(minHeight: 2),
-        const SizedBox(height: 8),
-        Text(
-            _busy.length > 1
-                ? '正在整理会话并起草回复…'
-                : _busy.contains('SUGGEST')
-                    ? '正在结合知识库起草回复…'
-                    : '正在整理会话摘要…',
-            style: const TextStyle(fontSize: 12, color: Colors.grey)),
-      ],
-      if (_question.isEmpty)
-        const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text('收到访客文本消息后，即可生成摘要和推荐回复。',
-                style: TextStyle(fontSize: 12, color: Colors.grey))),
-      const SizedBox(height: 14),
-      const Divider(height: 28),
-      _section('会话摘要', 'SUMMARIZE', Icons.subject_rounded),
-      const SizedBox(height: 12),
-      _content('SUMMARIZE', '提炼客户诉求、已确认事实和待办事项'),
-      const Divider(height: 28),
-      _section('推荐回复', 'SUGGEST', Icons.chat_bubble_outline_rounded),
-      const SizedBox(height: 12),
-      Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-              color: scheme.primaryContainer.withOpacity(0.32),
-              border: Border.all(color: scheme.primary.withOpacity(0.22)),
-              borderRadius: BorderRadius.circular(8)),
-          child: _content('SUGGEST', '结合知识库起草回复，由你确认后发送')),
-      const SizedBox(height: 12),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        if (suggestion != null)
-          AssistFeedbackActions(
-              key: ValueKey(suggestion),
-              api: widget.api,
-              result: suggestion,
-              canAdopt: !_busy.contains('SUGGEST') && !_stale('SUGGEST'),
-              onAdopt: widget.onAdopt),
-        TextButton.icon(
-            onPressed: _busy.contains('SUGGEST') || _question.isEmpty
-                ? null
-                : () => _run('SUGGEST'),
-            icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('重新生成')),
-      ]),
-      const Divider(height: 28),
-      const Text('知识来源',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 6),
-      const Text('展示本次检索提供给 AI 的参考内容',
-          style: TextStyle(fontSize: 11, color: Colors.grey)),
-      const SizedBox(height: 12),
-      if (suggestion == null)
-        const Text('生成推荐回复后显示知识来源',
-            style: TextStyle(color: Colors.grey, fontSize: 12))
-      else if (suggestion.sourceDetails.isEmpty)
-        Text(
-            suggestion.sources.isEmpty
-                ? '未检索到相关知识，请核实后回复，或补充知识库。'
-                : '参考：${suggestion.sources.join('、')}（当前服务暂不提供正文）',
-            style: const TextStyle(color: Colors.grey, fontSize: 12))
-      else
-        ...suggestion.sourceDetails.map((source) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Material(
-                color: scheme.surface,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    side: BorderSide(color: scheme.outlineVariant)),
-                child: ListTile(
-                    dense: true,
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    leading:
-                        Icon(Icons.description_outlined, color: scheme.primary),
-                    title: Text(source.title,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
-                    subtitle:
-                        const Text('查看参考正文', style: TextStyle(fontSize: 11)),
-                    trailing: const Icon(Icons.open_in_new, size: 16),
-                    onTap: () => _openSource(source)),
+
+    Widget card({required Widget child, Color? tint}) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: tint ?? (dark ? const Color(0xFF1A202E) : const Color(0xFFFAF8FF)),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: dark
+                ? scheme.outlineVariant.withAlpha(110)
+                : const Color(0xFFE6E9FA),
+          ),
+          boxShadow: dark
+              ? null
+              : [
+                  BoxShadow(
+                    color: const Color(0xFF131B2E).withAlpha(8),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+        ),
+        child: child,
+      );
+    }
+
+    return ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 16), children: [
+      card(
+        tint: dark ? const Color(0xFF1E243B) : const Color(0xFFF6F7FF),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const TongYuAiWelcome(compact: true),
+            const SizedBox(height: 12),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: _busy.isNotEmpty || _question.isEmpty
+                    ? null
+                    : RelayTheme.actionGradient,
+                color: _busy.isNotEmpty || _question.isEmpty
+                    ? scheme.surfaceContainerHighest
+                    : null,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: _busy.isNotEmpty || _question.isEmpty
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: RelayTheme.indigo.withAlpha(64),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
-            )),
-      const SizedBox(height: 24),
-      const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.info_outline, size: 15, color: Colors.grey),
-        SizedBox(width: 8),
-        Expanded(
-            child: Text('AI 生成内容仅供参考，确认后再发送给客户。',
+              child: FilledButton.icon(
+                onPressed:
+                    _busy.isNotEmpty || _question.isEmpty ? null : _generate,
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: Colors.white,
+                  shadowColor: Colors.transparent,
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                ),
+                icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                label: Text(
+                  _busy.isNotEmpty
+                      ? '正在生成辅助…'
+                      : _results.isEmpty
+                          ? '生成会话辅助'
+                          : '更新会话辅助',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            // 摘要和推荐独立返回，来源随推荐返回；整个面板只显示一个等待状态。
+            if (_busy.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              const LinearProgressIndicator(minHeight: 2),
+              const SizedBox(height: 6),
+              Text(
+                  _busy.length > 1
+                      ? '正在整理会话并起草回复…'
+                      : _busy.contains('SUGGEST')
+                          ? '正在结合知识库起草回复…'
+                          : '正在整理会话摘要…',
+                  style: TextStyle(
+                      fontSize: 11.5, color: scheme.onSurfaceVariant)),
+            ],
+            if (_question.isEmpty)
+              Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text('收到访客文本消息后，即可生成摘要和推荐回复。',
+                      style: TextStyle(
+                          fontSize: 11.5, color: scheme.onSurfaceVariant))),
+          ],
+        ),
+      ),
+      card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _section(
+              '会话摘要',
+              'SUMMARIZE',
+              Icons.subject_rounded,
+              KeenChatIconPalettes.overview,
+            ),
+            const SizedBox(height: 10),
+            _content('SUMMARIZE', '提炼客户诉求、已确认事实和待办事项'),
+          ],
+        ),
+      ),
+      card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _section(
+              '推荐回复',
+              'SUGGEST',
+              Icons.auto_awesome_rounded,
+              KeenChatIconPalettes.ai,
+            ),
+            const SizedBox(height: 10),
+            Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                    color: dark
+                        ? scheme.primaryContainer.withAlpha(56)
+                        : const Color(0xFFF6F7FF),
+                    border: Border.all(
+                        color: scheme.primary.withAlpha(dark ? 90 : 48)),
+                    borderRadius: BorderRadius.circular(12)),
+                child: _content('SUGGEST', '结合知识库起草回复，由你确认后发送')),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (suggestion != null)
+                AssistFeedbackActions(
+                    key: ValueKey(suggestion),
+                    api: widget.api,
+                    result: suggestion,
+                    canAdopt: !_busy.contains('SUGGEST') && !_stale('SUGGEST'),
+                    onAdopt: widget.onAdopt),
+              TextButton.icon(
+                  onPressed: _busy.contains('SUGGEST') || _question.isEmpty
+                      ? null
+                      : () => _run('SUGGEST'),
+                  icon: const Icon(Icons.refresh_rounded, size: 15),
+                  label: const Text('重新生成')),
+            ]),
+          ],
+        ),
+      ),
+      card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const KeenChatColorBadge(
+                icon: Icons.menu_book_rounded,
+                palette: KeenChatIconPalettes.knowledge,
+                size: 24,
+                iconSize: 13,
+                radius: 7,
+                elevated: false,
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text('知识来源',
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+              ),
+              if (suggestion != null && suggestion.sourceDetails.isNotEmpty)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: RelayTheme.surfaceLavender,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    '命中 ${suggestion.sourceDetails.length} 条',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: RelayTheme.indigo,
+                    ),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 6),
+            Text('展示本次检索提供给 AI 的参考内容',
                 style:
-                    TextStyle(fontSize: 12, color: Colors.grey, height: 1.6))),
-      ]),
+                    TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+            const SizedBox(height: 10),
+            if (suggestion == null)
+              Text('生成推荐回复后显示知识来源',
+                  style:
+                      TextStyle(color: scheme.onSurfaceVariant, fontSize: 12))
+            else if (suggestion.sourceDetails.isEmpty)
+              Text(
+                  suggestion.sources.isEmpty
+                      ? '未检索到相关知识，请核实后回复，或补充知识库。'
+                      : '参考：${suggestion.sources.join('、')}（当前服务暂不提供正文）',
+                  style:
+                      TextStyle(color: scheme.onSurfaceVariant, fontSize: 12))
+            else
+              ...suggestion.sourceDetails.map((source) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: dark
+                          ? scheme.surfaceContainerLow
+                          : const Color(0xFFFAF8FF),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          side: BorderSide(color: scheme.outlineVariant)),
+                      child: ListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 2),
+                          leading: Icon(Icons.description_outlined,
+                              size: 18, color: scheme.primary),
+                          title: Text(source.title,
+                              style: const TextStyle(
+                                  fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          subtitle: const Text('查看参考正文',
+                              style: TextStyle(fontSize: 11)),
+                          trailing:
+                              const Icon(Icons.open_in_new_rounded, size: 15),
+                          onTap: () => _openSource(source)),
+                    ),
+                  )),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.info_outline_rounded,
+              size: 14, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 6),
+          Expanded(
+              child: Text('AI 生成内容仅供参考，确认后再发送给客户。',
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
+                      height: 1.5))),
+        ]),
+      ),
     ]);
   }
 
-  Widget _section(String title, String task, IconData icon) => Row(children: [
-        Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
+  Widget _section(
+    String title,
+    String task,
+    IconData icon,
+    KeenChatIconPalette palette,
+  ) =>
+      Row(children: [
+        KeenChatColorBadge(
+          icon: icon,
+          palette: palette,
+          size: 24,
+          iconSize: 13,
+          radius: 7,
+          elevated: false,
+        ),
         const SizedBox(width: 8),
         Expanded(
             child: Text(title,
                 style: const TextStyle(
-                    fontSize: 14, fontWeight: FontWeight.w700))),
+                    fontSize: 13.5, fontWeight: FontWeight.w700))),
         if (task == 'SUMMARIZE')
           IconButton(
               tooltip: '更新摘要',
@@ -360,7 +571,7 @@ class _AiReceptionPanelState extends State<AiReceptionPanel> {
               onPressed: _busy.contains(task) || _question.isEmpty
                   ? null
                   : () => _run(task),
-              icon: const Icon(Icons.refresh, size: 17)),
+              icon: const Icon(Icons.refresh_rounded, size: 17)),
       ]);
 
   Widget _content(String task, String empty) =>

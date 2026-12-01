@@ -69,7 +69,7 @@ class _StatsPageState extends State<StatsPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).brightness == Brightness.dark
           ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFEEF2FB),
+          : const Color(0xFFFAF8FF),
       appBar: WorkspaceAppBar(
         title: '数据统计',
         description: '了解会话趋势、响应效率和团队工作量',
@@ -157,7 +157,7 @@ class _StatsPageState extends State<StatsPage> {
     // 调度台只留核心 KPI；其余量在趋势表 / 排行里看，避免一排分析卡片。
     final cards = <_Metric>[
       _Metric('进行中', '${overview.openConversations}',
-          Icons.chat_bubble_outline_rounded, const Color(0xFF3263FF)),
+          Icons.chat_bubble_outline_rounded, const Color(0xFF635BFF)),
       _Metric('待分配', '${overview.queued}', Icons.inbox_outlined,
           const Color(0xFFF97316)),
       _Metric('在线坐席', '${overview.onlineAgents}', Icons.people_outline_rounded,

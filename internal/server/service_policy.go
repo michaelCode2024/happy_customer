@@ -39,7 +39,7 @@ func (a *API) checkMessageQuota(ctx context.Context, tx pgx.Tx, tenant uuid.UUID
 		return err
 	}
 	if !active {
-		return serviceError{"SUBSCRIPTION_INACTIVE", "服务套餐已暂停或试用已到期，请联系平台管理员恢复服务"}
+		return serviceError{"SUBSCRIPTION_INACTIVE", "当前体验已到期或套餐未生效，访客留言已为您安全保存，请升级续费后立即回复客户"}
 	}
 	var used int64
 	err = tx.QueryRow(ctx, monthlyUsageSQL, tenant).Scan(&used)
@@ -47,7 +47,7 @@ func (a *API) checkMessageQuota(ctx context.Context, tx pgx.Tx, tenant uuid.UUID
 		return err
 	}
 	if limit > 0 && used >= int64(limit) {
-		return serviceError{"MESSAGE_LIMIT_REACHED", "本月消息额度已用完，请联系平台管理员调整额度"}
+		return serviceError{"MESSAGE_LIMIT_REACHED", "本月消息额度已用完，访客新留言已为您保留，请升级套餐后继续回复客户"}
 	}
 	return nil
 }

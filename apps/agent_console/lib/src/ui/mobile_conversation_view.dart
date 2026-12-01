@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:flutter/services.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
+import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 
 /// 移动端专属会话列表视图：
@@ -174,6 +175,45 @@ class _MobileConversationListViewState
             ),
           ),
           const SizedBox(height: 10),
+          // 移动端彩色快捷入口条：单手一键切待接待、我的未读、知识库与刷新队列。
+          Row(
+            children: [
+              _buildQuickAction(
+                label: '待接待',
+                icon: Icons.support_agent_rounded,
+                palette: KeenChatIconPalettes.warning,
+                badge: workbench.receptionWaiting > 0
+                    ? '${workbench.receptionWaiting}'
+                    : null,
+                onTap: () => workbench.setFilter(QueueFilter.unassigned),
+              ),
+              const SizedBox(width: 8),
+              _buildQuickAction(
+                label: '我的会话',
+                icon: Icons.chat_bubble_rounded,
+                palette: KeenChatIconPalettes.inbox,
+                badge: workbench.unread > 0 ? '${workbench.unread}' : null,
+                onTap: () => workbench.setFilter(QueueFilter.mine),
+              ),
+              if (widget.onOpenKnowledge != null) ...[
+                const SizedBox(width: 8),
+                _buildQuickAction(
+                  label: '知识库',
+                  icon: Icons.menu_book_rounded,
+                  palette: KeenChatIconPalettes.knowledge,
+                  onTap: widget.onOpenKnowledge!,
+                ),
+              ],
+              const SizedBox(width: 8),
+              _buildQuickAction(
+                label: '刷新队列',
+                icon: Icons.refresh_rounded,
+                palette: KeenChatIconPalettes.groups,
+                onTap: () => workbench.refreshConversations(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -208,6 +248,92 @@ class _MobileConversationListViewState
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  /// 构建移动端顶部单手彩色快捷入口按钮。
+  Widget _buildQuickAction({
+    required String label,
+    required IconData icon,
+    required KeenChatIconPalette palette,
+    String? badge,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          decoration: BoxDecoration(
+            color: isDark
+                ? theme.colorScheme.surfaceContainerLow
+                : RelayTheme.pageBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isDark
+                  ? theme.colorScheme.outlineVariant.withAlpha(80)
+                  : const Color(0xFFECEFFA),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  KeenChatColorBadge(
+                    icon: icon,
+                    palette: palette,
+                    size: 32,
+                    iconSize: 16,
+                    radius: 10,
+                    elevated: false,
+                  ),
+                  if (badge != null)
+                    Positioned(
+                      top: -4,
+                      right: -6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 4.5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF3B30),
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(color: Colors.white, width: 1.2),
+                        ),
+                        child: Text(
+                          badge,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

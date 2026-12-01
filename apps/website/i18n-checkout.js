@@ -234,33 +234,94 @@
     }
   }
 
+  var LANG_CODES = { zh: 'ZH', en: 'EN', es: 'ES', ja: 'JA' };
+  var LANG_TRIGGER_LABELS = { zh: '中文 (简体)', en: 'English', es: 'Español', ja: '日本語' };
+
+  /**
+   * 注入统一地球浮层语言切换器（Globe Popover Menu）样式。
+   */
+  function ensureLangStyles() {
+    if (document.getElementById('ks-lang-dd-style')) return;
+    var st = document.createElement('style');
+    st.id = 'ks-lang-dd-style';
+    st.textContent =
+      '.ks-lang-dd{position:relative;display:inline-block}' +
+      '.ks-lang-trigger{list-style:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 10px;border-radius:999px;background:#fff;border:1px solid #e2e7ff;color:#131b2e;font-size:13px;font-weight:600;cursor:pointer;user-select:none;box-shadow:0 2px 8px rgba(19,27,46,.05);transition:border-color .18s,box-shadow .18s,background .18s;white-space:nowrap}' +
+      '.ks-lang-trigger::-webkit-details-marker{display:none}' +
+      '.ks-lang-trigger:hover{border-color:#93b4fd;background:#faf8ff;box-shadow:0 4px 12px rgba(37,99,235,.10)}' +
+      '.ks-lang-dd[open] .ks-lang-trigger{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}' +
+      '.ks-lang-globe{width:16px;height:16px;color:#2563eb;flex-shrink:0}' +
+      '.ks-lang-chev{width:14px;height:14px;color:#64748b;transition:transform .2s;flex-shrink:0}' +
+      '.ks-lang-dd[open] .ks-lang-chev{transform:rotate(180deg);color:#2563eb}' +
+      '.ks-lang-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:90;min-width:196px;padding:6px;border-radius:14px;background:#fff;border:1px solid #e2e7ff;box-shadow:0 14px 36px rgba(19,27,46,.12),0 2px 6px rgba(19,27,46,.04);display:flex;flex-direction:column;gap:2px}' +
+      '.ks-lang-item{width:100%;border:none;background:transparent;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:10px;color:#131b2e;font-size:13.5px;font-weight:500;transition:background .15s,color .15s}' +
+      '.ks-lang-item:hover{background:#f4f6ff}' +
+      '.ks-lang-item.is-active{background:#eef2ff;color:#1d4ed8;font-weight:700}' +
+      '.ks-lang-left{display:inline-flex;align-items:center;gap:8px}' +
+      '.ks-lang-code{font-size:11px;font-weight:600;letter-spacing:.04em;color:#94a3b8}' +
+      '.ks-lang-item.is-active .ks-lang-code{color:#3b82f6}' +
+      '.ks-lang-check{width:15px;height:15px;color:#2563eb;flex-shrink:0;opacity:0}' +
+      '.ks-lang-item.is-active .ks-lang-check{opacity:1}';
+    document.head.appendChild(st);
+  }
+
+  /**
+   * 挂载或同步 KeenChat 官网 4 语种地球浮层语言切换器。
+   */
   function ensureLangSelect() {
-    var oldBtn = document.getElementById('site-lang-toggle');
-    if (!oldBtn || oldBtn.tagName === 'SELECT') return oldBtn;
-    var sel = document.createElement('select');
-    sel.id = 'site-lang-toggle';
-    sel.className = 'btn btn-outline btn-sm';
-    sel.setAttribute('aria-label', 'Select language');
-    sel.style.paddingInline = '12px';
-    sel.style.cursor = 'pointer';
-    SUPPORTED.forEach(function (code) {
-      var opt = document.createElement('option');
-      opt.value = code;
-      opt.textContent = LANG_LABELS[code];
-      sel.appendChild(opt);
+    ensureLangStyles();
+    var dd = document.getElementById('site-lang-toggle');
+    if (!dd) return null;
+    if (dd.tagName !== 'DETAILS') {
+      var next = document.createElement('details');
+      next.id = 'site-lang-toggle';
+      next.className = 'ks-lang-dd';
+      next.setAttribute('data-lang-dd', '');
+      next.innerHTML =
+        '<summary class="ks-lang-trigger" aria-label="Select language">' +
+        '<svg class="ks-lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19Z"/></svg>' +
+        '<span class="ks-lang-current"></span>' +
+        '<svg class="ks-lang-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 7.5 10 12l4.5-4.5"/></svg>' +
+        '</summary>' +
+        '<div class="ks-lang-menu" role="menu">' +
+        SUPPORTED.map(function (code) {
+          return '<button type="button" class="ks-lang-item" role="menuitemradio" data-lang-opt="' + code + '">' +
+            '<span class="ks-lang-left"><span>' + LANG_LABELS[code] + '</span><span class="ks-lang-code">' + (LANG_CODES[code] || code.toUpperCase()) + '</span></span>' +
+            '<svg class="ks-lang-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5 8.2 14.2 15.5 6.8"/></svg>' +
+            '</button>';
+        }).join('') +
+        '</div>';
+      dd.parentNode.replaceChild(next, dd);
+      dd = next;
+      dd.querySelectorAll('[data-lang-opt]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var chosen = btn.getAttribute('data-lang-opt');
+          dd.removeAttribute('open');
+          if (!chosen || chosen === currentLang) return;
+          currentLang = chosen;
+          try { window.localStorage.setItem(STORAGE_KEY, currentLang); } catch (_) {}
+          applyLang();
+        });
+      });
+      document.addEventListener('click', function (ev) {
+        if (dd.hasAttribute('open') && !dd.contains(ev.target)) dd.removeAttribute('open');
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') dd.removeAttribute('open');
+      });
+    }
+    var curEl = dd.querySelector('.ks-lang-current');
+    if (curEl) curEl.textContent = LANG_TRIGGER_LABELS[currentLang] || LANG_LABELS[currentLang] || 'English';
+    dd.querySelectorAll('[data-lang-opt]').forEach(function (btn) {
+      var active = btn.getAttribute('data-lang-opt') === currentLang;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
     });
-    oldBtn.parentNode.replaceChild(sel, oldBtn);
-    sel.addEventListener('change', function () {
-      currentLang = sel.value;
-      try { window.localStorage.setItem(STORAGE_KEY, currentLang); } catch (_) {}
-      applyLang();
-    });
-    return sel;
+    return dd;
   }
 
   function applyLang() {
-    var sel = ensureLangSelect();
-    if (sel) sel.value = currentLang;
+    ensureLangSelect();
 
     if (currentLang === 'zh') {
       document.documentElement.lang = 'zh-CN';

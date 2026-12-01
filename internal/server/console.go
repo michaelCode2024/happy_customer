@@ -18,6 +18,7 @@ func (a *API) registerConsole(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/console/docs-access", a.requireAgent(a.consoleDocsAccess))
 	// Authentication
 	mux.HandleFunc("POST /api/v1/console/login", a.limit(a.loginRate, a.consoleLogin))
+	mux.HandleFunc("POST /api/v1/console/signup", a.limit(a.loginRate, a.consoleSignup))
 	mux.HandleFunc("POST /api/v1/console/logout", a.requireAgent(a.consoleLogout))
 	mux.HandleFunc("GET /api/v1/console/me", a.requireAgent(a.consoleMe))
 	mux.HandleFunc("PATCH /api/v1/console/me", a.requireAgent(a.consoleUpdateMe))

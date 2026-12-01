@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 
-/// Stitch B 高密控制台的通用表面参数。
+/// KitSpry Luminous 控制台的通用表面与间距参数。
 ///
-/// 这里集中约束圆角、描边和留白，避免各页面各写一套 8/10/12/16 圆角，
-/// 造成「同一系统里像多个产品」的观感。
+/// 集中约束 16px 圆角、柔和弥散阴影与留白，保证全部功能页视觉一致。
 abstract final class WbTokens {
-  static const double cardRadius = 14;
+  static const double cardRadius = 16;
   static const double controlRadius = 12;
-  static const EdgeInsets pagePadding = EdgeInsets.fromLTRB(22, 6, 22, 26);
-  static const EdgeInsets cardPadding = EdgeInsets.all(16);
+  static const EdgeInsets pagePadding = EdgeInsets.fromLTRB(24, 16, 24, 28);
+  static const EdgeInsets cardPadding = EdgeInsets.all(18);
 
   static Color border(BuildContext context) =>
       Theme.of(context).colorScheme.outlineVariant;
@@ -67,16 +67,15 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
         builder: (context, constraints) {
           final isNarrow = constraints.maxWidth < 360;
           return Row(children: [
-            Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                color: scheme.primary.withOpacity(.08),
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: Icon(icon, color: scheme.primary, size: 15),
+            KeenChatColorBadge(
+              icon: icon,
+              palette: KeenChatIconPalettes.inbox,
+              size: 30,
+              iconSize: 16,
+              radius: 9,
+              elevated: false,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -125,35 +124,36 @@ class WorkspacePageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context), scheme = theme.colorScheme;
     final heading = Row(children: [
-      Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: scheme.primary.withOpacity(.08),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(icon, color: scheme.primary, size: 18),
+      KeenChatColorBadge(
+        icon: icon,
+        palette: KeenChatIconPalettes.inbox,
+        size: 36,
+        iconSize: 18,
+        radius: 11,
       ),
-      const SizedBox(width: 10),
+      const SizedBox(width: 12),
       Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium),
-        const SizedBox(height: 1),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w700,
+            )),
+        const SizedBox(height: 2),
         Text(description,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall
-                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.3)),
+                ?.copyWith(color: scheme.onSurfaceVariant, height: 1.35)),
       ])),
     ]);
     return Container(
         color: Colors.transparent,
         padding: EdgeInsets.fromLTRB(
-            16, 12 + MediaQuery.paddingOf(context).top, 16, 8),
+            24, 16 + MediaQuery.paddingOf(context).top, 24, 12),
         child: LayoutBuilder(
             builder: (context, box) => box.maxWidth < 660
                 ? Column(
@@ -182,46 +182,74 @@ class WorkspaceTabs extends StatelessWidget {
   final List<String> labels;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  /// 构建页面级胶囊分段标签栏。
+  ///
+  /// 采用浅薰衣草底轨与纯白悬浮选中胶囊，替代旧版下划线页签，
+  /// 与客户消息和右侧 AI 面板的交互语言保持一致。
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     return Container(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
         decoration: BoxDecoration(
-            color: scheme.surface,
-            border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+            color: dark ? scheme.surface : RelayTheme.pageBg,
+            border: Border(
+                bottom: BorderSide(
+                    color: scheme.outlineVariant.withAlpha(150)))),
         child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(children: [
-              for (var i = 0; i < labels.length; i++)
-                Semantics(
-                    button: true,
-                    selected: i == selectedIndex,
-                    child: InkWell(
-                        onTap: () => onSelected(i),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 12),
-                            decoration: BoxDecoration(
-                                border: Border(
-                                    bottom: BorderSide(
-                                        width: 2.5,
-                                        color: i == selectedIndex
-                                            ? scheme.primary
-                                            : Colors.transparent))),
-                            child: Text(labels[i],
-                                style: TextStyle(
-                                    fontSize: 13.5,
-                                    height: 1.2,
-                                    fontWeight: i == selectedIndex
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: i == selectedIndex
-                                        ? scheme.primary
-                                        : scheme.onSurfaceVariant)))))
-            ])));
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: dark
+                    ? scheme.surfaceContainerHighest
+                    : RelayTheme.surfaceLavender,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (var i = 0; i < labels.length; i++)
+                  Semantics(
+                      button: true,
+                      selected: i == selectedIndex,
+                      child: InkWell(
+                          onTap: () => onSelected(i),
+                          borderRadius: BorderRadius.circular(9),
+                          child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: i == selectedIndex
+                                    ? (dark
+                                        ? const Color(0xFF283148)
+                                        : Colors.white)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                                boxShadow: i == selectedIndex && !dark
+                                    ? [
+                                        BoxShadow(
+                                          color: const Color(0xFF131B2E)
+                                              .withAlpha(14),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Text(labels[i],
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      height: 1.2,
+                                      fontWeight: i == selectedIndex
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: i == selectedIndex
+                                          ? scheme.primary
+                                          : scheme.onSurfaceVariant)))))
+              ]),
+            )));
   }
 }
 
@@ -269,8 +297,16 @@ class WorkspaceCard extends StatelessWidget {
             child: Row(
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 15, color: scheme.primary),
-                  const SizedBox(width: 7),
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: RelayTheme.surfaceLavender,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(icon, size: 15, color: scheme.primary),
+                  ),
+                  const SizedBox(width: 9),
                 ],
                 Expanded(
                   child: Column(
@@ -308,11 +344,25 @@ class WorkspaceCard extends StatelessWidget {
         Padding(padding: padding, child: child),
       ],
     );
+    final dark = theme.brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(WbTokens.cardRadius),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(
+          color: dark
+              ? scheme.outlineVariant.withAlpha(120)
+              : const Color(0xFFECEFFA),
+        ),
+        boxShadow: dark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF131B2E).withAlpha(10),
+                  blurRadius: 18,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       clipBehavior: clip ? Clip.antiAlias : Clip.none,
       child: body,
@@ -526,11 +576,11 @@ class WorkspaceEmptyState extends StatelessWidget {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFF7AA0FF), Color(0xFF3263FF)],
+                          colors: [Color(0xFF817BFF), Color(0xFF635BFF)],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF3263FF).withOpacity(0.28),
+                            color: const Color(0xFF635BFF).withOpacity(0.28),
                             blurRadius: 22,
                             offset: const Offset(0, 10),
                           ),

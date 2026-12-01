@@ -31,7 +31,7 @@ class DeskBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final amber = tone == DeskBarTone.amber;
     final background = amber ? const Color(0xFFFFF4D6) : const Color(0xFFEFF4FF);
-    final foreground = amber ? const Color(0xFF7A4E00) : const Color(0xFF0C1D40);
+    final foreground = amber ? const Color(0xFF7A4E00) : const Color(0xFF131B2E);
     final line = amber ? const Color(0xFFF0DBB8) : const Color(0xFFD3E0FD);
     final action = actionLabel;
     return Material(
@@ -88,7 +88,7 @@ class DeskBar extends StatelessWidget {
                       key: actionKey,
                       onPressed: busy ? null : onAction,
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF3263FF),
+                        foregroundColor: const Color(0xFF635BFF),
                         visualDensity: VisualDensity.compact,
                       ),
                       child: Text(

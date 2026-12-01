@@ -145,8 +145,11 @@ func (a *API) appendMessage(ctx context.Context, tenantID, conversationID uuid.U
 				return existing, nil
 			}
 		}
-		if err = a.checkMessageQuota(ctx, tx, tenantID); err != nil {
-			return messageView{}, err
+		// 访客端新留言不受套餐到期或月消息额度拦截，确保商机客资完整入库；坐席与机器人回复继续执行套餐与额度校验。
+		if in.SenderType != "VISITOR" {
+			if err = a.checkMessageQuota(ctx, tx, tenantID); err != nil {
+				return messageView{}, err
+			}
 		}
 	}
 

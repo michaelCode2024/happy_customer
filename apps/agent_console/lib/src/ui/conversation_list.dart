@@ -102,170 +102,198 @@ class _ConversationListPanelState extends State<ConversationListPanel> {
           _flashQueueChange();
         }
         final multiInbox = widget.session.inboxes.length > 1;
-        return Column(
-          children: <Widget>[
-            // 侧栏标题与页面标题重复。去掉后同一行放得下「已结束」。
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 6, 2, 0),
-              child: Row(
-                children: [
-                  // 窄侧栏（约 300px）时四个 tab 加角标会挤爆一行，Tab 区可横滑。
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final entry in const [
-                            (QueueFilter.all, '全部'),
-                            (QueueFilter.unassigned, '待接待'),
-                            (QueueFilter.mine, '我的'),
-                            (QueueFilter.resolved, '已结束'),
-                          ])
-                            _InboxFilterTab(
-                              label: entry.$2,
-                              selected: workbench.filter == entry.$1,
-                              onTap: () => workbench.setFilter(entry.$1),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (workbench.receptionWaiting > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 2),
-                      child: Tooltip(
-                        message: '待领取或派给你尚未确认的会话',
-                        child: InkWell(
-                          onTap: workbench.showReceptionQueue,
-                          borderRadius: BorderRadius.circular(8),
-                          child: _QueueChip(count: workbench.receptionWaiting),
+        final dark = theme.brightness == Brightness.dark;
+        return ColoredBox(
+          color: dark ? theme.colorScheme.surface : Colors.white,
+          child: Column(
+            children: <Widget>[
+              // 顶部胶囊分段筛选与刷新操作。
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 8, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: dark
+                              ? theme.colorScheme.surfaceContainerHighest
+                              : RelayTheme.surfaceLavender,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final entry in const [
+                                (QueueFilter.all, '全部'),
+                                (QueueFilter.unassigned, '待接待'),
+                                (QueueFilter.mine, '我的'),
+                                (QueueFilter.resolved, '已结束'),
+                              ])
+                                _InboxFilterTab(
+                                  label: entry.$2,
+                                  selected: workbench.filter == entry.$1,
+                                  onTap: () => workbench.setFilter(entry.$1),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  if (workbench.unread > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 2),
-                      child: Tooltip(
-                        message: '未读消息 ${workbench.unread} 条',
-                        child: _CountPill(count: workbench.unread),
+                    if (workbench.receptionWaiting > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Tooltip(
+                          message: '待领取或派给你尚未确认的会话',
+                          child: InkWell(
+                            onTap: workbench.showReceptionQueue,
+                            borderRadius: BorderRadius.circular(8),
+                            child: _QueueChip(count: workbench.receptionWaiting),
+                          ),
+                        ),
                       ),
+                    if (workbench.unread > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Tooltip(
+                          message: '未读消息 ${workbench.unread} 条',
+                          child: _CountPill(count: workbench.unread),
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: '刷新',
+                      iconSize: 17,
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 28, minHeight: 28),
+                      onPressed: () => workbench.refreshConversations(),
+                      icon: const Icon(Icons.refresh_rounded),
                     ),
-                  IconButton(
-                    tooltip: '刷新',
-                    iconSize: 18,
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 30, minHeight: 30),
-                    onPressed: () => workbench.refreshConversations(),
-                    icon: const Icon(Icons.refresh_rounded),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _search,
-                      textInputAction: TextInputAction.search,
-                      style: const TextStyle(fontSize: 12),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                        hintText: '搜索客户、内容',
-                        prefixIcon: const Icon(Icons.search_rounded, size: 16),
-                        prefixIconConstraints:
-                            const BoxConstraints(minWidth: 30, minHeight: 30),
-                        filled: true,
-                        fillColor: theme.colorScheme.surfaceContainerLow,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(7),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(7),
-                          borderSide: BorderSide.none,
-                        ),
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: '清除',
-                                iconSize: 16,
-                                visualDensity: VisualDensity.compact,
-                                icon: const Icon(Icons.close),
-                                onPressed: () {
-                                  _searchDebounce?.cancel();
-                                  _search.clear();
-                                  widget.workbench.setSearch('');
-                                  setState(() {});
-                                },
-                              ),
-                      ),
-                      onSubmitted: (value) {
-                        _searchDebounce?.cancel();
-                        widget.workbench.setSearch(value.trim());
-                      },
-                      onChanged: (value) {
-                        setState(() {});
-                        _debouncedSearch(value);
-                      },
-                    ),
-                  ),
-                  if (multiInbox) ...[
-                    const SizedBox(width: 6),
-                    SizedBox(
-                      width: 108,
-                      child: DropdownButtonFormField<String?>(
-                        value: workbench.inboxFilter,
-                        isDense: true,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _search,
+                        textInputAction: TextInputAction.search,
+                        style: const TextStyle(fontSize: 12.5),
+                        decoration: InputDecoration(
                           isDense: true,
-                          prefixIcon: Icon(Icons.inbox_outlined, size: 16),
-                          prefixIconConstraints:
-                              BoxConstraints(minWidth: 28, minHeight: 28),
                           contentPadding:
-                              EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                        ),
-                        items: <DropdownMenuItem<String?>>[
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text(
-                              '全部客服入口',
-                              overflow: TextOverflow.ellipsis,
+                              const EdgeInsets.symmetric(vertical: 8),
+                          hintText: '搜索客户、内容',
+                          prefixIcon:
+                              const Icon(Icons.search_rounded, size: 16),
+                          prefixIconConstraints:
+                              const BoxConstraints(minWidth: 32, minHeight: 32),
+                          filled: true,
+                          fillColor: dark
+                              ? theme.colorScheme.surfaceContainerLow
+                              : Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(11),
+                            borderSide: BorderSide(
+                              color: theme.colorScheme.outlineVariant,
                             ),
                           ),
-                          for (final inbox in widget.session.inboxes)
-                            DropdownMenuItem<String?>(
-                              value: inbox.id,
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(11),
+                            borderSide: BorderSide(
+                              color: theme.colorScheme.outlineVariant,
+                            ),
+                          ),
+                          suffixIcon: _search.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: '清除',
+                                  iconSize: 16,
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () {
+                                    _searchDebounce?.cancel();
+                                    _search.clear();
+                                    widget.workbench.setSearch('');
+                                    setState(() {});
+                                  },
+                                ),
+                        ),
+                        onSubmitted: (value) {
+                          _searchDebounce?.cancel();
+                          widget.workbench.setSearch(value.trim());
+                        },
+                        onChanged: (value) {
+                          setState(() {});
+                          _debouncedSearch(value);
+                        },
+                      ),
+                    ),
+                    if (multiInbox) ...[
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 108,
+                        child: DropdownButtonFormField<String?>(
+                          value: workbench.inboxFilter,
+                          isDense: true,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            isDense: true,
+                            filled: true,
+                            fillColor: dark
+                                ? theme.colorScheme.surfaceContainerLow
+                                : Colors.white,
+                            prefixIcon:
+                                const Icon(Icons.inbox_outlined, size: 16),
+                            prefixIconConstraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
+                          ),
+                          items: <DropdownMenuItem<String?>>[
+                            const DropdownMenuItem<String?>(
+                              value: null,
                               child: Text(
-                                inbox.name,
+                                '全部客服入口',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                        ],
-                        onChanged: (value) => workbench.setInboxFilter(value),
+                            for (final inbox in widget.session.inboxes)
+                              DropdownMenuItem<String?>(
+                                value: inbox.id,
+                                child: Text(
+                                  inbox.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (value) => workbench.setInboxFilter(value),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOut,
-                color: _queueFlash
-                    ? const Color(0xFFFFF6E9)
-                    : Colors.transparent,
-                child: _body(theme),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  color: _queueFlash
+                      ? const Color(0xFFFFF6E9)
+                      : Colors.transparent,
+                  child: _body(theme),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -350,7 +378,9 @@ class _ConversationListPanelState extends State<ConversationListPanel> {
   }
 }
 
-/// 腾讯 IM 会话 cell：圆角方头像 + 名/时间一行 + 预览/未读一行，少 chip。
+/// 会话队列悬浮卡片行。
+///
+/// 采用 14px 圆角纯白卡片与柔和阴影呈现会话摘要，选中态使用薰衣草底色与左侧品牌色条突出。
 class _ConversationRow extends StatelessWidget {
   const _ConversationRow({
     required this.conversation,
@@ -368,6 +398,7 @@ class _ConversationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     final unread = conversation.agentUnread > 0;
     final preview = conversation.lastMessagePreview.isEmpty
         ? '暂无消息'
@@ -382,115 +413,174 @@ class _ConversationRow extends StatelessWidget {
       preview,
     ].join(' · ');
 
+    final cardBg = selected
+        ? (dark ? const Color(0xFF1F2740) : const Color(0xFFF2F3FF))
+        : (dark ? const Color(0xFF1A202E) : Colors.white);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
           decoration: BoxDecoration(
-            gradient: selected
-                ? const LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [Color(0xFFEAF0FF), Color(0xFFF3F6FF)],
-                  )
-                : null,
-            border: Border(
-              left: BorderSide(
-                color: selected ? scheme.primary : Colors.transparent,
-                width: 3,
-              ),
-              bottom: const BorderSide(color: Color(0xFFF1F3F7)),
+            color: cardBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected
+                  ? scheme.primary.withAlpha(dark ? 110 : 72)
+                  : (dark
+                      ? scheme.outlineVariant.withAlpha(90)
+                      : const Color(0xFFECEFFA)),
             ),
-          ),
-          child: Row(
-            children: <Widget>[
-              _Avatar(
-                name: conversation.visitorName,
-                seed: conversation.visitorId,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        if (conversation.priority > 0) ...<Widget>[
-                          Icon(
-                            Icons.flag,
-                            size: 13,
-                            color: conversation.priority >= 2
-                                ? scheme.error
-                                : const Color(0xFFFF7D00),
-                          ),
-                          const SizedBox(width: 3),
-                        ],
-                        Expanded(
-                          child: Text(
-                            conversation.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight:
-                                  unread ? FontWeight.w700 : FontWeight.w500,
-                              fontSize: 13,
-                              color: scheme.onSurface,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          // 归档行看的是「什么时候结束的」，最后一条消息时间已在预览里。
-                          relativeTime(conversation.closedAt ??
-                              conversation.lastMessageAt ??
-                              conversation.updatedAt),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
+            boxShadow: dark
+                ? null
+                : [
+                    BoxShadow(
+                      color: selected
+                          ? scheme.primary.withAlpha(18)
+                          : const Color(0xFF131B2E).withAlpha(8),
+                      blurRadius: selected ? 14 : 10,
+                      offset: const Offset(0, 3),
                     ),
-                    const SizedBox(height: 4),
-                    Text(sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant, fontSize: 11)),
-                    const SizedBox(height: 9),
-                    Row(children: [
-                      Flexible(
-                          child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 3),
-                              decoration: BoxDecoration(
-                                  color: conversation.isUnassigned
-                                      ? scheme.tertiaryContainer
-                                          .withOpacity(.35)
-                                      : scheme.surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(5)),
-                              child: Text(
-                                  conversation.isUnassigned
-                                      ? '待接待'
-                                      : conversation.isResolved
-                                          ? '已结束'
-                                          : conversation.tags.isNotEmpty
-                                              ? conversation.tags.first
-                                              : conversationSourceLabel(
-                                                  conversation.source),
+                  ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(13),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: selected ? 3.5 : 0,
+                    color: scheme.primary,
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(11, 11, 11, 11),
+                      child: Row(
+                        children: <Widget>[
+                          _Avatar(
+                            name: conversation.visitorName,
+                            seed: conversation.visitorId,
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Row(
+                                  children: <Widget>[
+                                    if (conversation.priority > 0) ...<Widget>[
+                                      Icon(
+                                        Icons.flag_rounded,
+                                        size: 13,
+                                        color: conversation.priority >= 2
+                                            ? scheme.error
+                                            : const Color(0xFFF97316),
+                                      ),
+                                      const SizedBox(width: 3),
+                                    ],
+                                    Expanded(
+                                      child: Text(
+                                        conversation.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style:
+                                            theme.textTheme.bodyMedium?.copyWith(
+                                          fontWeight: unread || selected
+                                              ? FontWeight.w700
+                                              : FontWeight.w600,
+                                          fontSize: 13,
+                                          color: scheme.onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      // 归档行看的是「什么时候结束的」，最后一条消息时间已在预览里。
+                                      relativeTime(conversation.closedAt ??
+                                          conversation.lastMessageAt ??
+                                          conversation.updatedAt),
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  sub,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelSmall
-                                      ?.copyWith(fontSize: 10)))),
-                      const Spacer(),
-                      if (unread) _CountPill(count: conversation.agentUnread),
-                    ]),
-                  ],
-                ),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: conversation.isUnassigned
+                                              ? const Color(0xFFFFF4E5)
+                                              : conversation.isResolved
+                                                  ? const Color(0xFFF1F5F9)
+                                                  : const Color(0xFFEEF0FF),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          conversation.isUnassigned
+                                              ? '待接待'
+                                              : conversation.isResolved
+                                                  ? '已结束'
+                                                  : conversation.tags.isNotEmpty
+                                                      ? conversation.tags.first
+                                                      : conversationSourceLabel(
+                                                          conversation.source,
+                                                        ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                            color: conversation.isUnassigned
+                                                ? const Color(0xFFC2410C)
+                                                : conversation.isResolved
+                                                    ? const Color(0xFF64748B)
+                                                    : RelayTheme.indigo,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    if (unread)
+                                      _CountPill(
+                                          count: conversation.agentUnread),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -599,7 +689,7 @@ class _QueueChip extends StatelessWidget {
   }
 }
 
-/// 收件箱筛选：定稿用下划线 Tab，而不是分段按钮。
+/// 收件箱胶囊分段筛选标签。
 class _InboxFilterTab extends StatelessWidget {
   const _InboxFilterTab({
     required this.label,
@@ -614,36 +704,38 @@ class _InboxFilterTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(5, 4, 5, 0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 4),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              height: 2,
-              width: selected ? 18 : 0,
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-          ],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected
+              ? (dark ? const Color(0xFF283148) : Colors.white)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: selected && !dark
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF131B2E).withAlpha(12),
+                    blurRadius: 6,
+                    offset: const Offset(0, 1.5),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          ),
         ),
       ),
     );

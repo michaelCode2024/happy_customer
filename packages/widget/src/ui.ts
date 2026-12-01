@@ -866,7 +866,7 @@ export class WidgetView {
         <input type="file" class="rd-upload-input" data-kind="file" multiple hidden>
         <input type="file" class="rd-upload-input" data-kind="image" accept="image/*" multiple hidden>
         <input type="file" class="rd-upload-input" data-kind="camera" accept="image/*" capture="environment" hidden>
-        ${!this.#options.hidePoweredBy && !this.#options.embedded ? `<div class="rd-powered"><a href="${escapeAttr(this.#options.poweredByUrl || 'https://github.com/keenchat/keenchat')}" target="_blank" rel="noopener noreferrer">⚡ ${escapeHtml(s.poweredByPrefix)} <b>${escapeHtml(s.brandName)}</b></a></div>` : ''}
+        ${!this.#options.hidePoweredBy && !this.#options.embedded ? `<div class="rd-powered"><a href="${escapeAttr(this.#options.poweredByUrl || 'https://kitspry.com/keenchat/')}" target="_blank" rel="noopener noreferrer">⚡ ${escapeHtml(s.poweredByPrefix)} <b>${escapeHtml(s.brandName)}</b></a></div>` : ''}
       </form>
       <div class="rd-voice-toast" hidden role="status"><b>!</b><span></span></div>
       <div class="rd-msg-menu" hidden role="menu" aria-label="消息操作">
