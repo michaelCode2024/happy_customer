@@ -2,9 +2,9 @@
 Contributors: keenchat
 Tags: live chat, telegram, customer support, woocommerce chat, ai chatbot
 Requires at least: 6.2
-Tested up to: 6.7
+Tested up to: 7.1.5
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,8 +32,9 @@ This plugin connects to external APIs **only** when explicitly configured by the
    * Used in Direct Telegram Mode when the administrator configures a Telegram Bot Token and Chat ID to deliver visitor chat messages and register the reply webhook.
    * Service provided by Telegram Messenger Inc.: [Terms of Service](https://telegram.org/tos) | [Privacy Policy](https://telegram.org/privacy).
 
-2. **User-Configured Self-Hosted KeenChat Server**:
-   * Used only when the administrator selects "Connect Self-Hosted KeenChat AI Server" and provides their own server URL.
+2. **KeenChat AI Cloud / Self-Hosted Server Mode (`https://chat.kitspry.com` or custom server)**:
+   * Used only when the administrator selects "Connect KeenChat AI Cloud / Self-Hosted Server". Transmits visitor chat messages and display name/page context to the configured KeenChat endpoint.
+   * Service documentation & policies: [Terms of Service](https://kitspry.com/terms/) | [Privacy Policy](https://kitspry.com/privacy-policy/).
 
 == Installation ==
 
@@ -42,6 +43,9 @@ This plugin connects to external APIs **only** when explicitly configured by the
 3. Go to **Settings → KeenChat**, paste your `@BotFather` **Bot Token** and **Chat ID**, save settings, and click **Connect Telegram 2-Way Webhook**.
 
 == Changelog ==
+
+= 1.1.1 =
+* Updated WordPress compatibility metadata, expanded External Services policy links, and made the optional credit link opt-in (disabled by default) per WordPress.org guidelines.
 
 = 1.1.0 =
 * Updated default accent color to KitSpry Luminous (#635BFF), pre-filled KeenChat Cloud endpoint, and added 1-click cloud workspace onboarding links.

@@ -3,9 +3,9 @@
  * Plugin Name:       KeenChat – Live Chat & Telegram Support
  * Plugin URI:        https://kitspry.com/keenchat/
  * Description:       Bilingual (English / 中文) lightweight live chat widget for WordPress & WooCommerce. Answer website visitors directly from Telegram, or connect your KeenChat AI Cloud / self-hosted server.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 6.2
- * Tested up to:      6.7
+ * Tested up to:      7.1.5
  * Requires PHP:      7.4
  * Author:            KeenChat Contributors
  * License:           GPLv2 or later
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KEENCHAT_WP_VERSION', '1.1.0' );
+define( 'KEENCHAT_WP_VERSION', '1.1.1' );
 define( 'KEENCHAT_WP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'KEENCHAT_WP_URL', plugin_dir_url( __FILE__ ) );
 
@@ -72,7 +72,7 @@ function keenchat_wp_get_settings() {
 		'placeholder'     => 'Type a message…',
 		'primary_color'   => '#635BFF',
 		'position'        => 'right',
-		'show_powered_by' => '1',
+		'show_powered_by' => '0',
 	);
 	$saved    = get_option( 'keenchat_wp_settings', array() );
 	return wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );
