@@ -593,12 +593,9 @@ class _SettingsPageState extends State<SettingsPage> {
             final twoCol = c.maxWidth >= 900;
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1120),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                       // 顶部磨砂控制条：展示个人身份、角色标识与退出登录入口。
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -837,8 +834,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ],
                   ),
-                ),
-              ),
             );
           });
         },

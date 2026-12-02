@@ -1108,13 +1108,16 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                         _ConnectionBadge(workbench: _workbench),
                         Container(
                           width: 1,
-                          height: 18,
-                          margin: const EdgeInsets.symmetric(horizontal: 6),
-                          color: Theme.of(context).colorScheme.outlineVariant,
+                          height: 16,
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .outlineVariant
+                              .withAlpha(180),
                         ),
-                        // 顶栏常驻多语言切换按钮，与通知、提示音同级便于随手切换。
-                        const LanguageSwitchButton(compact: true),
-                        const SizedBox(width: 6),
+                        // 顶栏工具区统一无底轻量化排布，避免多枚彩色胶囊并列堆叠。
+                        const LanguageSwitchButton(compact: true, flat: true),
+                        const SizedBox(width: 4),
                         NotificationCenter(
                           api: widget.session.api,
                           onConversation: (id) async {
@@ -1123,79 +1126,91 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                             await _workbench.select(id);
                           },
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 2),
                         messageSoundButton(
                             api: widget.session.api,
                             onTestInAppPush: _workbench.previewInAppPush),
-                        const SizedBox(width: 6),
-                        InkWell(
-                          onTap: () => setState(
-                            () => _section = WorkbenchSection.settings,
-                          ),
-                          borderRadius: BorderRadius.circular(99),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                        Container(
+                          width: 1,
+                          height: 16,
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .outlineVariant
+                              .withAlpha(180),
+                        ),
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => setState(
+                              () => _section = WorkbenchSection.settings,
                             ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .surfaceContainerHighest
-                                  .withAlpha(140),
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (agent?.avatarUrl.isNotEmpty == true)
-                                  ClipOval(
-                                    child: Image.network(
-                                      agent!.avatarUrl,
-                                      width: 24,
-                                      height: 24,
-                                      fit: BoxFit.cover,
-                                      gaplessPlayback: true,
-                                      errorBuilder: (_, __, ___) =>
-                                          _RailLeading(
-                                        agent: agent,
-                                        extended: false,
+                            borderRadius: BorderRadius.circular(8),
+                            hoverColor: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withAlpha(12),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 3,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (agent?.avatarUrl.isNotEmpty == true)
+                                    ClipOval(
+                                      child: Image.network(
+                                        agent!.avatarUrl,
+                                        width: 24,
+                                        height: 24,
+                                        fit: BoxFit.cover,
+                                        gaplessPlayback: true,
+                                        errorBuilder: (_, __, ___) =>
+                                            _RailLeading(
+                                          agent: agent,
+                                          extended: false,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    CircleAvatar(
+                                      radius: 12,
+                                      backgroundColor: RelayTheme.indigo,
+                                      child: Text(
+                                        (agent?.displayName.isNotEmpty == true)
+                                            ? agent!.displayName.characters.first
+                                            : 'A',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
-                                  )
-                                else
-                                  CircleAvatar(
-                                    radius: 12,
-                                    backgroundColor: RelayTheme.indigo,
-                                    child: Text(
-                                      (agent?.displayName.isNotEmpty == true)
-                                          ? agent!.displayName.characters.first
-                                          : 'A',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
+                                  if (width >= 1120 &&
+                                      (agent?.displayName.isNotEmpty ==
+                                          true)) ...[
+                                    const SizedBox(width: 7),
+                                    ConstrainedBox(
+                                      constraints:
+                                          const BoxConstraints(maxWidth: 96),
+                                      child: Text(
+                                        agent!.displayName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                if (width >= 1120 &&
-                                    (agent?.displayName.isNotEmpty == true)) ...[
-                                  const SizedBox(width: 6),
-                                  ConstrainedBox(
-                                    constraints:
-                                        const BoxConstraints(maxWidth: 96),
-                                    child: Text(
-                                      agent!.displayName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -1570,7 +1585,7 @@ class _RailLeading extends StatelessWidget {
       };
 }
 
-/// 桌面端顶栏右侧商业版本身份胶囊，点击直达企业管理套餐与续费页签。
+/// 桌面端顶栏右侧轻量商业版本标签，点击直达企业管理套餐与续费页签。
 class _PlanTierBadge extends StatelessWidget {
   const _PlanTierBadge({required this.plan, required this.onTap});
 
@@ -1579,6 +1594,7 @@ class _PlanTierBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final normalized = plan.toUpperCase();
     final isTrial = normalized == 'TRIAL' || normalized.isEmpty;
     final label = switch (normalized) {
@@ -1587,52 +1603,52 @@ class _PlanTierBadge extends StatelessWidget {
       'STARTER' => AppLocale.tr('团队月付版', 'Starter'),
       _ => AppLocale.tr('体验版 · 升级', 'Trial · Upgrade'),
     };
+    final bg = isTrial
+        ? (dark ? const Color(0xFF3A2410) : const Color(0xFFFFF7ED))
+        : (dark ? const Color(0xFF232046) : const Color(0xFFF3F2FF));
+    final border = isTrial
+        ? (dark ? const Color(0xFF7C2D12) : const Color(0xFFFED7AA))
+        : (dark ? const Color(0xFF3E3A7A) : const Color(0xFFE0E2FF));
+    final fg = isTrial
+        ? (dark ? const Color(0xFFFDBA74) : const Color(0xFFC2410C))
+        : (dark ? const Color(0xFFA5B4FC) : const Color(0xFF5046E5));
+
     return Tooltip(
       message: AppLocale.tr('查看当前商业套餐与续费', 'Manage plan & billing'),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            gradient: isTrial
-                ? const LinearGradient(
-                    colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)],
-                  )
-                : const LinearGradient(
-                    colors: [Color(0xFF131B2E), Color(0xFF283044)],
-                  ),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: isTrial
-                  ? const Color(0xFFFDBA74)
-                  : const Color(0xFF334155),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            height: 26,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: border),
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              KeenChatVectorIcon(
-                glyph: KeenChatGlyph.crownPro,
-                color: isTrial
-                    ? const Color(0xFFC2410C)
-                    : const Color(0xFFFDE68A),
-                size: 13,
-                strokeWidth: 2,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: isTrial
-                      ? const Color(0xFF9A3412)
-                      : const Color(0xFFFDE68A),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                KeenChatVectorIcon(
+                  glyph: KeenChatGlyph.crownPro,
+                  color: fg,
+                  size: 12,
+                  strokeWidth: 2,
                 ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                    height: 1.1,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1640,11 +1656,9 @@ class _PlanTierBadge extends StatelessWidget {
   }
 }
 
-/// A small dot plus label describing the realtime channel.
+/// 顶栏实时通道状态轻量化指示器。
 ///
-/// It is shown permanently rather than only on failure: an agent needs to know
-/// whether the console is live *before* they wonder why a message has not
-/// arrived, and "connected" is information too.
+/// 正常已连接时使用柔绿圆点配中性灰文字保持低干扰；连接中或离线时切换为警示色。
 class _ConnectionBadge extends StatelessWidget {
   const _ConnectionBadge({required this.workbench});
 
@@ -1657,29 +1671,56 @@ class _ConnectionBadge extends StatelessWidget {
       listenable: workbench,
       builder: (context, _) {
         final state = workbench.socketState;
-        final (label, color, icon) = switch (state) {
-          SocketState.open => ('已连接', Colors.green, Icons.bolt),
-          SocketState.connecting => ('连接中', Colors.orange, Icons.sync),
+        final isConnected = state == SocketState.open;
+        final (label, dotColor, textColor) = switch (state) {
+          SocketState.open => (
+              AppLocale.tr('已连接', 'Live'),
+              const Color(0xFF10B981),
+              theme.colorScheme.onSurfaceVariant,
+            ),
+          SocketState.connecting => (
+              AppLocale.tr('连接中', 'Syncing'),
+              const Color(0xFFF59E0B),
+              const Color(0xFFD97706),
+            ),
           SocketState.closed => (
-              '离线',
+              AppLocale.tr('离线', 'Offline'),
               theme.colorScheme.error,
-              Icons.cloud_off
+              theme.colorScheme.error,
             ),
         };
         return Tooltip(
-          message: state == SocketState.open
-              ? '实时通道已连接，新消息会立即出现'
-              : '实时通道未连接，正在自动重试；期间仍可手动刷新',
+          message: isConnected
+              ? AppLocale.tr(
+                  '实时通道已连接，新消息会立即出现',
+                  'Realtime connected, new messages arrive instantly',
+                )
+              : AppLocale.tr(
+                  '实时通道未连接，正在自动重试；期间仍可手动刷新',
+                  'Realtime disconnected, retrying automatically',
+                ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(icon, size: 14, color: color),
+                Container(
+                  width: 6.5,
+                  height: 6.5,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
                 const SizedBox(width: 5),
                 Text(
                   label,
-                  style: theme.textTheme.labelSmall?.copyWith(color: color),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: textColor,
+                    height: 1.1,
+                  ),
                 ),
               ],
             ),

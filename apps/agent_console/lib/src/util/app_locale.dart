@@ -192,17 +192,20 @@ class _LanguageFlagPainter extends CustomPainter {
 
 /// 统一彩色国旗语言切换弹出按钮，用于登录顶栏、桌面侧栏、手机端顶栏与导航页。
 class LanguageSwitchButton extends StatelessWidget {
-  /// 创建一个语言切换胶囊按钮。
+  /// 创建一个语言切换按钮。
   ///
-  /// [lightOnDark] 为 true 时适配深色背景，[compact] 为 true 时使用紧凑宽度以适配侧栏与手机顶栏。
+  /// [lightOnDark] 为 true 时适配深色背景，[compact] 为 true 时使用紧凑宽度以适配侧栏与手机顶栏，
+  /// [flat] 为 true 时移除独立胶囊描边与投影，用于桌面端顶栏工具区以减轻视觉堆叠感。
   const LanguageSwitchButton({
     super.key,
     this.lightOnDark = false,
     this.compact = false,
+    this.flat = false,
   });
 
   final bool lightOnDark;
   final bool compact;
+  final bool flat;
 
   static const _items = <({String code, String label, String tag})>[
     (code: 'zh', label: '简体中文', tag: 'CN'),
@@ -216,16 +219,26 @@ class LanguageSwitchButton extends StatelessWidget {
       builder: (context, lang, _) {
         final isEn = lang == 'en';
         final currentCode = isEn ? 'en' : 'zh';
-        final fg = lightOnDark ? Colors.white : const Color(0xFF131B2E);
+        final theme = Theme.of(context);
+        final dark = theme.brightness == Brightness.dark;
+        final fg = lightOnDark
+            ? Colors.white
+            : (dark
+                ? theme.colorScheme.onSurface
+                : const Color(0xFF334155));
         final chevColor = lightOnDark
             ? Colors.white.withOpacity(0.85)
             : const Color(0xFF64748B);
         final border = lightOnDark
             ? Colors.white.withOpacity(0.30)
-            : const Color(0xFFE2E7FF);
-        final bg = lightOnDark
-            ? Colors.white.withOpacity(0.16)
-            : Colors.white;
+            : (dark
+                ? theme.colorScheme.outlineVariant
+                : const Color(0xFFE2E7FF));
+        final bg = flat
+            ? Colors.transparent
+            : (lightOnDark
+                ? Colors.white.withOpacity(0.16)
+                : (dark ? theme.colorScheme.surfaceContainerHigh : Colors.white));
         final labelText = compact
             ? (isEn ? 'EN' : '中文')
             : (isEn ? 'English' : '简体中文');
@@ -256,14 +269,14 @@ class LanguageSwitchButton extends StatelessWidget {
           child: Container(
             height: compact ? 30 : 34,
             padding: EdgeInsets.only(
-              left: compact ? 7 : 8,
-              right: compact ? 7 : 9,
+              left: flat ? 6 : (compact ? 7 : 8),
+              right: flat ? 4 : (compact ? 7 : 9),
             ),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: border),
-              boxShadow: lightOnDark
+              borderRadius: BorderRadius.circular(flat ? 8 : 999),
+              border: flat ? null : Border.all(color: border),
+              boxShadow: (lightOnDark || flat)
                   ? null
                   : const [
                       BoxShadow(
@@ -278,13 +291,13 @@ class LanguageSwitchButton extends StatelessWidget {
               children: [
                 LanguageFlagBadge(
                   code: currentCode,
-                  size: compact ? 17 : 19,
+                  size: flat ? 16 : (compact ? 17 : 19),
                 ),
                 SizedBox(width: compact ? 5 : 6),
                 Text(
                   labelText,
                   style: TextStyle(
-                    fontSize: compact ? 11.5 : 12.5,
+                    fontSize: flat ? 12 : (compact ? 11.5 : 12.5),
                     fontWeight: FontWeight.w600,
                     color: fg,
                     height: 1.1,

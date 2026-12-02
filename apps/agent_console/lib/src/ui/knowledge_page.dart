@@ -597,12 +597,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
         final twoCol = viewport.maxWidth >= 960;
         return Padding(
           padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
                   _buildKnowledgeHeader(canEdit),
                   const SizedBox(height: 16),
                   _buildKnowledgeTabAndMetricsBar(canEdit),
@@ -675,8 +672,6 @@ class _KnowledgePageState extends State<KnowledgePage> {
                   ),
                 ],
               ),
-            ),
-          ),
         );
       }),
     );

@@ -509,43 +509,38 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
           : const Color(0xFFFAF8FF),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1180),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildEnterpriseHeader(),
-                const SizedBox(height: 14),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _buildEnterpriseTabs(),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: _loading
-                      ? const Center(child: CircularProgressIndicator())
-                      : _error != null
-                          ? Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: ErrorBanner(
-                                  message: _error!, onDismiss: _load),
-                            )
-                          : IndexedStack(
-                              index: _activeTab,
-                              children: [
-                                _usage(),
-                                _memberList(),
-                                _inboxList(),
-                                _auditList(),
-                                SupportAssetsPage(
-                                    api: widget.api, embedded: true),
-                              ],
-                            ),
-                ),
-              ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildEnterpriseHeader(),
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _buildEnterpriseTabs(),
             ),
-          ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? Padding(
+                          padding: const EdgeInsets.all(16),
+                          child:
+                              ErrorBanner(message: _error!, onDismiss: _load),
+                        )
+                      : IndexedStack(
+                          index: _activeTab,
+                          children: [
+                            _usage(),
+                            _memberList(),
+                            _inboxList(),
+                            _auditList(),
+                            SupportAssetsPage(
+                                api: widget.api, embedded: true),
+                          ],
+                        ),
+            ),
+          ],
         ),
       ),
     );

@@ -759,24 +759,16 @@ class _NotificationCenterState extends State<NotificationCenter> {
   @override
   Widget build(BuildContext context) {
     final hasUnread = _unread > 0;
-    final compact = MediaQuery.sizeOf(context).width < 600;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final fg = hasUnread
-        ? const Color(0xFFE11D48)
-        : (dark ? const Color(0xFFFCD34D) : const Color(0xFFB45309));
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     final iconColor = hasUnread
         ? const Color(0xFFE11D48)
-        : (dark ? const Color(0xFFFBBF24) : const Color(0xFFD97706));
+        : (dark
+            ? theme.colorScheme.onSurfaceVariant
+            : const Color(0xFF475569));
     final bg = hasUnread
         ? (dark ? const Color(0xFF3B121D) : const Color(0xFFFFF1F2))
-        : (dark ? const Color(0xFF2D2212) : const Color(0xFFFFFBEB));
-    final border = hasUnread
-        ? (dark
-            ? const Color(0xFFF43F5E).withAlpha(110)
-            : const Color(0xFFFECDD3))
-        : (dark
-            ? const Color(0xFFF59E0B).withAlpha(90)
-            : const Color(0xFFFDE68A));
+        : Colors.transparent;
 
     return ValueListenableBuilder<String>(
       valueListenable: AppLocale.current,
@@ -791,16 +783,16 @@ class _NotificationCenterState extends State<NotificationCenter> {
             color: Colors.transparent,
             child: InkWell(
               key: const ValueKey('desk-notifications-open'),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(8),
+              hoverColor: theme.colorScheme.onSurface.withAlpha(12),
               onTap: _open,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                height: 32,
-                padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10),
+                height: 30,
+                padding: EdgeInsets.symmetric(horizontal: hasUnread ? 8 : 7),
                 decoration: BoxDecoration(
                   color: bg,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: border),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -808,27 +800,15 @@ class _NotificationCenterState extends State<NotificationCenter> {
                     KeenChatVectorIcon(
                       glyph: KeenChatGlyph.bellInbox,
                       color: iconColor,
-                      size: 16,
+                      size: 16.5,
                       strokeWidth: 1.85,
-                      duotoneOpacity: hasUnread ? 0.26 : 0.22,
+                      duotoneOpacity: hasUnread ? 0.24 : 0.14,
                     ),
-                    if (!compact) ...[
-                      const SizedBox(width: 5),
-                      Text(
-                        AppLocale.tr('通知', 'Inbox'),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: fg,
-                          height: 1.1,
-                        ),
-                      ),
-                    ],
                     if (hasUnread) ...[
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 4),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 5.5, vertical: 1.5),
+                            horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
                           color: const Color(0xFFE11D48),
                           borderRadius: BorderRadius.circular(999),
@@ -839,7 +819,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
-                            height: 1.1,
+                            height: 1.15,
                           ),
                         ),
                       ),

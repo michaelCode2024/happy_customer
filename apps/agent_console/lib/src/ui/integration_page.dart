@@ -952,18 +952,12 @@ class _IntegrationPageState extends State<IntegrationPage> {
                       )
                     : SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(24, 18, 24, 40),
-                        child: Align(
-                          alignment: Alignment.topLeft,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1280),
-                            child: switch (_tab) {
-                              0 => _embedAndPreviewTab(theme),
-                              1 => _appearanceTab(theme),
-                              2 => _telegramTab(theme),
-                              _ => _developerTab(theme),
-                            },
-                          ),
-                        ),
+                        child: switch (_tab) {
+                          0 => _embedAndPreviewTab(theme),
+                          1 => _appearanceTab(theme),
+                          2 => _telegramTab(theme),
+                          _ => _developerTab(theme),
+                        },
                       ),
           ),
         ],

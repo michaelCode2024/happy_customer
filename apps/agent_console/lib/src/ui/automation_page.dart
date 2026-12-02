@@ -2433,13 +2433,10 @@ class _AutomationPageState extends State<AutomationPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1240),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                       _buildAutomationHeader(),
                       if (_error != null) ...[
                         const SizedBox(height: 12),
@@ -2516,8 +2513,6 @@ class _AutomationPageState extends State<AutomationPage> {
                         ),
                     ],
                   ),
-                ),
-              ),
             ),
     );
   }
