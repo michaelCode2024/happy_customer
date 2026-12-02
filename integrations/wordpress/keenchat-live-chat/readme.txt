@@ -1,8 +1,8 @@
 === KeenChat – Live Chat & Telegram Support ===
-Contributors: keenchat
+Contributors: kitspry
 Tags: live chat, telegram, customer support, woocommerce chat, ai chatbot
 Requires at least: 6.2
-Tested up to: 7.1.5
+Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 1.1.1
 License: GPLv2 or later

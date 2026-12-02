@@ -5,12 +5,11 @@
  * Description:       Bilingual (English / 中文) lightweight live chat widget for WordPress & WooCommerce. Answer website visitors directly from Telegram, or connect your KeenChat AI Cloud / self-hosted server.
  * Version:           1.1.1
  * Requires at least: 6.2
- * Tested up to:      7.1.5
  * Requires PHP:      7.4
  * Author:            KeenChat Contributors
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       keenchat-live-chat
+ * Text Domain:       keenchat-live-chat-telegram-support
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -220,14 +219,15 @@ function keenchat_wp_rest_list_messages( WP_REST_Request $request ) {
 	$after_id   = absint( $request->get_param( 'after' ) );
 
 	if ( ! keenchat_wp_verify_session( $session_id, $token ) ) {
-		return new WP_Error( 'keenchat_forbidden', __( 'Invalid chat session.', 'keenchat-live-chat' ), array( 'status' => 403 ) );
+		return new WP_Error( 'keenchat_forbidden', __( 'Invalid chat session.', 'keenchat-live-chat-telegram-support' ), array( 'status' => 403 ) );
 	}
 
 	$table = $wpdb->prefix . 'keenchat_messages';
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	$rows = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT id, sender_type AS senderType, sender_name AS senderName, content, created_at AS createdAt FROM {$table} WHERE session_id = %s AND id > %d ORDER BY id ASC LIMIT 50",
+			'SELECT id, sender_type AS senderType, sender_name AS senderName, content, created_at AS createdAt FROM %i WHERE session_id = %s AND id > %d ORDER BY id ASC LIMIT 50',
+			$table,
 			$session_id,
 			$after_id
 		),
@@ -240,7 +240,7 @@ function keenchat_wp_rest_post_message( WP_REST_Request $request ) {
 	global $wpdb;
 	$settings = keenchat_wp_get_settings();
 	if ( empty( $settings['bot_token'] ) || empty( $settings['chat_id'] ) ) {
-		return new WP_Error( 'keenchat_unconfigured', __( 'Chat is currently unavailable.', 'keenchat-live-chat' ), array( 'status' => 503 ) );
+		return new WP_Error( 'keenchat_unconfigured', __( 'Chat is currently unavailable.', 'keenchat-live-chat-telegram-support' ), array( 'status' => 503 ) );
 	}
 
 	$session_id   = sanitize_text_field( (string) $request->get_param( 'sessionId' ) );
@@ -251,18 +251,18 @@ function keenchat_wp_rest_post_message( WP_REST_Request $request ) {
 	$page_context = sanitize_text_field( (string) $request->get_param( 'pageContext' ) );
 
 	if ( ! keenchat_wp_verify_session( $session_id, $token ) ) {
-		return new WP_Error( 'keenchat_forbidden', __( 'Invalid chat session.', 'keenchat-live-chat' ), array( 'status' => 403 ) );
+		return new WP_Error( 'keenchat_forbidden', __( 'Invalid chat session.', 'keenchat-live-chat-telegram-support' ), array( 'status' => 403 ) );
 	}
 
 	$content = trim( $content );
 	if ( '' === $content || mb_strlen( $content ) > 2000 ) {
-		return new WP_Error( 'keenchat_empty', __( 'Please enter a valid message.', 'keenchat-live-chat' ), array( 'status' => 400 ) );
+		return new WP_Error( 'keenchat_empty', __( 'Please enter a valid message.', 'keenchat-live-chat-telegram-support' ), array( 'status' => 400 ) );
 	}
 
 	$rate_key = 'kc_rl_' . md5( $session_id );
 	$count    = (int) get_transient( $rate_key );
 	if ( $count >= 15 ) {
-		return new WP_Error( 'keenchat_rate_limited', __( 'Too many messages. Please wait a moment.', 'keenchat-live-chat' ), array( 'status' => 429 ) );
+		return new WP_Error( 'keenchat_rate_limited', __( 'Too many messages. Please wait a moment.', 'keenchat-live-chat-telegram-support' ), array( 'status' => 429 ) );
 	}
 	set_transient( $rate_key, $count + 1, MINUTE_IN_SECONDS );
 
@@ -395,8 +395,8 @@ function keenchat_wp_rest_telegram_webhook( WP_REST_Request $request ) {
 
 function keenchat_wp_admin_menu() {
 	add_options_page(
-		__( 'KeenChat Live Chat', 'keenchat-live-chat' ),
-		__( 'KeenChat', 'keenchat-live-chat' ),
+		__( 'KeenChat Live Chat', 'keenchat-live-chat-telegram-support' ),
+		__( 'KeenChat', 'keenchat-live-chat-telegram-support' ),
 		'manage_options',
 		'keenchat-live-chat',
 		'keenchat_wp_render_settings_page'
@@ -432,14 +432,14 @@ function keenchat_wp_handle_admin_actions() {
 			'show_powered_by' => isset( $_POST['show_powered_by'] ) ? '1' : '0',
 		);
 		update_option( 'keenchat_wp_settings', $updated );
-		add_settings_error( 'keenchat_messages', 'keenchat_saved', __( 'Settings saved.', 'keenchat-live-chat' ), 'updated' );
+		add_settings_error( 'keenchat_messages', 'keenchat_saved', __( 'Settings saved.', 'keenchat-live-chat-telegram-support' ), 'updated' );
 	}
 
 	if ( isset( $_POST['keenchat_register_webhook'] ) ) {
 		check_admin_referer( 'keenchat_register_webhook_nonce' );
 		$settings = keenchat_wp_get_settings();
 		if ( empty( $settings['bot_token'] ) ) {
-			add_settings_error( 'keenchat_messages', 'keenchat_no_token', __( 'Please save your Telegram Bot Token first.', 'keenchat-live-chat' ), 'error' );
+			add_settings_error( 'keenchat_messages', 'keenchat_no_token', __( 'Please save your Telegram Bot Token first.', 'keenchat-live-chat-telegram-support' ), 'error' );
 			return;
 		}
 		$webhook_url = rest_url( 'keenchat/v1/telegram-webhook' );
@@ -460,7 +460,7 @@ function keenchat_wp_handle_admin_actions() {
 		} else {
 			$body = json_decode( wp_remote_retrieve_body( $res ), true );
 			if ( ! empty( $body['ok'] ) ) {
-				add_settings_error( 'keenchat_messages', 'keenchat_wh_ok', __( 'Telegram 2-way webhook connected successfully!', 'keenchat-live-chat' ), 'updated' );
+				add_settings_error( 'keenchat_messages', 'keenchat_wh_ok', __( 'Telegram 2-way webhook connected successfully!', 'keenchat-live-chat-telegram-support' ), 'updated' );
 			} else {
 				$desc = isset( $body['description'] ) ? sanitize_text_field( $body['description'] ) : 'Unknown Telegram API error.';
 				add_settings_error( 'keenchat_messages', 'keenchat_wh_fail', $desc, 'error' );
@@ -480,23 +480,23 @@ function keenchat_wp_render_settings_page() {
 	$settings = keenchat_wp_get_settings();
 	?>
 	<div class="wrap">
-		<h1><?php esc_html_e( 'KeenChat – Live Chat & Telegram Support', 'keenchat-live-chat' ); ?></h1>
+		<h1><?php esc_html_e( 'KeenChat – Live Chat & Telegram Support', 'keenchat-live-chat-telegram-support' ); ?></h1>
 		<div class="notice notice-info" style="padding:14px 16px;margin:14px 0;border-left-color:#635BFF;">
-			<p style="margin:0 0 8px;"><strong><?php esc_html_e( 'KeenChat AI Cloud (7-Day Free Trial + Self-Service USDT Upgrade)', 'keenchat-live-chat' ); ?></strong></p>
-			<p style="margin:0 0 10px;"><?php esc_html_e( 'Want WebSocket streaming, AI Knowledge Base auto-replies, and team agent seats? Create a free workspace in seconds to get your Inbox Key.', 'keenchat-live-chat' ); ?></p>
-			<a class="button button-primary" style="background:#635BFF;border-color:#635BFF;" href="https://chat.kitspry.com/console/?surface=agent" target="_blank" rel="noopener"><?php esc_html_e( 'Create Free Cloud Workspace & Get Inbox Key ↗', 'keenchat-live-chat' ); ?></a>
-			<a class="button" style="margin-left:8px;" href="https://kitspry.com/keenchat/" target="_blank" rel="noopener"><?php esc_html_e( 'View Plans & Docs ↗', 'keenchat-live-chat' ); ?></a>
+			<p style="margin:0 0 8px;"><strong><?php esc_html_e( 'KeenChat AI Cloud (7-Day Free Trial + Self-Service USDT Upgrade)', 'keenchat-live-chat-telegram-support' ); ?></strong></p>
+			<p style="margin:0 0 10px;"><?php esc_html_e( 'Want WebSocket streaming, AI Knowledge Base auto-replies, and team agent seats? Create a free workspace in seconds to get your Inbox Key.', 'keenchat-live-chat-telegram-support' ); ?></p>
+			<a class="button button-primary" style="background:#635BFF;border-color:#635BFF;" href="https://chat.kitspry.com/console/?surface=agent" target="_blank" rel="noopener"><?php esc_html_e( 'Create Free Cloud Workspace & Get Inbox Key ↗', 'keenchat-live-chat-telegram-support' ); ?></a>
+			<a class="button" style="margin-left:8px;" href="https://kitspry.com/keenchat/" target="_blank" rel="noopener"><?php esc_html_e( 'View Plans & Docs ↗', 'keenchat-live-chat-telegram-support' ); ?></a>
 		</div>
 		<?php settings_errors( 'keenchat_messages' ); ?>
 		<form method="post" action="">
 			<?php wp_nonce_field( 'keenchat_save_settings_nonce' ); ?>
 			<table class="form-table" role="presentation">
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Enable Live Chat Widget', 'keenchat-live-chat' ); ?></th>
-					<td><label><input type="checkbox" name="enabled" value="1" <?php checked( '1', $settings['enabled'] ); ?>> <?php esc_html_e( 'Show floating chat button on frontend pages', 'keenchat-live-chat' ); ?></label></td>
+					<th scope="row"><?php esc_html_e( 'Enable Live Chat Widget', 'keenchat-live-chat-telegram-support' ); ?></th>
+					<td><label><input type="checkbox" name="enabled" value="1" <?php checked( '1', $settings['enabled'] ); ?>> <?php esc_html_e( 'Show floating chat button on frontend pages', 'keenchat-live-chat-telegram-support' ); ?></label></td>
 				</tr>
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Default Widget Language', 'keenchat-live-chat' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'Default Widget Language', 'keenchat-live-chat-telegram-support' ); ?></th>
 					<td>
 						<select name="default_lang">
 							<option value="en" <?php selected( 'en', $settings['default_lang'] ); ?>>English (visitors can switch EN / 中文)</option>
@@ -505,51 +505,51 @@ function keenchat_wp_render_settings_page() {
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Connection Mode', 'keenchat-live-chat' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'Connection Mode', 'keenchat-live-chat-telegram-support' ); ?></th>
 					<td>
-						<label style="display:block;margin-bottom:8px;"><input type="radio" name="mode" value="telegram_direct" <?php checked( 'telegram_direct', $settings['mode'] ); ?>> <strong><?php esc_html_e( 'Direct Telegram Bridge (Free — Zero external server)', 'keenchat-live-chat' ); ?></strong></label>
-						<label style="display:block;"><input type="radio" name="mode" value="self_hosted" <?php checked( 'self_hosted', $settings['mode'] ); ?>> <strong><?php esc_html_e( 'Connect KeenChat AI Cloud / Self-Hosted Server', 'keenchat-live-chat' ); ?></strong></label>
+						<label style="display:block;margin-bottom:8px;"><input type="radio" name="mode" value="telegram_direct" <?php checked( 'telegram_direct', $settings['mode'] ); ?>> <strong><?php esc_html_e( 'Direct Telegram Bridge (Free — Zero external server)', 'keenchat-live-chat-telegram-support' ); ?></strong></label>
+						<label style="display:block;"><input type="radio" name="mode" value="self_hosted" <?php checked( 'self_hosted', $settings['mode'] ); ?>> <strong><?php esc_html_e( 'Connect KeenChat AI Cloud / Self-Hosted Server', 'keenchat-live-chat-telegram-support' ); ?></strong></label>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="kc_bot_token"><?php esc_html_e( 'Telegram Bot Token', 'keenchat-live-chat' ); ?></label></th>
+					<th scope="row"><label for="kc_bot_token"><?php esc_html_e( 'Telegram Bot Token', 'keenchat-live-chat-telegram-support' ); ?></label></th>
 					<td><input type="password" id="kc_bot_token" name="bot_token" value="<?php echo esc_attr( $settings['bot_token'] ); ?>" class="regular-text" autocomplete="off"></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="kc_chat_id"><?php esc_html_e( 'Telegram Chat / Group ID', 'keenchat-live-chat' ); ?></label></th>
+					<th scope="row"><label for="kc_chat_id"><?php esc_html_e( 'Telegram Chat / Group ID', 'keenchat-live-chat-telegram-support' ); ?></label></th>
 					<td><input type="text" id="kc_chat_id" name="chat_id" value="<?php echo esc_attr( $settings['chat_id'] ); ?>" class="regular-text" placeholder="-1001234567890 or 123456789"></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="kc_pro_endpoint"><?php esc_html_e( 'KeenChat Server URL', 'keenchat-live-chat' ); ?></label></th>
+					<th scope="row"><label for="kc_pro_endpoint"><?php esc_html_e( 'KeenChat Server URL', 'keenchat-live-chat-telegram-support' ); ?></label></th>
 					<td><input type="url" id="kc_pro_endpoint" name="pro_endpoint" value="<?php echo esc_attr( $settings['pro_endpoint'] ); ?>" class="regular-text" placeholder="https://chat.kitspry.com"></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="kc_pro_inbox"><?php esc_html_e( 'Self-Hosted Inbox Key', 'keenchat-live-chat' ); ?></label></th>
+					<th scope="row"><label for="kc_pro_inbox"><?php esc_html_e( 'Self-Hosted Inbox Key', 'keenchat-live-chat-telegram-support' ); ?></label></th>
 					<td><input type="text" id="kc_pro_inbox" name="pro_inbox_key" value="<?php echo esc_attr( $settings['pro_inbox_key'] ); ?>" class="regular-text" placeholder="demo-web"></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="kc_title"><?php esc_html_e( 'Widget Title', 'keenchat-live-chat' ); ?></label></th>
+					<th scope="row"><label for="kc_title"><?php esc_html_e( 'Widget Title', 'keenchat-live-chat-telegram-support' ); ?></label></th>
 					<td><input type="text" id="kc_title" name="widget_title" value="<?php echo esc_attr( $settings['widget_title'] ); ?>" class="regular-text"></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="kc_welcome"><?php esc_html_e( 'Welcome Message', 'keenchat-live-chat' ); ?></label></th>
+					<th scope="row"><label for="kc_welcome"><?php esc_html_e( 'Welcome Message', 'keenchat-live-chat-telegram-support' ); ?></label></th>
 					<td><textarea id="kc_welcome" name="welcome_message" rows="2" class="large-text"><?php echo esc_textarea( $settings['welcome_message'] ); ?></textarea></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="kc_color"><?php esc_html_e( 'Brand Accent Color', 'keenchat-live-chat' ); ?></label></th>
+					<th scope="row"><label for="kc_color"><?php esc_html_e( 'Brand Accent Color', 'keenchat-live-chat-telegram-support' ); ?></label></th>
 					<td><input type="color" id="kc_color" name="primary_color" value="<?php echo esc_attr( $settings['primary_color'] ); ?>"></td>
 				</tr>
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Footer Attribution', 'keenchat-live-chat' ); ?></th>
-					<td><label><input type="checkbox" name="show_powered_by" value="1" <?php checked( '1', $settings['show_powered_by'] ); ?>> <?php esc_html_e( 'Display subtle "Powered by KeenChat" link', 'keenchat-live-chat' ); ?></label></td>
+					<th scope="row"><?php esc_html_e( 'Footer Attribution', 'keenchat-live-chat-telegram-support' ); ?></th>
+					<td><label><input type="checkbox" name="show_powered_by" value="1" <?php checked( '1', $settings['show_powered_by'] ); ?>> <?php esc_html_e( 'Display subtle "Powered by KeenChat" link', 'keenchat-live-chat-telegram-support' ); ?></label></td>
 				</tr>
 			</table>
-			<?php submit_button( __( 'Save Settings', 'keenchat-live-chat' ), 'primary', 'keenchat_save_settings' ); ?>
+			<?php submit_button( __( 'Save Settings', 'keenchat-live-chat-telegram-support' ), 'primary', 'keenchat_save_settings' ); ?>
 		</form>
 		<hr>
 		<form method="post" action="">
 			<?php wp_nonce_field( 'keenchat_register_webhook_nonce' ); ?>
-			<?php submit_button( __( 'Connect Telegram 2-Way Webhook', 'keenchat-live-chat' ), 'secondary', 'keenchat_register_webhook', false ); ?>
+			<?php submit_button( __( 'Connect Telegram 2-Way Webhook', 'keenchat-live-chat-telegram-support' ), 'secondary', 'keenchat_register_webhook', false ); ?>
 		</form>
 	</div>
 	<?php
