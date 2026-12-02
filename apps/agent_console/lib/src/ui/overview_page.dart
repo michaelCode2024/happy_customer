@@ -415,6 +415,8 @@ class OverviewPage extends StatelessWidget {
     final items = <Widget>[
       WorkspaceListRow(
         icon: Icons.chat_bubble_outline_rounded,
+        glyph: KeenChatGlyph.messages,
+        palette: KeenChatIconPalettes.inbox,
         title: '客户会话',
         subtitle: '接待、回复与转接',
         trailing:
@@ -423,6 +425,8 @@ class OverviewPage extends StatelessWidget {
       ),
       WorkspaceListRow(
         icon: Icons.menu_book_outlined,
+        glyph: KeenChatGlyph.knowledge,
+        palette: KeenChatIconPalettes.knowledge,
         title: '知识库',
         subtitle: '标准答案与话术核对',
         trailing:
@@ -432,7 +436,8 @@ class OverviewPage extends StatelessWidget {
       if (isAdmin && onIntegrations != null)
         WorkspaceListRow(
           icon: Icons.code_rounded,
-          iconTone: const Color(0xFF7C5CFC),
+          glyph: KeenChatGlyph.integrations,
+          palette: KeenChatIconPalettes.integration,
           title: '渠道接入',
           subtitle: '复制代码挂到官网',
           trailing: Icon(Icons.chevron_right_rounded,
@@ -442,7 +447,8 @@ class OverviewPage extends StatelessWidget {
       if (isAdmin && onAutomation != null)
         WorkspaceListRow(
           icon: Icons.auto_awesome_rounded,
-          iconTone: const Color(0xFFF97316),
+          glyph: KeenChatGlyph.automation,
+          palette: KeenChatIconPalettes.ai,
           title: '自动接待',
           subtitle: '无人在线时兜底应答',
           trailing: Icon(Icons.chevron_right_rounded,
@@ -452,7 +458,8 @@ class OverviewPage extends StatelessWidget {
       if (isAdmin && onEnterprise != null)
         WorkspaceListRow(
           icon: Icons.group_outlined,
-          iconTone: const Color(0xFF31977C),
+          glyph: KeenChatGlyph.enterprise,
+          palette: KeenChatIconPalettes.enterprise,
           title: '团队成员',
           subtitle: '账号、权限与在线状态',
           trailing: Icon(Icons.chevron_right_rounded,
@@ -595,47 +602,93 @@ class _GreetingBar extends StatelessWidget {
           ],
         );
       }
-      final copy = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      // 桌面端概览页顶栏容器，呈现当前队列状态及常用功能入口。
+      final dark = scheme.brightness == Brightness.dark;
+      final copy = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(children: [
-            Text('工作台',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                    fontSize: 22, fontWeight: FontWeight.w700, height: 1.2)),
-            const SizedBox(width: 8),
-            WorkspaceTag(
-                text: queued > 0 ? '$queued 个待接待' : '队列已清空',
-                tone: queued > 0
-                    ? const Color(0xFFF59F00)
-                    : const Color(0xFF12B886)),
-          ]),
-          const SizedBox(height: 4),
-          Text(
-            '$period好，$greeting。这里汇总当前接待情况与常用入口。',
-            style: TextStyle(
-                fontSize: 12.5, height: 1.5, color: scheme.onSurfaceVariant),
+          const KeenChatColorBadge(
+            icon: Icons.grid_view_rounded,
+            glyph: KeenChatGlyph.overview,
+            palette: KeenChatIconPalettes.overview,
+            size: 40,
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('工作台',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2)),
+                    const SizedBox(width: 8),
+                    WorkspaceTag(
+                        text: queued > 0 ? '$queued 个待接待' : '队列已清空',
+                        tone: queued > 0
+                            ? const Color(0xFFF59F00)
+                            : const Color(0xFF12B886)),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '$period好，$greeting。这里汇总当前接待情况与常用入口。',
+                  style: TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
           ),
         ],
       );
       final action = Row(mainAxisSize: MainAxisSize.min, children: [
-        OutlinedButton.icon(
+        LuminousActionPill(
+          label: '知识库',
+          icon: Icons.menu_book_outlined,
+          glyph: KeenChatGlyph.knowledge,
+          palette: KeenChatIconPalettes.knowledge,
           onPressed: onKnowledge,
-          icon: const Icon(Icons.menu_book_outlined, size: 15),
-          label: const Text('知识库'),
         ),
-        const SizedBox(width: 8),
-        FilledButton.icon(
+        const SizedBox(width: 10),
+        LuminousGradientButton(
+          label: '去接待',
+          icon: Icons.chat_bubble_outline_rounded,
           onPressed: onInbox,
-          icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15),
-          label: const Text('去接待'),
         ),
       ]);
-      return Row(children: [
-        Expanded(child: copy),
-        const SizedBox(width: 16),
-        action,
-      ]);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xFF1A202E) : Colors.white.withAlpha(235),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: dark
+                ? scheme.outlineVariant.withAlpha(120)
+                : const Color(0xFFE2E7FF),
+          ),
+          boxShadow: dark
+              ? null
+              : const [
+                  BoxShadow(
+                    color: Color(0x16635BFF),
+                    blurRadius: 24,
+                    offset: Offset(0, 8),
+                  ),
+                ],
+        ),
+        child: Row(children: [
+          Expanded(child: copy),
+          const SizedBox(width: 16),
+          action,
+        ]),
+      );
     });
   }
 }

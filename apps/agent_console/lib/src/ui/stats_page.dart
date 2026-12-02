@@ -152,20 +152,11 @@ class _StatsPageState extends State<StatsPage> {
                 ),
                 const SizedBox(width: 10),
               ],
-              OutlinedButton.icon(
+              LuminousActionPill(
+                label: '刷新',
+                icon: Icons.refresh_rounded,
+                palette: KeenChatIconPalettes.analytics,
                 onPressed: _load,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF475569),
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFFE2E7FF)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                ),
-                icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: const Text('刷新', style: TextStyle(fontSize: 12.5)),
               ),
             ],
           ),

@@ -1,5 +1,6 @@
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:flutter/services.dart';
@@ -1187,7 +1188,7 @@ class _AutomationPageState extends State<AutomationPage> {
     });
   }
 
-  /// 右侧实时访客聊天窗预览，随左侧草稿实时联动并支持模拟测试。
+  /// 右侧手机端实时访客聊天窗预览，采用拟真全面屏机身外框并随左侧草稿实时联动。
   Widget _buildVisitorPreview() {
     final inboxName = _inboxes
         .where((i) => asString(i['id']) == _inbox)
@@ -1201,340 +1202,540 @@ class _AutomationPageState extends State<AutomationPage> {
         .take(12)
         .toList();
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x224F46E5),
-            blurRadius: 34,
-            offset: Offset(0, 14),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // 机身左侧静音键与音量键装饰条。
+        Positioned(
+          left: -3,
+          top: 96,
+          child: Container(
+            width: 3,
+            height: 24,
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF6E67FF),
-                  Color(0xFF7C3AED),
-                  Color(0xFF9333EA),
-                ],
-              ),
-            ),
-            child: Row(
-              children: [
-                const KeenChatColorBadge(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  glyph: KeenChatGlyph.messages,
-                  palette: KeenChatIconPalettes.ai,
-                  size: 36,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        inboxName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      const Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 3.5,
-                            backgroundColor: Color(0xFF6EE7B7),
-                          ),
-                          SizedBox(width: 5),
-                          Text(
-                            '访客视角实时预览 · 可点击测试',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFFE0E7FF),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => setState(() => _simMessages.clear()),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.white.withAlpha(38),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                  child: const Text('重置预览', style: TextStyle(fontSize: 11)),
-                ),
-              ],
+              color: Color(0xFF3F3F46),
+              borderRadius: BorderRadius.horizontal(left: Radius.circular(2)),
             ),
           ),
-          Container(
-            color: const Color(0xFFFAF9FF),
-            constraints: const BoxConstraints(minHeight: 300, maxHeight: 420),
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.all(16),
+        ),
+        Positioned(
+          left: -3,
+          top: 136,
+          child: Container(
+            width: 3,
+            height: 44,
+            decoration: const BoxDecoration(
+              color: Color(0xFF3F3F46),
+              borderRadius: BorderRadius.horizontal(left: Radius.circular(2)),
+            ),
+          ),
+        ),
+        Positioned(
+          left: -3,
+          top: 190,
+          child: Container(
+            width: 3,
+            height: 44,
+            decoration: const BoxDecoration(
+              color: Color(0xFF3F3F46),
+              borderRadius: BorderRadius.horizontal(left: Radius.circular(2)),
+            ),
+          ),
+        ),
+        // 机身右侧电源键装饰条。
+        Positioned(
+          right: -3,
+          top: 152,
+          child: Container(
+            width: 3,
+            height: 64,
+            decoration: const BoxDecoration(
+              color: Color(0xFF3F3F46),
+              borderRadius: BorderRadius.horizontal(right: Radius.circular(2)),
+            ),
+          ),
+        ),
+        // 手机外框与高光金属中框。
+        Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: const Color(0xFF18181B),
+            borderRadius: BorderRadius.circular(44),
+            border: Border.all(color: const Color(0xFF3F3F46), width: 1.5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x2E1E1B4B),
+                blurRadius: 34,
+                offset: Offset(0, 18),
+              ),
+              BoxShadow(
+                color: Color(0x16635BFF),
+                blurRadius: 16,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAF9FF),
+              borderRadius: BorderRadius.circular(35),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const KeenChatColorBadge(
-                      icon: Icons.smart_toy_outlined,
-                      glyph: KeenChatGlyph.automation,
-                      palette: KeenChatIconPalettes.ai,
-                      size: 28,
+                // 沉浸式手机顶部状态栏（灵动岛）+ 手机端客服导航栏。
+                Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFF635BFF),
+                        Color(0xFF7C3AED),
+                        Color(0xFF9333EA),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(4),
-                            topRight: Radius.circular(14),
-                            bottomLeft: Radius.circular(14),
-                            bottomRight: Radius.circular(14),
-                          ),
-                          border: Border.all(color: const Color(0xFFE5E8FF)),
-                        ),
-                        child: Text(
-                          welcome.isNotEmpty
-                              ? welcome
-                              : '（未配置欢迎语，访客打开窗口后不展示欢迎气泡）',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.5,
-                            color: welcome.isNotEmpty
-                                ? const Color(0xFF334155)
-                                : const Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (guideQuestions.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 36),
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE5E8FF)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            guideTitle.isNotEmpty ? guideTitle : '猜您想问',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF4F46E5),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildPhoneStatusBar(),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 15,
+                              color: Colors.white70,
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          for (final q in guideQuestions)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: () => _simulateVisitorMessage(q),
-                                child: Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 7),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF4F5FF),
-                                    borderRadius: BorderRadius.circular(8),
+                            const SizedBox(width: 6),
+                            const KeenChatColorBadge(
+                              icon: Icons.chat_bubble_outline_rounded,
+                              glyph: KeenChatGlyph.messages,
+                              palette: KeenChatIconPalettes.ai,
+                              size: 32,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    inboxName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
                                   ),
-                                  child: Row(
+                                  const SizedBox(height: 2),
+                                  const Row(
                                     children: [
+                                      CircleAvatar(
+                                        radius: 3,
+                                        backgroundColor: Color(0xFF6EE7B7),
+                                      ),
+                                      SizedBox(width: 4),
                                       Expanded(
                                         child: Text(
-                                          q,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF334155),
+                                          '在线 · 访客实时预览',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            color: Color(0xFFE0E7FF),
                                           ),
-                                        ),
-                                      ),
-                                      const Text(
-                                        '→',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFF635BFF),
                                         ),
                                       ),
                                     ],
                                   ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            TextButton(
+                              onPressed: () =>
+                                  setState(() => _simMessages.clear()),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                backgroundColor: Colors.white.withAlpha(38),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 4),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                              child: const Text('重置',
+                                  style: TextStyle(fontSize: 10.5)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // 固定竖屏比例的手机聊天消息流区域。
+                Container(
+                  color: const Color(0xFFF6F7FB),
+                  height: 430,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+                    children: [
+                      Center(
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE9ECF5),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Text(
+                            '今天 09:41',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const KeenChatColorBadge(
+                            icon: Icons.smart_toy_outlined,
+                            glyph: KeenChatGlyph.automation,
+                            palette: KeenChatIconPalettes.ai,
+                            size: 26,
+                          ),
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 11, vertical: 9),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: const BorderRadius.only(
+                                  topLeft: Radius.circular(4),
+                                  topRight: Radius.circular(14),
+                                  bottomLeft: Radius.circular(14),
+                                  bottomRight: Radius.circular(14),
+                                ),
+                                border:
+                                    Border.all(color: const Color(0xFFE5E8FF)),
+                              ),
+                              child: Text(
+                                welcome.isNotEmpty
+                                    ? welcome
+                                    : '（未配置欢迎语，访客打开窗口后不展示欢迎气泡）',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.48,
+                                  color: welcome.isNotEmpty
+                                      ? const Color(0xFF334155)
+                                      : const Color(0xFF94A3B8),
                                 ),
                               ),
                             ),
+                          ),
                         ],
                       ),
-                    ),
-                  ),
-                ],
-                for (final msg in _simMessages) ...[
-                  const SizedBox(height: 10),
-                  if (msg.visitor)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 260),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
-                          ),
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(14),
-                            topRight: Radius.circular(4),
-                            bottomLeft: Radius.circular(14),
-                            bottomRight: Radius.circular(14),
-                          ),
-                        ),
-                        child: Text(
-                          msg.text,
-                          style: const TextStyle(
-                              fontSize: 12, color: Colors.white),
-                        ),
-                      ),
-                    )
-                  else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const KeenChatColorBadge(
-                          icon: Icons.smart_toy_outlined,
-                          glyph: KeenChatGlyph.automation,
-                          palette: KeenChatIconPalettes.ai,
-                          size: 28,
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
+                      if (guideQuestions.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 33),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 9),
+                            padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(4),
-                                topRight: Radius.circular(14),
-                                bottomLeft: Radius.circular(14),
-                                bottomRight: Radius.circular(14),
-                              ),
+                              borderRadius: BorderRadius.circular(14),
                               border:
                                   Border.all(color: const Color(0xFFE5E8FF)),
                             ),
-                            child: Text(
-                              msg.text,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                height: 1.45,
-                                color: Color(0xFF334155),
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  guideTitle.isNotEmpty ? guideTitle : '猜您想问',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF4F46E5),
+                                  ),
+                                ),
+                                const SizedBox(height: 7),
+                                for (final q in guideQuestions)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 5),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => _simulateVisitorMessage(q),
+                                      child: Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 9, vertical: 6.5),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF4F5FF),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                q,
+                                                style: const TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: Color(0xFF334155),
+                                                ),
+                                              ),
+                                            ),
+                                            const Text(
+                                              '→',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: Color(0xFF635BFF),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ),
                       ],
-                    ),
-                ],
+                      for (final msg in _simMessages) ...[
+                        const SizedBox(height: 10),
+                        if (msg.visitor)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Container(
+                              constraints: const BoxConstraints(maxWidth: 215),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 11, vertical: 8),
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Color(0xFF635BFF),
+                                    Color(0xFF7928CA),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.only(
+                                  topLeft: Radius.circular(14),
+                                  topRight: Radius.circular(4),
+                                  bottomLeft: Radius.circular(14),
+                                  bottomRight: Radius.circular(14),
+                                ),
+                              ),
+                              child: Text(
+                                msg.text,
+                                style: const TextStyle(
+                                    fontSize: 11.5,
+                                    height: 1.4,
+                                    color: Colors.white),
+                              ),
+                            ),
+                          )
+                        else
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const KeenChatColorBadge(
+                                icon: Icons.smart_toy_outlined,
+                                glyph: KeenChatGlyph.automation,
+                                palette: KeenChatIconPalettes.ai,
+                                size: 26,
+                              ),
+                              const SizedBox(width: 7),
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 11, vertical: 8.5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: const BorderRadius.only(
+                                      topLeft: Radius.circular(4),
+                                      topRight: Radius.circular(14),
+                                      bottomLeft: Radius.circular(14),
+                                      bottomRight: Radius.circular(14),
+                                    ),
+                                    border: Border.all(
+                                        color: const Color(0xFFE5E8FF)),
+                                  ),
+                                  child: Text(
+                                    msg.text,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      height: 1.45,
+                                      color: Color(0xFF334155),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+                // 手机端底部输入栏与系统 Home Indicator 横条。
+                Container(
+                  padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    border: Border(top: BorderSide(color: Color(0xFFECEEFF))),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _simInput,
+                              style: const TextStyle(fontSize: 11.5),
+                              decoration: InputDecoration(
+                                hintText: '输入关键词或「人工」试试…',
+                                hintStyle: const TextStyle(
+                                    fontSize: 11.5, color: Color(0xFF94A3B8)),
+                                isDense: true,
+                                filled: true,
+                                fillColor: const Color(0xFFF5F6FA),
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 9),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                  borderSide: const BorderSide(
+                                      color: Color(0xFFE5E8FF)),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                  borderSide: const BorderSide(
+                                      color: Color(0xFF635BFF)),
+                                ),
+                              ),
+                              onSubmitted: (v) {
+                                _simInput.clear();
+                                _simulateVisitorMessage(v);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Tooltip(
+                            message: '发送测试消息',
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: () {
+                                final v = _simInput.text;
+                                _simInput.clear();
+                                _simulateVisitorMessage(v);
+                              },
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Color(0xFF635BFF),
+                                      Color(0xFF7928CA),
+                                    ],
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.arrow_upward_rounded,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        width: 108,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFCBD5E1),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFE5E8FF))),
+        ),
+      ],
+    );
+  }
+
+  /// 构造拟真手机顶部系统状态栏（时间、灵动岛胶囊、信号/Wi-Fi/电量图标）。
+  Widget _buildPhoneStatusBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 9, 16, 6),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 48,
+            child: Text(
+              '09:41',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                letterSpacing: 0.2,
+              ),
             ),
+          ),
+          Expanded(
+            child: Center(
+              child: Container(
+                width: 82,
+                height: 20,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF09090B),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(
+            width: 56,
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _simInput,
-                    style: const TextStyle(fontSize: 12),
-                    decoration: InputDecoration(
-                      hintText: '输入关键词或「人工」试试自动回复…',
-                      hintStyle: const TextStyle(
-                          fontSize: 12, color: Color(0xFF94A3B8)),
-                      isDense: true,
-                      filled: true,
-                      fillColor: const Color(0xFFF8F9FF),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            const BorderSide(color: Color(0xFFE5E8FF)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            const BorderSide(color: Color(0xFF635BFF)),
-                      ),
-                    ),
-                    onSubmitted: (v) {
-                      _simInput.clear();
-                      _simulateVisitorMessage(v);
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: TextButton(
-                    onPressed: () {
-                      final v = _simInput.text;
-                      _simInput.clear();
-                      _simulateVisitorMessage(v);
-                    },
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                    ),
-                    child: const Text('测试',
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600)),
-                  ),
-                ),
+                Icon(Icons.signal_cellular_alt_rounded,
+                    size: 12.5, color: Colors.white),
+                SizedBox(width: 3),
+                Icon(Icons.wifi_rounded, size: 12.5, color: Colors.white),
+                SizedBox(width: 3),
+                Icon(Icons.battery_full_rounded, size: 14, color: Colors.white),
               ],
             ),
           ),
@@ -1956,6 +2157,7 @@ class _AutomationPageState extends State<AutomationPage> {
   Widget _buildAutomationHeader() {
     final enabled = _config['enabled'] == true;
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.white.withAlpha(235),
@@ -2060,10 +2262,12 @@ class _AutomationPageState extends State<AutomationPage> {
                           child: DropdownButton<String>(
                             value: _inbox,
                             isDense: true,
-                            style: const TextStyle(
+                            dropdownColor: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            style: RelayTheme.uiText(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF4338CA),
+                              color: const Color(0xFF4338CA),
                             ),
                             items: [
                               for (final i in _inboxes)
@@ -2103,52 +2307,25 @@ class _AutomationPageState extends State<AutomationPage> {
                 onChanged: (v) => _change('enabled', v),
               ),
               const SizedBox(width: 8),
-              IconButton(
-                tooltip: '刷新配置',
+              LuminousActionPill(
+                label: '刷新',
+                icon: Icons.refresh_rounded,
+                palette: KeenChatIconPalettes.ai,
+                compact: true,
                 onPressed: _loading || _saving || _inbox == null
                     ? null
                     : () => _load(_inbox!),
-                icon: const Icon(Icons.refresh_rounded,
-                    size: 19, color: Color(0xFF64748B)),
               ),
-              const SizedBox(width: 4),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x55635BFF),
-                      blurRadius: 14,
-                      offset: Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: TextButton.icon(
-                  onPressed: _loading || _saving ? null : _save,
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                  ),
-                  icon: Icon(
-                    _dirty ? Icons.save_outlined : Icons.check_rounded,
-                    size: 16,
-                  ),
-                  label: Text(
-                    _saving
-                        ? '保存中…'
-                        : _dirty
-                            ? '保存修改'
-                            : '已同步',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+              const SizedBox(width: 8),
+              LuminousGradientButton(
+                label: _saving
+                    ? '保存中…'
+                    : _dirty
+                        ? '保存修改'
+                        : '已同步',
+                icon: _dirty ? Icons.save_outlined : Icons.check_rounded,
+                loading: _saving,
+                onPressed: _loading || _saving ? null : _save,
               ),
             ],
           ),
@@ -2248,18 +2425,18 @@ class _AutomationPageState extends State<AutomationPage> {
     );
   }
 
-  /// 构造重构后的自动回复主页面（Luminous 浅色紫靛双栏 + 实时访客预览）。
+  /// 构造重构后的自动回复主页面（Luminous 浅色紫靛双栏 + 右侧拟真手机端预览）。
   Widget _buildAutomationRedesign(BuildContext context, double maxWidth) {
-    final twoCol = maxWidth >= 980;
+    final twoCol = maxWidth >= 960;
     return Scaffold(
       backgroundColor: const Color(0xFFFAF8FF),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
+              padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1180),
+                  constraints: const BoxConstraints(maxWidth: 1240),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2305,7 +2482,12 @@ class _AutomationPageState extends State<AutomationPage> {
                         ),
                         const SizedBox(height: 14),
                         if (_mobilePreview)
-                          _buildVisitorPreview()
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 356),
+                              child: _buildVisitorPreview(),
+                            ),
+                          )
                         else ...[
                           _buildAutomationSegmentedTabs(),
                           const SizedBox(height: 16),
@@ -2316,7 +2498,6 @@ class _AutomationPageState extends State<AutomationPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              flex: 7,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -2326,9 +2507,9 @@ class _AutomationPageState extends State<AutomationPage> {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 22),
-                            Expanded(
-                              flex: 5,
+                            const SizedBox(width: 24),
+                            SizedBox(
+                              width: 344,
                               child: _buildVisitorPreview(),
                             ),
                           ],

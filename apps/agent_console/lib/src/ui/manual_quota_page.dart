@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import '../platform/platform_controller.dart';
 import '../api/api_exception.dart';
 import '../util/labels.dart';
@@ -589,21 +591,26 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
                                   Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        OutlinedButton(
-                                            onPressed: _saving
-                                                ? null
-                                                : () => Navigator.pop(
-                                                    context, false),
-                                            child: const Text('取消')),
+                                        LuminousActionPill(
+                                          label: '取消',
+                                          icon: Icons.close_rounded,
+                                          palette: KeenChatIconPalettes.settings,
+                                          onPressed: _saving
+                                              ? null
+                                              : () =>
+                                                  Navigator.pop(context, false),
+                                        ),
                                         const SizedBox(width: 12),
-                                        FilledButton(
-                                            onPressed: _saving ||
-                                                    !widget
-                                                        .controller.isSuperAdmin
-                                                ? null
-                                                : _save,
-                                            child: Text(
-                                                _saving ? '正在保存…' : '确认分配'))
+                                        LuminousGradientButton(
+                                          label: _saving ? '正在保存…' : '确认分配',
+                                          icon: Icons.check_rounded,
+                                          loading: _saving,
+                                          onPressed: _saving ||
+                                                  !widget.controller
+                                                      .isSuperAdmin
+                                              ? null
+                                              : _save,
+                                        ),
                                       ])
                                 ])))),
             body: _loading

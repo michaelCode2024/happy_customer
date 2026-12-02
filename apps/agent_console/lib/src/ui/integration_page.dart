@@ -1021,69 +1021,28 @@ class _IntegrationPageState extends State<IntegrationPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _segmentedTabs(),
-              OutlinedButton.icon(
+              LuminousActionPill(
+                label: AppLocale.tr('接口文档', 'API Docs'),
+                icon: Icons.menu_book_outlined,
+                glyph: KeenChatGlyph.knowledge,
+                palette: KeenChatIconPalettes.knowledge,
+                trailingIcon: Icons.open_in_new_rounded,
                 onPressed: () => _openDocs(),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFFE2E7FF)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                icon: const Icon(Icons.menu_book_outlined, size: 15),
-                label: Text(AppLocale.tr('接口文档', 'API Docs')),
               ),
               if (showSave)
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: _channelSaving || !_channelDirty
-                        ? null
-                        : const LinearGradient(
-                            colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
-                          ),
-                    color: _channelSaving || !_channelDirty
-                        ? const Color(0xFFE2E8F0)
-                        : null,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: _channelSaving || !_channelDirty
-                        ? null
-                        : const [
-                            BoxShadow(
-                              color: Color(0x44635BFF),
-                              blurRadius: 12,
-                              offset: Offset(0, 4),
-                            ),
-                          ],
-                  ),
-                  child: TextButton.icon(
-                    onPressed: _channelSaving || !_channelDirty
-                        ? null
-                        : _saveChannelConfig,
-                    style: TextButton.styleFrom(
-                      foregroundColor: _channelSaving || !_channelDirty
-                          ? const Color(0xFF64748B)
-                          : Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                    ),
-                    icon: Icon(
-                      _channelDirty
-                          ? Icons.save_outlined
-                          : Icons.check_rounded,
-                      size: 16,
-                    ),
-                    label: Text(
-                      _channelSaving
-                          ? AppLocale.tr('保存中…', 'Saving...')
-                          : _channelDirty
-                              ? AppLocale.tr('保存修改', 'Save Changes')
-                              : AppLocale.tr('已保存', 'Saved'),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+                LuminousGradientButton(
+                  label: _channelSaving
+                      ? AppLocale.tr('保存中…', 'Saving...')
+                      : _channelDirty
+                          ? AppLocale.tr('保存修改', 'Save Changes')
+                          : AppLocale.tr('已保存', 'Saved'),
+                  icon: _channelDirty
+                      ? Icons.save_outlined
+                      : Icons.check_rounded,
+                  loading: _channelSaving,
+                  onPressed: _channelSaving || !_channelDirty
+                      ? null
+                      : _saveChannelConfig,
                 ),
             ],
           ),
@@ -1136,95 +1095,37 @@ class _IntegrationPageState extends State<IntegrationPage> {
     );
   }
 
-  /// 四段式彩色微立体图标胶囊分段器，与自动回复、知识库保持统一视觉。
+  /// 四段式彩色微立体图标胶囊分段器，复用共享 [LuminousSegmentedTabs]。
   Widget _segmentedTabs() {
-    final specs = [
-      (
-        label: AppLocale.tr('多端接入', 'Embed'),
-        icon: Icons.code_rounded,
-        glyph: KeenChatGlyph.integrations,
-        palette: KeenChatIconPalettes.integration,
-      ),
-      (
-        label: AppLocale.tr('窗口装修', 'Appearance'),
-        icon: Icons.palette_outlined,
-        glyph: KeenChatGlyph.aiSparkle,
-        palette: KeenChatIconPalettes.ai,
-      ),
-      (
-        label: 'Telegram',
-        icon: Icons.send_rounded,
-        glyph: KeenChatGlyph.channels,
-        palette: KeenChatIconPalettes.overview,
-      ),
-      (
-        label: AppLocale.tr('开发者', 'Developers'),
-        icon: Icons.vpn_key_outlined,
-        glyph: KeenChatGlyph.menuTune,
-        palette: KeenChatIconPalettes.analytics,
-      ),
-    ];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F2FF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E8FF)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < specs.length; i++) ...[
-            if (i > 0) const SizedBox(width: 4),
-            GestureDetector(
-              onTap: () => setState(() => _tab = i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: _tab == i ? Colors.white : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: _tab == i
-                      ? [
-                          BoxShadow(
-                            color: const Color(0xFF635BFF).withOpacity(0.14),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    KeenChatColorBadge(
-                      icon: specs[i].icon,
-                      glyph: specs[i].glyph,
-                      palette: specs[i].palette,
-                      size: 20,
-                      radius: 6,
-                      elevated: false,
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      specs[i].label,
-                      style: RelayTheme.uiText(
-                        fontSize: 12.5,
-                        fontWeight:
-                            _tab == i ? FontWeight.w700 : FontWeight.w500,
-                        color: _tab == i
-                            ? const Color(0xFF4F46E5)
-                            : const Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
+    return LuminousSegmentedTabs(
+      selectedIndex: _tab,
+      onSelected: (i) => setState(() => _tab = i),
+      specs: [
+        LuminousSegmentedTabSpec(
+          label: AppLocale.tr('多端接入', 'Embed'),
+          icon: Icons.code_rounded,
+          glyph: KeenChatGlyph.integrations,
+          palette: KeenChatIconPalettes.integration,
+        ),
+        LuminousSegmentedTabSpec(
+          label: AppLocale.tr('窗口装修', 'Appearance'),
+          icon: Icons.palette_outlined,
+          glyph: KeenChatGlyph.aiSparkle,
+          palette: KeenChatIconPalettes.ai,
+        ),
+        const LuminousSegmentedTabSpec(
+          label: 'Telegram',
+          icon: Icons.send_rounded,
+          glyph: KeenChatGlyph.channels,
+          palette: KeenChatIconPalettes.overview,
+        ),
+        LuminousSegmentedTabSpec(
+          label: AppLocale.tr('开发者', 'Developers'),
+          icon: Icons.vpn_key_outlined,
+          glyph: KeenChatGlyph.menuTune,
+          palette: KeenChatIconPalettes.analytics,
+        ),
+      ],
     );
   }
 
@@ -1486,24 +1387,22 @@ class _IntegrationPageState extends State<IntegrationPage> {
           Wrap(
             spacing: 12,
             runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              FilledButton.icon(
+              LuminousGradientButton(
+                label: AppLocale.tr('保存并激活双向 Webhook', 'Save & Connect Webhook'),
+                icon: Icons.check_circle_outline,
+                loading: _tgSaving,
                 onPressed: _tgSaving
                     ? null
                     : () => _saveTelegram(registerWebhook: true),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF635BFF),
-                  foregroundColor: Colors.white,
-                ),
-                icon: const Icon(Icons.check_circle_outline, size: 16),
-                label: Text(
-                  AppLocale.tr('保存并激活双向 Webhook', 'Save & Connect Webhook'),
-                ),
               ),
-              OutlinedButton.icon(
+              LuminousActionPill(
+                label: AppLocale.tr('发送测试消息', 'Send Test Message'),
+                icon: Icons.send_outlined,
+                glyph: KeenChatGlyph.channels,
+                palette: KeenChatIconPalettes.overview,
                 onPressed: _tgTesting ? null : _testTelegram,
-                icon: const Icon(Icons.send_outlined, size: 16),
-                label: Text(AppLocale.tr('发送测试消息', 'Send Test Message')),
               ),
             ],
           ),
@@ -1748,14 +1647,22 @@ class _IntegrationPageState extends State<IntegrationPage> {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: channel.accent.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(channel.icon, size: 18, color: channel.accent),
+              KeenChatColorBadge(
+                icon: channel.icon,
+                glyph: index == 0
+                    ? KeenChatGlyph.integrations
+                    : index == 1
+                        ? KeenChatGlyph.channels
+                        : KeenChatGlyph.mobileApp,
+                palette: index == 0
+                    ? KeenChatIconPalettes.integration
+                    : index == 1
+                        ? KeenChatIconPalettes.groups
+                        : KeenChatIconPalettes.ai,
+                size: 34,
+                iconSize: 17,
+                radius: 10,
+                elevated: selected,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1827,7 +1734,12 @@ class _IntegrationPageState extends State<IntegrationPage> {
                     : '${current.title} · ${AppLocale.tr('访问链接', 'Access URL')}',
               ),
             ),
-            OutlinedButton.icon(
+            LuminousActionPill(
+              label: AppLocale.tr('测试打开', 'Preview'),
+              icon: Icons.open_in_new_rounded,
+              glyph: KeenChatGlyph.channels,
+              palette: KeenChatIconPalettes.overview,
+              compact: true,
               onPressed: current.preview.isEmpty
                   ? null
                   : () {
@@ -1835,14 +1747,6 @@ class _IntegrationPageState extends State<IntegrationPage> {
                         _notice('请在网页版打开渠道预览');
                       }
                     },
-              style: OutlinedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(9),
-                ),
-              ),
-              icon: const Icon(Icons.open_in_new_rounded, size: 14),
-              label: Text(AppLocale.tr('测试打开', 'Preview')),
             ),
           ],
         ),
@@ -2177,16 +2081,19 @@ class _IntegrationPageState extends State<IntegrationPage> {
       children: [
         Row(
           children: [
-            Expanded(child: _blockTitle(AppLocale.tr('服务端密钥', 'API Keys'))),
-            FilledButton.icon(
-              onPressed: _createKey,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF635BFF),
-                foregroundColor: Colors.white,
-                visualDensity: VisualDensity.compact,
+            Expanded(
+              child: _blockTitle(
+                AppLocale.tr('服务端密钥', 'API Keys'),
+                icon: Icons.vpn_key_outlined,
+                glyph: KeenChatGlyph.menuTune,
+                palette: KeenChatIconPalettes.integration,
               ),
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: Text(AppLocale.tr('创建密钥', 'Create Key')),
+            ),
+            LuminousGradientButton(
+              label: AppLocale.tr('创建密钥', 'Create Key'),
+              icon: Icons.add_rounded,
+              compact: true,
+              onPressed: _createKey,
             ),
           ],
         ),
@@ -2242,15 +2149,19 @@ class _IntegrationPageState extends State<IntegrationPage> {
         Row(
           children: [
             Expanded(
-              child: _blockTitle(AppLocale.tr('事件回调 (Webhook)', 'Webhooks')),
-            ),
-            OutlinedButton.icon(
-              onPressed: _createHook,
-              style: OutlinedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
+              child: _blockTitle(
+                AppLocale.tr('事件回调 (Webhook)', 'Webhooks'),
+                icon: Icons.webhook_rounded,
+                glyph: KeenChatGlyph.channels,
+                palette: KeenChatIconPalettes.analytics,
               ),
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: Text(AppLocale.tr('新增回调', 'Add Webhook')),
+            ),
+            LuminousActionPill(
+              label: AppLocale.tr('新增回调', 'Add Webhook'),
+              icon: Icons.add_rounded,
+              palette: KeenChatIconPalettes.analytics,
+              compact: true,
+              onPressed: _createHook,
             ),
           ],
         ),
@@ -2357,6 +2268,9 @@ class _IntegrationPageState extends State<IntegrationPage> {
             Expanded(
               child: _blockTitle(
                 AppLocale.tr('已登录用户身份对接', 'Authenticated Visitor Identity'),
+                icon: Icons.verified_user_outlined,
+                glyph: KeenChatGlyph.enterprise,
+                palette: KeenChatIconPalettes.groups,
               ),
             ),
             Container(
@@ -2651,14 +2565,39 @@ useEffect(() => {
     );
   }
 
-  Widget _blockTitle(String text) => Text(
-        text,
-        style: RelayTheme.uiText(
-          fontSize: 14.5,
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFF1E1B4B),
+  /// 构造卡片内小节标题，可选配 24px KeenChat 彩色微立体小徽章。
+  Widget _blockTitle(
+    String text, {
+    IconData? icon,
+    KeenChatGlyph? glyph,
+    KeenChatIconPalette? palette,
+  }) {
+    final titleWidget = Text(
+      text,
+      style: RelayTheme.uiText(
+        fontSize: 14.5,
+        fontWeight: FontWeight.w700,
+        color: const Color(0xFF1E1B4B),
+      ),
+    );
+    if (icon == null) return titleWidget;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        KeenChatColorBadge(
+          icon: icon,
+          glyph: glyph,
+          palette: palette ?? KeenChatIconPalettes.integration,
+          size: 24,
+          iconSize: 13,
+          radius: 7,
+          elevated: false,
         ),
-      );
+        const SizedBox(width: 8),
+        Flexible(child: titleWidget),
+      ],
+    );
+  }
 
   Widget _valueCard(String label, String value) {
     final scheme = Theme.of(context).colorScheme;

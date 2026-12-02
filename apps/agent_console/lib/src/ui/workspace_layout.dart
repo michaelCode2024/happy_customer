@@ -259,7 +259,7 @@ class WorkspaceTabs extends StatelessWidget {
   }
 }
 
-/// 统一的面板容器：白底、12 圆角、1px 描边，可选标题行与右侧操作。
+/// 统一的面板容器：白底、16 圆角、1px 描边，可选彩色微立体图标标题行与右侧操作。
 class WorkspaceCard extends StatelessWidget {
   const WorkspaceCard({
     super.key,
@@ -267,6 +267,8 @@ class WorkspaceCard extends StatelessWidget {
     this.title,
     this.subtitle,
     this.icon,
+    this.glyph,
+    this.palette,
     this.actions = const [],
     this.padding = WbTokens.cardPadding,
     this.headerPadding,
@@ -277,6 +279,8 @@ class WorkspaceCard extends StatelessWidget {
   final String? title;
   final String? subtitle;
   final IconData? icon;
+  final KeenChatGlyph? glyph;
+  final KeenChatIconPalette? palette;
   final List<Widget> actions;
   final EdgeInsets padding;
   final EdgeInsets? headerPadding;
@@ -293,7 +297,7 @@ class WorkspaceCard extends StatelessWidget {
       children: [
         if (hasHeader)
           Container(
-            padding: headerPadding ?? const EdgeInsets.fromLTRB(14, 12, 12, 10),
+            padding: headerPadding ?? const EdgeInsets.fromLTRB(16, 12, 14, 10),
             decoration: BoxDecoration(
               border: Border(
                 bottom:
@@ -303,16 +307,16 @@ class WorkspaceCard extends StatelessWidget {
             child: Row(
               children: [
                 if (icon != null) ...[
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: RelayTheme.surfaceLavender,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(icon, size: 15, color: scheme.primary),
+                  KeenChatColorBadge(
+                    icon: icon!,
+                    glyph: glyph,
+                    palette: palette ?? _paletteForIcon(icon!),
+                    size: 28,
+                    iconSize: 15,
+                    radius: 8,
+                    elevated: false,
                   ),
-                  const SizedBox(width: 9),
+                  const SizedBox(width: 10),
                 ],
                 Expanded(
                   child: Column(
@@ -383,12 +387,16 @@ class WorkspaceKpiCard extends StatelessWidget {
       required this.label,
       required this.value,
       required this.icon,
+      this.glyph,
+      this.palette,
       this.tone,
       this.caption,
       this.trend,
       this.onTap});
   final String label, value;
   final IconData icon;
+  final KeenChatGlyph? glyph;
+  final KeenChatIconPalette? palette;
   final Color? tone;
   final String? caption;
   final String? trend;
@@ -398,7 +406,9 @@ class WorkspaceKpiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final color = tone ?? scheme.primary;
+    final resolvedPalette =
+        palette ?? _paletteForTone(tone) ?? _paletteForIcon(icon);
+    final color = tone ?? resolvedPalette.gradientEnd;
     final content = Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
       child: Column(
@@ -414,27 +424,14 @@ class WorkspaceKpiCard extends StatelessWidget {
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                           color: scheme.onSurfaceVariant))),
-              Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          color.withOpacity(.95),
-                          color.withOpacity(.75),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: color.withOpacity(.22),
-                          blurRadius: 12,
-                          offset: const Offset(0, 6),
-                        ),
-                      ]),
-                  child: Icon(icon, size: 15, color: Colors.white)),
+              KeenChatColorBadge(
+                icon: icon,
+                glyph: glyph,
+                palette: resolvedPalette,
+                size: 34,
+                iconSize: 17,
+                radius: 10,
+              ),
             ]),
             const SizedBox(height: 8),
             Row(
@@ -678,13 +675,15 @@ class WorkspaceEmptyState extends StatelessWidget {
   }
 }
 
-/// 列表行：左侧图标块 + 主副标题 + 尾部内容。
+/// 列表行：左侧彩色微立体图标块 + 主副标题 + 尾部内容。
 class WorkspaceListRow extends StatelessWidget {
   const WorkspaceListRow({
     super.key,
     required this.title,
     this.subtitle,
     this.icon,
+    this.glyph,
+    this.palette,
     this.iconTone,
     this.leading,
     this.trailing,
@@ -696,6 +695,8 @@ class WorkspaceListRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData? icon;
+  final KeenChatGlyph? glyph;
+  final KeenChatIconPalette? palette;
   final Color? iconTone;
   final Widget? leading;
   final Widget? trailing;
@@ -706,7 +707,6 @@ class WorkspaceListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final tone = iconTone ?? scheme.primary;
     final content = Container(
       color: selected ? scheme.primary.withOpacity(.05) : Colors.transparent,
       padding: padding,
@@ -714,14 +714,15 @@ class WorkspaceListRow extends StatelessWidget {
         if (leading != null)
           leading!
         else if (icon != null)
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: tone.withOpacity(.08),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 16, color: tone),
+          KeenChatColorBadge(
+            icon: icon!,
+            glyph: glyph,
+            palette:
+                palette ?? _paletteForTone(iconTone) ?? _paletteForIcon(icon!),
+            size: 32,
+            iconSize: 16,
+            radius: 9,
+            elevated: false,
           ),
         if (leading != null || icon != null) const SizedBox(width: 10),
         Expanded(
@@ -766,6 +767,8 @@ class WorkspaceListCard extends StatelessWidget {
     this.title,
     this.subtitle,
     this.icon,
+    this.glyph,
+    this.palette,
     this.actions = const [],
     this.empty,
     this.padded = false,
@@ -774,6 +777,8 @@ class WorkspaceListCard extends StatelessWidget {
   final String? title;
   final String? subtitle;
   final IconData? icon;
+  final KeenChatGlyph? glyph;
+  final KeenChatIconPalette? palette;
   final List<Widget> actions;
   final Widget? empty;
   final bool padded;
@@ -785,6 +790,8 @@ class WorkspaceListCard extends StatelessWidget {
       title: title,
       subtitle: subtitle,
       icon: icon,
+      glyph: glyph,
+      palette: palette,
       actions: actions,
       padding: padded ? WbTokens.cardPadding : EdgeInsets.zero,
       child: children.isEmpty
@@ -883,4 +890,464 @@ class WorkspacePair extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: children);
       });
+}
+
+/// 根据图标语义自动映射对应的 [KeenChatIconPalette]，供公共卡片与列表行复用。
+KeenChatIconPalette _paletteForIcon(IconData icon) {
+  final glyph = KeenChatIconPalettes.glyphForIconData(icon);
+  switch (glyph) {
+    case KeenChatGlyph.messages:
+      return KeenChatIconPalettes.inbox;
+    case KeenChatGlyph.groups:
+      return KeenChatIconPalettes.groups;
+    case KeenChatGlyph.overview:
+      return KeenChatIconPalettes.overview;
+    case KeenChatGlyph.knowledge:
+      return KeenChatIconPalettes.knowledge;
+    case KeenChatGlyph.stats:
+      return KeenChatIconPalettes.analytics;
+    case KeenChatGlyph.integrations:
+      return KeenChatIconPalettes.integration;
+    case KeenChatGlyph.automation:
+    case KeenChatGlyph.aiSparkle:
+      return KeenChatIconPalettes.ai;
+    case KeenChatGlyph.channels:
+      return KeenChatIconPalettes.channels;
+    case KeenChatGlyph.enterprise:
+    case KeenChatGlyph.crownPro:
+      return KeenChatIconPalettes.enterprise;
+    case KeenChatGlyph.settings:
+      return KeenChatIconPalettes.settings;
+    default:
+      if (icon == Icons.history_rounded ||
+          icon == Icons.schedule_rounded ||
+          icon == Icons.receipt_long_outlined) {
+        return KeenChatIconPalettes.overview;
+      }
+      if (icon == Icons.lightbulb_outline_rounded ||
+          icon == Icons.inbox_outlined ||
+          icon == Icons.notifications_active_outlined) {
+        return KeenChatIconPalettes.warning;
+      }
+      if (icon == Icons.people_outline_rounded ||
+          icon == Icons.people_alt_outlined ||
+          icon == Icons.group_outlined) {
+        return KeenChatIconPalettes.groups;
+      }
+      if (icon == Icons.show_chart_rounded ||
+          icon == Icons.leaderboard_outlined ||
+          icon == Icons.bar_chart_rounded) {
+        return KeenChatIconPalettes.analytics;
+      }
+      if (icon == Icons.security_outlined ||
+          icon == Icons.shield_outlined ||
+          icon == Icons.lock_outline) {
+        return KeenChatIconPalettes.enterprise;
+      }
+      return KeenChatIconPalettes.inbox;
+  }
+}
+
+/// 根据调用方传入的强调色匹配最接近的 [KeenChatIconPalette]。
+KeenChatIconPalette? _paletteForTone(Color? tone) {
+  if (tone == null) return null;
+  final hex = tone.value & 0xFFFFFF;
+  if (hex == 0xF97316 || hex == 0xF59F00 || hex == 0xF59E0B || hex == 0xEA580C) {
+    return KeenChatIconPalettes.warning;
+  }
+  if (hex == 0x31977C || hex == 0x12B886 || hex == 0x10B981 || hex == 0x059669) {
+    return KeenChatIconPalettes.groups;
+  }
+  if (hex == 0x0EA5E9 || hex == 0x38BDF8 || hex == 0x2563EB || hex == 0x0284C7) {
+    return KeenChatIconPalettes.overview;
+  }
+  if (hex == 0x7C5CFC || hex == 0xA855F7 || hex == 0x9333EA) {
+    return KeenChatIconPalettes.ai;
+  }
+  if (hex == 0xEC4899 || hex == 0xE11D48 || hex == 0xFB7185) {
+    return KeenChatIconPalettes.enterprise;
+  }
+  if (hex == 0x635BFF || hex == 0x4F46E5) {
+    return KeenChatIconPalettes.inbox;
+  }
+  return null;
+}
+
+/// Luminous 彩色微立体图标胶囊按钮。
+///
+/// 视觉与分段胶囊页签保持同款高度、圆角与 20px 彩色微立体小图标，
+/// 用于替代旧版单色线条 `OutlinedButton.icon`（如接口文档、刷新、新窗口预览、退出登录等）。
+class LuminousActionPill extends StatelessWidget {
+  /// 创建一个 Luminous 彩色微立体胶囊按钮。
+  ///
+  /// [icon] 为兜底图标，[glyph] 为可选自研矢量图形，[palette] 指定微立体徽章色板；
+  /// [trailingIcon] 可选右侧轻量尾标（如外链箭头），[danger] 为 true 时采用浅玫红警示底色。
+  const LuminousActionPill({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.glyph,
+    this.palette,
+    this.trailingIcon,
+    this.danger = false,
+    this.compact = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final KeenChatGlyph? glyph;
+  final KeenChatIconPalette? palette;
+  final IconData? trailingIcon;
+  final bool danger;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final enabled = onPressed != null;
+    final resolvedPalette = palette ??
+        (danger ? KeenChatIconPalettes.enterprise : _paletteForIcon(icon));
+    final bgColor = danger
+        ? (dark ? const Color(0xFF331822) : const Color(0xFFFFF1F2))
+        : (dark ? const Color(0xFF1F273B) : Colors.white);
+    final borderColor = danger
+        ? (dark ? const Color(0xFF7F1D3A) : const Color(0xFFFECDD3))
+        : (dark
+            ? scheme.outlineVariant.withAlpha(140)
+            : const Color(0xFFE2E7FF));
+    final textColor = danger
+        ? (dark ? const Color(0xFFFDA4AF) : const Color(0xFFE11D48))
+        : (dark ? scheme.onSurface : const Color(0xFF334155));
+
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.55,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 10 : 12,
+              vertical: compact ? 6 : 8,
+            ),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: borderColor),
+              boxShadow: dark || danger
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: const Color(0xFF635BFF).withAlpha(14),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                KeenChatColorBadge(
+                  icon: icon,
+                  glyph: glyph,
+                  palette: resolvedPalette,
+                  size: compact ? 18 : 20,
+                  iconSize: compact ? 11 : 12,
+                  radius: 6,
+                  elevated: false,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  label,
+                  style: RelayTheme.uiText(
+                    fontSize: compact ? 12 : 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
+                  ),
+                ),
+                if (trailingIcon != null) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    trailingIcon,
+                    size: 13,
+                    color: textColor.withAlpha(160),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Luminous 紫靛渐变主操作按钮。
+///
+/// 采用 `#635BFF → #7928CA` 品牌紫靛渐变与柔和弥散光晕，
+/// 禁用或加载中自动切换为低饱和灰底，用于各页面主提交、新建与保存动作。
+class LuminousGradientButton extends StatelessWidget {
+  /// 创建一个紫靛渐变主操作按钮。
+  ///
+  /// [loading] 为 true 时展示轻量进度指示器并禁用点击；[compact] 适配卡片内工具区。
+  const LuminousGradientButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.loading = false,
+    this.compact = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool loading;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = onPressed == null || loading;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: disabled
+            ? null
+            : const LinearGradient(
+                colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+              ),
+        color: disabled
+            ? (dark ? const Color(0xFF283148) : const Color(0xFFE2E8F0))
+            : null,
+        borderRadius: BorderRadius.circular(compact ? 10 : 12),
+        boxShadow: disabled
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x44635BFF),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: disabled ? null : onPressed,
+          borderRadius: BorderRadius.circular(compact ? 10 : 12),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 12 : 14,
+              vertical: compact ? 8 : 10,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (loading) ...[
+                  SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: disabled
+                          ? const Color(0xFF64748B)
+                          : Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                ] else if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: compact ? 15 : 16,
+                    color: disabled ? const Color(0xFF64748B) : Colors.white,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: RelayTheme.uiText(
+                    fontSize: compact ? 12 : 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: disabled ? const Color(0xFF64748B) : Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// [LuminousSegmentedTabs] 的单个分段页签配置模型。
+class LuminousSegmentedTabSpec {
+  /// 构造单个彩色胶囊页签项。
+  const LuminousSegmentedTabSpec({
+    required this.label,
+    required this.icon,
+    required this.palette,
+    this.glyph,
+    this.badge,
+    this.pro = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final KeenChatIconPalette palette;
+  final KeenChatGlyph? glyph;
+  final String? badge;
+  final bool pro;
+}
+
+/// Luminous 彩色微立体图标胶囊分段切换器。
+///
+/// 统一采用浅薰衣草底轨（`#F1F2FF`）与纯白悬浮选中胶囊，
+/// 每一项配备 `20×20` 彩色微立体徽章，用于替代旧版下划线 `TabBar` 与各页手写分段器。
+class LuminousSegmentedTabs extends StatelessWidget {
+  /// 创建一个彩色微立体图标胶囊分段切换器。
+  const LuminousSegmentedTabs({
+    super.key,
+    required this.specs,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<LuminousSegmentedTabSpec> specs;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xFF1A2236) : const Color(0xFFF1F2FF),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: dark
+                ? scheme.outlineVariant.withAlpha(120)
+                : const Color(0xFFE5E8FF),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+          for (var i = 0; i < specs.length; i++) ...[
+            if (i > 0) const SizedBox(width: 4),
+            Semantics(
+              button: true,
+              selected: selectedIndex == i,
+              child: GestureDetector(
+                onTap: () => onSelected(i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: selectedIndex == i
+                        ? (dark ? const Color(0xFF283148) : Colors.white)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: selectedIndex == i && !dark
+                        ? [
+                            BoxShadow(
+                              color: const Color(0xFF635BFF).withAlpha(36),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      KeenChatColorBadge(
+                        icon: specs[i].icon,
+                        glyph: specs[i].glyph,
+                        palette: specs[i].palette,
+                        size: 20,
+                        iconSize: 12,
+                        radius: 6,
+                        elevated: false,
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        specs[i].label,
+                        style: RelayTheme.uiText(
+                          fontSize: 12.5,
+                          fontWeight: selectedIndex == i
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: selectedIndex == i
+                              ? (dark
+                                  ? Colors.white
+                                  : const Color(0xFF4F46E5))
+                              : (dark
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF64748B)),
+                        ),
+                      ),
+                      if (specs[i].badge != null) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: selectedIndex == i
+                                ? const Color(0xFFEEF2FF)
+                                : const Color(0xFFE2E8F0).withAlpha(150),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            specs[i].badge!,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: selectedIndex == i
+                                  ? const Color(0xFF4F46E5)
+                                  : const Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (specs[i].pro) ...[
+                        const SizedBox(width: 5),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F172A),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Text(
+                            'PRO',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFFCD34D),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+      ),
+    );
+  }
 }

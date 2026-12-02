@@ -5,6 +5,7 @@ import 'package:tongyu_agent_console/src/ui/product_brand.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/platform/platform_models.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/platform_account_page.dart';
 
@@ -1149,74 +1150,205 @@ class _PlatformTopBar extends StatelessWidget {
       PlatformSection.about: Icons.settings_outlined,
       PlatformSection.account: Icons.security_outlined,
     };
-    return WorkspacePageHeader(
-      title: title,
-      description: descriptions[section] ?? ProductBrand.platformTitle,
-      icon: icons[section] ?? Icons.admin_panel_settings_outlined,
-      actions: [
-        const LanguageSwitchButton(compact: true),
-        const SizedBox(width: 6),
-        if (operatorAvatarUrl.isNotEmpty) ...[
-          ClipOval(
-            child: Image.network(
-              operatorAvatarUrl,
-              width: 24,
-              height: 24,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-            ),
+    const palettes = <PlatformSection, KeenChatIconPalette>{
+      PlatformSection.overview: KeenChatIconPalettes.overview,
+      PlatformSection.tenants: KeenChatIconPalettes.enterprise,
+      PlatformSection.plans: KeenChatIconPalettes.knowledge,
+      PlatformSection.history: KeenChatIconPalettes.analytics,
+      PlatformSection.about: KeenChatIconPalettes.settings,
+      PlatformSection.account: KeenChatIconPalettes.inbox,
+    };
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    // 平台管理端磨砂顶栏：展示当前栏目彩色微立体图标、管理员身份及高频操作按钮。
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF1A202E) : Colors.white.withAlpha(235),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: dark
+              ? scheme.outlineVariant.withAlpha(120)
+              : const Color(0xFFE2E7FF),
+        ),
+        boxShadow: dark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x16635BFF),
+                  blurRadius: 24,
+                  offset: Offset(0, 8),
+                ),
+              ],
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 14,
+        runSpacing: 12,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              KeenChatColorBadge(
+                icon: icons[section] ?? Icons.admin_panel_settings_outlined,
+                palette: palettes[section] ?? KeenChatIconPalettes.inbox,
+                size: 40,
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    descriptions[section] ?? ProductBrand.platformTitle,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(width: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const LanguageSwitchButton(compact: true),
+              if (operatorAvatarUrl.isNotEmpty)
+                ClipOval(
+                  child: Image.network(
+                    operatorAvatarUrl,
+                    width: 24,
+                    height: 24,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+              if (operatorName.isNotEmpty)
+                Text(
+                  operatorName,
+                  style: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              LuminousActionPill(
+                label: AppLocale.tr('刷新', 'Refresh'),
+                icon: Icons.refresh_rounded,
+                palette: palettes[section] ?? KeenChatIconPalettes.overview,
+                compact: true,
+                onPressed: busy ? null : onRefresh,
+              ),
+              if (onCreateTenant != null)
+                LuminousGradientButton(
+                  label: AppLocale.tr('开通企业', 'New Tenant'),
+                  icon: Icons.add_rounded,
+                  compact: true,
+                  onPressed: busy ? null : onCreateTenant,
+                ),
+              if (onSignOut != null)
+                LuminousActionPill(
+                  label: AppLocale.tr('退出', 'Sign Out'),
+                  icon: Icons.logout_rounded,
+                  danger: true,
+                  compact: true,
+                  onPressed: onSignOut,
+                ),
+            ],
+          ),
         ],
-        if (operatorName.isNotEmpty) ...[
-          Text(operatorName, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500)),
-          const SizedBox(width: 6),
-        ],
-        IconButton(
-            tooltip: '刷新',
-            onPressed: busy ? null : onRefresh,
-            icon: const Icon(Icons.refresh)),
-        if (onCreateTenant != null)
-          FilledButton.icon(
-              onPressed: busy ? null : onCreateTenant,
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('开通企业')),
-        if (onSignOut != null)
-          IconButton(
-              tooltip: '退出登录',
-              onPressed: onSignOut,
-              icon: const Icon(Icons.logout)),
-      ],
+      ),
     );
   }
 }
 
-class _PlatformSettings extends StatelessWidget {
+/// 平台设置二级分段容器，采用彩色微立体胶囊切换服务配置、智能服务与账号安全。
+class _PlatformSettings extends StatefulWidget {
   const _PlatformSettings(
       {super.key, required this.controller, this.index = 0});
   final PlatformController controller;
   final int index;
+
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-      length: 3,
-      initialIndex: index,
-      child: Column(children: [
-        Container(
-            color: Theme.of(context).colorScheme.surface,
+  State<_PlatformSettings> createState() => _PlatformSettingsState();
+}
+
+class _PlatformSettingsState extends State<_PlatformSettings> {
+  late int _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.index.clamp(0, 2);
+  }
+
+  @override
+  void didUpdateWidget(covariant _PlatformSettings oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) {
+      _selected = widget.index.clamp(0, 2);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+          child: Align(
             alignment: Alignment.centerLeft,
-            child: const TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: [
-                  Tab(text: '服务配置'),
-                  Tab(text: '智能服务'),
-                  Tab(text: '账号安全')
-                ])),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: LuminousSegmentedTabs(
+                selectedIndex: _selected,
+                onSelected: (i) => setState(() => _selected = i),
+                specs: const [
+                  LuminousSegmentedTabSpec(
+                    label: '服务配置',
+                    icon: Icons.settings_outlined,
+                    glyph: KeenChatGlyph.settings,
+                    palette: KeenChatIconPalettes.settings,
+                  ),
+                  LuminousSegmentedTabSpec(
+                    label: '智能服务',
+                    icon: Icons.auto_awesome_outlined,
+                    glyph: KeenChatGlyph.aiSparkle,
+                    palette: KeenChatIconPalettes.ai,
+                  ),
+                  LuminousSegmentedTabSpec(
+                    label: '账号安全',
+                    icon: Icons.security_outlined,
+                    glyph: KeenChatGlyph.enterprise,
+                    palette: KeenChatIconPalettes.enterprise,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         Expanded(
-            child: TabBarView(children: [
-          _AboutSection(controller: controller),
-          _AiSection(controller: controller),
-          PlatformAccountPage(controller: controller)
-        ]))
-      ]));
+          child: IndexedStack(
+            index: _selected,
+            children: [
+              _AboutSection(controller: widget.controller),
+              _AiSection(controller: widget.controller),
+              PlatformAccountPage(controller: widget.controller),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

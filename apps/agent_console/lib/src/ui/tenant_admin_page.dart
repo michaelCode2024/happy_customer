@@ -330,22 +330,11 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               ),
             ],
           ),
-          OutlinedButton.icon(
+          LuminousActionPill(
+            label: AppLocale.tr('刷新', 'Refresh'),
+            icon: Icons.refresh_rounded,
+            palette: KeenChatIconPalettes.overview,
             onPressed: _loading ? null : _load,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF475569),
-              backgroundColor: Colors.white,
-              side: const BorderSide(color: Color(0xFFE2E7FF)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            ),
-            icon: const Icon(Icons.refresh_rounded, size: 16),
-            label: Text(
-              AppLocale.tr('刷新', 'Refresh'),
-              style: const TextStyle(fontSize: 12.5),
-            ),
           ),
         ],
       ),
@@ -584,10 +573,11 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                           color:
                               Theme.of(context).colorScheme.onSurfaceVariant))
                 ]),
-                FilledButton.icon(
-                    onPressed: callback,
-                    icon: const Icon(Icons.add_rounded, size: 16),
-                    label: Text(action)),
+                LuminousGradientButton(
+                  label: action,
+                  icon: Icons.add_rounded,
+                  onPressed: callback,
+                ),
               ]));
   Widget _memberList() => LayoutBuilder(builder: (context, constraints) {
         final theme = Theme.of(context);
@@ -766,23 +756,42 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
 
   Widget _memberMetric(String label, int count, IconData icon, Color tone) {
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final palette = tone.value == 0xFF31977C
+        ? KeenChatIconPalettes.groups
+        : tone.value == 0xFF7C5CFC
+            ? KeenChatIconPalettes.ai
+            : KeenChatIconPalettes.inbox;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: dark
+              ? theme.colorScheme.outlineVariant.withAlpha(120)
+              : const Color(0xFFE5E8FF),
+        ),
+        boxShadow: dark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x0E635BFF),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ],
       ),
       child: Row(children: [
-        Container(
-          width: 26,
-          height: 26,
-          decoration: BoxDecoration(
-              color: tone.withOpacity(.09),
-              borderRadius: BorderRadius.circular(7)),
-          child: Icon(icon, size: 14, color: tone),
+        KeenChatColorBadge(
+          icon: icon,
+          palette: palette,
+          size: 32,
+          iconSize: 16,
+          radius: 9,
+          elevated: false,
         ),
-        const SizedBox(width: 9),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -792,8 +801,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   style: theme.textTheme.labelSmall?.copyWith(
                       fontSize: 11, color: theme.colorScheme.onSurfaceVariant)),
               Text('$count 人',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontSize: 17, height: 1.25)),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 17, fontWeight: FontWeight.w700, height: 1.25)),
             ],
           ),
         ),

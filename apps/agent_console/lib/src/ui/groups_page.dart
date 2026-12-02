@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 
 class GroupsPage extends StatefulWidget {
@@ -562,10 +563,20 @@ class _GroupsPageState extends State<GroupsPage> {
       final narrow = box.maxWidth < 760;
       final list = Column(children: [
         Container(
-            padding: const EdgeInsets.fromLTRB(16, 14, 10, 10),
+            padding: const EdgeInsets.fromLTRB(14, 14, 12, 10),
             child: Row(children: [
+              const KeenChatColorBadge(
+                icon: Icons.groups_outlined,
+                glyph: KeenChatGlyph.groups,
+                palette: KeenChatIconPalettes.groups,
+                size: 30,
+                iconSize: 15,
+                radius: 9,
+                elevated: false,
+              ),
+              const SizedBox(width: 9),
               const Text('群聊',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               const SizedBox(width: 8),
               if (groups.isNotEmpty) WorkspaceTag(text: '${groups.length}'),
               const Spacer(),
@@ -574,11 +585,13 @@ class _GroupsPageState extends State<GroupsPage> {
                   visualDensity: VisualDensity.compact,
                   onPressed: refresh,
                   icon: const Icon(Icons.refresh_rounded, size: 18)),
-              const SizedBox(width: 2),
-              FilledButton.icon(
-                  onPressed: create,
-                  icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('建群'))
+              const SizedBox(width: 4),
+              LuminousGradientButton(
+                label: '建群',
+                icon: Icons.add_rounded,
+                compact: true,
+                onPressed: create,
+              ),
             ])),
         Expanded(
             child: groups.isEmpty

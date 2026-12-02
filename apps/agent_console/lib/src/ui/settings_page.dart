@@ -333,15 +333,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: FilledButton.tonal(
+                  child: LuminousGradientButton(
+                    label: _savingName ? '正在保存…' : '保存名称',
+                    icon: Icons.check_rounded,
+                    loading: _savingName,
+                    compact: true,
                     onPressed: _savingName ? null : _saveName,
-                    child: _savingName
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('保存名称'),
                   ),
                 ),
               ],
@@ -396,16 +393,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: FilledButton.icon(
+                  child: LuminousGradientButton(
+                    label: _savingPassword ? '正在修改…' : '修改密码并重新登录',
+                    icon: Icons.lock_reset,
+                    loading: _savingPassword,
                     onPressed: _savingPassword ? null : _savePassword,
-                    icon: _savingPassword
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.lock_reset, size: 18),
-                    label: Text(_savingPassword ? '正在修改…' : '修改密码并重新登录'),
                   ),
                 ),
               ],
@@ -685,22 +677,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                 ),
                               ],
                             ),
-                            OutlinedButton.icon(
+                            LuminousActionPill(
+                              label: '退出登录',
+                              icon: Icons.logout_rounded,
+                              danger: true,
                               onPressed: _confirmSignOut,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFFE11D48),
-                                backgroundColor: const Color(0xFFFFF1F2),
-                                side:
-                                    const BorderSide(color: Color(0xFFFECDD3)),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 10),
-                              ),
-                              icon: const Icon(Icons.logout_rounded, size: 16),
-                              label: const Text('退出登录',
-                                  style: TextStyle(fontSize: 12.5)),
                             ),
                           ],
                         ),
@@ -946,13 +927,28 @@ class _SettingsPageState extends State<SettingsPage> {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
+  const _Section({
+    required this.title,
+    required this.children,
+  });
 
   final String title;
   final List<Widget> children;
 
+  IconData _resolvedIcon() {
+    if (title.contains('密码')) return Icons.lock_outline;
+    if (title.contains('入口')) return Icons.hub_outlined;
+    if (title.contains('名称')) return Icons.badge_outlined;
+    if (title.contains('状态')) return Icons.bolt_rounded;
+    if (title.contains('外观') || title.contains('语言')) {
+      return Icons.palette_outlined;
+    }
+    return Icons.person_outline_rounded;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final resolvedIcon = _resolvedIcon();
     return LayoutBuilder(builder: (context, c) {
       final compact = c.maxWidth < 600;
       final theme = Theme.of(context);
@@ -968,14 +964,28 @@ class _Section extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.primary,
-                  letterSpacing: 0.3,
-                ),
+              Row(
+                children: [
+                  KeenChatColorBadge(
+                    icon: resolvedIcon,
+                    palette: KeenChatIconPalettes.settings,
+                    size: 26,
+                    iconSize: 14,
+                    radius: 8,
+                    elevated: false,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               for (var i = 0; i < children.length; i++) ...[
@@ -988,6 +998,7 @@ class _Section extends StatelessWidget {
       }
       return WorkspaceCard(
         title: title,
+        icon: resolvedIcon,
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -373,53 +373,20 @@ class _KnowledgePageState extends State<KnowledgePage> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              OutlinedButton.icon(
+              LuminousActionPill(
+                label: '刷新',
+                icon: Icons.refresh_rounded,
+                palette: KeenChatIconPalettes.knowledge,
                 onPressed: _tab == 0
                     ? (_loading ? null : _load)
                     : () => setState(() => _assetsRefreshTick++),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF475569),
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFFE2E7FF)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                ),
-                icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: const Text('刷新', style: TextStyle(fontSize: 12.5)),
               ),
               if (canEdit) ...[
                 const SizedBox(width: 10),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x55635BFF),
-                        blurRadius: 14,
-                        offset: Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: TextButton.icon(
-                    onPressed: () => _edit(),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                    ),
-                    icon: const Icon(Icons.add_rounded, size: 17),
-                    label: const Text(
-                      '新增知识',
-                      style:
-                          TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                    ),
-                  ),
+                LuminousGradientButton(
+                  label: '新增知识',
+                  icon: Icons.add_rounded,
+                  onPressed: () => _edit(),
                 ),
               ],
             ],

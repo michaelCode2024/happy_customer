@@ -41,9 +41,12 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
   bool _showResolved = false;
   Map<String, dynamic> _feedback = {};
   String? _error;
+  int _activeTab = 0;
+
   @override
   void initState() {
     super.initState();
+    _activeTab = widget.knowledge ? widget.initialKnowledgeTab : 0;
     _load();
   }
 
@@ -171,49 +174,94 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
 
   Widget _list(String title, String description, List<Widget> rows,
           VoidCallback create) =>
-      ListView(padding: const EdgeInsets.all(24), children: [
-        WorkspaceHeading(title, description),
-        Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-                onPressed: create,
-                icon: const Icon(Icons.add),
-                label: Text('添加$title'))),
-        const SizedBox(height: 20),
+      ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 24), children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(child: WorkspaceHeading(title, description)),
+            const SizedBox(width: 12),
+            LuminousGradientButton(
+              label: '添加$title',
+              icon: Icons.add_rounded,
+              onPressed: create,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         if (rows.isEmpty)
-          const Padding(
-              padding: EdgeInsets.all(32), child: Text('暂无内容，添加后即可在团队中使用。'))
+          WorkspaceEmptyState(
+            icon: title == '会话标签'
+                ? Icons.sell_outlined
+                : Icons.quickreply_outlined,
+            title: '暂无$title',
+            description: '添加后即可在团队会话中一键选用。',
+            compact: true,
+          )
         else
           ...rows,
       ]);
-  Widget _row(String kind, String id, String title, String content) => Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-          leading: CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              child: Icon(
-                  kind == '标签'
-                      ? Icons.sell_outlined
-                      : Icons.quickreply_outlined,
-                  color: Theme.of(context).colorScheme.primary)),
-          title: Text(title),
+
+  Widget _row(String kind, String id, String title, String content) =>
+      Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Theme.of(context).colorScheme.outlineVariant.withAlpha(120)
+                : const Color(0xFFE5E8FF),
+          ),
+          boxShadow: Theme.of(context).brightness == Brightness.dark
+              ? null
+              : const [
+                  BoxShadow(
+                    color: Color(0x0F635BFF),
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+        ),
+        child: ListTile(
+          leading: KeenChatColorBadge(
+            icon: kind == '标签'
+                ? Icons.sell_outlined
+                : Icons.quickreply_outlined,
+            glyph:
+                kind == '标签' ? KeenChatGlyph.menuTune : KeenChatGlyph.canned,
+            palette: kind == '标签'
+                ? KeenChatIconPalettes.channels
+                : KeenChatIconPalettes.inbox,
+            size: 34,
+            iconSize: 17,
+            radius: 10,
+            elevated: false,
+          ),
+          title: Text(
+            title,
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+          ),
           subtitle: content.isEmpty
               ? null
               : Text(content, maxLines: 3, overflow: TextOverflow.ellipsis),
           trailing: PopupMenuButton<String>(
-              tooltip: '管理$kind',
-              onSelected: (value) => value == 'delete'
-                  ? _delete(kind, id)
-                  : _edit(kind, id: id, title: title, content: content),
-              itemBuilder: (_) => [
-                    if (kind != '知识分类')
-                      const PopupMenuItem(value: 'edit', child: Text('编辑')),
-                    const PopupMenuItem(value: 'delete', child: Text('删除'))
-                  ])));
+            tooltip: '管理$kind',
+            onSelected: (value) => value == 'delete'
+                ? _delete(kind, id)
+                : _edit(kind, id: id, title: title, content: content),
+            itemBuilder: (_) => [
+              if (kind != '知识分类')
+                const PopupMenuItem(value: 'edit', child: Text('编辑')),
+              const PopupMenuItem(value: 'delete', child: Text('删除'))
+            ],
+          ),
+        ),
+      );
+
   /// 嵌入知识库时由外层页签与顶栏刷新按钮统一控制正文与重载，避免出现重复刷新条。
   Widget _content(List<Widget> pages) => widget.knowledge && widget.embedded
       ? pages[widget.initialKnowledgeTab]
-      : TabBarView(children: pages);
+      : IndexedStack(index: _activeTab, children: pages);
 
   /// 构造统一风格的 Luminous 纯白圆角悬浮卡片容器。
   Widget _luminousCard({
@@ -974,75 +1022,111 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-      length: 2,
-      initialIndex: widget.knowledge ? widget.initialKnowledgeTab : 0,
-      child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: widget.knowledge && widget.embedded
-              ? null
-              : AppBar(
-                  toolbarHeight: widget.embedded ? 0 : kToolbarHeight,
-                  title: Text(widget.knowledge ? '知识运营' : '团队素材'),
-                  actions: [
-                    IconButton(
-                        tooltip: '刷新',
-                        onPressed: _load,
-                        icon: const Icon(Icons.refresh))
-                  ],
-                  bottom: PreferredSize(
-                    preferredSize: const Size.fromHeight(48),
-                    child: Row(children: [
-                      Expanded(
-                          child: TabBar(
-                              tabs: widget.knowledge
-                                  ? const [
-                                      Tab(text: '分类与导入'),
-                                      Tab(text: '未解决问题')
-                                    ]
-                                  : const [
-                                      Tab(text: '常用回复'),
-                                      Tab(text: '会话标签')
-                                    ])),
-                      if (widget.embedded)
-                        IconButton(
-                            tooltip: '刷新素材',
-                            onPressed: _load,
-                            icon: const Icon(Icons.refresh)),
-                    ]),
-                  )),
-          body: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null
-                  ? Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(_error!),
-                      OutlinedButton(onPressed: _load, child: const Text('重试'))
-                    ]))
-                  : _content(widget.knowledge
-                      ? [
-                          _buildCategoriesTab(context),
-                          _buildUnresolvedTab(context),
-                        ]
-                      : [
-                          _list(
-                              '常用回复',
-                              '保存常见回答，在聊天输入框一键引用',
-                              [
-                                for (final reply in _replies)
-                                  _row('常用回复', reply.id, reply.title,
-                                      reply.content)
-                              ],
-                              () => _edit('常用回复')),
-                          _list(
-                              '会话标签',
-                              '统一会话分类，方便团队筛选与跟进',
-                              [
-                                for (final tag in _tags)
-                                  _row('标签', tag.id, tag.name, '')
-                              ],
-                              () => _edit('标签')),
-                        ])));
+  Widget build(BuildContext context) {
+    final showTopBar = !(widget.knowledge && widget.embedded);
+    final tabSpecs = widget.knowledge
+        ? const [
+            LuminousSegmentedTabSpec(
+              label: '分类与导入',
+              icon: Icons.folder_outlined,
+              glyph: KeenChatGlyph.file,
+              palette: KeenChatIconPalettes.knowledge,
+            ),
+            LuminousSegmentedTabSpec(
+              label: '未解决问题',
+              icon: Icons.help_outline_rounded,
+              glyph: KeenChatGlyph.bellInbox,
+              palette: KeenChatIconPalettes.enterprise,
+            ),
+          ]
+        : const [
+            LuminousSegmentedTabSpec(
+              label: '常用回复',
+              icon: Icons.quickreply_outlined,
+              glyph: KeenChatGlyph.canned,
+              palette: KeenChatIconPalettes.inbox,
+            ),
+            LuminousSegmentedTabSpec(
+              label: '会话标签',
+              icon: Icons.sell_outlined,
+              glyph: KeenChatGlyph.menuTune,
+              palette: KeenChatIconPalettes.channels,
+            ),
+          ];
+    final body = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _error != null
+            ? Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(_error!),
+                const SizedBox(height: 10),
+                LuminousActionPill(
+                  label: '重试',
+                  icon: Icons.refresh_rounded,
+                  palette: KeenChatIconPalettes.overview,
+                  onPressed: _load,
+                ),
+              ]))
+            : _content(widget.knowledge
+                ? [
+                    _buildCategoriesTab(context),
+                    _buildUnresolvedTab(context),
+                  ]
+                : [
+                    _list(
+                        '常用回复',
+                        '保存常见回答，在聊天输入框一键引用',
+                        [
+                          for (final reply in _replies)
+                            _row('常用回复', reply.id, reply.title, reply.content)
+                        ],
+                        () => _edit('常用回复')),
+                    _list(
+                        '会话标签',
+                        '统一会话分类，方便团队筛选与跟进',
+                        [
+                          for (final tag in _tags)
+                            _row('标签', tag.id, tag.name, '')
+                        ],
+                        () => _edit('标签')),
+                  ]);
+
+    if (!showTopBar) {
+      return Scaffold(backgroundColor: Colors.transparent, body: body);
+    }
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                LuminousSegmentedTabs(
+                  specs: tabSpecs,
+                  selectedIndex: _activeTab,
+                  onSelected: (i) => setState(() => _activeTab = i),
+                ),
+                LuminousActionPill(
+                  label: '刷新素材',
+                  icon: Icons.refresh_rounded,
+                  palette: KeenChatIconPalettes.overview,
+                  compact: true,
+                  onPressed: _load,
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
 }
 
 class _AssetEditor extends StatefulWidget {
