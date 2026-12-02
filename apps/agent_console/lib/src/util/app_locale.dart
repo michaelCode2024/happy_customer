@@ -384,6 +384,10 @@ class LanguageInlineSelector extends StatelessWidget {
           return Expanded(
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
+              splashColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              focusColor: Colors.transparent,
+              hoverColor: Colors.transparent,
               onTap: () => AppLocale.setLang(code),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
@@ -392,7 +396,9 @@ class LanguageInlineSelector extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: selected
                       ? (dark ? const Color(0xFF283148) : Colors.white)
-                      : Colors.transparent,
+                      : (dark
+                          ? const Color(0x00283148)
+                          : const Color(0x00FFFFFF)),
                   borderRadius: BorderRadius.circular(10),
                   border: selected
                       ? Border.all(color: scheme.primary.withAlpha(90))

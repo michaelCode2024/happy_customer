@@ -659,9 +659,16 @@ class _GroupsPageState extends State<GroupsPage> {
                   visualDensity: VisualDensity.compact,
                   onPressed:
                       group?['archived'] == true ? null : () => callWindow(),
-                  icon: const Icon(Icons.call_outlined, size: 18)),
+                  icon: Icon(
+                    Icons.call_rounded,
+                    size: 18,
+                    color: group?['archived'] == true
+                        ? null
+                        : const Color(0xFF059669),
+                  )),
               PopupMenuButton<String>(
                   tooltip: '更多群聊操作',
+                  offset: const Offset(0, 36),
                   onSelected: (action) {
                     switch (action) {
                       case 'nickname':
@@ -680,21 +687,84 @@ class _GroupsPageState extends State<GroupsPage> {
                   },
                   itemBuilder: (_) => [
                         if (group?['dissolved'] != true)
-                          const PopupMenuItem(
-                              value: 'nickname', child: Text('我的群昵称')),
+                          PopupMenuItem(
+                            value: 'nickname',
+                            height: 38,
+                            child: Row(children: [
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEFF6FF),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: const Icon(Icons.badge_outlined,
+                                    size: 14, color: Color(0xFF2563EB)),
+                              ),
+                              const SizedBox(width: 10),
+                              const Text('我的群昵称'),
+                            ]),
+                          ),
                         if (owner &&
                             group?['kind'] == 'SERVICE' &&
                             group?['archived'] != true)
-                          const PopupMenuItem(
-                              value: 'invite', child: Text('邀请客户')),
+                          PopupMenuItem(
+                            value: 'invite',
+                            height: 38,
+                            child: Row(children: [
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFECFDF5),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: const Icon(Icons.person_add_alt_1_rounded,
+                                    size: 14, color: Color(0xFF059669)),
+                              ),
+                              const SizedBox(width: 10),
+                              const Text('邀请客户'),
+                            ]),
+                          ),
                         if (owner && group?['dissolved'] != true)
-                          const PopupMenuItem(
-                              value: 'edit', child: Text('群设置')),
+                          PopupMenuItem(
+                            value: 'edit',
+                            height: 38,
+                            child: Row(children: [
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEEF0FF),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: const Icon(Icons.tune_rounded,
+                                    size: 14, color: Color(0xFF635BFF)),
+                              ),
+                              const SizedBox(width: 10),
+                              const Text('群设置'),
+                            ]),
+                          ),
                         if (owner && group?['dissolved'] != true)
-                          const PopupMenuItem(
-                              value: 'dissolve',
-                              child: Text('解散群聊',
-                                  style: TextStyle(color: Colors.red))),
+                          PopupMenuItem(
+                            value: 'dissolve',
+                            height: 38,
+                            child: Row(children: [
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF1F2),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: const Icon(Icons.delete_outline_rounded,
+                                    size: 14, color: Color(0xFFE11D48)),
+                              ),
+                              const SizedBox(width: 10),
+                              const Text('解散群聊',
+                                  style: TextStyle(color: Color(0xFFE11D48))),
+                            ]),
+                          ),
                       ])
             ])),
         Container(

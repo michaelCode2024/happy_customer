@@ -40,6 +40,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
   String _categoryFilter = '';
   String _statusFilter = '';
   int _tab = 0;
+  int _assetsRefreshTick = 0;
   bool _mobileBench = false;
   String? _expandedEntry;
   int _loadGeneration = 0;
@@ -307,7 +308,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
               icon: Icons.menu_book_outlined,
               actions: [
                 OutlinedButton.icon(
-                    onPressed: _loading ? null : _load,
+                    onPressed: _tab == 0
+                        ? (_loading ? null : _load)
+                        : () => setState(() => _assetsRefreshTick++),
                     icon: const Icon(Icons.refresh, size: 16),
                     label: const Text('刷新')),
                 if (canEdit)
@@ -332,6 +335,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                         api: widget.workbench.api,
                         knowledge: true,
                         embedded: true,
+                        refreshTick: _assetsRefreshTick,
                         onGapAdd: (q) => _edit(initialQuestion: q),
                         onGapTest: (q) {
                           setState(() {

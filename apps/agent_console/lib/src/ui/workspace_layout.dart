@@ -216,6 +216,10 @@ class WorkspaceTabs extends StatelessWidget {
                       child: InkWell(
                           onTap: () => onSelected(i),
                           borderRadius: BorderRadius.circular(9),
+                          splashColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          focusColor: Colors.transparent,
+                          hoverColor: Colors.transparent,
                           child: AnimatedContainer(
                               duration: const Duration(milliseconds: 160),
                               padding: const EdgeInsets.symmetric(
@@ -225,7 +229,9 @@ class WorkspaceTabs extends StatelessWidget {
                                     ? (dark
                                         ? const Color(0xFF283148)
                                         : Colors.white)
-                                    : Colors.transparent,
+                                    : (dark
+                                        ? const Color(0x00283148)
+                                        : const Color(0x00FFFFFF)),
                                 borderRadius: BorderRadius.circular(9),
                                 boxShadow: i == selectedIndex && !dark
                                     ? [

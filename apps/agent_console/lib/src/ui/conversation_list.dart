@@ -708,13 +708,17 @@ class _InboxFilterTab extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      focusColor: Colors.transparent,
+      hoverColor: Colors.transparent,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
           color: selected
               ? (dark ? const Color(0xFF283148) : Colors.white)
-              : Colors.transparent,
+              : (dark ? const Color(0x00283148) : const Color(0x00FFFFFF)),
           borderRadius: BorderRadius.circular(8),
           boxShadow: selected && !dark
               ? [

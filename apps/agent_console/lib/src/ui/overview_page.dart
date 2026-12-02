@@ -368,7 +368,7 @@ class OverviewPage extends StatelessWidget {
           icon: Icons.forum_outlined,
           title: '还没有客户来过',
           description:
-              isAdmin ? '先到「接入管理」挂上网站代码，客户点开就能发起会话。' : '客户从网站发来消息后，会出现在这里。',
+              isAdmin ? '先到「渠道与接入」挂上网站代码，客户点开就能发起会话。' : '客户从网站发来消息后，会出现在这里。',
           action: isAdmin && onIntegrations != null
               ? FilledButton(
                   onPressed: onIntegrations, child: const Text('去接入网站'))

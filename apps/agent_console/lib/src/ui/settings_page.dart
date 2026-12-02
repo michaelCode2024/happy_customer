@@ -608,6 +608,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 width: 34,
                                 height: 34,
                                 fit: BoxFit.cover,
+                                gaplessPlayback: true,
                                 errorBuilder: (_, __, ___) => Text(
                                   (agent.displayName.isNotEmpty
                                           ? agent.displayName

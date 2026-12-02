@@ -1563,7 +1563,7 @@ class _ThreadHeader extends StatelessWidget {
                     onPressed: () => _showTransfer(context),
                     icon: KeenChatVectorIcon(
                       glyph: KeenChatGlyph.transfer,
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: KeenChatIconPalettes.channels.foregroundOnSoft,
                       size: 15,
                     ),
                     label: const Text(
@@ -1591,28 +1591,34 @@ class _ThreadHeader extends StatelessWidget {
               ),
             if (onOpenProfile != null &&
                 MediaQuery.sizeOf(context).width >= 760)
-              IconButton(
-                tooltip: '客户资料',
-                onPressed: onOpenProfile,
-                icon: KeenChatVectorIcon(
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: KeenChatSoftIconButton(
+                  icon: Icons.person_outline_rounded,
                   glyph: KeenChatGlyph.profile,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  size: 19,
+                  palette: KeenChatIconPalettes.overview,
+                  tooltip: '客户资料',
+                  onPressed: onOpenProfile,
+                  size: 32,
+                  iconSize: 17,
                 ),
               ),
             if (MediaQuery.sizeOf(context).width >= 760)
-              IconButton(
-                tooltip: searchOpen ? '关闭搜索' : '搜索会话内容',
-                onPressed: onToggleSearch,
-                isSelected: searchOpen,
-                icon: KeenChatVectorIcon(
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: KeenChatSoftIconButton(
+                  icon: searchOpen
+                      ? Icons.search_off_rounded
+                      : Icons.search_rounded,
                   glyph: searchOpen
                       ? KeenChatGlyph.searchOff
                       : KeenChatGlyph.search,
-                  color: searchOpen
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurfaceVariant,
-                  size: 19,
+                  palette: KeenChatIconPalettes.inbox,
+                  tooltip: searchOpen ? '关闭搜索' : '搜索会话内容',
+                  onPressed: onToggleSearch,
+                  active: searchOpen,
+                  size: 32,
+                  iconSize: 17,
                 ),
               ),
             if (MediaQuery.sizeOf(context).width < 760 && onOpenAssist != null)
@@ -1627,100 +1633,177 @@ class _ThreadHeader extends StatelessWidget {
                   label: const Text('AI'),
                   style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 8))),
-            PopupMenuButton<String>(
-              tooltip: '更多操作',
-              onSelected: (value) {
-                switch (value) {
-                  case 'profile':
-                    onOpenProfile?.call();
-                  case 'resolve':
-                    _markResolved(context);
-                  case 'pending':
-                    workbench.setStatus('PENDING');
-                  case 'priority0':
-                    workbench.setPriority(0);
-                  case 'priority1':
-                    workbench.setPriority(1);
-                  case 'priority2':
-                    workbench.setPriority(2);
-                  case 'transfer':
-                    _showTransfer(context);
-                  case 'tags':
-                    _showTags(context);
-                  case 'copy':
-                    copyToClipboard(context, conversation.id, '会话 ID',
-                        onCopied: () =>
-                            _ChatTipScope.show(context, '会话 ID 已复制'));
-                }
-              },
-              itemBuilder: (context) => <PopupMenuEntry<String>>[
-                if (MediaQuery.sizeOf(context).width < 760 &&
-                    onOpenProfile != null)
-                  const PopupMenuItem(value: 'profile', child: Text('客户资料')),
-                if (!watchingOnly && !conversation.isResolved)
-                  const PopupMenuItem<String>(
-                    key: ValueKey('desk-menu-resolve'),
-                    value: 'resolve',
-                    child: ListTile(
-                      dense: true,
-                      leading: Icon(Icons.check_circle_outline, size: 18),
-                      title: Text('标记解决'),
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: PopupMenuButton<String>(
+                tooltip: '更多操作',
+                offset: const Offset(0, 38),
+                onSelected: (value) {
+                  switch (value) {
+                    case 'profile':
+                      onOpenProfile?.call();
+                    case 'resolve':
+                      _markResolved(context);
+                    case 'pending':
+                      workbench.setStatus('PENDING');
+                    case 'priority0':
+                      workbench.setPriority(0);
+                    case 'priority1':
+                      workbench.setPriority(1);
+                    case 'priority2':
+                      workbench.setPriority(2);
+                    case 'transfer':
+                      _showTransfer(context);
+                    case 'tags':
+                      _showTags(context);
+                    case 'copy':
+                      copyToClipboard(context, conversation.id, '会话 ID',
+                          onCopied: () =>
+                              _ChatTipScope.show(context, '会话 ID 已复制'));
+                  }
+                },
+                itemBuilder: (context) => <PopupMenuEntry<String>>[
+                  if (MediaQuery.sizeOf(context).width < 760 &&
+                      onOpenProfile != null)
+                    _buildConversationMenuItem(
+                      value: 'profile',
+                      icon: Icons.person_outline_rounded,
+                      label: '客户资料',
+                      palette: KeenChatIconPalettes.overview,
                     ),
-                  ),
-                if (!watchingOnly) ...<PopupMenuEntry<String>>[
-                  const PopupMenuItem<String>(
-                    value: 'pending',
-                    child: ListTile(
-                      dense: true,
-                      leading: Icon(Icons.hourglass_empty, size: 18),
-                      title: Text('标记等待中'),
+                  if (!watchingOnly && !conversation.isResolved)
+                    _buildConversationMenuItem(
+                      key: const ValueKey('desk-menu-resolve'),
+                      value: 'resolve',
+                      icon: Icons.check_circle_outline_rounded,
+                      label: '标记解决',
+                      palette: KeenChatIconPalettes.groups,
                     ),
-                  ),
-                  const PopupMenuDivider(),
-                  const PopupMenuItem<String>(
-                    value: 'priority2',
-                    child: Text('优先级：高'),
-                  ),
-                  const PopupMenuItem<String>(
-                    value: 'priority1',
-                    child: Text('优先级：普通偏高'),
-                  ),
-                  const PopupMenuItem<String>(
-                    value: 'priority0',
-                    child: Text('优先级：普通'),
-                  ),
-                  const PopupMenuDivider(),
-                  if (!conversation.isResolved)
-                    const PopupMenuItem<String>(
-                      key: ValueKey('desk-menu-transfer'),
-                      value: 'transfer',
-                      child: ListTile(
-                        dense: true,
-                        leading: Icon(Icons.swap_horiz, size: 18),
-                        title: Text('转交'),
+                  if (!watchingOnly) ...<PopupMenuEntry<String>>[
+                    _buildConversationMenuItem(
+                      value: 'pending',
+                      icon: Icons.hourglass_bottom_rounded,
+                      label: '标记等待中',
+                      palette: KeenChatIconPalettes.knowledge,
+                    ),
+                    const PopupMenuDivider(height: 10),
+                    _buildConversationMenuItem(
+                      value: 'priority2',
+                      icon: Icons.flag_rounded,
+                      label: '优先级：高',
+                      palette: KeenChatIconPalettes.enterprise,
+                      selected: conversation.priority == 2,
+                    ),
+                    _buildConversationMenuItem(
+                      value: 'priority1',
+                      icon: Icons.flag_rounded,
+                      label: '优先级：普通偏高',
+                      palette: KeenChatIconPalettes.warning,
+                      selected: conversation.priority == 1,
+                    ),
+                    _buildConversationMenuItem(
+                      value: 'priority0',
+                      icon: Icons.flag_outlined,
+                      label: '优先级：普通',
+                      palette: KeenChatIconPalettes.overview,
+                      selected: conversation.priority == 0,
+                    ),
+                    const PopupMenuDivider(height: 10),
+                    if (!conversation.isResolved)
+                      _buildConversationMenuItem(
+                        key: const ValueKey('desk-menu-transfer'),
+                        value: 'transfer',
+                        icon: Icons.swap_horiz_rounded,
+                        label: '转交',
+                        palette: KeenChatIconPalettes.channels,
                       ),
+                    _buildConversationMenuItem(
+                      value: 'tags',
+                      icon: Icons.sell_outlined,
+                      label: '编辑标签',
+                      palette: KeenChatIconPalettes.ai,
                     ),
-                  const PopupMenuItem<String>(
-                    value: 'tags',
-                    child: ListTile(
-                      dense: true,
-                      leading: Icon(Icons.sell_outlined, size: 18),
-                      title: Text('编辑标签'),
-                    ),
+                  ],
+                  _buildConversationMenuItem(
+                    value: 'copy',
+                    icon: Icons.content_copy_rounded,
+                    label: '复制会话 ID',
+                    palette: KeenChatIconPalettes.inbox,
                   ),
                 ],
-                const PopupMenuItem<String>(
-                  value: 'copy',
-                  child: ListTile(
-                    dense: true,
-                    leading: Icon(Icons.content_copy, size: 18),
-                    title: Text('复制会话 ID'),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: KeenChatIconPalettes.ai.resolvedSoftBg,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color: KeenChatIconPalettes.ai.gradientEnd.withAlpha(36),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.more_horiz_rounded,
+                    size: 18,
+                    color: KeenChatIconPalettes.ai.foregroundOnSoft,
                   ),
                 ),
-              ],
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// 构建会话顶栏更多菜单的统一彩色条目。
+  ///
+  /// 左侧固定 24×24 柔底彩色图标徽章，右侧可选展示当前优先级勾选态，
+  /// 保证菜单项左对齐一致并与 Luminous 视觉体系保持统一。
+  PopupMenuItem<String> _buildConversationMenuItem({
+    Key? key,
+    required String value,
+    required IconData icon,
+    required String label,
+    required KeenChatIconPalette palette,
+    bool selected = false,
+  }) {
+    return PopupMenuItem<String>(
+      key: key,
+      value: value,
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: palette.resolvedSoftBg,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Icon(icon, size: 14, color: palette.foregroundOnSoft),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: RelayTheme.uiText(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? RelayTheme.indigo : RelayTheme.ink,
+              ),
+            ),
+          ),
+          if (selected)
+            const Padding(
+              padding: EdgeInsets.only(left: 8),
+              child: Icon(
+                Icons.check_rounded,
+                size: 15,
+                color: RelayTheme.indigo,
+              ),
+            ),
+        ],
       ),
     );
   }

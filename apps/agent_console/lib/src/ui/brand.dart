@@ -585,7 +585,8 @@ class ConsoleIconRail extends StatelessWidget {
                 ],
               ),
             ),
-            _buildFooterArea(context, dark, isCollapsed, border),
+            if (footer != null || avatar != null)
+              _buildFooterArea(context, dark, isCollapsed, border),
           ],
         ),
       ),
@@ -717,7 +718,7 @@ class ConsoleIconRail extends StatelessWidget {
                 duration: const Duration(milliseconds: 160),
                 padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
                 decoration: BoxDecoration(
-                  color: selected ? activeBg : Colors.transparent,
+                  color: selected ? activeBg : activeBg.withAlpha(0),
                   borderRadius: BorderRadius.circular(14),
                   border: selected
                       ? Border.all(
@@ -783,7 +784,7 @@ class ConsoleIconRail extends StatelessWidget {
             duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
             decoration: BoxDecoration(
-              color: selected ? activeBg : Colors.transparent,
+              color: selected ? activeBg : activeBg.withAlpha(0),
               borderRadius: BorderRadius.circular(12),
               border: selected
                   ? Border.all(color: primary.withAlpha(dark ? 95 : 42))
@@ -914,26 +915,16 @@ class ConsoleIconRail extends StatelessWidget {
           ? Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const LanguageSwitchButton(compact: true),
-                if (footer != null) ...[
-                  const SizedBox(height: 4),
-                  footer!,
-                ],
-                if (avatar != null) ...[
-                  const SizedBox(height: 4),
-                  avatar!,
-                ],
+                if (footer != null) footer!,
+                if (footer != null && avatar != null) const SizedBox(height: 4),
+                if (avatar != null) avatar!,
               ],
             )
           : Row(
               children: [
-                const LanguageSwitchButton(compact: true),
-                const Spacer(),
                 if (footer != null) footer!,
-                if (avatar != null) ...[
-                  const SizedBox(width: 4),
-                  avatar!,
-                ],
+                const Spacer(),
+                if (avatar != null) avatar!,
               ],
             ),
     );
@@ -974,6 +965,7 @@ String _railLabel(String label) {
     case '应用接入':
     case '接入管理':
       return '接入';
+    case '渠道与接入':
     case '渠道入口':
     case '渠道管理':
       return '渠道';

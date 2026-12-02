@@ -101,13 +101,19 @@ class _ConversationContextPanelState extends State<ConversationContextPanel> {
                         i == 0 ? 'context-tab-profile' : 'context-tab-ai'),
                     onTap: () => _switchTab(i),
                     borderRadius: BorderRadius.circular(9),
+                    splashColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    focusColor: Colors.transparent,
+                    hoverColor: Colors.transparent,
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 160),
                       padding: const EdgeInsets.symmetric(vertical: 7),
                       decoration: BoxDecoration(
                         color: _tab == i
                             ? (dark ? const Color(0xFF283148) : Colors.white)
-                            : Colors.transparent,
+                            : (dark
+                                ? const Color(0x00283148)
+                                : const Color(0x00FFFFFF)),
                         borderRadius: BorderRadius.circular(9),
                         boxShadow: _tab == i && !dark
                             ? [

@@ -271,50 +271,94 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                 itemBuilder: (ctx) => [
                                   PopupMenuItem(
                                     value: 'quiet',
+                                    height: 38,
                                     child: Row(
                                       children: [
-                                        Icon(
-                                          _quietUntil?.isAfter(
-                                                      DateTime.now()) ==
-                                                  true
-                                              ? Icons.notifications_off_outlined
-                                              : Icons.notifications_outlined,
-                                          size: 16,
+                                        Container(
+                                          width: 24,
+                                          height: 24,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFFFBEB),
+                                            borderRadius:
+                                                BorderRadius.circular(7),
+                                          ),
+                                          child: Icon(
+                                            _quietUntil?.isAfter(
+                                                        DateTime.now()) ==
+                                                    true
+                                                ? Icons
+                                                    .notifications_off_outlined
+                                                : Icons.notifications_outlined,
+                                            size: 14,
+                                            color: const Color(0xFFD97706),
+                                          ),
                                         ),
-                                        const SizedBox(width: 8),
+                                        const SizedBox(width: 10),
                                         Text(
                                           _quietUntil?.isAfter(
                                                       DateTime.now()) ==
                                                   true
                                               ? '恢复提醒通知'
                                               : '免打扰 1 小时',
-                                          style: const TextStyle(fontSize: 13),
+                                          style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w500),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'sound',
+                                    height: 38,
                                     child: Row(
                                       children: [
-                                        Icon(Icons.volume_up_outlined,
-                                            size: 16),
-                                        SizedBox(width: 8),
-                                        Text('声音与播报设置',
-                                            style: TextStyle(fontSize: 13)),
+                                        Container(
+                                          width: 24,
+                                          height: 24,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFECFDF5),
+                                            borderRadius:
+                                                BorderRadius.circular(7),
+                                          ),
+                                          child: const Icon(
+                                            Icons.volume_up_outlined,
+                                            size: 14,
+                                            color: Color(0xFF059669),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        const Text('声音与播报设置',
+                                            style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w500)),
                                       ],
                                     ),
                                   ),
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'push',
+                                    height: 38,
                                     child: Row(
                                       children: [
-                                        Icon(Icons.bolt,
-                                            size: 16, color: Color(0xFF635BFF)),
-                                        SizedBox(width: 8),
+                                        Container(
+                                          width: 24,
+                                          height: 24,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFEEF0FF),
+                                            borderRadius:
+                                                BorderRadius.circular(7),
+                                          ),
+                                          child: const Icon(
+                                            Icons.bolt_rounded,
+                                            size: 14,
+                                            color: Color(0xFF635BFF),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
                                         // 安卓安装包=本机轮询；iOS/网页 PWA=Web Push。都不做厂商云推送。
-                                        Text('开启后台消息提醒',
-                                            style: TextStyle(fontSize: 13)),
+                                        const Text('开启后台消息提醒',
+                                            style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w500)),
                                       ],
                                     ),
                                   ),
@@ -719,13 +763,20 @@ class _NotificationCenterState extends State<NotificationCenter> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fg = hasUnread
         ? const Color(0xFFE11D48)
-        : (dark ? const Color(0xFFCBD5E1) : const Color(0xFF334155));
+        : (dark ? const Color(0xFFFCD34D) : const Color(0xFFB45309));
+    final iconColor = hasUnread
+        ? const Color(0xFFE11D48)
+        : (dark ? const Color(0xFFFBBF24) : const Color(0xFFD97706));
     final bg = hasUnread
         ? (dark ? const Color(0xFF3B121D) : const Color(0xFFFFF1F2))
-        : (dark ? const Color(0xFF1E2638) : const Color(0xFFF8FAFC));
+        : (dark ? const Color(0xFF2D2212) : const Color(0xFFFFFBEB));
     final border = hasUnread
-        ? (dark ? const Color(0xFFF43F5E).withAlpha(110) : const Color(0xFFFECDD3))
-        : (dark ? const Color(0xFF334155) : const Color(0xFFE2E8F0));
+        ? (dark
+            ? const Color(0xFFF43F5E).withAlpha(110)
+            : const Color(0xFFFECDD3))
+        : (dark
+            ? const Color(0xFFF59E0B).withAlpha(90)
+            : const Color(0xFFFDE68A));
 
     return ValueListenableBuilder<String>(
       valueListenable: AppLocale.current,
@@ -756,10 +807,10 @@ class _NotificationCenterState extends State<NotificationCenter> {
                   children: [
                     KeenChatVectorIcon(
                       glyph: KeenChatGlyph.bellInbox,
-                      color: fg,
+                      color: iconColor,
                       size: 16,
                       strokeWidth: 1.85,
-                      duotoneOpacity: hasUnread ? 0.25 : 0.14,
+                      duotoneOpacity: hasUnread ? 0.26 : 0.22,
                     ),
                     if (!compact) ...[
                       const SizedBox(width: 5),

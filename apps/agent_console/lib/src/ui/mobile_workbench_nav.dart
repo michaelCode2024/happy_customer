@@ -313,7 +313,9 @@ class MobileBottomNavBar extends StatelessWidget {
             curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             decoration: BoxDecoration(
-              color: selected ? const Color(0xFFEEF0FF) : Colors.transparent,
+              color: selected
+                  ? const Color(0xFFEEF0FF)
+                  : const Color(0x00EEF0FF),
               borderRadius: BorderRadius.circular(16),
               border: selected
                   ? Border.all(color: const Color(0xFFC7D2FE), width: 0.9)

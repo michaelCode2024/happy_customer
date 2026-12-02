@@ -251,6 +251,16 @@ class RelayTheme {
           fontFamilyFallback: _cjkFallback,
         );
 
+    final baseTypography = Typography.material2021(colorScheme: scheme);
+    // 统一中英文排版几何度量，避免 Locale 在 zh/en 间切换时因 dense/englishLike 差异引发整页行高跳动。
+    final unifiedTypography = Typography(
+      black: baseTypography.black,
+      white: baseTypography.white,
+      englishLike: baseTypography.dense,
+      dense: baseTypography.dense,
+      tall: baseTypography.dense,
+    );
+
     final radius = BorderRadius.circular(radiusLg);
 
     // 不要把 fontFamily 挂到 ThemeData 根上：CanvasKit 会让 Material Icons
@@ -258,6 +268,7 @@ class RelayTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      typography: unifiedTypography,
       textTheme: textTheme.copyWith(
         titleLarge: textTheme.titleLarge?.copyWith(
             fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.2),
@@ -386,13 +397,32 @@ class RelayTheme {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radiusXl)),
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: isDark ? const Color(0xFF1B2232) : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 10,
+        shadowColor: const Color(0x26131B2E),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        textStyle: uiText(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurface,
+        ),
+        menuPadding: const EdgeInsets.symmetric(vertical: 6),
+      ),
       tabBarTheme: TabBarThemeData(
         labelColor: scheme.primary,
         unselectedLabelColor: scheme.onSurfaceVariant,
         indicatorColor: scheme.primary,
+        indicatorSize: TabBarIndicatorSize.label,
         dividerColor: scheme.outlineVariant,
-        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: const TextStyle(fontSize: 13),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        splashFactory: NoSplash.splashFactory,
+        labelStyle: uiText(fontSize: 13, fontWeight: FontWeight.w700),
+        unselectedLabelStyle: uiText(fontSize: 13, fontWeight: FontWeight.w500),
       ),
       dataTableTheme: DataTableThemeData(
         headingRowColor: WidgetStatePropertyAll(scheme.surfaceContainerLow),

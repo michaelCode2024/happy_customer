@@ -85,9 +85,13 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
   bool _manualSurface = false;
   final _navigatorKey = GlobalKey<NavigatorState>();
   final NoticeHubController _noticeHub = NoticeHubController();
+  late final ThemeData _theme = _buildTheme();
+  String? _lastBrowserThemeKey;
 
-  /// 网页上 iOS 转场不要再挂一套边缘手势，浏览器历史已经负责这一下。
-  ThemeData get _theme {
+  /// 构建并缓存全局浅色主题，避免语言或状态重建时重复生成新 [ThemeData] 实例。
+  ///
+  /// 网页上 iOS 转场不再叠加边缘手势，由浏览器历史直接接管。
+  ThemeData _buildTheme() {
     final theme = RelayTheme.light();
     if (!kIsWeb) return theme;
     return theme.copyWith(
@@ -98,6 +102,19 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
         },
       ),
     );
+  }
+
+  /// 仅在配色实际变化时同步浏览器顶栏/底栏主题色，避免每次重建重复写入 DOM。
+  void _syncBrowserThemeIfChanged(
+    int rgb,
+    bool dark, {
+    int? topRgb,
+    int? bottomRgb,
+  }) {
+    final key = '$rgb|$dark|$topRgb|$bottomRgb';
+    if (_lastBrowserThemeKey == key) return;
+    _lastBrowserThemeKey = key;
+    syncBrowserTheme(rgb, dark, topRgb: topRgb, bottomRgb: bottomRgb);
   }
 
   @override
@@ -248,6 +265,8 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
         theme: _theme,
         darkTheme: _theme,
         themeMode: ThemeMode.light,
+        // 关闭主题插值动画，避免中英文切换时整页文字与卡片经历 200ms 逐帧闪烁。
+        themeAnimationDuration: Duration.zero,
         builder: (context, child) {
           final theme = Theme.of(context);
           if (!_startupComplete &&
@@ -267,7 +286,7 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
                       isHostedConsole ? 0.0 : browserSafeBottom;
                   // 顶栏跟着登录头部/滚上来的卡片变。底部不整页留白，
                   // Home 条颜色只同步给真正贴底的那条栏。
-                  syncBrowserTheme(
+                  _syncBrowserThemeIfChanged(
                     theme.colorScheme.surface.toARGB32(),
                     theme.brightness == Brightness.dark,
                     topRgb: top?.toARGB32(),

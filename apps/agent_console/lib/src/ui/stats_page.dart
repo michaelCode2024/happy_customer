@@ -448,7 +448,8 @@ class _Legend extends StatelessWidget {
   }
 }
 
-/// Who is carrying the workload over the last thirty days.
+/// 展示近 30 天坐席的已解决量与响应效率排行表。
+/// 在宽屏下将表格最小宽度撑满卡片宽度，窄屏下保留横向滚动能力。
 class _LeaderboardCard extends StatelessWidget {
   const _LeaderboardCard({required this.rows});
 
@@ -469,61 +470,73 @@ class _LeaderboardCard extends StatelessWidget {
               description: '团队完成接待后，这里会按解决量排序。',
               compact: true,
             )
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columnSpacing: 26,
-                headingRowHeight: 38,
-                dataRowMinHeight: 42,
-                dataRowMaxHeight: 46,
-                columns: const <DataColumn>[
-                  DataColumn(label: Text('坐席')),
-                  DataColumn(label: Text('已解决'), numeric: true),
-                  DataColumn(label: Text('进行中'), numeric: true),
-                  DataColumn(label: Text('首响均值'), numeric: true),
-                  DataColumn(label: Text('评分'), numeric: true),
-                ],
-                rows: <DataRow>[
-                  for (final row in rows)
-                    DataRow(
-                      cells: <DataCell>[
-                        DataCell(Row(children: [
-                          Container(
-                            width: 22,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary.withOpacity(.08),
-                              borderRadius: BorderRadius.circular(6),
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final table = DataTable(
+                  columnSpacing: 26,
+                  headingRowHeight: 38,
+                  dataRowMinHeight: 42,
+                  dataRowMaxHeight: 46,
+                  columns: const <DataColumn>[
+                    DataColumn(label: Text('坐席')),
+                    DataColumn(label: Text('已解决'), numeric: true),
+                    DataColumn(label: Text('进行中'), numeric: true),
+                    DataColumn(label: Text('首响均值'), numeric: true),
+                    DataColumn(label: Text('评分'), numeric: true),
+                  ],
+                  rows: <DataRow>[
+                    for (final row in rows)
+                      DataRow(
+                        cells: <DataCell>[
+                          DataCell(Row(children: [
+                            Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color:
+                                    theme.colorScheme.primary.withOpacity(.08),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                row.displayName.isEmpty
+                                    ? '?'
+                                    : row.displayName.characters.first,
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: theme.colorScheme.primary),
+                              ),
                             ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              row.displayName.isEmpty
-                                  ? '?'
-                                  : row.displayName.characters.first,
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.colorScheme.primary),
+                            const SizedBox(width: 8),
+                            Text(row.displayName),
+                          ])),
+                          DataCell(Text('${row.resolved}')),
+                          DataCell(Text('${row.open}')),
+                          DataCell(
+                              Text(durationText(row.avgFirstResponseSeconds))),
+                          DataCell(
+                            Text(
+                              row.avgRating <= 0
+                                  ? '—'
+                                  : row.avgRating.toStringAsFixed(1),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(row.displayName),
-                        ])),
-                        DataCell(Text('${row.resolved}')),
-                        DataCell(Text('${row.open}')),
-                        DataCell(
-                            Text(durationText(row.avgFirstResponseSeconds))),
-                        DataCell(
-                          Text(
-                            row.avgRating <= 0
-                                ? '—'
-                                : row.avgRating.toStringAsFixed(1),
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
+                        ],
+                      ),
+                  ],
+                );
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: constraints.hasBoundedWidth
+                      ? ConstrainedBox(
+                          constraints:
+                              BoxConstraints(minWidth: constraints.maxWidth),
+                          child: table,
+                        )
+                      : table,
+                );
+              },
             ),
     );
   }

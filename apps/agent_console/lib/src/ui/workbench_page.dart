@@ -700,14 +700,15 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           selectedIcon: Icons.insights,
           role: 'SUPERVISOR',
         ),
-      if ((admin && _has('integrations')) || ignoreRoleFilter)
+      if ((admin && (_has('integrations') || _has('channels'))) ||
+          ignoreRoleFilter)
         _SectionSpec(
           id: 'integrations',
           section: WorkbenchSection.integrations,
-          label: AppLocale.tr('接入管理', 'Integrations'),
+          label: AppLocale.tr('渠道与接入', 'Channels & Integrations'),
           group: adminGroup,
-          icon: Icons.code_rounded,
-          selectedIcon: Icons.code,
+          icon: Icons.send_outlined,
+          selectedIcon: Icons.send_rounded,
           role: 'SUPERVISOR',
           feature: 'integrations',
         ),
@@ -722,17 +723,6 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           selectedIcon: Icons.smart_toy,
           role: 'SUPERVISOR',
           feature: 'automation',
-        ),
-      if ((admin && _has('channels')) || ignoreRoleFilter)
-        _SectionSpec(
-          id: 'channels',
-          section: WorkbenchSection.channels,
-          label: AppLocale.tr('渠道管理', 'Channels'),
-          group: adminGroup,
-          icon: Icons.devices_outlined,
-          selectedIcon: Icons.devices,
-          role: 'SUPERVISOR',
-          feature: 'channels',
         ),
       if (admin || ignoreRoleFilter)
         _SectionSpec(
@@ -852,17 +842,17 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           onThemeModeChanged: widget.onThemeModeChanged,
         );
       case WorkbenchSection.integrations:
+      case WorkbenchSection.channels:
         return Scaffold(
-          appBar: AppBar(title: const Text('接入管理')),
+          appBar: AppBar(title: Text(AppLocale.tr('渠道与接入', 'Channels & Integrations'))),
           body: IntegrationPage(
             api: widget.session.api,
             canIdentity: _has('identity'),
+            canChannels: _has('channels'),
           ),
         );
       case WorkbenchSection.automation:
         return AutomationPage(api: widget.session.api);
-      case WorkbenchSection.channels:
-        return AutomationPage(api: widget.session.api, channels: true);
       case WorkbenchSection.enterprise:
         return TenantAdminPage(
           api: widget.session.api,
@@ -888,7 +878,11 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([widget.session, _workbench]),
+      listenable: Listenable.merge([
+        widget.session,
+        _workbench,
+        AppLocale.current,
+      ]),
       builder: (context, _) {
         _workbench.readingThread = _section == WorkbenchSection.conversations;
         final agent = widget.session.agent;
@@ -1055,7 +1049,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                     child: Column(children: [
                   Container(
                       height: 52,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surface,
                           border: Border(
@@ -1115,9 +1109,12 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                         Container(
                           width: 1,
                           height: 18,
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          margin: const EdgeInsets.symmetric(horizontal: 6),
                           color: Theme.of(context).colorScheme.outlineVariant,
                         ),
+                        // 顶栏常驻多语言切换按钮，与通知、提示音同级便于随手切换。
+                        const LanguageSwitchButton(compact: true),
+                        const SizedBox(width: 6),
                         NotificationCenter(
                           api: widget.session.api,
                           onConversation: (id) async {
@@ -1126,11 +1123,11 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                             await _workbench.select(id);
                           },
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         messageSoundButton(
                             api: widget.session.api,
                             onTestInAppPush: _workbench.previewInAppPush),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         InkWell(
                           onTap: () => setState(
                             () => _section = WorkbenchSection.settings,
@@ -1158,6 +1155,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                                       width: 24,
                                       height: 24,
                                       fit: BoxFit.cover,
+                                      gaplessPlayback: true,
                                       errorBuilder: (_, __, ___) =>
                                           _RailLeading(
                                         agent: agent,
@@ -1180,14 +1178,23 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                                       ),
                                     ),
                                   ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  agent?.displayName ?? '',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
+                                if (width >= 1120 &&
+                                    (agent?.displayName.isNotEmpty == true)) ...[
+                                  const SizedBox(width: 6),
+                                  ConstrainedBox(
+                                    constraints:
+                                        const BoxConstraints(maxWidth: 96),
+                                    child: Text(
+                                      agent!.displayName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ],
                             ),
                           ),
@@ -1285,14 +1292,14 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           onThemeModeChanged: widget.onThemeModeChanged,
         );
       case WorkbenchSection.integrations:
+      case WorkbenchSection.channels:
         return IntegrationPage(
           api: widget.session.api,
           canIdentity: _has('identity'),
+          canChannels: _has('channels'),
         );
       case WorkbenchSection.automation:
         return AutomationPage(api: widget.session.api);
-      case WorkbenchSection.channels:
-        return AutomationPage(api: widget.session.api, channels: true);
       case WorkbenchSection.enterprise:
         return TenantAdminPage(
             api: widget.session.api,
@@ -1450,9 +1457,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         WorkbenchSection.conversations => '客户会话',
         WorkbenchSection.stats => '数据统计',
         WorkbenchSection.knowledge => '知识库',
-        WorkbenchSection.integrations => '接入管理',
+        WorkbenchSection.integrations => '渠道与接入',
         WorkbenchSection.automation => '自动回复',
-        WorkbenchSection.channels => '渠道管理',
+        WorkbenchSection.channels => '渠道与接入',
         WorkbenchSection.settings => '我的设置',
         WorkbenchSection.enterprise => '企业管理',
         WorkbenchSection.more => '更多',
