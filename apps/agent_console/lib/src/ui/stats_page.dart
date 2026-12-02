@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 
 import 'package:tongyu_agent_console/src/api/models.dart';
@@ -62,6 +63,117 @@ class _StatsPageState extends State<StatsPage> {
     }
   }
 
+  /// 构造数据统计页的磨砂顶栏控制条（海洋青蓝微立体图标 + 周期胶囊 + 刷新按钮）。
+  Widget _buildStatsHeader(StatsOverview? overview) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(22, 18, 22, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(235),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x16635BFF),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 14,
+        runSpacing: 12,
+        children: [
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              KeenChatColorBadge(
+                icon: Icons.insights_outlined,
+                glyph: KeenChatGlyph.stats,
+                palette: KeenChatIconPalettes.analytics,
+                size: 40,
+              ),
+              SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '数据统计',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    '了解会话趋势、响应效率与团队接待工作量',
+                    style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (overview?.isTenantWide ?? false) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEEF2FF),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFC7D2FE)),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<int>(
+                      value: _days,
+                      isDense: true,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF4338CA),
+                      ),
+                      items: const <DropdownMenuItem<int>>[
+                        DropdownMenuItem<int>(value: 7, child: Text('近 7 天')),
+                        DropdownMenuItem<int>(value: 14, child: Text('近 14 天')),
+                        DropdownMenuItem<int>(value: 30, child: Text('近 30 天')),
+                        DropdownMenuItem<int>(value: 90, child: Text('近 90 天')),
+                      ],
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => _days = value);
+                        _load();
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              OutlinedButton.icon(
+                onPressed: _load,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF475569),
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFFE2E7FF)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                ),
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text('刷新', style: TextStyle(fontSize: 12.5)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -70,59 +182,32 @@ class _StatsPageState extends State<StatsPage> {
       backgroundColor: Theme.of(context).brightness == Brightness.dark
           ? Theme.of(context).scaffoldBackgroundColor
           : const Color(0xFFFAF8FF),
-      appBar: WorkspaceAppBar(
-        title: '数据统计',
-        description: '了解会话趋势、响应效率和团队工作量',
-        icon: Icons.insights_outlined,
-        actions: <Widget>[
-          if (overview?.isTenantWide ?? false)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: DropdownButton<int>(
-                value: _days,
-                underline: const SizedBox.shrink(),
-                items: const <DropdownMenuItem<int>>[
-                  DropdownMenuItem<int>(value: 7, child: Text('近 7 天')),
-                  DropdownMenuItem<int>(value: 14, child: Text('近 14 天')),
-                  DropdownMenuItem<int>(value: 30, child: Text('近 30 天')),
-                  DropdownMenuItem<int>(value: 90, child: Text('近 90 天')),
-                ],
-                onChanged: (value) {
-                  if (value == null) {
-                    return;
-                  }
-                  setState(() => _days = value);
-                  _load();
-                },
-              ),
-            ),
-          IconButton(
-            tooltip: '刷新',
-            onPressed: _load,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-          : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text('无法加载统计：$_error', textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        OutlinedButton(
-                            onPressed: _load, child: const Text('重试')),
-                      ],
-                    ),
-                  ),
-                )
-              : overview == null
-                  ? const Center(child: Text('暂无数据'))
-                  : ListView(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildStatsHeader(overview),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                : _error != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text('无法加载统计：$_error',
+                                  textAlign: TextAlign.center),
+                              const SizedBox(height: 12),
+                              OutlinedButton(
+                                  onPressed: _load, child: const Text('重试')),
+                            ],
+                          ),
+                        ),
+                      )
+                    : overview == null
+                        ? const Center(child: Text('暂无数据'))
+                        : ListView(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                       children: <Widget>[
                         if (!overview.isTenantWide) ...<Widget>[
@@ -150,6 +235,9 @@ class _StatsPageState extends State<StatsPage> {
                         ),
                       ],
                     ),
+          ),
+        ],
+      ),
     );
   }
 

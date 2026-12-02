@@ -57,9 +57,14 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
 
   /// 最近一次创建的 PayKit 收银台订单信息，用于在页面内联展示支付链接与刷新入口。
   Map<String, dynamic>? _latestCheckout;
+
+  /// 当前激活的企业管理页签索引（0=套餐与续费, 1=团队成员, 2=客服入口, 3=操作记录, 4=团队素材）。
+  late int _activeTab;
+
   @override
   void initState() {
     super.initState();
+    _activeTab = widget.initialTab.clamp(0, 4);
     _load();
   }
 
@@ -246,71 +251,313 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final safeIndex = widget.initialTab.clamp(0, 4);
-    return DefaultTabController(
-      length: 5,
-      initialIndex: safeIndex,
-      child: Scaffold(
-        appBar: WorkspaceAppBar(
-            title: AppLocale.tr('企业管理', 'Organization'),
-            description: AppLocale.tr(
-                '管理商业套餐、团队坐席与客服入口', 'Manage plans, team seats, and support inboxes'),
-            icon: Icons.apartment_outlined,
-            actions: [
-              IconButton(
-                  onPressed: _loading ? null : _load,
-                  tooltip: AppLocale.tr('刷新', 'Refresh'),
-                  icon: const Icon(Icons.refresh))
-            ],
-            bottom: TabBar(isScrollable: true, tabs: [
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(AppLocale.tr('套餐与续费', 'Plans & Billing')),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 1.5),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF635BFF), Color(0xFF7C3AED)],
+  /// 构造企业管理页的磨砂顶栏控制条（珊瑚玫红微立体盾牌图标 + PRO 标识 + 刷新）。
+  Widget _buildEnterpriseHeader() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(235),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x16635BFF),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 16,
+        runSpacing: 12,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const KeenChatColorBadge(
+                icon: Icons.apartment_outlined,
+                glyph: KeenChatGlyph.enterprise,
+                palette: KeenChatIconPalettes.enterprise,
+                size: 40,
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        AppLocale.tr('企业管理', 'Organization'),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
                         ),
-                        borderRadius: BorderRadius.circular(99),
                       ),
-                      child: const Text(
-                        'PRO',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          letterSpacing: 0.4,
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Text(
+                          'PRO',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFFCD34D),
+                            letterSpacing: 0.4,
+                          ),
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    AppLocale.tr(
+                      '统一管理商业套餐、团队成员权限、客服入口、共用素材与操作记录',
+                      'Manage plans, team seats, inboxes, assets, and audit logs',
                     ),
-                  ],
+                    style: const TextStyle(
+                        fontSize: 11.5, color: Color(0xFF94A3B8)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          OutlinedButton.icon(
+            onPressed: _loading ? null : _load,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF475569),
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: Color(0xFFE2E7FF)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            ),
+            icon: const Icon(Icons.refresh_rounded, size: 16),
+            label: Text(
+              AppLocale.tr('刷新', 'Refresh'),
+              style: const TextStyle(fontSize: 12.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 构造企业管理 5 项彩色微立体图标胶囊分段切换器。
+  Widget _buildEnterpriseTabs() {
+    final specs = <({
+      String label,
+      IconData icon,
+      KeenChatGlyph glyph,
+      KeenChatIconPalette palette,
+      String? badge,
+      bool pro,
+    })>[
+      (
+        label: AppLocale.tr('套餐与续费', 'Plans & Billing'),
+        icon: Icons.workspace_premium_outlined,
+        glyph: KeenChatGlyph.crownPro,
+        palette: KeenChatIconPalettes.enterprise,
+        badge: null,
+        pro: true,
+      ),
+      (
+        label: AppLocale.tr('团队成员', 'Team'),
+        icon: Icons.people_outline_rounded,
+        glyph: KeenChatGlyph.profile,
+        palette: KeenChatIconPalettes.inbox,
+        badge: _members.isEmpty ? null : '${_members.length}',
+        pro: false,
+      ),
+      (
+        label: AppLocale.tr('客服入口', 'Inboxes'),
+        icon: Icons.inbox_outlined,
+        glyph: KeenChatGlyph.channels,
+        palette: KeenChatIconPalettes.channels,
+        badge: _inboxes.isEmpty ? null : '${_inboxes.length}',
+        pro: false,
+      ),
+      (
+        label: AppLocale.tr('操作记录', 'Audit Log'),
+        icon: Icons.history_rounded,
+        glyph: KeenChatGlyph.stats,
+        palette: KeenChatIconPalettes.analytics,
+        badge: null,
+        pro: false,
+      ),
+      (
+        label: AppLocale.tr('团队素材', 'Assets'),
+        icon: Icons.bolt_rounded,
+        glyph: KeenChatGlyph.canned,
+        palette: KeenChatIconPalettes.knowledge,
+        badge: null,
+        pro: false,
+      ),
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F2FF),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE5E8FF)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < specs.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() => _activeTab = i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _activeTab == i ? Colors.white : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: _activeTab == i
+                        ? const [
+                            BoxShadow(
+                              color: Color(0x22635BFF),
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      KeenChatColorBadge(
+                        icon: specs[i].icon,
+                        glyph: specs[i].glyph,
+                        palette: specs[i].palette,
+                        size: 22,
+                        radius: 6,
+                        elevated: false,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        specs[i].label,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: _activeTab == i
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: _activeTab == i
+                              ? const Color(0xFF4F46E5)
+                              : const Color(0xFF64748B),
+                        ),
+                      ),
+                      if (specs[i].pro) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF635BFF), Color(0xFF7C3AED)],
+                            ),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: const Text(
+                            'PRO',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ] else if (specs[i].badge != null) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEEF2FF),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            specs[i].badge!,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF4F46E5),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-              Tab(text: AppLocale.tr('团队成员', 'Team')),
-              Tab(text: AppLocale.tr('客服入口', 'Inboxes')),
-              Tab(text: AppLocale.tr('操作记录', 'Audit Log')),
-              Tab(text: AppLocale.tr('团队素材', 'Assets')),
-            ])),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-                ? Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: ErrorBanner(message: _error!, onDismiss: _load))
-                : TabBarView(children: [
-                    _usage(),
-                    _memberList(),
-                    _inboxList(),
-                    _auditList(),
-                    SupportAssetsPage(api: widget.api, embedded: true),
-                  ]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Theme.of(context).scaffoldBackgroundColor
+          : const Color(0xFFFAF8FF),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1180),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildEnterpriseHeader(),
+                const SizedBox(height: 14),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _buildEnterpriseTabs(),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: _loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _error != null
+                          ? Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: ErrorBanner(
+                                  message: _error!, onDismiss: _load),
+                            )
+                          : IndexedStack(
+                              index: _activeTab,
+                              children: [
+                                _usage(),
+                                _memberList(),
+                                _inboxList(),
+                                _auditList(),
+                                SupportAssetsPage(
+                                    api: widget.api, embedded: true),
+                              ],
+                            ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
@@ -214,101 +215,330 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
       ? pages[widget.initialKnowledgeTab]
       : TabBarView(children: pages);
 
-  /// 渲染「分类与批量导入」知识运营页签。
-  ///
-  /// 复用统一圆角卡片、计数徽标与空状态组件，并在窄屏下将操作按钮移入正文区防止标题挤压。
+  /// 构造统一风格的 Luminous 纯白圆角悬浮卡片容器。
+  Widget _luminousCard({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(18),
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E8FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14635BFF),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  /// 渲染「分类与批量导入」知识运营页签，延续 KeenChat 彩色微立体图标与 Luminous 卡片体系。
   Widget _buildCategoriesTab(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final edgePadding =
+        widget.embedded ? const EdgeInsets.only(bottom: 20) : WbTokens.pagePadding;
     return LayoutBuilder(builder: (context, constraints) {
-      final compact = constraints.maxWidth < 600;
-      final actions = [
-        OutlinedButton.icon(
-          onPressed: () => _edit('批量导入'),
-          icon: const Icon(Icons.upload_outlined, size: 16),
-          label: const Text('批量导入知识'),
-        ),
-        FilledButton.icon(
-          onPressed: () => _edit('知识分类'),
-          icon: const Icon(Icons.add, size: 16),
-          label: const Text('添加分类'),
-        ),
-      ];
-      return ListView(
-        padding: compact
-            ? const EdgeInsets.fromLTRB(16, 12, 16, 24)
-            : WbTokens.pagePadding,
-        children: [
-          WorkspaceCard(
-            icon: Icons.category_outlined,
-            title: '分类与批量导入',
-            subtitle: '按业务整理知识，批量导入常见问题与答案',
-            actions: compact ? const [] : actions,
-            padding: _categories.isEmpty && !compact
-                ? const EdgeInsets.all(18)
-                : EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      final twoCol = constraints.maxWidth >= 880;
+      final categoriesCard = _luminousCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                if (compact)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    child: Wrap(spacing: 8, runSpacing: 8, children: actions),
+                const KeenChatColorBadge(
+                  icon: Icons.folder_copy_outlined,
+                  glyph: KeenChatGlyph.channels,
+                  palette: KeenChatIconPalettes.channels,
+                  size: 36,
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '知识分类',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        '按业务主题分组管理知识条目',
+                        style:
+                            TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                      ),
+                    ],
                   ),
-                if (compact && _categories.isNotEmpty)
-                  Divider(
-                      height: 1, color: scheme.outlineVariant.withOpacity(.6)),
-                if (_categories.isEmpty)
-                  WorkspaceEmptyState(
-                    icon: Icons.folder_open_outlined,
-                    title: '还没有知识分类',
-                    description: '按业务模块建立分类后，团队录入和批量导入知识会更清晰。',
-                    action: FilledButton.icon(
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _edit('知识分类'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF0D9488),
+                    backgroundColor: const Color(0xFFF0FDFA),
+                    side: const BorderSide(color: Color(0xFF99F6E4)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('新建分类', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (_categories.isEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8F9FF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE5E8FF)),
+                ),
+                child: Column(
+                  children: [
+                    const KeenChatColorBadge(
+                      icon: Icons.folder_open_outlined,
+                      glyph: KeenChatGlyph.channels,
+                      palette: KeenChatIconPalettes.channels,
+                      size: 36,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      '还没有知识分类',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1E293B),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      '按业务模块建立分类后，团队录入与筛选知识会更清晰。',
+                      textAlign: TextAlign.center,
+                      style:
+                          TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
                       onPressed: () => _edit('知识分类'),
                       icon: const Icon(Icons.add, size: 16),
                       label: const Text('新建第一个分类'),
                     ),
-                  )
-                else
-                  for (var i = 0; i < _categories.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                          height: 1,
-                          indent: 16,
-                          endIndent: 16,
-                          color: scheme.outlineVariant.withOpacity(.55)),
-                    _buildCategoryRow(context, _categories[i]),
                   ],
+                ),
+              )
+            else
+              for (var i = 0; i < _categories.length; i++) ...[
+                if (i > 0) const SizedBox(height: 8),
+                _buildCategoryRow(context, _categories[i], i),
+              ],
+          ],
+        ),
+      );
+
+      final importCard = _luminousCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                KeenChatColorBadge(
+                  icon: Icons.upload_file_outlined,
+                  glyph: KeenChatGlyph.file,
+                  palette: KeenChatIconPalettes.analytics,
+                  size: 36,
+                ),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '批量导入知识',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        '一次粘贴多组问答，快速建立企业标准知识库',
+                        style:
+                            TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8F9FF),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5E8FF)),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '导入格式说明',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF334155),
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    '每条知识第一行为标题、其余行为正文，多条知识之间用单独一行 --- 分隔，并可指定归属分类一键入库。',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerRight,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x44635BFF),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: TextButton.icon(
+                  onPressed: () => _edit('批量导入'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
+                  ),
+                  icon: const Icon(Icons.upload_rounded, size: 16),
+                  label: const Text(
+                    '打开批量导入',
+                    style:
+                        TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      if (twoCol) {
+        return SingleChildScrollView(
+          padding: edgePadding,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 6, child: categoriesCard),
+              const SizedBox(width: 20),
+              Expanded(flex: 5, child: importCard),
+            ],
           ),
+        );
+      }
+
+      return ListView(
+        padding: edgePadding,
+        children: [
+          categoriesCard,
+          const SizedBox(height: 16),
+          importCard,
         ],
       );
     });
   }
 
-  /// 渲染单条知识分类列表行，展示分类名称、关联知识数量与删除操作。
-  Widget _buildCategoryRow(BuildContext context, Map<String, dynamic> cat) {
+  /// 渲染单条知识分类行卡片，配 KeenChat 彩色微立体图标与条目计数。
+  Widget _buildCategoryRow(
+      BuildContext context, Map<String, dynamic> cat, int index) {
     final id = asString(cat['id']);
     final name = asString(cat['name']);
     final count = cat['entryCount'] ?? 0;
-    return WorkspaceListRow(
-      icon: Icons.folder_outlined,
-      title: name,
-      subtitle: '用于归类与筛选对应业务的知识条目',
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+    const palettes = [
+      KeenChatIconPalettes.knowledge,
+      KeenChatIconPalettes.overview,
+      KeenChatIconPalettes.groups,
+      KeenChatIconPalettes.inbox,
+      KeenChatIconPalettes.channels,
+    ];
+    final palette = palettes[index % palettes.length];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F9FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5E8FF)),
+      ),
+      child: Row(
         children: [
-          WorkspaceTag(text: '$count 条知识'),
+          KeenChatColorBadge(
+            icon: Icons.folder_outlined,
+            glyph: KeenChatGlyph.knowledge,
+            palette: palette,
+            size: 30,
+            radius: 8,
+            elevated: false,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              name,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: const Color(0xFFE5E8FF)),
+            ),
+            child: Text(
+              '$count 条',
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF4F46E5),
+              ),
+            ),
+          ),
           const SizedBox(width: 4),
-          PopupMenuButton<String>(
-            tooltip: '管理知识分类',
-            onSelected: (value) {
-              if (value == 'delete') _delete('知识分类', id);
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'delete', child: Text('删除')),
-            ],
+          IconButton(
+            tooltip: '删除分类',
+            icon: const Icon(Icons.delete_outline,
+                size: 18, color: Color(0xFF94A3B8)),
+            onPressed: () => _delete('知识分类', id),
           ),
         ],
       ),
@@ -317,49 +547,52 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
 
   /// 渲染「未解决问题」运营页签。
   ///
-  /// 顶部以 4 张实时指标卡展示近 30 天 AI 推荐回复与客服反馈，下方配口径说明条
-  /// 及主列表卡片（支持待补充 / 已补充切换与空状态引导），全量字段均来源于接口真实数据。
+  /// 渲染「未解决问题」运营页签，延续 Luminous 卡片与 KeenChat 彩色微立体图标体系。
   Widget _buildUnresolvedTab(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final generated = _feedback['generated'] ?? 0;
     final adopted = _feedback['adopted'] ?? 0;
     final sent = _feedback['sent'] ?? 0;
     final edited = _feedback['edited'] ?? 0;
     final helpful = _feedback['helpful'] ?? 0;
     final needsWork = _feedback['needsWork'] ?? 0;
+    final edgePadding =
+        widget.embedded ? const EdgeInsets.only(bottom: 20) : WbTokens.pagePadding;
 
     return LayoutBuilder(builder: (context, constraints) {
       final width = constraints.maxWidth;
       final compact = width < 600;
       final kpiCards = [
-        WorkspaceKpiCard(
+        _buildColorKpiCard(
           label: '近 30 天推荐生成',
           value: '$generated',
-          icon: Icons.auto_awesome_rounded,
-          tone: const Color(0xFF635BFF),
           caption: '插入 $adopted · 已发送 $sent',
+          icon: Icons.auto_awesome_rounded,
+          glyph: KeenChatGlyph.aiSparkle,
+          palette: KeenChatIconPalettes.ai,
         ),
-        WorkspaceKpiCard(
+        _buildColorKpiCard(
           label: '修改后发送',
           value: '$edited',
-          icon: Icons.edit_note_rounded,
-          tone: const Color(0xFF3B82F6),
           caption: '客服人工润色后采用',
+          icon: Icons.edit_note_rounded,
+          glyph: KeenChatGlyph.edit,
+          palette: KeenChatIconPalettes.overview,
         ),
-        WorkspaceKpiCard(
+        _buildColorKpiCard(
           label: '客服反馈 · 有用',
           value: '$helpful',
-          icon: Icons.thumb_up_alt_rounded,
-          tone: const Color(0xFF12B886),
           caption: '推荐回复获得正向认可',
+          icon: Icons.thumb_up_alt_rounded,
+          glyph: KeenChatGlyph.resolve,
+          palette: KeenChatIconPalettes.groups,
         ),
-        WorkspaceKpiCard(
+        _buildColorKpiCard(
           label: '客服反馈 · 需改进',
           value: '$needsWork',
-          icon: Icons.flag_rounded,
-          tone: const Color(0xFFF59F00),
           caption: '建议优先补充知识库',
+          icon: Icons.flag_rounded,
+          glyph: KeenChatGlyph.bellInbox,
+          palette: KeenChatIconPalettes.knowledge,
         ),
       ];
 
@@ -374,99 +607,118 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
       );
 
       return ListView(
-        padding: compact
-            ? const EdgeInsets.fromLTRB(16, 12, 16, 24)
-            : WbTokens.pagePadding,
+        padding: edgePadding,
         children: [
           _buildKpiGrid(kpiCards, width),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: dark
-                  ? scheme.surfaceContainerHighest.withOpacity(.55)
-                  : const Color(0xFFF4F3FF),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: dark
-                    ? scheme.outlineVariant.withOpacity(.6)
-                    : const Color(0xFFE7E5FF),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: Icon(Icons.info_outline_rounded,
-                      size: 16, color: scheme.primary),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '统计说明：近 30 天推荐回复的插入和发送均不代表问题已解决，需结合客服反馈持续补充知识。',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.45,
-                      color: dark ? scheme.onSurfaceVariant : const Color(0xFF475569),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 16),
-          WorkspaceCard(
-            icon: Icons.live_help_outlined,
-            title: '未解决问题',
-            subtitle: '近 30 天未被 AI 解决的问题，帮助团队补充知识',
-            actions: compact ? const [] : [switcher],
-            padding: EdgeInsets.zero,
+          _luminousCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (compact) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: switcher,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        KeenChatColorBadge(
+                          icon: _showResolved
+                              ? Icons.check_circle_outline_rounded
+                              : Icons.help_outline_rounded,
+                          glyph: _showResolved
+                              ? KeenChatGlyph.resolve
+                              : KeenChatGlyph.bellInbox,
+                          palette: _showResolved
+                              ? KeenChatIconPalettes.groups
+                              : KeenChatIconPalettes.enterprise,
+                          size: 36,
+                        ),
+                        const SizedBox(width: 12),
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '客户问过但 AI 没答上来的问题',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              '近 30 天内把这些高频盲区补进知识库，AI 解决率会立刻上升',
+                              style: TextStyle(
+                                  fontSize: 11.5, color: Color(0xFF94A3B8)),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ),
-                  Divider(
-                      height: 1, color: scheme.outlineVariant.withOpacity(.6)),
-                ],
+                    switcher,
+                  ],
+                ),
+                const SizedBox(height: 16),
                 if (_gaps.isEmpty)
-                  WorkspaceEmptyState(
-                    icon: _showResolved
-                        ? Icons.inventory_2_outlined
-                        : Icons.fact_check_outlined,
-                    title: _showResolved ? '暂无已补充的问题' : '当前暂无未解决问题',
-                    description: _showResolved
-                        ? '通过未解决问题补充的新知识会自动关联到这里，方便团队随时验证 AI 检索是否命中。'
-                        : '近 30 天内暂无待补充的知识盲区。后续 AI 未能答复或客服标记需改进的问题会自动汇总到这里。',
-                    action: OutlinedButton.icon(
-                      onPressed: () {
-                        setState(() => _showResolved = !_showResolved);
-                        _load();
-                      },
-                      icon: Icon(
-                        _showResolved
-                            ? Icons.arrow_back_rounded
-                            : Icons.check_circle_outline_rounded,
-                        size: 16,
-                      ),
-                      label: Text(_showResolved ? '返回待补充列表' : '查看已补充的问题'),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 30, horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8F9FF),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE5E8FF)),
+                    ),
+                    child: Column(
+                      children: [
+                        KeenChatColorBadge(
+                          icon: _showResolved
+                              ? Icons.inventory_2_outlined
+                              : Icons.fact_check_outlined,
+                          glyph: KeenChatGlyph.resolve,
+                          palette: KeenChatIconPalettes.groups,
+                          size: 38,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          _showResolved ? '暂无已补充的问题' : '当前暂无未解决问题',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF1E293B),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _showResolved
+                              ? '通过未解决问题补充的新知识会自动关联到这里，方便随时验证 AI 命中效果。'
+                              : '近 30 天内暂无待补充的知识盲区，后续 AI 未能答复的问题会自动汇总到这里。',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 12, color: Color(0xFF94A3B8)),
+                        ),
+                        const SizedBox(height: 14),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            setState(() => _showResolved = !_showResolved);
+                            _load();
+                          },
+                          icon: Icon(
+                            _showResolved
+                                ? Icons.arrow_back_rounded
+                                : Icons.check_circle_outline_rounded,
+                            size: 16,
+                          ),
+                          label: Text(_showResolved ? '返回待补充列表' : '查看已补充的问题'),
+                        ),
+                      ],
                     ),
                   )
                 else
                   for (var i = 0; i < _gaps.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                          height: 1,
-                          indent: 18,
-                          endIndent: 18,
-                          color: scheme.outlineVariant.withOpacity(.55)),
+                    if (i > 0) const SizedBox(height: 10),
                     _buildGapRow(context, _gaps[i], compact),
                   ],
               ],
@@ -475,6 +727,78 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
         ],
       );
     });
+  }
+
+  /// 构造带 KeenChat 微立体彩色图标的 KPI 指标卡。
+  Widget _buildColorKpiCard({
+    required String label,
+    required String value,
+    required String caption,
+    required IconData icon,
+    required KeenChatIconPalette palette,
+    KeenChatGlyph? glyph,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E8FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x10635BFF),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          KeenChatColorBadge(
+            icon: icon,
+            glyph: glyph,
+            palette: palette,
+            size: 38,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                Text(
+                  caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF94A3B8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 按当前视口宽度排布 4 张指标卡：宽屏 4 列、中屏 2x2、窄屏单列。
@@ -516,34 +840,53 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
     );
   }
 
-  /// 渲染单条未解决或已补充问题记录，提供「补充知识」或「验证检索」操作入口。
+  /// 渲染单条未解决或已补充问题记录，提供「一键补录」或「验证检索」操作入口。
   Widget _buildGapRow(
       BuildContext context, Map<String, dynamic> gap, bool compact) {
-    final scheme = Theme.of(context).colorScheme;
     final question = asString(gap['question']);
-    final tone = _showResolved
-        ? const Color(0xFF12B886)
-        : const Color(0xFFF59F00);
     final actionButton = _showResolved
         ? OutlinedButton.icon(
             onPressed: widget.onGapTest == null
                 ? null
                 : () => widget.onGapTest!(question),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF4338CA),
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: Color(0xFFC7D2FE)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
             icon: const Icon(Icons.manage_search_rounded, size: 16),
-            label: const Text('验证检索'),
+            label: const Text('验证检索', style: TextStyle(fontSize: 12)),
           )
         : widget.onGapAdd == null
             ? null
-            : FilledButton.tonalIcon(
-                onPressed: () async {
-                  final saved = await widget.onGapAdd!(question);
-                  if (saved && mounted) {
-                    _notice('知识已保存，原问题已关联。可在已补充列表验证检索。');
-                    await _load();
-                  }
-                },
-                icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
-                label: const Text('补充知识'),
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: TextButton.icon(
+                  onPressed: () async {
+                    final saved = await widget.onGapAdd!(question);
+                    if (saved && mounted) {
+                      _notice('知识已保存，原问题已关联。可在已补充列表验证检索。');
+                      await _load();
+                    }
+                  },
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                  ),
+                  icon: const Icon(Icons.add_circle_outline_rounded, size: 15),
+                  label: const Text('一键补录',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                ),
               );
 
     final tags = Wrap(
@@ -556,9 +899,9 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                 text: '已补充：${gap['knowledgeTitle'] ?? ''}',
                 tone: const Color(0xFF12B886),
               ),
-              Text(
-                '可前往回答测试验证是否命中',
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              const Text(
+                '可前往 AI 实测台验证是否命中',
+                style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
               ),
             ]
           : [
@@ -568,32 +911,35 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
               ),
               WorkspaceTag(
                 text: aiReasonLabel(asString(gap['reason'])),
-                tone: scheme.primary,
+                tone: const Color(0xFF635BFF),
               ),
             ],
     );
 
-    return Padding(
+    return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: compact ? 16 : 18, vertical: compact ? 12 : 14),
+          horizontal: compact ? 14 : 16, vertical: compact ? 12 : 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F9FF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE5E8FF)),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            margin: const EdgeInsets.only(top: 1),
-            decoration: BoxDecoration(
-              color: tone.withOpacity(.10),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              _showResolved
-                  ? Icons.check_circle_outline_rounded
-                  : Icons.help_outline_rounded,
-              size: 18,
-              color: tone,
-            ),
+          KeenChatColorBadge(
+            icon: _showResolved
+                ? Icons.check_circle_outline_rounded
+                : Icons.help_outline_rounded,
+            glyph: _showResolved
+                ? KeenChatGlyph.resolve
+                : KeenChatGlyph.bellInbox,
+            palette: _showResolved
+                ? KeenChatIconPalettes.groups
+                : KeenChatIconPalettes.enterprise,
+            size: 34,
+            radius: 10,
+            elevated: false,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -602,11 +948,11 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
               children: [
                 Text(
                   question,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 13.5,
                     height: 1.45,
                     fontWeight: FontWeight.w600,
-                    color: scheme.onSurface,
+                    color: Color(0xFF0F172A),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -619,7 +965,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
             ),
           ),
           if (!compact && actionButton != null) ...[
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
             actionButton,
           ],
         ],

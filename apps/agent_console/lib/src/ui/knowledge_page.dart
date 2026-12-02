@@ -1,5 +1,5 @@
-import 'package:tongyu_agent_console/src/ui/design_a.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
 import 'package:tongyu_agent_console/src/ui/support_assets_page.dart';
 import 'package:flutter/material.dart';
@@ -291,255 +291,443 @@ class _KnowledgePageState extends State<KnowledgePage> {
     }
   }
 
+  /// 构造知识库页的磨砂顶栏控制条（琥珀橙知识库微立体图标 + 刷新 + 新增知识）。
+  Widget _buildKnowledgeHeader(bool canEdit) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(235),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x16635BFF),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 16,
+        runSpacing: 12,
+        children: [
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              KeenChatColorBadge(
+                icon: Icons.menu_book_outlined,
+                glyph: KeenChatGlyph.knowledge,
+                palette: KeenChatIconPalettes.knowledge,
+                size: 40,
+              ),
+              SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '知识库',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Color(0xFFFFFBEB),
+                          borderRadius: BorderRadius.all(Radius.circular(999)),
+                          border: Border.fromBorderSide(
+                            BorderSide(color: Color(0xFFFDE68A)),
+                          ),
+                        ),
+                        child: Padding(
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                          child: Text(
+                            'AI 问答语料中心',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFB45309),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 3),
+                  Text(
+                    '整理标准问答与业务资料，让 AI 客服答得更准，并可随时在右侧实测效果',
+                    style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _tab == 0
+                    ? (_loading ? null : _load)
+                    : () => setState(() => _assetsRefreshTick++),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF475569),
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFFE2E7FF)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                ),
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text('刷新', style: TextStyle(fontSize: 12.5)),
+              ),
+              if (canEdit) ...[
+                const SizedBox(width: 10),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x55635BFF),
+                        blurRadius: 14,
+                        offset: Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: TextButton.icon(
+                    onPressed: () => _edit(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 17),
+                    label: const Text(
+                      '新增知识',
+                      style:
+                          TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 构造知识库胶囊切换器与精简状态胶囊条。
+  Widget _buildKnowledgeTabAndMetricsBar(bool canEdit) {
+    final activeCount = _entries.where((e) => e.status == 'ACTIVE').length;
+    final gapCount = _entries.where((e) => e.questionExamples.isEmpty).length;
+    final specs = <({
+      String label,
+      IconData icon,
+      KeenChatGlyph? glyph,
+      KeenChatIconPalette palette,
+      String? badge,
+    })>[
+      (
+        label: '知识管理',
+        icon: Icons.menu_book_outlined,
+        glyph: KeenChatGlyph.knowledge,
+        palette: KeenChatIconPalettes.knowledge,
+        badge: '${_entries.length}',
+      ),
+      if (canEdit)
+        (
+          label: '分类与批量导入',
+          icon: Icons.folder_copy_outlined,
+          glyph: KeenChatGlyph.channels,
+          palette: KeenChatIconPalettes.channels,
+          badge: null,
+        ),
+      if (canEdit)
+        (
+          label: '未解决问题',
+          icon: Icons.help_outline_rounded,
+          glyph: KeenChatGlyph.bellInbox,
+          palette: KeenChatIconPalettes.enterprise,
+          badge: null,
+        ),
+    ];
+
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      runSpacing: 10,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F2FF),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE5E8FF)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < specs.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      setState(() => _tab = i);
+                      if (i == 0) _load();
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: _tab == i ? Colors.white : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: _tab == i
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x22635BFF),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          KeenChatColorBadge(
+                            icon: specs[i].icon,
+                            glyph: specs[i].glyph,
+                            palette: specs[i].palette,
+                            size: 22,
+                            radius: 6,
+                            elevated: false,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            specs[i].label,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: _tab == i
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: _tab == i
+                                  ? const Color(0xFF4F46E5)
+                                  : const Color(0xFF64748B),
+                            ),
+                          ),
+                          if (specs[i].badge != null) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEEF2FF),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                specs[i].badge!,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF4F46E5),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        if (_tab == 0)
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _metricPill(
+                dotColor: const Color(0xFF10B981),
+                label: '已生效',
+                value: '$activeCount 条',
+              ),
+              _metricPill(
+                dotColor: gapCount > 0
+                    ? const Color(0xFFF59E0B)
+                    : const Color(0xFF94A3B8),
+                label: '缺示例问法',
+                value: '$gapCount 条',
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// 构造精简状态指标胶囊。
+  Widget _metricPill({
+    required Color dotColor,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5E8FF)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(radius: 3.5, backgroundColor: dotColor),
+          const SizedBox(width: 6),
+          Text(
+            '$label ',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final canEdit = widget.session.agent?.canManageKnowledge ?? false;
     return Scaffold(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? Theme.of(context).scaffoldBackgroundColor
-            : const Color(0xFFFAF8FF),
-        body: LayoutBuilder(builder: (context, viewport) {
-          final content =
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            WorkspacePageHeader(
-              title: '知识库',
-              description: '让 AI 从准确的企业知识中找到答案',
-              icon: Icons.menu_book_outlined,
-              actions: [
-                OutlinedButton.icon(
-                    onPressed: _tab == 0
-                        ? (_loading ? null : _load)
-                        : () => setState(() => _assetsRefreshTick++),
-                    icon: const Icon(Icons.refresh, size: 16),
-                    label: const Text('刷新')),
-                if (canEdit)
-                  FilledButton.icon(
-                      onPressed: () => _edit(),
-                      icon: const Icon(Icons.add, size: 16),
-                      label: const Text('新增知识')),
-              ],
-            ),
-            WorkspaceTabs(
-                labels: ['知识管理', if (canEdit) '分类与批量导入', if (canEdit) '未解决问题'],
-                selectedIndex: _tab,
-                onSelected: (index) {
-                  setState(() => _tab = index);
-                  if (index == 0) _load();
-                }),
-            if (_tab == 0) _compactFilterAndMetricsBar(theme),
-            Expanded(
-                child: _tab != 0
-                    ? SupportAssetsPage(
-                        key: ValueKey(_tab),
-                        api: widget.workbench.api,
-                        knowledge: true,
-                        embedded: true,
-                        refreshTick: _assetsRefreshTick,
-                        onGapAdd: (q) => _edit(initialQuestion: q),
-                        onGapTest: (q) {
-                          setState(() {
-                            _tab = 0;
-                            _mobileBench = true;
-                            _question.text = q;
-                          });
-                          _runRetrieval();
-                        },
-                        initialKnowledgeTab: _tab == 2 ? 1 : 0)
-                    : LayoutBuilder(builder: (context, c) {
-                        final list = _buildList(theme, canEdit),
-                            bench = _buildBench(theme);
-                        if (c.maxWidth < 880) {
-                          return Column(children: [
-                            Padding(
-                                padding:
-                                    const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                                child: Row(children: [
-                                  ChoiceChip(
-                                      label: const Text('知识管理'),
-                                      selected: !_mobileBench,
-                                      onSelected: (_) =>
-                                          setState(() => _mobileBench = false)),
-                                  const SizedBox(width: 8),
-                                  ChoiceChip(
-                                      label: const Text('回答测试'),
-                                      selected: _mobileBench,
-                                      onSelected: (_) =>
-                                          setState(() => _mobileBench = true))
-                                ])),
-                            Expanded(
-                                child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                        16, 0, 16, 16),
-                                    child: _mobileBench
-                                        ? SingleChildScrollView(child: bench)
-                                        : list))
-                          ]);
-                        }
-                        return Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                            child: Row(
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Theme.of(context).scaffoldBackgroundColor
+          : const Color(0xFFFAF8FF),
+      body: LayoutBuilder(builder: (context, viewport) {
+        final twoCol = viewport.maxWidth >= 960;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1180),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildKnowledgeHeader(canEdit),
+                  const SizedBox(height: 16),
+                  _buildKnowledgeTabAndMetricsBar(canEdit),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: _tab != 0
+                        ? SupportAssetsPage(
+                            key: ValueKey(_tab),
+                            api: widget.workbench.api,
+                            knowledge: true,
+                            embedded: true,
+                            refreshTick: _assetsRefreshTick,
+                            onGapAdd: (q) => _edit(initialQuestion: q),
+                            onGapTest: (q) {
+                              setState(() {
+                                _tab = 0;
+                                _mobileBench = true;
+                                _question.text = q;
+                              });
+                              _runRetrieval();
+                            },
+                            initialKnowledgeTab: _tab == 2 ? 1 : 0,
+                          )
+                        : !twoCol
+                            ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Expanded(flex: 7, child: list),
-                                  const SizedBox(width: 20),
+                                  Row(
+                                    children: [
+                                      ChoiceChip(
+                                        label: const Text('知识列表'),
+                                        selected: !_mobileBench,
+                                        onSelected: (_) => setState(
+                                            () => _mobileBench = false),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      ChoiceChip(
+                                        label: const Text('AI 实测台'),
+                                        selected: _mobileBench,
+                                        onSelected: (_) => setState(
+                                            () => _mobileBench = true),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
                                   Expanded(
-                                      flex: 4,
-                                      child:
-                                          SingleChildScrollView(child: bench))
-                                ]));
-                      }))
-          ]);
-          return content;
-        }));
-  }
-
-  Widget _compactFilterAndMetricsBar(ThemeData theme) {
-    final activeCount = _entries.where((e) => e.status == 'ACTIVE').length;
-    final gapCount = _entries.where((e) => e.questionExamples.isEmpty).length;
-    final totalCount = _entries.length;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-      child: LayoutBuilder(builder: (context, box) {
-        final isNarrow = box.maxWidth < 800;
-
-        final categoryChips = SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _filterChip(
-                theme: theme,
-                label: '全部',
-                count: totalCount,
-                selected: _categoryFilter.isEmpty,
-                onTap: () => setState(() => _categoryFilter = ''),
+                                    child: _mobileBench
+                                        ? SingleChildScrollView(
+                                            child: _buildBench(theme))
+                                        : _buildList(theme, canEdit),
+                                  ),
+                                ],
+                              )
+                            : Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    flex: 7,
+                                    child: _buildList(theme, canEdit),
+                                  ),
+                                  const SizedBox(width: 22),
+                                  Expanded(
+                                    flex: 5,
+                                    child: SingleChildScrollView(
+                                      child: _buildBench(theme),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                  ),
+                ],
               ),
-              for (final c in _categories) ...[
-                const SizedBox(width: 8),
-                _filterChip(
-                  theme: theme,
-                  label: asString(c['name']),
-                  count: _entries
-                      .where((e) => e.categoryId == asString(c['id']))
-                      .length,
-                  selected: _categoryFilter == asString(c['id']),
-                  onTap: () {
-                    final id = asString(c['id']);
-                    setState(() =>
-                        _categoryFilter = _categoryFilter == id ? '' : id);
-                  },
-                ),
-              ],
-              if (_entries.any((e) => e.categoryId.isEmpty)) ...[
-                const SizedBox(width: 8),
-                _filterChip(
-                  theme: theme,
-                  label: '未分类',
-                  count: _entries.where((e) => e.categoryId.isEmpty).length,
-                  selected: _categoryFilter == 'uncategorized',
-                  onTap: () => setState(() => _categoryFilter =
-                      _categoryFilter == 'uncategorized'
-                          ? ''
-                          : 'uncategorized'),
-                ),
-              ],
-            ],
+            ),
           ),
-        );
-
-        final miniMetrics = Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F5E9),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFA5D6A7)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.check_circle_outline,
-                      size: 11, color: Color(0xFF2E7D32)),
-                  const SizedBox(width: 3),
-                  Text(
-                    '$activeCount',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF2E7D32),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: gapCount > 0
-                    ? const Color(0xFFFFF3E0)
-                    : theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: gapCount > 0
-                      ? const Color(0xFFFFCC80)
-                      : theme.colorScheme.outlineVariant,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    gapCount > 0
-                        ? Icons.warning_amber_rounded
-                        : Icons.edit_note_outlined,
-                    size: 11,
-                    color: gapCount > 0
-                        ? const Color(0xFFE65100)
-                        : theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 3),
-                  Text(
-                    '$gapCount',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: gapCount > 0
-                          ? const Color(0xFFE65100)
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-
-        if (isNarrow) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              categoryChips,
-              const SizedBox(height: 6),
-              miniMetrics,
-            ],
-          );
-        }
-
-        return Row(
-          children: [
-            Expanded(child: categoryChips),
-            const SizedBox(width: 12),
-            miniMetrics,
-          ],
         );
       }),
     );
+  }
+
+  /// 按分类索引稳定分配 KeenChat 宝石渐变微立体图标色板。
+  KeenChatIconPalette _paletteForCategory(String categoryId) {
+    if (categoryId.isEmpty) return KeenChatIconPalettes.knowledge;
+    const pool = [
+      KeenChatIconPalettes.knowledge,
+      KeenChatIconPalettes.overview,
+      KeenChatIconPalettes.groups,
+      KeenChatIconPalettes.inbox,
+      KeenChatIconPalettes.channels,
+      KeenChatIconPalettes.analytics,
+    ];
+    final idx = categoryId.hashCode.abs() % pool.length;
+    return pool[idx];
   }
 
   Widget _filterChip({
@@ -549,451 +737,512 @@ class _KnowledgePageState extends State<KnowledgePage> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    final scheme = theme.colorScheme;
-    return Material(
-      color: selected ? scheme.primary.withValues(alpha: 0.1) : scheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(
-          color: selected ? scheme.primary : scheme.outlineVariant,
-          width: selected ? 1.4 : 1,
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFF4F46E5) : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(999),
         ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? scheme.primary : scheme.onSurface,
-                ),
-              ),
-              const SizedBox(width: 5),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 5, vertical: 0.5),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? scheme.primary.withValues(alpha: 0.18)
-                      : scheme.onSurface.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
+        child: Text(
+          '$label ($count)',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? Colors.white : const Color(0xFF475569),
           ),
         ),
       ),
     );
   }
 
+  /// 左侧知识条目列表区：顶部搜索/状态/分类整合卡 + 清晰卡片流。
   Widget _buildList(ThemeData theme, bool canEdit) {
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: <Widget>[
-          // 窄屏把标题与搜索/状态下拉拆成两行，避免固定宽搜索框把 Row 挤爆。
-          LayoutBuilder(builder: (context, headerBox) {
-            final stackTools = headerBox.maxWidth < 520;
-            final titleRow = Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Icon(Icons.article_outlined,
-                      size: 14, color: theme.colorScheme.primary),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '知识条目',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                WorkspaceTag(text: '${_visibleEntries.length} 条'),
-                if (!canEdit) ...[
-                  const SizedBox(width: 8),
-                  Tooltip(
-                    message: '只读权限 · 点击条目可查看全文与测试',
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.info_outline,
-                            size: 13,
-                            color: theme.colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 3),
-                        Text(
-                          '只读',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
+    final totalCount = _entries.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE5E8FF)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x10635BFF),
+                blurRadius: 20,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _search,
+                      style: const TextStyle(fontSize: 12.5),
+                      decoration: InputDecoration(
+                        hintText: '搜索知识标题、正文或示例问法…',
+                        hintStyle: const TextStyle(
+                            fontSize: 12, color: Color(0xFF94A3B8)),
+                        prefixIcon: const Icon(Icons.search_rounded,
+                            size: 16, color: Color(0xFF94A3B8)),
+                        prefixIconConstraints:
+                            const BoxConstraints(minWidth: 34, minHeight: 34),
+                        suffixIcon: _search.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 15),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () {
+                                  _search.clear();
+                                  _load();
+                                },
+                              )
+                            : null,
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFFF8F9FF),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 10),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFE5E8FF)),
                         ),
-                      ],
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0xFF635BFF)),
+                        ),
+                      ),
+                      onSubmitted: (_) => _load(),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    height: 38,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8F9FF),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE5E8FF)),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _statusFilter,
+                        isDense: true,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF334155),
+                        ),
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                            size: 18, color: Color(0xFF64748B)),
+                        items: const [
+                          DropdownMenuItem(value: '', child: Text('全部状态')),
+                          DropdownMenuItem(
+                              value: 'ACTIVE', child: Text('仅看已启用')),
+                          DropdownMenuItem(
+                              value: 'DISABLED', child: Text('仅看已停用')),
+                        ],
+                        onChanged: (v) =>
+                            setState(() => _statusFilter = v ?? ''),
+                      ),
                     ),
                   ),
                 ],
-              ],
-            );
-            final searchField = TextField(
-              controller: _search,
-              style: const TextStyle(fontSize: 12),
-              decoration: InputDecoration(
-                hintText: '搜索标题或内容',
-                hintStyle: TextStyle(
-                  fontSize: 12,
-                  color:
-                      theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                ),
-                prefixIcon: const Icon(Icons.search_rounded, size: 15),
-                prefixIconConstraints:
-                    const BoxConstraints(minWidth: 28, minHeight: 28),
-                suffixIcon: _search.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 14),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        onPressed: () {
-                          _search.clear();
-                          _load();
-                        },
-                      )
-                    : null,
-                suffixIconConstraints:
-                    const BoxConstraints(minWidth: 26, minHeight: 26),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                isDense: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(7),
-                  borderSide:
-                      BorderSide(color: theme.colorScheme.outlineVariant),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(7),
-                  borderSide:
-                      BorderSide(color: theme.colorScheme.outlineVariant),
-                ),
               ),
-              onSubmitted: (_) => _load(),
-            );
-            final statusDropdown = SizedBox(
-              height: 32,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: theme.colorScheme.outlineVariant),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _statusFilter,
-                    isDense: true,
-                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
-                    icon: const Icon(Icons.arrow_drop_down, size: 18),
-                    items: const [
-                      DropdownMenuItem(value: '', child: Text('全部状态')),
-                      DropdownMenuItem(value: 'ACTIVE', child: Text('已启用')),
-                      DropdownMenuItem(value: 'DISABLED', child: Text('已停用')),
-                    ],
-                    onChanged: (v) => setState(() => _statusFilter = v ?? ''),
-                  ),
-                ),
-              ),
-            );
-            final toolsRow = Row(
-              children: [
-                Expanded(
-                  child: SizedBox(height: 32, child: searchField),
-                ),
-                const SizedBox(width: 8),
-                statusDropdown,
-              ],
-            );
-            return Container(
-              padding: EdgeInsets.fromLTRB(14, 8, 14, stackTools ? 10 : 8),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                border: Border(
-                  bottom: BorderSide(
-                    color:
-                        theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
-                  ),
-                ),
-              ),
-              child: stackTools
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        titleRow,
-                        const SizedBox(height: 8),
-                        toolsRow,
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        titleRow,
-                        const SizedBox(width: 12),
-                        const Spacer(),
-                        SizedBox(
-                          width: 170,
-                          height: 32,
-                          child: searchField,
-                        ),
-                        const SizedBox(width: 8),
-                        statusDropdown,
-                      ],
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _filterChip(
+                      theme: theme,
+                      label: '全部',
+                      count: totalCount,
+                      selected: _categoryFilter.isEmpty,
+                      onTap: () => setState(() => _categoryFilter = ''),
                     ),
-            );
-          }),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-                : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child:
-                              Text('加载失败：$_error', textAlign: TextAlign.center),
-                        ),
-                      )
-                    : _visibleEntries.isEmpty
-                        ? const WorkspaceEmptyState(
-                            icon: Icons.menu_book_outlined,
-                            title: '还没有知识条目',
-                            description: '添加产品说明和常见问答，作为 AI 推荐回复的参考。',
-                          )
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-                            itemCount: _visibleEntries.length,
-                            separatorBuilder: (_, __) => Divider(
-                                height: 1,
-                                color: theme.colorScheme.outlineVariant
-                                    .withOpacity(.7)),
-                            itemBuilder: (context, index) {
-                              final entry = _visibleEntries[index];
-                              final expanded = _expandedEntry == entry.id;
-                              return Padding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(10, 10, 10, 8),
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        InkWell(
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                            onTap: () => setState(() =>
-                                                _expandedEntry =
-                                                    expanded ? null : entry.id),
-                                            child: Row(children: [
-                                              Container(
-                                                width: 26,
-                                                height: 26,
-                                                decoration: BoxDecoration(
-                                                    color: theme
-                                                        .colorScheme.primary
-                                                        .withOpacity(.07),
+                    for (final c in _categories) ...[
+                      const SizedBox(width: 8),
+                      _filterChip(
+                        theme: theme,
+                        label: asString(c['name']),
+                        count: _entries
+                            .where((e) => e.categoryId == asString(c['id']))
+                            .length,
+                        selected: _categoryFilter == asString(c['id']),
+                        onTap: () {
+                          final id = asString(c['id']);
+                          setState(() => _categoryFilter =
+                              _categoryFilter == id ? '' : id);
+                        },
+                      ),
+                    ],
+                    if (_entries.any((e) => e.categoryId.isEmpty)) ...[
+                      const SizedBox(width: 8),
+                      _filterChip(
+                        theme: theme,
+                        label: '未分类',
+                        count:
+                            _entries.where((e) => e.categoryId.isEmpty).length,
+                        selected: _categoryFilter == 'uncategorized',
+                        onTap: () => setState(() => _categoryFilter =
+                            _categoryFilter == 'uncategorized'
+                                ? ''
+                                : 'uncategorized'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+              : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text('加载失败：$_error', textAlign: TextAlign.center),
+                      ),
+                    )
+                  : _visibleEntries.isEmpty
+                      ? const WorkspaceEmptyState(
+                          icon: Icons.menu_book_outlined,
+                          title: '还没有知识条目',
+                          description: '添加产品说明和常见问答，作为 AI 推荐回复的参考。',
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          itemCount: _visibleEntries.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final entry = _visibleEntries[index];
+                            final expanded = _expandedEntry == entry.id;
+                            final active = entry.status == 'ACTIVE';
+                            final palette =
+                                _paletteForCategory(entry.categoryId);
+                            final missingExamples =
+                                entry.questionExamples.isEmpty;
+
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: expanded
+                                      ? const Color(0xFFC7D2FE)
+                                      : const Color(0xFFE5E8FF),
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x10635BFF),
+                                    blurRadius: 20,
+                                    offset: Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  InkWell(
+                                    onTap: () => setState(() => _expandedEntry =
+                                        expanded ? null : entry.id),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(15),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          KeenChatColorBadge(
+                                            icon: Icons.menu_book_outlined,
+                                            glyph: KeenChatGlyph.knowledge,
+                                            palette: palette,
+                                            size: 36,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Wrap(
+                                                  spacing: 6,
+                                                  runSpacing: 4,
+                                                  crossAxisAlignment:
+                                                      WrapCrossAlignment.center,
+                                                  children: [
+                                                    Text(
+                                                      entry.title,
+                                                      style: const TextStyle(
+                                                        fontSize: 13.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color:
+                                                            Color(0xFF0F172A),
+                                                      ),
+                                                    ),
+                                                    Container(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal: 7,
+                                                          vertical: 2),
+                                                      decoration: BoxDecoration(
+                                                        color: palette
+                                                            .resolvedSoftBg,
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(6),
+                                                      ),
+                                                      child: Text(
+                                                        _categoryLabel(
+                                                            entry.categoryId),
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w500,
+                                                          color: palette
+                                                              .foregroundOnSoft,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    Container(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal: 7,
+                                                          vertical: 2),
+                                                      decoration: BoxDecoration(
+                                                        color: missingExamples
+                                                            ? const Color(
+                                                                0xFFFFFBEB)
+                                                            : const Color(
+                                                                0xFFEEF2FF),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(6),
+                                                      ),
+                                                      child: Text(
+                                                        missingExamples
+                                                            ? '待补充示例问法'
+                                                            : '${entry.questionExamples.length} 个示例问法',
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w500,
+                                                          color: missingExamples
+                                                              ? const Color(
+                                                                  0xFFB45309)
+                                                              : const Color(
+                                                                  0xFF4F46E5),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 6),
+                                                Text(
+                                                  entry.content,
+                                                  maxLines: expanded ? 20 : 2,
+                                                  overflow: expanded
+                                                      ? TextOverflow.visible
+                                                      : TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 12.5,
+                                                    height: 1.5,
+                                                    color: Color(0xFF475569),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 6),
+                                                Wrap(
+                                                  spacing: 12,
+                                                  children: [
+                                                    Text(
+                                                      '检索命中 ${entry.hitCount} 次',
+                                                      style: const TextStyle(
+                                                          fontSize: 11,
+                                                          color: Color(
+                                                              0xFF94A3B8)),
+                                                    ),
+                                                    if (entry.updatedAt != null)
+                                                      Text(
+                                                        '更新于 ${entry.updatedAt!.toLocal().toString().split(' ').first}',
+                                                        style: const TextStyle(
+                                                            fontSize: 11,
+                                                            color: Color(
+                                                                0xFF94A3B8)),
+                                                      ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          if (canEdit)
+                                            Switch(
+                                              value: active,
+                                              onChanged: (_) =>
+                                                  _toggleEntry(entry),
+                                            )
+                                          else
+                                            Icon(
+                                              expanded
+                                                  ? Icons
+                                                      .keyboard_arrow_up_rounded
+                                                  : Icons
+                                                      .keyboard_arrow_down_rounded,
+                                              color: const Color(0xFF94A3B8),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  if (expanded)
+                                    Container(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          15, 12, 15, 12),
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFF8F9FF),
+                                        border: Border(
+                                          top: BorderSide(
+                                              color: Color(0xFFE5E8FF)),
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          if (entry
+                                              .questionExamples.isNotEmpty) ...[
+                                            const Text(
+                                              '关联的客户常见问法（点选可直接测试）',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: Color(0xFF64748B),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Wrap(
+                                              spacing: 6,
+                                              runSpacing: 6,
+                                              children: [
+                                                for (final q
+                                                    in entry.questionExamples)
+                                                  ActionChip(
+                                                    visualDensity:
+                                                        VisualDensity.compact,
+                                                    backgroundColor:
+                                                        Colors.white,
+                                                    side: const BorderSide(
+                                                        color:
+                                                            Color(0xFFE2E7FF)),
+                                                    label: Text(q,
+                                                        style: const TextStyle(
+                                                            fontSize: 11.5)),
+                                                    onPressed: () =>
+                                                        _fillQuestion(q),
+                                                  ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 10),
+                                          ] else ...[
+                                            const Text(
+                                              '尚未填写示例问法，补充 2–3 个客户常问说法可显著提高 AI 命中率。',
+                                              style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: Color(0xFFB45309)),
+                                            ),
+                                            const SizedBox(height: 10),
+                                          ],
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.end,
+                                            children: [
+                                              TextButton.icon(
+                                                onPressed: () =>
+                                                    _fillQuestion(entry.title),
+                                                style: TextButton.styleFrom(
+                                                  foregroundColor:
+                                                      const Color(0xFF4F46E5),
+                                                  backgroundColor:
+                                                      const Color(0xFFEEF2FF),
+                                                  shape: RoundedRectangleBorder(
                                                     borderRadius:
                                                         BorderRadius.circular(
-                                                            7)),
-                                                child: Icon(
-                                                    Icons.article_outlined,
-                                                    color: theme
-                                                        .colorScheme.primary,
-                                                    size: 14),
-                                              ),
-                                              const SizedBox(width: 9),
-                                              Expanded(
-                                                  child: Text(entry.title,
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: theme
-                                                          .textTheme.titleSmall
-                                                          ?.copyWith(
-                                                              fontSize: 13))),
-                                              WorkspaceTag(
-                                                text: entry.status == 'ACTIVE'
-                                                    ? '已启用'
-                                                    : '已停用',
-                                                tone: entry.status == 'ACTIVE'
-                                                    ? const Color(0xFF31977C)
-                                                    : theme.colorScheme.outline,
-                                                dense: true,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Icon(
-                                                  expanded
-                                                      ? Icons
-                                                          .expand_less_rounded
-                                                      : Icons
-                                                          .expand_more_rounded,
-                                                  size: 18,
-                                                  color: theme.colorScheme
-                                                      .onSurfaceVariant)
-                                            ])),
-                                        const SizedBox(height: 5),
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.only(left: 35),
-                                          child: Wrap(
-                                              spacing: 10,
-                                              runSpacing: 3,
-                                              children: [
-                                                Text(
-                                                    _categoryLabel(
-                                                        entry.categoryId),
-                                                    style: theme
-                                                        .textTheme.labelSmall
-                                                        ?.copyWith(
-                                                            fontSize: 10.5,
-                                                            color: theme
-                                                                .colorScheme
-                                                                .onSurfaceVariant)),
-                                                Text('检索命中 ${entry.hitCount} 次',
-                                                    style: theme
-                                                        .textTheme.labelSmall
-                                                        ?.copyWith(
-                                                            fontSize: 10.5,
-                                                            color: theme
-                                                                .colorScheme
-                                                                .onSurfaceVariant)),
-                                                if (entry.updatedAt != null)
-                                                  Text(
-                                                      '更新 ${entry.updatedAt!.toLocal().toString().split(' ').first}',
-                                                      style: theme
-                                                          .textTheme.labelSmall
-                                                          ?.copyWith(
-                                                              fontSize: 10.5,
-                                                              color: theme
-                                                                  .colorScheme
-                                                                  .onSurfaceVariant))
-                                              ]),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.only(left: 35),
-                                          child: expanded
-                                              ? SelectableText(entry.content,
-                                                  style: const TextStyle(
-                                                      fontSize: 12.5,
-                                                      height: 1.6))
-                                              : Text(entry.content,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                      fontSize: 12,
-                                                      color: theme.colorScheme
-                                                          .onSurfaceVariant)),
-                                        ),
-                                        if (expanded) ...[
-                                          const SizedBox(height: 10),
-                                          Padding(
-                                            padding:
-                                                const EdgeInsets.only(left: 35),
-                                            child: Text('相似问法',
-                                                style: theme
-                                                    .textTheme.labelMedium
-                                                    ?.copyWith(fontSize: 11.5)),
-                                          ),
-                                          const SizedBox(height: 5),
-                                          Padding(
-                                            padding:
-                                                const EdgeInsets.only(left: 35),
-                                            child: entry
-                                                    .questionExamples.isEmpty
-                                                ? const Text(
-                                                    '尚未填写相似问法，建议补充客户常用表达。',
-                                                    style: TextStyle(
-                                                        fontSize: 12,
-                                                        color:
-                                                            Color(0xFF6B7A90)))
-                                                : Wrap(
-                                                    spacing: 5,
-                                                    runSpacing: 5,
-                                                    children: [
-                                                        for (final q in entry
-                                                            .questionExamples)
-                                                          ActionChip(
-                                                              visualDensity:
-                                                                  VisualDensity
-                                                                      .compact,
-                                                              label: Text(q,
-                                                                  style: const TextStyle(
-                                                                      fontSize:
-                                                                          11)),
-                                                              onPressed: () =>
-                                                                  _fillQuestion(
-                                                                      q))
-                                                      ]),
-                                          )
-                                        ],
-                                        Wrap(spacing: 6, children: [
-                                          TextButton.icon(
-                                              onPressed: () {
-                                                setState(() =>
-                                                    _expandedEntry = entry.id);
-                                                _fillQuestion(entry.title);
-                                              },
-                                              icon: const Icon(
-                                                  Icons.science_outlined,
-                                                  size: 16),
-                                              label: const Text('测试此知识')),
-                                          if (canEdit) ...[
-                                            TextButton(
-                                                onPressed: () =>
-                                                    _edit(existing: entry),
-                                                child: const Text('编辑')),
-                                            TextButton(
-                                                onPressed: () =>
-                                                    _toggleEntry(entry),
-                                                child: Text(
-                                                    entry.status == 'ACTIVE'
-                                                        ? '停用'
-                                                        : '启用')),
-                                            IconButton(
-                                                tooltip: '删除知识',
-                                                onPressed: () => _delete(entry),
+                                                            8),
+                                                  ),
+                                                ),
                                                 icon: const Icon(
-                                                    Icons.delete_outline,
-                                                    size: 18))
-                                          ]
-                                        ])
-                                      ]));
-                            },
-                          ),
-          ),
-        ],
-      ),
+                                                    Icons.science_outlined,
+                                                    size: 15),
+                                                label: const Text('在右侧测试',
+                                                    style: TextStyle(
+                                                        fontSize: 12)),
+                                              ),
+                                              if (canEdit) ...[
+                                                const SizedBox(width: 8),
+                                                OutlinedButton(
+                                                  onPressed: () =>
+                                                      _edit(existing: entry),
+                                                  style:
+                                                      OutlinedButton.styleFrom(
+                                                    foregroundColor:
+                                                        const Color(0xFF334155),
+                                                    backgroundColor:
+                                                        Colors.white,
+                                                    side: const BorderSide(
+                                                        color:
+                                                            Color(0xFFE2E8F0)),
+                                                    shape:
+                                                        RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              8),
+                                                    ),
+                                                  ),
+                                                  child: const Text('编辑',
+                                                      style: TextStyle(
+                                                          fontSize: 12)),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      _delete(entry),
+                                                  style: TextButton.styleFrom(
+                                                    foregroundColor:
+                                                        const Color(0xFFE11D48),
+                                                  ),
+                                                  child: const Text('删除',
+                                                      style: TextStyle(
+                                                          fontSize: 12)),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+        ),
+      ],
     );
   }
 
@@ -1008,223 +1257,458 @@ class _KnowledgePageState extends State<KnowledgePage> {
     });
   }
 
+  /// 右侧 AI 效果实测台：支持免费检索命中检查与 AI 完整生成回答预览。
   Widget _buildBench(ThemeData theme) {
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1E4F46E5),
+            blurRadius: 32,
+            offset: Offset(0, 14),
+          ),
+        ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          const Center(child: TongYuArtwork(ai: true, size: 100)),
-          const SizedBox(height: 8),
-          Center(
-            child: Text(
-              '让好知识，遇见好答案。',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Icon(Icons.auto_awesome_outlined,
-                  size: 18, color: theme.colorScheme.primary),
-              const SizedBox(width: 7),
-              Text('AI 回答测试',
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '模拟真实提问，检查回答内容与知识来源。',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontSize: 11.5,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _question,
-            enabled: !_testing,
-            onChanged: (_) => setState(() {
-              _answer = null;
-              _hits = null;
-              _testError = null;
-            }),
-            minLines: 2,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              alignLabelWithHint: true,
-              filled: true,
-              labelText: '模拟客户提问',
-              hintText: '例如：网站嵌入支持手机访问吗？',
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              OutlinedButton.icon(
-                onPressed: _testing ? null : _runRetrieval,
-                icon: const Icon(Icons.search, size: 18),
-                label: const Text('仅检索'),
-              ),
-              FilledButton.icon(
-                onPressed: _testing || !widget.canAI ? null : _runAnswer,
-                icon: _testing
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.auto_awesome, size: 18),
-                label: const Text('生成回答'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-              widget.canAI
-                  ? '仅检索不会调用模型；生成回答会使用 AI 额度。'
-                  : '当前套餐未开放 AI 生成，可以使用知识检索。',
-              style: theme.textTheme.labelSmall),
-          if (_testHistory.isNotEmpty)
-            Wrap(spacing: 6, runSpacing: 4, children: [
-              for (final q in _testHistory)
-                ActionChip(
-                    label: Text(q),
-                    onPressed: _testing ? null : () => _fillQuestion(q))
-            ]),
-          if (_hits == null && !_testing && _answer == null)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(top: 20),
-              padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-              decoration: BoxDecoration(
-                  color:
-                      theme.colorScheme.surfaceContainerHighest.withAlpha(65),
-                  borderRadius: BorderRadius.circular(16)),
-              child: Column(children: [
-                Icon(Icons.chat_bubble_outline,
-                    size: 28, color: theme.colorScheme.outline),
-                const SizedBox(height: 12),
-                Text('测试结果将显示在这里', style: theme.textTheme.titleSmall),
-                const SizedBox(height: 6),
-                const Text('查看回答内容、引用来源和转人工判断。', textAlign: TextAlign.center)
-              ]),
-            ),
-          if (_testError != null) ...<Widget>[
-            const SizedBox(height: 12),
-            Text(
-              _testError!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFF59E0B),
+                  Color(0xFFEA580C),
+                  Color(0xFF7C3AED),
+                ],
               ),
             ),
-          ],
-          if (_answer != null) ...<Widget>[
-            const SizedBox(height: 16),
-            Text('AI 回答', style: theme.textTheme.labelMedium),
-            const SizedBox(height: 6),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer.withAlpha(110),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: SelectableText(
-                _answer!.answer.isEmpty
-                    ? aiReasonLabel(_answer!.reason)
-                    : _answer!.answer,
-                style: theme.textTheme.bodySmall,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: <Widget>[
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text('置信度 ${_answer!.score.toStringAsFixed(2)}'),
+            child: const Row(
+              children: [
+                KeenChatColorBadge(
+                  icon: Icons.auto_awesome_rounded,
+                  glyph: KeenChatGlyph.aiSparkle,
+                  palette: KeenChatIconPalettes.ai,
+                  size: 36,
                 ),
-                if (_answer!.handoff)
-                  const Chip(
-                    visualDensity: VisualDensity.compact,
-                    label: Text('会转人工'),
-                  ),
-                if (_answer!.reason.isNotEmpty)
-                  Chip(
-                    visualDensity: VisualDensity.compact,
-                    label: Text(aiReasonLabel(_answer!.reason)),
-                  ),
-              ],
-            ),
-          ],
-          if (_hits != null) ...<Widget>[
-            const SizedBox(height: 16),
-            Text(
-              '检索命中 ${_hits!.length} 条',
-              style: theme.textTheme.labelMedium,
-            ),
-            const SizedBox(height: 6),
-            if (_hits!.isEmpty)
-              Text(
-                '没有命中任何条目：AI 会走转人工或兜底话术。',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            for (final hit in _hits!)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color:
-                        theme.colorScheme.surfaceContainerHighest.withAlpha(90),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                SizedBox(width: 10),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              hit.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium,
-                            ),
-                          ),
-                          Text(
-                            '相关度 ${hit.score.toStringAsFixed(2)}',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      SelectableText(
-                        hit.content,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                    children: [
+                      Text(
+                        'AI 效果实测台',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
                         ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        '改完知识马上测，看 AI 能不能准确命中并回复',
+                        style:
+                            TextStyle(fontSize: 11.5, color: Color(0xFFFFF7ED)),
                       ),
                     ],
                   ),
                 ),
-              ),
-          ],
+              ],
+            ),
+          ),
+          Container(
+            color: const Color(0xFFFAF9FF),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _question,
+                  enabled: !_testing,
+                  onChanged: (_) => setState(() {
+                    _answer = null;
+                    _hits = null;
+                    _testError = null;
+                  }),
+                  minLines: 2,
+                  maxLines: 4,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: InputDecoration(
+                    hintText: '模拟客户提问，例如：网站嵌入支持手机访问吗？',
+                    hintStyle: const TextStyle(
+                        fontSize: 12, color: Color(0xFF94A3B8)),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.all(12),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFE5E8FF)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                          color: Color(0xFF635BFF), width: 1.4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _testing ? null : _runRetrieval,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF4338CA),
+                          backgroundColor: const Color(0xFFEEF2FF),
+                          side: const BorderSide(color: Color(0xFFC7D2FE)),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          '仅查命中（免费）',
+                          style: TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: _testing || !widget.canAI
+                              ? null
+                              : const LinearGradient(
+                                  colors: [
+                                    Color(0xFF635BFF),
+                                    Color(0xFF7928CA),
+                                  ],
+                                ),
+                          color: _testing || !widget.canAI
+                              ? const Color(0xFFCBD5E1)
+                              : null,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: TextButton(
+                          onPressed:
+                              _testing || !widget.canAI ? null : _runAnswer,
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                          ),
+                          child: _testing
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'AI 模拟回答',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  widget.canAI
+                      ? '仅查命中不消耗模型额度；AI 模拟回答会调用模型生成完整话术。'
+                      : '当前套餐未开放 AI 生成，可以使用免费知识检索。',
+                  style:
+                      const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                ),
+                if (_testHistory.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        '最近测过：',
+                        style:
+                            TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                      ),
+                      for (final q in _testHistory)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: _testing ? null : () => _fillQuestion(q),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              border:
+                                  Border.all(color: const Color(0xFFE5E8FF)),
+                            ),
+                            child: Text(
+                              q,
+                              style: const TextStyle(
+                                  fontSize: 11, color: Color(0xFF475569)),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                if (_testError != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF1F2),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFECDD3)),
+                    ),
+                    child: Text(
+                      _testError!,
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFFE11D48)),
+                    ),
+                  ),
+                ],
+                if (_hits == null && !_testing && _answer == null)
+                  Container(
+                    margin: const EdgeInsets.only(top: 16),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 28, horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE5E8FF)),
+                    ),
+                    child: const Column(
+                      children: [
+                        KeenChatColorBadge(
+                          icon: Icons.chat_bubble_outline_rounded,
+                          glyph: KeenChatGlyph.messages,
+                          palette: KeenChatIconPalettes.inbox,
+                          size: 36,
+                        ),
+                        SizedBox(height: 10),
+                        Text(
+                          '测试结果将显示在这里',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF1E293B),
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          '输入问题后可查看命中条目、相关度与 AI 生成回复',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 11.5, color: Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_answer != null) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFC7D2FE)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 3.5,
+                                  backgroundColor: Color(0xFF10B981),
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'AI 模拟回答结果',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF4338CA),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFECFDF5),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '置信度 ${_answer!.score.toStringAsFixed(2)}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF047857),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        SelectableText(
+                          _answer!.answer.isEmpty
+                              ? aiReasonLabel(_answer!.reason)
+                              : _answer!.answer,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            height: 1.55,
+                            color: Color(0xFF334155),
+                          ),
+                        ),
+                        if (_answer!.handoff || _answer!.reason.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              if (_answer!.handoff)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF1F2),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    '会转人工',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: Color(0xFFE11D48)),
+                                  ),
+                                ),
+                              if (_answer!.reason.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    aiReasonLabel(_answer!.reason),
+                                    style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Color(0xFF475569)),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+                if (_hits != null) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    '检索命中 ${_hits!.length} 条',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF475569),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (_hits!.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE5E8FF)),
+                      ),
+                      child: const Text(
+                        '没有命中任何条目：AI 会走转人工或兜底话术。',
+                        style:
+                            TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      ),
+                    ),
+                  for (final hit in _hits!)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFE5E8FF)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  hit.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEEF2FF),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '相关度 ${hit.score.toStringAsFixed(2)}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF4F46E5),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          SelectableText(
+                            hit.content,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.45,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

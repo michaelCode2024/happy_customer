@@ -1,11 +1,14 @@
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
 
-/// 每个渠道拥有独立配置，切换前明确处理未保存内容，避免写入错误入口。
+/// 自动回复与渠道配置页面。
+///
+/// 每个客服入口拥有独立配置，切换前校验未保存状态，避免覆盖错误入口。
 class AutomationPage extends StatefulWidget {
   const AutomationPage({super.key, required this.api, this.channels = false});
   final TongYuApi api;
@@ -20,17 +23,15 @@ class _AutomationPageState extends State<AutomationPage> {
   String? _inbox, _error;
   int _revision = 0, _tab = 0;
   bool _loading = true, _saving = false, _dirty = false;
+  bool _mobilePreview = false;
+  final Set<int> _expandedScenes = {0};
   final Map<String, TextEditingController> _fields = {};
+  final TextEditingController _simInput = TextEditingController();
+  final List<({bool visitor, String text})> _simMessages = [];
   static const _automationTabs = [
-    '关键词回复',
-    '打开客服回复',
-    '收到消息回复',
-    '系统客服回复',
-    '智能引语',
-    '智能引流',
-    '智能菜单',
-    '转人工客服',
-    '自动回复设置'
+    '话术与防打扰',
+    '关键词与转人工',
+    '常见问题与引流',
   ];
   static const _channelTabs = [
     'H5 / App 渠道设置',
@@ -58,6 +59,7 @@ class _AutomationPageState extends State<AutomationPage> {
 
   @override
   void dispose() {
+    _simInput.dispose();
     for (final c in _fields.values) {
       c.dispose();
     }
@@ -126,6 +128,7 @@ class _AutomationPageState extends State<AutomationPage> {
         _revision = (result['revision'] as num?)?.toInt() ?? 0;
         _snippet = snippet;
         _agents = agents;
+        _simMessages.clear();
         _dirty = false;
         _loading = false;
       });
@@ -221,9 +224,6 @@ class _AutomationPageState extends State<AutomationPage> {
   List<Map<String, dynamic>> _items(String key) => asMapList(_config[key])
       .map((item) => Map<String, dynamic>.from(item))
       .toList();
-  Widget _replyPage(String key, String label, String help) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [_description(help), _field(key, label, hint: '留空表示不启用该场景')]);
   Widget _editor() {
     if (widget.channels) {
       switch (_tab) {
@@ -246,110 +246,1301 @@ class _AutomationPageState extends State<AutomationPage> {
     }
     switch (_tab) {
       case 0:
-        return _keywordList();
+        return _buildSpeechAndAntiDisturbTab();
       case 1:
-        return _replyPage('openReply', '欢迎语', '访客打开聊天窗口、尚未发送消息时展示。不会反复产生历史消息。');
-      case 2:
-        return _replyPage(
-            'receivedReply', '收到消息后的回复', '未匹配关键词时自动回复；默认在人工接管后停止，回复间隔可在设置中调整。');
-      case 3:
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _description(
-              '系统客服处理无人在线和普通兜底两个场景。优先顺序：转人工 → 关键词 → 离线回复 → 收到消息回复 → 系统兜底。'),
-          _field('offlineReply', '无人在线时的回复'),
-          _field('systemReply', '系统兜底回复', hint: '上面两个场景没填文案时由它补位，填了专属文案则不生效')
-        ]);
-      case 4:
-        return Column(children: [
-          _description('欢迎页显示常见问题，访客点击后直接发起咨询，并使用同一套关键词规则。'),
-          _field('guideText', '引导标题', lines: 1),
-          _field('guideQuestions', '常见问题', list: true, hint: '每行一个问题，最多 12 个')
-        ]);
-      case 5:
-        return _itemList('diversionLinks', '智能引流',
-            help: '为不同服务提供入口。跳转只支持 http/https 地址，避免不安全链接。');
-      case 6:
-        return _itemList('menuItems', '智能菜单',
-            help: '与渠道的自定义菜单共用同一份数据，支持回复、链接和转人工。');
-      case 7:
-        return Column(children: [
-          _description(
-              '触发后停止机器人回复，并保留原有客服分配结果；未分配会话进入客服待接队列。转人工不受「启用自动回复」开关限制。'),
-          _field('handoffKeywords', '转人工关键词', list: true, hint: '每行一个关键词，包含匹配'),
-          _field('handoffMessage', '转人工提示', hint: '访客触发转人工时收到的转接提示')
-        ]);
+        return _buildKeywordsAndHandoffTab();
       default:
-        return Column(children: [
-          SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('启用自动回复'),
-              subtitle: const Text('关闭后关键词与自动回复停止；转人工关键词和自定义菜单仍可用'),
-              value: _config['enabled'] == true,
-              onChanged: (v) => _change('enabled', v)),
-          // contentPadding 清零后两个开关会贴在一起，这里补一点行距。
-          const SizedBox(height: 6),
-          SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('人工接管后停止自动回复'),
-              subtitle: const Text('推荐开启，避免客服和机器人同时回复'),
-              value: _config['respectAgent'] != false,
-              onChanged: (v) => _change('respectAgent', v)),
-          const SizedBox(height: 20),
-          TextFormField(
-              key: ValueKey('cooldown-$_inbox'),
-              initialValue: '${_config['cooldownSeconds'] ?? 10}',
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                  labelText: '自动回复间隔（秒）',
-                  helperText: '0–3600 秒；转人工不受此限制',
-                  border: OutlineInputBorder()),
-              onChanged: (v) =>
-                  _change('cooldownSeconds', int.tryParse(v) ?? -1))
-        ]);
+        return _buildGuideAndDiversionTab();
     }
   }
 
-  Widget _keywordList() {
-    final rules = _items('keywordRules');
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _description('优先级高的规则先匹配；相同优先级按列表顺序。匹配不区分英文大小写。'),
-      Wrap(spacing: 12, children: [
-        FilledButton.icon(
-            onPressed: () => _editRule(),
-            icon: const Icon(Icons.add),
-            label: const Text('新增关键词规则')),
-        OutlinedButton.icon(
-            onPressed: () => _previewRules(),
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('匹配预览'))
-      ]),
-      const SizedBox(height: 20),
-      if (rules.isEmpty)
+  /// 获取或创建指定配置字段的输入控制器，保持文本与草稿状态同步。
+  TextEditingController _controllerFor(String key, {bool list = false}) {
+    return _fields.putIfAbsent(
+      key,
+      () => TextEditingController(
+        text: list
+            ? ((_config[key] as List?) ?? []).join('\n')
+            : asString(_config[key]),
+      ),
+    );
+  }
+
+  /// 构造统一风格的浅紫柔底圆角输入框。
+  Widget _softField(
+    String key, {
+    String? label,
+    String? hint,
+    String? helper,
+    int minLines = 3,
+    int maxLines = 5,
+    bool list = false,
+  }) {
+    final controller = _controllerFor(key, list: list);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null) ...[
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF475569),
+            ),
+          ),
+          const SizedBox(height: 6),
+        ],
+        TextField(
+          controller: controller,
+          minLines: minLines,
+          maxLines: maxLines,
+          style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B)),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+            filled: true,
+            fillColor: const Color(0xFFF8F9FF),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE5E8FF)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide:
+                  const BorderSide(color: Color(0xFF635BFF), width: 1.4),
+            ),
+          ),
+          onChanged: (s) => _change(
+            key,
+            list
+                ? s
+                    .split('\n')
+                    .map((line) => line.trim())
+                    .where((line) => line.isNotEmpty)
+                    .toList()
+                : s,
+          ),
+        ),
+        if (helper != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            helper,
+            style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 构造统一风格的 Luminous 纯白圆角悬浮卡片容器。
+  Widget _luminousCard({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(18),
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E8FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14635BFF),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  /// Tab 0：话术与防打扰（防打扰控制条 + 4 个可折叠场景行）。
+  Widget _buildSpeechAndAntiDisturbTab() {
+    final respectAgent = _config['respectAgent'] != false;
+    final cooldown = '${_config['cooldownSeconds'] ?? 10}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _luminousCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 14,
+            runSpacing: 12,
+            children: [
+              const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  KeenChatColorBadge(
+                    icon: Icons.timer_outlined,
+                    palette: KeenChatIconPalettes.analytics,
+                    size: 36,
+                  ),
+                  SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '人工接管后自动暂停',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        '避免客服与机器人同时回复访客',
+                        style:
+                            TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8F9FF),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE5E8FF)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          '回复间隔',
+                          style:
+                              TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        ),
+                        const SizedBox(width: 6),
+                        SizedBox(
+                          width: 48,
+                          child: TextFormField(
+                            key: ValueKey('cooldown-$_inbox'),
+                            initialValue: cooldown,
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF4F46E5),
+                            ),
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 2),
+                            ),
+                            onChanged: (v) => _change(
+                              'cooldownSeconds',
+                              int.tryParse(v) ?? -1,
+                            ),
+                          ),
+                        ),
+                        const Text(
+                          '秒',
+                          style:
+                              TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Switch(
+                    value: respectAgent,
+                    onChanged: (v) => _change('respectAgent', v),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
         const Padding(
-            padding: EdgeInsets.all(32), child: Text('还没有规则，添加后可自动回答常见问题。')),
-      for (final rule in rules)
-        Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: ListTile(
-                leading: Switch(
-                    value: rule['enabled'] == true,
-                    onChanged: (v) {
-                      rule['enabled'] = v;
-                      _change('keywordRules', rules);
-                    }),
-                title: Text(asString(rule['title'])),
-                subtitle: Text(
-                    '${(rule['keywords'] as List? ?? []).join('、')} · ${rule['matchMode'] == 'EXACT' ? '完全匹配' : '包含匹配'} · 优先级 ${rule['priority']}\n${rule['reply']}'),
-                isThreeLine: true,
-                onTap: () => _editRule(rule),
-                trailing: IconButton(
-                    tooltip: '删除规则',
-                    icon: const Icon(Icons.delete_outline),
+          padding: EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '场景话术（点哪条改哪条）',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+              Text(
+                '留空表示不启用对应场景',
+                style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        _buildSceneRow(
+          index: 0,
+          fieldKey: 'openReply',
+          title: '打开客服欢迎语',
+          helper: '访客打开聊天窗口、尚未发消息时展示，实时同步至右侧预览',
+          placeholder: '您好！欢迎来到在线客服，请问有什么可以帮您？',
+          icon: Icons.sentiment_satisfied_alt_outlined,
+          glyph: KeenChatGlyph.emoji,
+          palette: KeenChatIconPalettes.inbox,
+        ),
+        const SizedBox(height: 10),
+        _buildSceneRow(
+          index: 1,
+          fieldKey: 'receivedReply',
+          title: '收到消息自动回复',
+          helper: '未匹配关键词时自动回复，受上方回复间隔限制',
+          placeholder: '已收到您的消息，我们正在为您安排专属客服，请稍候。',
+          icon: Icons.mark_chat_unread_outlined,
+          glyph: KeenChatGlyph.messages,
+          palette: KeenChatIconPalettes.overview,
+        ),
+        const SizedBox(height: 10),
+        _buildSceneRow(
+          index: 2,
+          fieldKey: 'offlineReply',
+          title: '无人在线回复',
+          helper: '所有客服离线或非工作时间优先发送此回复',
+          placeholder: '当前暂无客服在线，您可直接留言，我们上线后第一时间回复。',
+          icon: Icons.nights_stay_outlined,
+          palette: KeenChatIconPalettes.knowledge,
+        ),
+        const SizedBox(height: 10),
+        _buildSceneRow(
+          index: 3,
+          fieldKey: 'systemReply',
+          title: '系统兜底回复',
+          helper: '优先顺序：转人工 → 关键词 → 无人在线 → 收到消息 → 系统兜底',
+          placeholder: '当前由智能助手接待，如需人工服务请直接回复「人工」。',
+          icon: Icons.verified_user_outlined,
+          glyph: KeenChatGlyph.enterprise,
+          palette: KeenChatIconPalettes.integration,
+        ),
+      ],
+    );
+  }
+
+  /// 构造可折叠的单个自动回复场景行卡片。
+  Widget _buildSceneRow({
+    required int index,
+    required String fieldKey,
+    required String title,
+    required String helper,
+    required String placeholder,
+    required IconData icon,
+    required KeenChatIconPalette palette,
+    KeenChatGlyph? glyph,
+  }) {
+    final value = asString(_config[fieldKey]).trim();
+    final configured = value.isNotEmpty;
+    final expanded = _expandedScenes.contains(index);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: expanded ? const Color(0xFFC7D2FE) : const Color(0xFFE5E8FF),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x10635BFF),
+            blurRadius: 20,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() {
+              if (expanded) {
+                _expandedScenes.remove(index);
+              } else {
+                _expandedScenes.add(index);
+              }
+            }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  KeenChatColorBadge(
+                    icon: icon,
+                    glyph: glyph,
+                    palette: palette,
+                    size: 36,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: configured
+                                    ? const Color(0xFFECFDF5)
+                                    : const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                configured ? '已配置' : '未启用',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: configured
+                                      ? const Color(0xFF047857)
+                                      : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          configured ? value : '点击展开配置该场景话术',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF94A3B8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: const Color(0xFF94A3B8),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (expanded)
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Color(0xFFF1F2FF))),
+              ),
+              child: _softField(
+                fieldKey,
+                hint: placeholder,
+                helper: helper,
+                minLines: 3,
+                maxLines: 5,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Tab 1：关键词与转人工。
+  Widget _buildKeywordsAndHandoffTab() {
+    final rules = _items('keywordRules');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _luminousCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const KeenChatColorBadge(
+                    icon: Icons.bolt_rounded,
+                    glyph: KeenChatGlyph.canned,
+                    palette: KeenChatIconPalettes.groups,
+                    size: 36,
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '关键词回复规则',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          '访客消息包含任一关键词时精准回复，优先级高者优先命中',
+                          style: TextStyle(
+                              fontSize: 11.5, color: Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => _editRule(),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF4F46E5),
+                      backgroundColor: const Color(0xFFEEF2FF),
+                      side: const BorderSide(color: Color(0xFFC7D2FE)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('添加规则', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (rules.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8F9FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE5E8FF)),
+                  ),
+                  child: const Text(
+                    '还没有关键词规则，点击右上角「添加规则」开始配置',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                  ),
+                ),
+              for (final rule in rules)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8F9FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE5E8FF)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Switch(
+                        value: rule['enabled'] == true,
+                        onChanged: (v) {
+                          rule['enabled'] = v;
+                          _change('keywordRules', rules);
+                        },
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => _editRule(rule),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      asString(rule['title']),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '${rule['matchMode'] == 'EXACT' ? '完全匹配' : '包含匹配'} · 优先级 ${rule['priority']}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  for (final kw
+                                      in (rule['keywords'] as List? ?? []))
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFECFDF5),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                            color: const Color(0xFFA7F3D0)),
+                                      ),
+                                      child: Text(
+                                        '$kw',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF047857),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                asString(rule['reply']),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF475569),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: '删除规则',
+                        icon: const Icon(Icons.delete_outline,
+                            size: 18, color: Color(0xFF94A3B8)),
+                        onPressed: () {
+                          rules.removeWhere((r) => r['id'] == rule['id']);
+                          _change('keywordRules', rules);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _luminousCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const KeenChatColorBadge(
+                    icon: Icons.support_agent_rounded,
+                    glyph: KeenChatGlyph.profile,
+                    palette: KeenChatIconPalettes.enterprise,
+                    size: 36,
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '转人工客服',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          '命中后立即停止机器人回复并进入客服待接队列',
+                          style: TextStyle(
+                              fontSize: 11.5, color: Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF1F2),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFFFECDD3)),
+                    ),
+                    child: const Text(
+                      '始终生效',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFE11D48),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              LayoutBuilder(
+                builder: (context, c) {
+                  final stack = c.maxWidth < 480;
+                  final kwField = _softField(
+                    'handoffKeywords',
+                    label: '触发词（每行一个，包含匹配）',
+                    hint: '人工\n转人工\n客服',
+                    minLines: 3,
+                    maxLines: 4,
+                    list: true,
+                  );
+                  final msgField = _softField(
+                    'handoffMessage',
+                    label: '转接提示语',
+                    hint: '正在为您转接人工客服，请稍候片刻。',
+                    minLines: 3,
+                    maxLines: 4,
+                  );
+                  if (stack) {
+                    return Column(children: [
+                      kwField,
+                      const SizedBox(height: 12),
+                      msgField,
+                    ]);
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: kwField),
+                      const SizedBox(width: 12),
+                      Expanded(child: msgField),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Tab 2：常见问题与服务跳转引流。
+  Widget _buildGuideAndDiversionTab() {
+    final links = _items('diversionLinks');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _luminousCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  KeenChatColorBadge(
+                    icon: Icons.auto_awesome_rounded,
+                    glyph: KeenChatGlyph.aiSparkle,
+                    palette: KeenChatIconPalettes.knowledge,
+                    size: 36,
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '欢迎页常见问题',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          '访客点一下直接发问，并自动联动关键词规则',
+                          style: TextStyle(
+                              fontSize: 11.5, color: Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _softField(
+                'guideText',
+                label: '引导标题',
+                hint: '猜您想问',
+                minLines: 1,
+                maxLines: 1,
+              ),
+              const SizedBox(height: 12),
+              _softField(
+                'guideQuestions',
+                label: '快捷问题（每行一个，最多 12 个）',
+                hint: '套餐价格怎么算？\n如何接入网站？',
+                minLines: 4,
+                maxLines: 6,
+                list: true,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _luminousCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const KeenChatColorBadge(
+                    icon: Icons.send_rounded,
+                    glyph: KeenChatGlyph.channels,
+                    palette: KeenChatIconPalettes.channels,
+                    size: 36,
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '服务跳转链接',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          '引导访客直达定价页、文档中心或活动页（仅支持 http/https）',
+                          style: TextStyle(
+                              fontSize: 11.5, color: Color(0xFF94A3B8)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => _editItem('diversionLinks'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF0D9488),
+                      backgroundColor: const Color(0xFFF0FDFA),
+                      side: const BorderSide(color: Color(0xFF99F6E4)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('添加链接', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (links.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 22),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8F9FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE5E8FF)),
+                  ),
+                  child: const Text(
+                    '暂无服务跳转入口',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                  ),
+                ),
+              for (final item in links)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8F9FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE5E8FF)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () =>
+                              _editItem('diversionLinks', existing: item),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                asString(item['title']),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF1E293B),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${item['action'] == 'HANDOFF' ? '转人工' : item['action'] == 'LINK' ? '跳转链接' : '自动回复'} · ${asString(item['value'])}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF94A3B8),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: '删除',
+                        icon: const Icon(Icons.delete_outline,
+                            size: 18, color: Color(0xFF94A3B8)),
+                        onPressed: () {
+                          links.removeWhere((r) => r['id'] == item['id']);
+                          _change('diversionLinks', links);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: Color(0xFFF1F2FF)),
+              const SizedBox(height: 10),
+              const Text(
+                '提示：原「智能菜单」已统一收口至左侧「渠道与接入 → 自定义菜单」，两处不再重复配置。',
+                style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 按当前草稿配置模拟回复一条访客消息，用于右侧预览窗实时验收。
+  void _simulateVisitorMessage(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return;
+    final lower = text.toLowerCase();
+
+    String reply;
+    final handoffWords = ((_config['handoffKeywords'] as List?) ?? [])
+        .map((e) => '$e'.trim().toLowerCase())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (handoffWords.any((k) => lower.contains(k))) {
+      final msg = asString(_config['handoffMessage']).trim();
+      reply = msg.isNotEmpty ? msg : '正在为您转接人工客服，请稍候。';
+    } else if (_config['enabled'] != true) {
+      reply = '（当前自动回复处于暂停状态，仅转人工关键词生效）';
+    } else {
+      final rules = _items('keywordRules')
+        ..sort((a, b) =>
+            ((b['priority'] as num?) ?? 0).compareTo((a['priority'] as num?) ?? 0));
+      Map<String, dynamic>? hit;
+      for (final r in rules) {
+        if (r['enabled'] != true) continue;
+        final words = ((r['keywords'] as List?) ?? []).map((e) => '$e');
+        if (words.any((k) {
+          final target = k.trim().toLowerCase();
+          if (target.isEmpty) return false;
+          return r['matchMode'] == 'EXACT'
+              ? lower == target
+              : lower.contains(target);
+        })) {
+          hit = r;
+          break;
+        }
+      }
+      if (hit != null) {
+        reply = asString(hit['reply']);
+      } else {
+        final received = asString(_config['receivedReply']).trim();
+        final system = asString(_config['systemReply']).trim();
+        reply = received.isNotEmpty
+            ? received
+            : (system.isNotEmpty ? system : '（未命中关键词，且未配置收到消息/兜底回复）');
+      }
+    }
+
+    setState(() {
+      _simMessages.add((visitor: true, text: text));
+      _simMessages.add((visitor: false, text: reply));
+    });
+  }
+
+  /// 右侧实时访客聊天窗预览，随左侧草稿实时联动并支持模拟测试。
+  Widget _buildVisitorPreview() {
+    final inboxName = _inboxes
+        .where((i) => asString(i['id']) == _inbox)
+        .map((i) => asString(i['name']))
+        .firstWhere((n) => n.isNotEmpty, orElse: () => '在线客服');
+    final welcome = asString(_config['openReply']).trim();
+    final guideTitle = asString(_config['guideText']).trim();
+    final guideQuestions = ((_config['guideQuestions'] as List?) ?? [])
+        .map((e) => '$e'.trim())
+        .where((e) => e.isNotEmpty)
+        .take(12)
+        .toList();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x224F46E5),
+            blurRadius: 34,
+            offset: Offset(0, 14),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF6E67FF),
+                  Color(0xFF7C3AED),
+                  Color(0xFF9333EA),
+                ],
+              ),
+            ),
+            child: Row(
+              children: [
+                const KeenChatColorBadge(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  glyph: KeenChatGlyph.messages,
+                  palette: KeenChatIconPalettes.ai,
+                  size: 36,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        inboxName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 3.5,
+                            backgroundColor: Color(0xFF6EE7B7),
+                          ),
+                          SizedBox(width: 5),
+                          Text(
+                            '访客视角实时预览 · 可点击测试',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFFE0E7FF),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _simMessages.clear()),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withAlpha(38),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  child: const Text('重置预览', style: TextStyle(fontSize: 11)),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            color: const Color(0xFFFAF9FF),
+            constraints: const BoxConstraints(minHeight: 300, maxHeight: 420),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.all(16),
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const KeenChatColorBadge(
+                      icon: Icons.smart_toy_outlined,
+                      glyph: KeenChatGlyph.automation,
+                      palette: KeenChatIconPalettes.ai,
+                      size: 28,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(4),
+                            topRight: Radius.circular(14),
+                            bottomLeft: Radius.circular(14),
+                            bottomRight: Radius.circular(14),
+                          ),
+                          border: Border.all(color: const Color(0xFFE5E8FF)),
+                        ),
+                        child: Text(
+                          welcome.isNotEmpty
+                              ? welcome
+                              : '（未配置欢迎语，访客打开窗口后不展示欢迎气泡）',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.5,
+                            color: welcome.isNotEmpty
+                                ? const Color(0xFF334155)
+                                : const Color(0xFF94A3B8),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (guideQuestions.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 36),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFE5E8FF)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            guideTitle.isNotEmpty ? guideTitle : '猜您想问',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF4F46E5),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          for (final q in guideQuestions)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () => _simulateVisitorMessage(q),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 7),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF4F5FF),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          q,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xFF334155),
+                                          ),
+                                        ),
+                                      ),
+                                      const Text(
+                                        '→',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF635BFF),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                for (final msg in _simMessages) ...[
+                  const SizedBox(height: 10),
+                  if (msg.visitor)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                          ),
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(14),
+                            topRight: Radius.circular(4),
+                            bottomLeft: Radius.circular(14),
+                            bottomRight: Radius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          msg.text,
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.white),
+                        ),
+                      ),
+                    )
+                  else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const KeenChatColorBadge(
+                          icon: Icons.smart_toy_outlined,
+                          glyph: KeenChatGlyph.automation,
+                          palette: KeenChatIconPalettes.ai,
+                          size: 28,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 9),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: const BorderRadius.only(
+                                topLeft: Radius.circular(4),
+                                topRight: Radius.circular(14),
+                                bottomLeft: Radius.circular(14),
+                                bottomRight: Radius.circular(14),
+                              ),
+                              border:
+                                  Border.all(color: const Color(0xFFE5E8FF)),
+                            ),
+                            child: Text(
+                              msg.text,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                height: 1.45,
+                                color: Color(0xFF334155),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0xFFE5E8FF))),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _simInput,
+                    style: const TextStyle(fontSize: 12),
+                    decoration: InputDecoration(
+                      hintText: '输入关键词或「人工」试试自动回复…',
+                      hintStyle: const TextStyle(
+                          fontSize: 12, color: Color(0xFF94A3B8)),
+                      isDense: true,
+                      filled: true,
+                      fillColor: const Color(0xFFF8F9FF),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide:
+                            const BorderSide(color: Color(0xFFE5E8FF)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide:
+                            const BorderSide(color: Color(0xFF635BFF)),
+                      ),
+                    ),
+                    onSubmitted: (v) {
+                      _simInput.clear();
+                      _simulateVisitorMessage(v);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: TextButton(
                     onPressed: () {
-                      rules.removeWhere((r) => r['id'] == rule['id']);
-                      _change('keywordRules', rules);
-                    })))
-    ]);
+                      final v = _simInput.text;
+                      _simInput.clear();
+                      _simulateVisitorMessage(v);
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                    ),
+                    child: const Text('测试',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _editRule([Map<String, dynamic>? existing]) async {
@@ -456,57 +1647,6 @@ class _AutomationPageState extends State<AutomationPage> {
     words.dispose();
     reply.dispose();
     priority.dispose();
-  }
-
-  Future<void> _previewRules() async {
-    final text = TextEditingController();
-    String output = '输入一条访客消息，查看当前草稿的关键词匹配结果。';
-    await showDialog<void>(
-        context: context,
-        builder: (ctx) => StatefulBuilder(
-            builder: (ctx, set) => AlertDialog(
-                    title: const Text('关键词匹配预览'),
-                    content: SizedBox(
-                        width: 480,
-                        child:
-                            Column(mainAxisSize: MainAxisSize.min, children: [
-                          TextField(
-                              controller: text,
-                              decoration:
-                                  const InputDecoration(labelText: '访客消息')),
-                          const SizedBox(height: 20),
-                          Text(output)
-                        ])),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text('关闭')),
-                      FilledButton(
-                          onPressed: () {
-                            final rules = _items('keywordRules')
-                              ..sort((a, b) => (b['priority'] as num)
-                                  .compareTo(a['priority'] as num));
-                            final value = text.text.trim().toLowerCase();
-                            Map<String, dynamic>? hit;
-                            for (final r in rules) {
-                              if (r['enabled'] != true) continue;
-                              final words =
-                                  (r['keywords'] as List).cast<String>();
-                              if (words.any((k) => r['matchMode'] == 'EXACT'
-                                  ? value == k.trim().toLowerCase()
-                                  : value.contains(k.trim().toLowerCase()))) {
-                                hit = r;
-                                break;
-                              }
-                            }
-                            set(() => output = hit == null
-                                ? '没有命中关键词。实际发送时还会检查人工状态、回复间隔与兜底配置。'
-                                : '命中「${hit['title']}」\n${hit['reply']}');
-                          },
-                          child: const Text('预览'))
-                    ])));
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    text.dispose();
   }
 
   Widget _itemList(String key, String label,
@@ -812,20 +1952,407 @@ class _AutomationPageState extends State<AutomationPage> {
                     ]))));
   }
 
+  /// 构造自动回复页的磨砂顶栏控制条（入口选择 + 运行状态 + 总开关 + 保存按钮）。
+  Widget _buildAutomationHeader() {
+    final enabled = _config['enabled'] == true;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(235),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x16635BFF),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 16,
+        runSpacing: 12,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const KeenChatColorBadge(
+                icon: Icons.smart_toy_outlined,
+                glyph: KeenChatGlyph.automation,
+                palette: KeenChatIconPalettes.ai,
+                size: 40,
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        '自动回复',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: enabled
+                              ? const Color(0xFFECFDF5)
+                              : const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: enabled
+                                ? const Color(0xFFA7F3D0)
+                                : const Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircleAvatar(
+                              radius: 3.5,
+                              backgroundColor: enabled
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFF94A3B8),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              enabled ? '运行中' : '已暂停',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: enabled
+                                    ? const Color(0xFF047857)
+                                    : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        '当前入口',
+                        style:
+                            TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEEF2FF),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFC7D2FE)),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: _inbox,
+                            isDense: true,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF4338CA),
+                            ),
+                            items: [
+                              for (final i in _inboxes)
+                                DropdownMenuItem(
+                                  value: asString(i['id']),
+                                  child: Text(asString(i['name'])),
+                                ),
+                            ],
+                            onChanged: _saving
+                                ? null
+                                : (v) {
+                                    if (v != null) _load(v);
+                                  },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                '启用自动回复',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF475569),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Switch(
+                value: enabled,
+                onChanged: (v) => _change('enabled', v),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                tooltip: '刷新配置',
+                onPressed: _loading || _saving || _inbox == null
+                    ? null
+                    : () => _load(_inbox!),
+                icon: const Icon(Icons.refresh_rounded,
+                    size: 19, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(width: 4),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x55635BFF),
+                      blurRadius: 14,
+                      offset: Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: TextButton.icon(
+                  onPressed: _loading || _saving ? null : _save,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                  ),
+                  icon: Icon(
+                    _dirty ? Icons.save_outlined : Icons.check_rounded,
+                    size: 16,
+                  ),
+                  label: Text(
+                    _saving
+                        ? '保存中…'
+                        : _dirty
+                            ? '保存修改'
+                            : '已同步',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 构造带 KeenChat 彩色微立体小图标的 3 项胶囊分段切换器。
+  Widget _buildAutomationSegmentedTabs() {
+    const specs = [
+      (
+        label: '话术与防打扰',
+        icon: Icons.chat_bubble_outline_rounded,
+        glyph: KeenChatGlyph.messages,
+        palette: KeenChatIconPalettes.inbox,
+      ),
+      (
+        label: '关键词与转人工',
+        icon: Icons.bolt_rounded,
+        glyph: KeenChatGlyph.canned,
+        palette: KeenChatIconPalettes.groups,
+      ),
+      (
+        label: '常见问题与引流',
+        icon: Icons.auto_awesome_rounded,
+        glyph: KeenChatGlyph.aiSparkle,
+        palette: KeenChatIconPalettes.knowledge,
+      ),
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F2FF),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE5E8FF)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < specs.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() => _tab = i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _tab == i ? Colors.white : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: _tab == i
+                        ? const [
+                            BoxShadow(
+                              color: Color(0x22635BFF),
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      KeenChatColorBadge(
+                        icon: specs[i].icon,
+                        glyph: specs[i].glyph,
+                        palette: specs[i].palette,
+                        size: 22,
+                        radius: 6,
+                        elevated: false,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        specs[i].label,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight:
+                              _tab == i ? FontWeight.w600 : FontWeight.w500,
+                          color: _tab == i
+                              ? const Color(0xFF4F46E5)
+                              : const Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 构造重构后的自动回复主页面（Luminous 浅色紫靛双栏 + 实时访客预览）。
+  Widget _buildAutomationRedesign(BuildContext context, double maxWidth) {
+    final twoCol = maxWidth >= 980;
+    return Scaffold(
+      backgroundColor: const Color(0xFFFAF8FF),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1180),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildAutomationHeader(),
+                      if (_error != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF1F2),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFFECDD3)),
+                          ),
+                          child: Text(
+                            _error!,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFFE11D48),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      if (!twoCol) ...[
+                        Row(
+                          children: [
+                            ChoiceChip(
+                              label: const Text('规则配置'),
+                              selected: !_mobilePreview,
+                              onSelected: (_) =>
+                                  setState(() => _mobilePreview = false),
+                            ),
+                            const SizedBox(width: 8),
+                            ChoiceChip(
+                              label: const Text('访客预览'),
+                              selected: _mobilePreview,
+                              onSelected: (_) =>
+                                  setState(() => _mobilePreview = true),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        if (_mobilePreview)
+                          _buildVisitorPreview()
+                        else ...[
+                          _buildAutomationSegmentedTabs(),
+                          const SizedBox(height: 16),
+                          _editor(),
+                        ],
+                      ] else
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 7,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildAutomationSegmentedTabs(),
+                                  const SizedBox(height: 16),
+                                  _editor(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 22),
+                            Expanded(
+                              flex: 5,
+                              child: _buildVisitorPreview(),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) =>
       LayoutBuilder(builder: (context, constraints) {
+        if (!widget.channels) {
+          return _buildAutomationRedesign(context, constraints.maxWidth);
+        }
         final wide = constraints.maxWidth >= 780;
         return Scaffold(
             appBar: WorkspaceAppBar(
-                title: widget.channels ? '渠道管理' : '自动回复',
-                // 欢迎语在「打开客服回复」；渠道页管 H5/App 外观与菜单。
-                description: widget.channels
-                    ? '按客服入口配置 H5 / App 渠道、图文与底部菜单'
-                    : '按客服入口配置欢迎语、关键词与自动回复规则',
-                icon: widget.channels
-                    ? Icons.devices_outlined
-                    : Icons.smart_toy_outlined,
+                title: '渠道管理',
+                description: '按客服入口配置 H5 / App 渠道、图文与底部菜单',
+                icon: Icons.devices_outlined,
                 actions: [
                   TextButton.icon(
                       onPressed: _loading || _saving ? null : _save,
@@ -873,17 +2400,6 @@ class _AutomationPageState extends State<AutomationPage> {
                           child: Text(_error!,
                               style: TextStyle(
                                   color: Theme.of(context).colorScheme.error))),
-                    if (!widget.channels && _config['enabled'] != true)
-                      const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 24),
-                          child: Row(children: [
-                            Icon(Icons.info_outline,
-                                size: 18, color: Colors.blueGrey),
-                            SizedBox(width: 8),
-                            Expanded(
-                                child: Text('自动回复尚未开启，配置完成后在「自动回复设置」启用。',
-                                    style: TextStyle(color: Colors.blueGrey)))
-                          ])),
                     const SizedBox(height: 12),
                     Expanded(
                         child: Row(

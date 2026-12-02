@@ -232,7 +232,6 @@ class LanguageSwitchButton extends StatelessWidget {
 
         return PopupMenuButton<String>(
           tooltip: isEn ? 'Switch language' : '切换界面语言',
-          initialValue: currentCode,
           offset: const Offset(0, 40),
           elevation: 10,
           shadowColor: const Color(0x26131B2E),
@@ -242,78 +241,18 @@ class LanguageSwitchButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             side: const BorderSide(color: Color(0xFFE2E7FF)),
           ),
-          padding: const EdgeInsets.all(6),
+          menuPadding: const EdgeInsets.symmetric(vertical: 4),
           onSelected: AppLocale.setLang,
-          itemBuilder: (context) => _items.map((item) {
-            final selected = item.code == currentCode;
-            return PopupMenuItem<String>(
-              value: item.code,
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: selected ? const Color(0xFFEEF2FF) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
+          itemBuilder: (context) => _items
+              .map(
+                (item) => _LanguageMenuEntry(
+                  code: item.code,
+                  label: item.label,
+                  tag: item.tag,
+                  selected: item.code == currentCode,
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        LanguageFlagBadge(code: item.code, size: 20),
-                        const SizedBox(width: 9),
-                        Text(
-                          item.label,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                            color: selected
-                                ? const Color(0xFF1D4ED8)
-                                : const Color(0xFF131B2E),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? const Color(0xFFDBEAFE)
-                                : const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Text(
-                            item.tag,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.4,
-                              color: selected
-                                  ? const Color(0xFF1D4ED8)
-                                  : const Color(0xFF64748B),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 14),
-                    if (selected)
-                      const Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: Color(0xFF2563EB),
-                      )
-                    else
-                      const SizedBox(width: 16),
-                  ],
-                ),
-              ),
-            );
-          }).toList(growable: false),
+              )
+              .toList(growable: false),
           child: Container(
             height: compact ? 30 : 34,
             padding: EdgeInsets.only(
@@ -362,6 +301,116 @@ class LanguageSwitchButton extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// 自定义圆角语言菜单项，替代原生 `PopupMenuItem` 以消除整行直角灰底高亮。
+class _LanguageMenuEntry extends PopupMenuEntry<String> {
+  /// 创建一条带国旗徽章、地区标签与圆角悬停态的语言选项。
+  ///
+  /// [code] 为语言代码（`zh` / `en`），[selected] 为 true 时展示浅蓝圆角选中态与右侧对勾。
+  const _LanguageMenuEntry({
+    required this.code,
+    required this.label,
+    required this.tag,
+    required this.selected,
+  });
+
+  final String code;
+  final String label;
+  final String tag;
+  final bool selected;
+
+  @override
+  double get height => 44;
+
+  @override
+  bool represents(String? value) => value == code;
+
+  @override
+  State<_LanguageMenuEntry> createState() => _LanguageMenuEntryState();
+}
+
+class _LanguageMenuEntryState extends State<_LanguageMenuEntry> {
+  @override
+  Widget build(BuildContext context) {
+    final selected = widget.selected;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Material(
+        color: selected ? const Color(0xFFEEF2FF) : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          hoverColor: selected ? Colors.transparent : const Color(0xFFF5F7FF),
+          focusColor: const Color(0xFFF5F7FF),
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          onTap: () => Navigator.pop<String>(context, widget.code),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LanguageFlagBadge(code: widget.code, size: 20),
+                    const SizedBox(width: 9),
+                    Text(
+                      widget.label,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                        color: selected
+                            ? const Color(0xFF1D4ED8)
+                            : const Color(0xFF131B2E),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? const Color(0xFFDBEAFE)
+                            : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(
+                        widget.tag,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: selected
+                              ? const Color(0xFF1D4ED8)
+                              : const Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 14),
+                if (selected)
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 16,
+                    color: Color(0xFF2563EB),
+                  )
+                else
+                  const SizedBox(width: 16),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

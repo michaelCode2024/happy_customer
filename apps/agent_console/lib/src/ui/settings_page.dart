@@ -7,6 +7,7 @@ import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
     if (dart.library.html) 'package:tongyu_agent_console/src/util/message_alert_web.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
@@ -250,11 +251,9 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: const WorkspaceAppBar(
-          title: '个人设置',
-          description: '管理你的工作状态、个人资料与外观',
-          icon: Icons.settings_outlined),
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Theme.of(context).scaffoldBackgroundColor
+          : const Color(0xFFFAF8FF),
       body: ListenableBuilder(
         listenable: widget.session,
         builder: (context, _) {
@@ -425,11 +424,19 @@ class _SettingsPageState extends State<SettingsPage> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
-                    leading: Icon(
-                      inbox.aiEnabled
+                    leading: KeenChatColorBadge(
+                      icon: inbox.aiEnabled
                           ? Icons.smart_toy_outlined
                           : Icons.inbox_outlined,
-                      size: 18,
+                      glyph: inbox.aiEnabled
+                          ? KeenChatGlyph.automation
+                          : KeenChatGlyph.channels,
+                      palette: inbox.aiEnabled
+                          ? KeenChatIconPalettes.ai
+                          : KeenChatIconPalettes.channels,
+                      size: 30,
+                      radius: 8,
+                      elevated: false,
                     ),
                     title: Text(inbox.name),
                     subtitle: Text(
@@ -485,11 +492,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
             'signout': _Section(
-              title: '本次登录',
+              title: '退出当前设备',
               children: <Widget>[
-                _InfoRow(label: '登录账号', value: agent?.email ?? '—'),
-                _InfoRow(label: '企业', value: session.tenant?.name ?? '—'),
-                _InfoRow(label: '角色', value: _roleLabel(agent?.role ?? '')),
                 const _SecurityNote(
                   icon: Icons.logout,
                   danger: true,
@@ -570,200 +574,291 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
           };
-          final groups = <List<String>>[
-            ['account', 'name', 'inboxes'],
-            ['presence'],
-            ['signout', 'password'],
-            ['appearance', 'notifications', 'version'],
-            ['support'],
-          ];
-          const labels = ['个人资料', '接待状态', '账号安全', '外观与通知', '帮助与支持'];
-          const icons = [
-            Icons.person_outline,
-            Icons.support_agent,
-            Icons.lock_outline,
-            Icons.tune,
-            Icons.headset_mic_outlined,
+          // 合并原 5 项左侧子菜单为 3 个胶囊分组（0=个人资料与安全, 1=外观与通知, 2=帮助与支持）。
+          final activeTab = _settingsTab.clamp(0, 2);
+          const tabSpecs = [
+            (
+              label: '个人资料与安全',
+              icon: Icons.person_outline_rounded,
+              glyph: KeenChatGlyph.profile,
+              palette: KeenChatIconPalettes.inbox,
+            ),
+            (
+              label: '外观与通知',
+              icon: Icons.tune_rounded,
+              glyph: KeenChatGlyph.settings,
+              palette: KeenChatIconPalettes.overview,
+            ),
+            (
+              label: '帮助与支持',
+              icon: Icons.headset_mic_outlined,
+              glyph: KeenChatGlyph.knowledge,
+              palette: KeenChatIconPalettes.knowledge,
+            ),
           ];
           return LayoutBuilder(builder: (context, c) {
-            final compact = c.maxWidth < 800;
-            final navigation = Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 2, 6, 12),
-                    child: Row(children: [
+            // 宽屏下「个人资料与安全」采用左 7 右 5 双栏布局，窄屏自动堆叠。
+            final twoCol = c.maxWidth >= 900;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1120),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // 顶部磨砂控制条：展示个人身份、角色标识与退出登录入口。
                       Container(
-                        width: 34,
-                        height: 34,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 18, vertical: 14),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withOpacity(.09),
-                          borderRadius: BorderRadius.circular(9),
+                          color: Colors.white.withAlpha(235),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFE2E7FF)),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x16635BFF),
+                              blurRadius: 24,
+                              offset: Offset(0, 8),
+                            ),
+                          ],
                         ),
-                        clipBehavior: Clip.antiAlias,
-                        alignment: Alignment.center,
-                        child: agent?.avatarUrl.isNotEmpty == true
-                            ? Image.network(
-                                agent!.avatarUrl,
-                                width: 34,
-                                height: 34,
-                                fit: BoxFit.cover,
-                                gaplessPlayback: true,
-                                errorBuilder: (_, __, ___) => Text(
-                                  (agent.displayName.isNotEmpty
-                                          ? agent.displayName
-                                          : '我')
-                                      .characters
-                                      .first,
-                                  style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: theme.colorScheme.primary),
-                                ),
-                              )
-                            : Text(
-                                (agent?.displayName.isNotEmpty == true
-                                        ? agent!.displayName
-                                        : '我')
-                                    .characters
-                                    .first,
-                                style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: theme.colorScheme.primary),
-                              ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(agent?.displayName ?? '个人设置',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600)),
-                              Text(_roleLabel(agent?.role ?? ''),
-                                  style: TextStyle(
-                                      fontSize: 11.5,
-                                      color:
-                                          theme.colorScheme.onSurfaceVariant)),
-                            ]),
-                      ),
-                    ]),
-                  ),
-                  for (var i = 0; i < labels.length; i++)
-                    _SettingsNavItem(
-                      icon: icons[i],
-                      label: labels[i],
-                      selected: _settingsTab == i,
-                      onTap: () => setState(() => _settingsTab = i),
-                    ),
-                ]);
-            final content = ListView(
-                key: ValueKey(_settingsTab),
-                padding: EdgeInsets.fromLTRB(compact ? 14 : 22,
-                    compact ? 12 : 16, compact ? 14 : 22, 32),
-                children: [
-                  if (!compact) ...[
-                    Row(children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withOpacity(.08),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(icons[_settingsTab],
-                            size: 16, color: theme.colorScheme.primary),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 14,
+                          runSpacing: 12,
                           children: [
-                            Text(labels[_settingsTab],
-                                style: theme.textTheme.titleMedium
-                                    ?.copyWith(fontSize: 16)),
-                            const SizedBox(height: 2),
-                            Text(
-                                [
-                                  '设置客户看到的名字，查看所属企业与客服入口',
-                                  '选择是否接收新的会话分配',
-                                  '退出只结束本机登录；修改密码会结束所有设备的登录',
-                                  '按你的工作习惯设置界面与提醒',
-                                  '账号问题先找本企业客服主管，其余联系KeenChat 技术支持',
-                                ][_settingsTab],
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant)),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const KeenChatColorBadge(
+                                  icon: Icons.settings_outlined,
+                                  glyph: KeenChatGlyph.settings,
+                                  palette: KeenChatIconPalettes.settings,
+                                  size: 40,
+                                ),
+                                const SizedBox(width: 12),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Text(
+                                          '个人设置',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFEEF2FF),
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            _roleLabel(agent?.role ?? ''),
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF4F46E5),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${agent?.displayName ?? '未命名'} · ${agent?.email ?? '—'}',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: Color(0xFF94A3B8),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _confirmSignOut,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFE11D48),
+                                backgroundColor: const Color(0xFFFFF1F2),
+                                side:
+                                    const BorderSide(color: Color(0xFFFECDD3)),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 10),
+                              ),
+                              icon: const Icon(Icons.logout_rounded, size: 16),
+                              label: const Text('退出登录',
+                                  style: TextStyle(fontSize: 12.5)),
+                            ),
                           ],
                         ),
                       ),
-                    ]),
-                    const SizedBox(height: 14),
-                  ],
-                  if (_settingsTab == 3)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child:
-                          PwaPanel(api: widget.session.api, settingsOnly: true),
-                    ),
-                  for (final i in groups[_settingsTab])
-                    Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: sections[i]!),
-                  const SizedBox(height: 4),
-                  Text('KeenChat 工作台 · 协议版本 v1',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.outline, fontSize: 11)),
-                ]);
-            if (compact)
-              return Column(children: [
-                Container(
-                  width: double.infinity,
-                  color: theme.colorScheme.surface,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(children: [
-                      for (var i = 0; i < labels.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 6),
-                        _SettingsTabChip(
-                          icon: icons[i],
-                          label: labels[i],
-                          selected: _settingsTab == i,
-                          onTap: () => setState(() => _settingsTab = i),
+                      const SizedBox(height: 16),
+                      // 彩色微立体图标胶囊切换条，与自动回复、知识库及企业管理保持一致。
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F2FF),
+                              borderRadius: BorderRadius.circular(16),
+                              border:
+                                  Border.all(color: const Color(0xFFE5E8FF)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < tabSpecs.length; i++) ...[
+                                  if (i > 0) const SizedBox(width: 4),
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(12),
+                                    onTap: () =>
+                                        setState(() => _settingsTab = i),
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 160),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 14, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: activeTab == i
+                                            ? Colors.white
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(12),
+                                        boxShadow: activeTab == i
+                                            ? const [
+                                                BoxShadow(
+                                                  color: Color(0x22635BFF),
+                                                  blurRadius: 8,
+                                                  offset: Offset(0, 2),
+                                                ),
+                                              ]
+                                            : null,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          KeenChatColorBadge(
+                                            icon: tabSpecs[i].icon,
+                                            glyph: tabSpecs[i].glyph,
+                                            palette: tabSpecs[i].palette,
+                                            size: 22,
+                                            radius: 6,
+                                            elevated: false,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            tabSpecs[i].label,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: activeTab == i
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w500,
+                                              color: activeTab == i
+                                                  ? const Color(0xFF4F46E5)
+                                                  : const Color(0xFF64748B),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
                         ),
-                      ]
-                    ]),
+                      ),
+                      const SizedBox(height: 16),
+                      if (activeTab == 0)
+                        twoCol
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 7,
+                                    child: Column(
+                                      children: [
+                                        sections['account']!,
+                                        const SizedBox(height: 14),
+                                        sections['presence']!,
+                                        const SizedBox(height: 14),
+                                        sections['name']!,
+                                        const SizedBox(height: 14),
+                                        sections['inboxes']!,
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 20),
+                                  Expanded(
+                                    flex: 5,
+                                    child: Column(
+                                      children: [
+                                        sections['password']!,
+                                        const SizedBox(height: 14),
+                                        sections['signout']!,
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                children: [
+                                  sections['account']!,
+                                  const SizedBox(height: 14),
+                                  sections['presence']!,
+                                  const SizedBox(height: 14),
+                                  sections['name']!,
+                                  const SizedBox(height: 14),
+                                  sections['inboxes']!,
+                                  const SizedBox(height: 14),
+                                  sections['password']!,
+                                  const SizedBox(height: 14),
+                                  sections['signout']!,
+                                ],
+                              )
+                      else if (activeTab == 1)
+                        Column(
+                          children: [
+                            PwaPanel(
+                                api: widget.session.api, settingsOnly: true),
+                            const SizedBox(height: 14),
+                            sections['appearance']!,
+                            const SizedBox(height: 14),
+                            sections['notifications']!,
+                            const SizedBox(height: 14),
+                            sections['version']!,
+                          ],
+                        )
+                      else
+                        sections['support']!,
+                      const SizedBox(height: 18),
+                      Text(
+                        'KeenChat 工作台 · 协议版本 v1',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Expanded(child: content)
-              ]);
-            return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                      width: 216,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        border: Border(
-                            right: BorderSide(
-                                color: theme.colorScheme.outlineVariant)),
-                      ),
-                      child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
-                          child: navigation)),
-                  Expanded(
-                      child: Align(
-                          alignment: Alignment.topLeft,
-                          child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 880),
-                              child: content)))
-                ]);
+              ),
+            );
           });
         },
       ),
@@ -939,112 +1034,6 @@ class _InfoRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// 设置页左侧导航项：选中时浅蓝底 + 左侧 2px 主色指示条。
-class _SettingsNavItem extends StatelessWidget {
-  const _SettingsNavItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Material(
-        color: selected ? scheme.primary.withOpacity(.07) : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              border: Border(
-                left: BorderSide(
-                  width: 2.4,
-                  color: selected ? scheme.primary : Colors.transparent,
-                ),
-              ),
-            ),
-            child: Row(children: [
-              Icon(icon,
-                  size: 17,
-                  color: selected ? scheme.primary : scheme.onSurfaceVariant),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(label,
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w400,
-                        color: selected ? scheme.primary : scheme.onSurface)),
-              ),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 窄屏设置页顶部的分段切换。
-class _SettingsTabChip extends StatelessWidget {
-  const _SettingsTabChip({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: selected ? scheme.primary.withOpacity(.08) : Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-                color: selected
-                    ? scheme.primary.withOpacity(.28)
-                    : scheme.outlineVariant),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon,
-                size: 15,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    color: selected ? scheme.primary : scheme.onSurface)),
-          ]),
-        ),
       ),
     );
   }

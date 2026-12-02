@@ -8,6 +8,7 @@ import 'package:tongyu_agent_console/src/ui/channels_preview_widgets.dart';
 import 'package:tongyu_agent_console/src/ui/code_block.dart';
 import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/channel_preview_stub.dart'
@@ -970,12 +971,12 @@ class _IntegrationPageState extends State<IntegrationPage> {
     );
   }
 
-  /// 顶部浅紫虹彩概览头：合并标题、紧凑入口胶囊、四段式页签与主保存操作。
+  /// 顶部浅紫虹彩概览头：合并 KeenChat 彩色微立体图标、入口胶囊、四段式彩色页签与紫靛渐变保存操作。
   Widget _heroHeader(ThemeData theme) {
     final scheme = theme.colorScheme;
     final showSave = (_tab == 0 || _tab == 1) && _canChannels;
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 18, 24, 16),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -997,10 +998,16 @@ class _IntegrationPageState extends State<IntegrationPage> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              const KeenChatColorBadge(
+                icon: Icons.code_rounded,
+                glyph: KeenChatGlyph.integrations,
+                palette: KeenChatIconPalettes.integration,
+                size: 40,
+              ),
               Text(
                 AppLocale.tr('渠道与接入', 'Channels & Integrations'),
                 style: RelayTheme.uiText(
-                  fontSize: 21,
+                  fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: scheme.onSurface,
                 ),
@@ -1018,36 +1025,64 @@ class _IntegrationPageState extends State<IntegrationPage> {
                 onPressed: () => _openDocs(),
                 style: OutlinedButton.styleFrom(
                   backgroundColor: Colors.white,
-                  side: BorderSide(color: scheme.outlineVariant),
+                  side: const BorderSide(color: Color(0xFFE2E7FF)),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 icon: const Icon(Icons.menu_book_outlined, size: 15),
                 label: Text(AppLocale.tr('接口文档', 'API Docs')),
               ),
               if (showSave)
-                FilledButton.icon(
-                  onPressed: _channelSaving || !_channelDirty
-                      ? null
-                      : _saveChannelConfig,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF635BFF),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: _channelSaving || !_channelDirty
+                        ? null
+                        : const LinearGradient(
+                            colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                          ),
+                    color: _channelSaving || !_channelDirty
+                        ? const Color(0xFFE2E8F0)
+                        : null,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: _channelSaving || !_channelDirty
+                        ? null
+                        : const [
+                            BoxShadow(
+                              color: Color(0x44635BFF),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                  ),
+                  child: TextButton.icon(
+                    onPressed: _channelSaving || !_channelDirty
+                        ? null
+                        : _saveChannelConfig,
+                    style: TextButton.styleFrom(
+                      foregroundColor: _channelSaving || !_channelDirty
+                          ? const Color(0xFF64748B)
+                          : Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
                     ),
-                  ),
-                  icon: Icon(
-                    _channelDirty ? Icons.save_outlined : Icons.check_rounded,
-                    size: 16,
-                  ),
-                  label: Text(
-                    _channelSaving
-                        ? AppLocale.tr('保存中…', 'Saving...')
-                        : _channelDirty
-                            ? AppLocale.tr('保存修改', 'Save Changes')
-                            : AppLocale.tr('已保存', 'Saved'),
+                    icon: Icon(
+                      _channelDirty
+                          ? Icons.save_outlined
+                          : Icons.check_rounded,
+                      size: 16,
+                    ),
+                    label: Text(
+                      _channelSaving
+                          ? AppLocale.tr('保存中…', 'Saving...')
+                          : _channelDirty
+                              ? AppLocale.tr('保存修改', 'Save Changes')
+                              : AppLocale.tr('已保存', 'Saved'),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -1101,54 +1136,93 @@ class _IntegrationPageState extends State<IntegrationPage> {
     );
   }
 
+  /// 四段式彩色微立体图标胶囊分段器，与自动回复、知识库保持统一视觉。
   Widget _segmentedTabs() {
-    final labels = [
-      AppLocale.tr('多端接入', 'Embed'),
-      AppLocale.tr('窗口装修', 'Appearance'),
-      'Telegram',
-      AppLocale.tr('开发者', 'Developers'),
+    final specs = [
+      (
+        label: AppLocale.tr('多端接入', 'Embed'),
+        icon: Icons.code_rounded,
+        glyph: KeenChatGlyph.integrations,
+        palette: KeenChatIconPalettes.integration,
+      ),
+      (
+        label: AppLocale.tr('窗口装修', 'Appearance'),
+        icon: Icons.palette_outlined,
+        glyph: KeenChatGlyph.aiSparkle,
+        palette: KeenChatIconPalettes.ai,
+      ),
+      (
+        label: 'Telegram',
+        icon: Icons.send_rounded,
+        glyph: KeenChatGlyph.channels,
+        palette: KeenChatIconPalettes.overview,
+      ),
+      (
+        label: AppLocale.tr('开发者', 'Developers'),
+        icon: Icons.vpn_key_outlined,
+        glyph: KeenChatGlyph.menuTune,
+        palette: KeenChatIconPalettes.analytics,
+      ),
     ];
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEEEAFD),
-        borderRadius: BorderRadius.circular(22),
+        color: const Color(0xFFF1F2FF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E8FF)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < labels.length; i++)
+          for (var i = 0; i < specs.length; i++) ...[
+            if (i > 0) const SizedBox(width: 4),
             GestureDetector(
               onTap: () => setState(() => _tab = i),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
                   color: _tab == i ? Colors.white : Colors.transparent,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(12),
                   boxShadow: _tab == i
                       ? [
                           BoxShadow(
-                            color: const Color(0xFF635BFF).withOpacity(0.10),
+                            color: const Color(0xFF635BFF).withOpacity(0.14),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
                         ]
                       : null,
                 ),
-                child: Text(
-                  labels[i],
-                  style: RelayTheme.uiText(
-                    fontSize: 12.5,
-                    fontWeight: _tab == i ? FontWeight.w700 : FontWeight.w500,
-                    color: _tab == i
-                        ? const Color(0xFF1E1B4B)
-                        : const Color(0xFF64748B),
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    KeenChatColorBadge(
+                      icon: specs[i].icon,
+                      glyph: specs[i].glyph,
+                      palette: specs[i].palette,
+                      size: 20,
+                      radius: 6,
+                      elevated: false,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      specs[i].label,
+                      style: RelayTheme.uiText(
+                        fontSize: 12.5,
+                        fontWeight:
+                            _tab == i ? FontWeight.w700 : FontWeight.w500,
+                        color: _tab == i
+                            ? const Color(0xFF4F46E5)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
+          ],
         ],
       ),
     );
