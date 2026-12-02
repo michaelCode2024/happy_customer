@@ -1535,8 +1535,6 @@ class _IntegrationPageState extends State<IntegrationPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _studioCard(child: _identityGuideSection(theme)),
-        const SizedBox(height: 18),
-        _studioCard(child: _docsCardSection(theme)),
       ],
     );
 
@@ -2349,50 +2347,6 @@ class _IntegrationPageState extends State<IntegrationPage> {
             ),
           ),
         ],
-      ],
-    );
-  }
-
-  Widget _docsCardSection(ThemeData theme) {
-    final scheme = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _blockTitle(AppLocale.tr('接口文档与规范', 'API Reference')),
-        const SizedBox(height: 6),
-        Text(
-          AppLocale.tr(
-            '包含服务端密钥鉴权、回调验签、会话与消息接口的完整参数及多语言示例。',
-            'Full endpoint docs, webhook signature verification, and multi-language examples.',
-          ),
-          style: RelayTheme.uiText(
-            fontSize: 12,
-            height: 1.6,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilledButton.tonalIcon(
-              onPressed: () => _openDocs(),
-              icon: const Icon(Icons.open_in_new_rounded, size: 16),
-              label: Text(AppLocale.tr('打开接口文档', 'API Docs')),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _openDocs('/docs/quickstart'),
-              icon: const Icon(Icons.rocket_launch_outlined, size: 16),
-              label: Text(AppLocale.tr('快速开始', 'Quickstart')),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => _openDocs('/docs/openapi.json'),
-              icon: const Icon(Icons.data_object_rounded, size: 16),
-              label: Text(AppLocale.tr('OpenAPI 规范', 'OpenAPI Spec')),
-            ),
-          ],
-        ),
       ],
     );
   }
