@@ -25,7 +25,7 @@
 
 ### 用宿主用户群体进群
 
-不要把对方整库用户同步进通语。推荐两步：
+不要把对方整库用户同步进KeenChat。推荐两步：
 
 1. **业务后端加人**：`POST /api/v1/open/groups/{id}/members`，body 为宿主用户的 `externalId` 列表（见 [开放 API](open-api.md)）。
 2. **前端打开群页**：

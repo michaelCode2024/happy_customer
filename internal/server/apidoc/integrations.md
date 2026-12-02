@@ -1,11 +1,11 @@
 # 第三方接入方向
 
-通语客服的消息与会话仍由自身服务存储和分发，不依赖腾讯云 IM。参考其“应用标识、服务端接口、客户端身份、事件回调”的接入体验，但不宣称协议或 SDK 兼容。
+KeenChat AI 客服的消息与会话仍由自身服务存储和分发，不依赖腾讯云 IM。参考其“应用标识、服务端接口、客户端身份、事件回调”的接入体验，但不宣称协议或 SDK 兼容。
 
 ## 当前已经具备
 
 - **网站 / H5**：通过公开 `inboxKey` 装载组件；`/h5/{inboxKey}` 可作为 App WebView 或业务系统 iframe。公开 Key 只标识入口，不是服务端密钥。
-- **客户业务系统**：企业管理员创建租户 API Key，服务端以 `X-TongYu-Key` 调用 `/api/v1/open/`，按 `read` / `write` 权限访问会话、访客、消息和统计。密钥只在创建时显示，不要放进网页或 App。完整列表见 [open-api.md](open-api.md)。
+- **客户业务系统**：企业管理员创建租户 API Key，服务端以 `X-KeenChat-Key` 调用 `/api/v1/open/`，按 `read` / `write` 权限访问会话、访客、消息和统计。密钥只在创建时显示，不要放进网页或 App。完整列表见 [open-api.md](open-api.md)。
 - **访客身份**：匿名咨询只需 inboxKey；关联已登录客户必须传 identityToken。客户后端使用 write 权限的 APIKey 调用 `POST /api/v1/open/visitor-identity`，提交 inboxKey、externalId、displayName。返回的票据有效期 5 分钟，绑定企业、入口、客户 ID；bootstrap 从签名中读取身份，不受前端 externalId 覆盖。identityToken 不可作为聊天 Bearer Token 使用。
 - **事件推送**：企业配置 Webhook，接收会话、消息等事件；投递失败重试。签名密钥不是 API Key，列表接口不返回这两套密钥的全文。接收方要校验签名并按投递 ID 幂等处理。契约见 [webhook.md](webhook.md)。
 - **聊天可靠性**：发送使用 `clientMessageId` 幂等；会话消息以 `sequence` 排序，断线后按 `after` 补拉；WebSocket 是实时通知，不是唯一事实来源。
@@ -98,7 +98,7 @@ CSP：服务端对 `/h5` 设置 `Content-Security-Policy: frame-ancestors …`�
 
 ## 商城、店主与福利群接入（2026-10-14）
 
-本节是已实现接口。商城用户端和店主端保留原有登录，业务后端根据登录会话确认操作者、店铺归属、商品和订单权限，再调用通语。店铺对应独立tenant与inbox；店员对应真实agent；同一买家跨店铺复用商城externalId，但各店铺visitor独立，统一入口只汇总当前商城当前买家的数据。
+本节是已实现接口。商城用户端和店主端保留原有登录，业务后端根据登录会话确认操作者、店铺归属、商品和订单权限，再调用KeenChat。店铺对应独立tenant与inbox；店员对应真实agent；同一买家跨店铺复用商城externalId，但各店铺visitor独立，统一入口只汇总当前商城当前买家的数据。
 
 平台超级管理员调用 `POST /api/v1/platform/marketplaces`，body为 `{"name":"商城名称","plan":"ENTERPRISE"}`。响应包含id、apiKey、plan；密钥只在创建时返回，保存在商城后端。默认ENTERPRISE，平台也可指定STARTER/GROWTH；商城不能自行修改套餐。`PATCH /api/v1/platform/marketplaces/{id}` 可设置status为ACTIVE或DISABLED；停用撤销店员和买家会话。普通企业密钥与商城密钥不能互换。
 
@@ -138,6 +138,6 @@ card字段：kind为PRODUCT/ORDER；id是稳定商品或订单ID；title为1至1
 2. 身份票据已实现企业、入口和客户 ID 绑定；下一阶段增加独立应用层、票据撤销和细粒度权限。
 3. 提供 Android、iOS、Flutter 与 Web 的轻量 SDK / 接入示例，统一登录、重连、增量补拉、消息幂等、已读、附件上传与错误码。SDK 不绕开服务端鉴权和权限规则。
 4. 开发者控制台显示 API Key 的权限与最近使用、Webhook 订阅 / 投递 / 重放、调用用量、沙箱测试入口及可复制的中文接入代码。
-5. 真正对接腾讯 IM 等外部通道时，通过独立适配器完成双向身份映射、消息 ID 去重、回调验签和失败补偿；不把第三方的 UserSig 或回调格式混进通语客服核心会话模型。
+5. 真正对接腾讯 IM 等外部通道时，通过独立适配器完成双向身份映射、消息 ID 去重、回调验签和失败补偿；不把第三方的 UserSig 或回调格式混进KeenChat AI 客服核心会话模型。
 
 腾讯云文档参考：[REST API 简介](https://cloud.tencent.com/document/product/269/1519)、[第三方回调与安全](https://cloud.tencent.com/document/product/269/1522)。以上“下一阶段”尚未实现，不能将现有 Open API 当作可直接运行的腾讯 IM SDK。

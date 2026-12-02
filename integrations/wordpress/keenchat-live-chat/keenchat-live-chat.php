@@ -1,9 +1,9 @@
 <?php
 /**
  * Plugin Name:       KeenChat – Live Chat & Telegram Support
- * Plugin URI:        https://github.com/keenchat/keenchat
- * Description:       Bilingual (English / 中文) lightweight live chat widget for WordPress & WooCommerce. Answer website visitors directly from Telegram, or connect your self-hosted KeenChat / TongYu AI server.
- * Version:           1.0.0
+ * Plugin URI:        https://kitspry.com/keenchat/
+ * Description:       Bilingual (English / 中文) lightweight live chat widget for WordPress & WooCommerce. Answer website visitors directly from Telegram, or connect your KeenChat AI Cloud / self-hosted server.
+ * Version:           1.1.0
  * Requires at least: 6.2
  * Tested up to:      6.7
  * Requires PHP:      7.4
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KEENCHAT_WP_VERSION', '1.0.0' );
+define( 'KEENCHAT_WP_VERSION', '1.1.0' );
 define( 'KEENCHAT_WP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'KEENCHAT_WP_URL', plugin_dir_url( __FILE__ ) );
 
@@ -63,14 +63,14 @@ function keenchat_wp_get_settings() {
 		'chat_id'         => '',
 		'webhook_secret'  => '',
 		'hmac_secret'     => '',
-		'pro_endpoint'    => '',
+		'pro_endpoint'    => 'https://chat.kitspry.com',
 		'pro_inbox_key'   => '',
-		'pro_store_url'   => 'https://github.com/keenchat/keenchat',
+		'pro_store_url'   => 'https://kitspry.com/keenchat/',
 		'widget_title'    => 'Live Support',
 		'widget_subtitle' => 'We reply directly from Telegram',
 		'welcome_message' => 'Hi there! How can we help you today?',
 		'placeholder'     => 'Type a message…',
-		'primary_color'   => '#3263FF',
+		'primary_color'   => '#635BFF',
 		'position'        => 'right',
 		'show_powered_by' => '1',
 	);
@@ -427,7 +427,7 @@ function keenchat_wp_handle_admin_actions() {
 			'widget_subtitle' => isset( $_POST['widget_subtitle'] ) ? sanitize_text_field( wp_unslash( $_POST['widget_subtitle'] ) ) : '',
 			'welcome_message' => isset( $_POST['welcome_message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['welcome_message'] ) ) : '',
 			'placeholder'     => isset( $_POST['placeholder'] ) ? sanitize_text_field( wp_unslash( $_POST['placeholder'] ) ) : 'Type a message…',
-			'primary_color'   => isset( $_POST['primary_color'] ) ? sanitize_hex_color( wp_unslash( $_POST['primary_color'] ) ) : '#3263FF',
+			'primary_color'   => isset( $_POST['primary_color'] ) ? sanitize_hex_color( wp_unslash( $_POST['primary_color'] ) ) : '#635BFF',
 			'position'        => ( isset( $_POST['position'] ) && 'left' === $_POST['position'] ) ? 'left' : 'right',
 			'show_powered_by' => isset( $_POST['show_powered_by'] ) ? '1' : '0',
 		);
@@ -470,6 +470,9 @@ function keenchat_wp_handle_admin_actions() {
 }
 add_action( 'admin_init', 'keenchat_wp_handle_admin_actions' );
 
+/**
+ * 渲染 WordPress 后台 KeenChat 插件配置页，提供 Telegram 直连与 KeenChat 云端/自托管两种接入模式。
+ */
 function keenchat_wp_render_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -478,6 +481,12 @@ function keenchat_wp_render_settings_page() {
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'KeenChat – Live Chat & Telegram Support', 'keenchat-live-chat' ); ?></h1>
+		<div class="notice notice-info" style="padding:14px 16px;margin:14px 0;border-left-color:#635BFF;">
+			<p style="margin:0 0 8px;"><strong><?php esc_html_e( 'KeenChat AI Cloud (7-Day Free Trial + Self-Service USDT Upgrade)', 'keenchat-live-chat' ); ?></strong></p>
+			<p style="margin:0 0 10px;"><?php esc_html_e( 'Want WebSocket streaming, AI Knowledge Base auto-replies, and team agent seats? Create a free workspace in seconds to get your Inbox Key.', 'keenchat-live-chat' ); ?></p>
+			<a class="button button-primary" style="background:#635BFF;border-color:#635BFF;" href="https://chat.kitspry.com/console/?surface=agent" target="_blank" rel="noopener"><?php esc_html_e( 'Create Free Cloud Workspace & Get Inbox Key ↗', 'keenchat-live-chat' ); ?></a>
+			<a class="button" style="margin-left:8px;" href="https://kitspry.com/keenchat/" target="_blank" rel="noopener"><?php esc_html_e( 'View Plans & Docs ↗', 'keenchat-live-chat' ); ?></a>
+		</div>
 		<?php settings_errors( 'keenchat_messages' ); ?>
 		<form method="post" action="">
 			<?php wp_nonce_field( 'keenchat_save_settings_nonce' ); ?>
@@ -499,7 +508,7 @@ function keenchat_wp_render_settings_page() {
 					<th scope="row"><?php esc_html_e( 'Connection Mode', 'keenchat-live-chat' ); ?></th>
 					<td>
 						<label style="display:block;margin-bottom:8px;"><input type="radio" name="mode" value="telegram_direct" <?php checked( 'telegram_direct', $settings['mode'] ); ?>> <strong><?php esc_html_e( 'Direct Telegram Bridge (Free — Zero external server)', 'keenchat-live-chat' ); ?></strong></label>
-						<label style="display:block;"><input type="radio" name="mode" value="self_hosted" <?php checked( 'self_hosted', $settings['mode'] ); ?>> <strong><?php esc_html_e( 'Connect Self-Hosted KeenChat / TongYu AI Server', 'keenchat-live-chat' ); ?></strong></label>
+						<label style="display:block;"><input type="radio" name="mode" value="self_hosted" <?php checked( 'self_hosted', $settings['mode'] ); ?>> <strong><?php esc_html_e( 'Connect KeenChat AI Cloud / Self-Hosted Server', 'keenchat-live-chat' ); ?></strong></label>
 					</td>
 				</tr>
 				<tr>
@@ -511,8 +520,8 @@ function keenchat_wp_render_settings_page() {
 					<td><input type="text" id="kc_chat_id" name="chat_id" value="<?php echo esc_attr( $settings['chat_id'] ); ?>" class="regular-text" placeholder="-1001234567890 or 123456789"></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="kc_pro_endpoint"><?php esc_html_e( 'Self-Hosted Server URL', 'keenchat-live-chat' ); ?></label></th>
-					<td><input type="url" id="kc_pro_endpoint" name="pro_endpoint" value="<?php echo esc_attr( $settings['pro_endpoint'] ); ?>" class="regular-text" placeholder="https://chat.yourdomain.com"></td>
+					<th scope="row"><label for="kc_pro_endpoint"><?php esc_html_e( 'KeenChat Server URL', 'keenchat-live-chat' ); ?></label></th>
+					<td><input type="url" id="kc_pro_endpoint" name="pro_endpoint" value="<?php echo esc_attr( $settings['pro_endpoint'] ); ?>" class="regular-text" placeholder="https://chat.kitspry.com"></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="kc_pro_inbox"><?php esc_html_e( 'Self-Hosted Inbox Key', 'keenchat-live-chat' ); ?></label></th>

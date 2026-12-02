@@ -103,7 +103,7 @@ func cors(next http.Handler, origins []string) http.Handler {
 				w.Header().Add("Vary", "Origin")
 			}
 		}
-		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-TongYu-Key, X-Request-Id")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-KeenChat-Key, X-TongYu-Key, X-Request-Id")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Max-Age", "600")
 		if r.Method == http.MethodOptions {

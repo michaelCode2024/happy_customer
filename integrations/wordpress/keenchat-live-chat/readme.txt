@@ -4,11 +4,11 @@ Tags: live chat, telegram, customer support, woocommerce chat, ai chatbot
 Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Bilingual (EN / 中文) live chat widget for WordPress & WooCommerce. Answer visitors right from Telegram, or connect your self-hosted KeenChat AI server.
+Bilingual (EN / 中文) live chat widget for WordPress & WooCommerce. Answer visitors right from Telegram, or connect KeenChat AI Cloud.
 
 == Description ==
 
@@ -42,6 +42,9 @@ This plugin connects to external APIs **only** when explicitly configured by the
 3. Go to **Settings → KeenChat**, paste your `@BotFather` **Bot Token** and **Chat ID**, save settings, and click **Connect Telegram 2-Way Webhook**.
 
 == Changelog ==
+
+= 1.1.0 =
+* Updated default accent color to KitSpry Luminous (#635BFF), pre-filled KeenChat Cloud endpoint, and added 1-click cloud workspace onboarding links.
 
 = 1.0.0 =
 * Initial public release with bilingual (`EN / 中文`) widget, Direct 2-Way Telegram Bridge, WooCommerce context detection, and Self-Hosted KeenChat Server integration.

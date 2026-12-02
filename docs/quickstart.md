@@ -26,7 +26,7 @@ Content-Type: application/json
 
 响应里的 `inboxId`、`publicKey`、`scriptUrl` 后面都要用到，`initialPassword` 只出现这一次。
 
-> 通语**没有独立的沙箱域名**。测试用独立企业隔离，不要拿生产企业的密钥联调：密钥的作用范围就是企业，用错企业会读到别人的会话。
+> KeenChat**没有独立的沙箱域名**。测试用独立企业隔离，不要拿生产企业的密钥联调：密钥的作用范围就是企业，用错企业会读到别人的会话。
 
 ## 1. 创建服务端密钥
 
@@ -42,7 +42,7 @@ Content-Type: application/json
 
 ```bash
 curl -X GET 'https://chat.example.com/api/v1/open/me' \
-  -H 'X-TongYu-Key: rdk_你的密钥'
+  -H 'X-KeenChat-Key: rdk_你的密钥'
 ```
 
 返回 `tenant`、`keyName`、`scopes`、`inboxes`、`agents`、`openConversations`。`scopes` 里没有 `write` 说明密钥权限建少了。
@@ -55,7 +55,7 @@ curl -X GET 'https://chat.example.com/api/v1/open/me' \
 
 ```html
 <script>
-  window.TongYuSettings = {
+  window.KeenChatSettings = {
     endpoint: 'https://chat.example.com',
     inboxKey: 'sandbox-web'
   };
@@ -83,7 +83,7 @@ curl -X GET 'https://chat.example.com/api/v1/open/me' \
 
 ```bash
 curl -X POST 'https://chat.example.com/api/v1/open/visitor-identity' \
-  -H 'X-TongYu-Key: rdk_你的密钥' \
+  -H 'X-KeenChat-Key: rdk_你的密钥' \
   -H 'Content-Type: application/json' \
   -d '{"inboxKey":"sandbox-web","externalId":"user-1001","displayName":"张三"}'
 ```
@@ -91,7 +91,7 @@ curl -X POST 'https://chat.example.com/api/v1/open/visitor-identity' \
 响应里的 `identityToken` 交给前端，写进 `TongYuSettings` 即可：
 
 ```js
-window.TongYuSettings = {
+window.KeenChatSettings = {
   endpoint: 'https://chat.example.com',
   inboxKey: 'sandbox-web',
   identityToken: identity.identityToken   // 由你的后端返回，不要在前端自己拼

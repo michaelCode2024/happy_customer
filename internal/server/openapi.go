@@ -88,7 +88,7 @@ func (a *API) requireAPIKey(scope string, next func(http.ResponseWriter, *http.R
 	return a.limit(a.openRate, func(w http.ResponseWriter, r *http.Request) {
 		token := apiKeyFrom(r)
 		if token == "" {
-			failCode(w, 401, "API_KEY_REQUIRED", "缺少 X-TongYu-Key 请求头")
+			failCode(w, 401, "API_KEY_REQUIRED", "缺少 X-KeenChat-Key 请求头")
 			return
 		}
 		var p apiKeyPrincipal
@@ -152,7 +152,11 @@ func scopeAllowed(scopes []string, needed string) bool {
 	return false
 }
 
+// apiKeyFrom 从请求头提取开放接口鉴权密钥，优先支持 X-KeenChat-Key 并向后兼容历史 X-TongYu-Key 与 Bearer 令牌。
 func apiKeyFrom(r *http.Request) string {
+	if key := strings.TrimSpace(r.Header.Get("X-KeenChat-Key")); key != "" {
+		return key
+	}
 	if key := strings.TrimSpace(r.Header.Get("X-TongYu-Key")); key != "" {
 		return key
 	}

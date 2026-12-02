@@ -166,6 +166,9 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 			path = "index.html"
 		}
 		// 静态资源按类型设置缓存策略，并对可压缩大文件启用内存级 Gzip 缓存与 ETag 304 校验。
+		if path == "index.html" {
+			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+		}
 		w.Header().Set("Cache-Control", consoleCacheControl(path))
 		if shouldGzipConsoleAsset(path) && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 			item, err := gzipConsoleAsset(file)

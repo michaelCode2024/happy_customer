@@ -96,8 +96,13 @@ func TestStaticRoutes(t *testing.T) {
 	}
 	plain := httptest.NewRecorder()
 	mux.ServeHTTP(plain, httptest.NewRequest(http.MethodGet, "/console/canvaskit/chromium/canvaskit.wasm", nil))
-	if plain.Code != 200 || plain.Body.String() != "wasm-bytes" || !strings.Contains(plain.Header().Get("Cache-Control"), "max-age=86400") {
+	if plain.Code != 200 || plain.Body.String() != "wasm-bytes" || !strings.Contains(plain.Header().Get("Cache-Control"), "max-age=604800") {
 		t.Fatalf("wasm plain: %d %q %q", plain.Code, plain.Header().Get("Cache-Control"), plain.Body.String())
+	}
+	consoleIndex := httptest.NewRecorder()
+	mux.ServeHTTP(consoleIndex, httptest.NewRequest(http.MethodGet, "/console/", nil))
+	if consoleIndex.Code != 200 || consoleIndex.Header().Get("X-Robots-Tag") != "noindex, nofollow" {
+		t.Fatalf("console index headers: %d %q", consoleIndex.Code, consoleIndex.Header().Get("X-Robots-Tag"))
 	}
 	zippedReq := httptest.NewRequest(http.MethodGet, "/console/canvaskit/chromium/canvaskit.wasm", nil)
 	zippedReq.Header.Set("Accept-Encoding", "gzip")
@@ -119,12 +124,12 @@ func TestStaticRoutes(t *testing.T) {
 	}
 	font := httptest.NewRecorder()
 	mux.ServeHTTP(font, httptest.NewRequest(http.MethodGet, "/console/assets/fonts/NotoSansSC-Regular.otf", nil))
-	if font.Code != 200 || !strings.Contains(font.Header().Get("Cache-Control"), "max-age=86400") {
+	if font.Code != 200 || !strings.Contains(font.Header().Get("Cache-Control"), "max-age=604800") {
 		t.Fatalf("font cache: %d %q", font.Code, font.Header().Get("Cache-Control"))
 	}
 	script := httptest.NewRecorder()
 	mux.ServeHTTP(script, httptest.NewRequest(http.MethodGet, "/console/main.dart.js", nil))
-	if script.Header().Get("Cache-Control") != "no-cache" {
+	if script.Header().Get("Cache-Control") != "public, max-age=300, must-revalidate" {
 		t.Fatalf("script cache: %q", script.Header().Get("Cache-Control"))
 	}
 	for _, path := range []string{"/console/desktop.html?surface=agent", "/console/mobile.html?surface=platform"} {

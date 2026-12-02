@@ -1,4 +1,4 @@
-# 通语企业开通与聊天接入
+# KeenChat企业开通与聊天接入
 
 2026-10-23 对照源码复核；当前说明不代表目标实例已部署或已通过客户验收。
 
@@ -19,7 +19,7 @@
 
 ```http
 POST /api/v1/open/visitor-identity
-X-TongYu-Key: <业务后端 APIKey>
+X-KeenChat-Key: <业务后端 APIKey>
 Content-Type: application/json
 
 {"inboxKey":"入口公钥","externalId":"当前登录客户ID","displayName":"客户昵称"}
@@ -29,7 +29,7 @@ Content-Type: application/json
 
 ```js
 const identity = await fetch('/api/customer-chat-identity').then(r => r.json());
-window.TongYuSettings = {
+window.KeenChatSettings = {
   endpoint: 'https://chat.example.com',
   inboxKey: identity.inboxKey,
   identityToken: identity.identityToken
@@ -49,7 +49,7 @@ iframe 接入须指定准确 parentOrigin，在页面加载/身份桥已建立�
 
 ## 群聊与本站用户
 
-客户服务群可按本站用户 ID 加人，不必把用户目录同步进通语：
+客户服务群可按本站用户 ID 加人，不必把用户目录同步进KeenChat：
 
 1. 工作台建好 `SERVICE` 群（或记录群 ID）。
 2. 业务后端 `POST /api/v1/open/groups/{groupId}/members`，body 带 `externalId` / `displayName`。
@@ -63,7 +63,7 @@ iframe 接入须指定准确 parentOrigin，在页面加载/身份桥已建立�
 
 ## 品牌与接入兼容
 
-产品展示名称为「通语」，工程与交付目录名称为 TongYuDesk。中文后台以消息接待、企业管理和应用接入为核心。蓝白主题、轻侧栏和多行编辑区用于日常协作。TongYu 是接入协议名，`window.TongYuSettings`、`X-TongYu-Key`、postMessage `source: tongyu`、API 路径和已接入企业的数据保持兼容。
+产品展示名称为「KeenChat」，工程与交付目录名称为 TongYuDesk。中文后台以消息接待、企业管理和应用接入为核心。蓝白主题、轻侧栏和多行编辑区用于日常协作。TongYu 是接入协议名，`window.KeenChatSettings`、`X-KeenChat-Key`、postMessage `source: tongyu`、API 路径和已接入企业的数据保持兼容。
 
 
 ## 套餐与服务状态联动

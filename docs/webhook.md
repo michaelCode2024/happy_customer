@@ -1,12 +1,12 @@
 # Webhook 与两套密钥
 
-业务系统接收通语事件时用本文。开放 API 的路径和权限见 [open-api.md](open-api.md)。
+业务系统接收KeenChat事件时用本文。开放 API 的路径和权限见 [open-api.md](open-api.md)。
 
 ## 两套密钥不能互换
 
 | | 服务端 API Key | Webhook 签名密钥 |
 | --- | --- | --- |
-| 用途 | 请求头 `X-TongYu-Key`，调用 `/api/v1/open/` | 只用于校验 `X-TongYu-Signature` |
+| 用途 | 请求头 `X-KeenChat-Key`，调用 `/api/v1/open/` | 只用于校验 `X-TongYu-Signature` |
 | 形态 | `rdk_` 加 24 字节的 base64url | 32 字节的 base64url，没有 `rdk_` 前缀 |
 | 何时能看到全文 | 创建成功那一次响应里的 `key` | 创建回调时响应里的 `secret`；轮换时响应里的新 `secret` |
 | 列表接口 | 只返回 `keyPrefix`，即全文前 12 个字符 | 不返回 `secret` |
@@ -17,7 +17,7 @@ Webhook 签名密钥以明文存在回调配置里，但查询列表不带回它
 
 ## 谁可以配置
 
-管理接口使用主管坐席的登录 Bearer，不是 `X-TongYu-Key`。
+管理接口使用主管坐席的登录 Bearer，不是 `X-KeenChat-Key`。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ Authorization: Bearer <主管坐席令牌>
 Content-Type: application/json
 
 {
-  "url": "https://api.example.com/hooks/tongyu",
+  "url": "https://api.example.com/hooks/keenchat",
   "events": ["message.agent", "message.created"],
   "secret": "可选；留空则响应里带回新生成的密钥"
 }
@@ -104,25 +104,25 @@ X-TongYu-Signature: sha256=<十六进制 HMAC>
 
 ## 从回调找到业务用户
 
-消息回调只有通语的 `conversationId`。接收方用**同一租户**、带 `read` 权限的 API Key 再查两次：
+消息回调只有KeenChat的 `conversationId`。接收方用**同一租户**、带 `read` 权限的 API Key 再查两次：
 
 ```http
 GET /api/v1/open/conversations/<conversationId>
-X-TongYu-Key: <api-key>
+X-KeenChat-Key: <api-key>
 ```
 
 响应里的 `visitorId` 再查：
 
 ```http
 GET /api/v1/open/visitors/<visitorId>
-X-TongYu-Key: <api-key>
+X-KeenChat-Key: <api-key>
 ```
 
-访客响应里的 `externalId` 才是业务系统自己的用户标识。密钥无效是 `401` / `API_KEY_INVALID`；会话或访客不属于该密钥的租户是 `404`。这次查询失败就不要对通语返回 `2xx`，否则通语认为已经送达，不会再试。
+访客响应里的 `externalId` 才是业务系统自己的用户标识。密钥无效是 `401` / `API_KEY_INVALID`；会话或访客不属于该密钥的租户是 `404`。这次查询失败就不要对KeenChat返回 `2xx`，否则KeenChat认为已经送达，不会再试。
 
 ## 接收方要返回的状态
 
-通语等待最多 10 秒。`2xx` 记为成功。网络错误和其他状态码按下面的间隔重试，默认最多 6 次（含首次）：10 秒、30 秒、2 分钟、10 分钟、30 分钟、1 小时。用尽后状态变为 `FAILED`，不再自动投递。签名错误应返回 `401`，尚未落库或依赖的开放 API 暂时失败应返回非 `2xx`，让通语继续重试。
+KeenChat等待最多 10 秒。`2xx` 记为成功。网络错误和其他状态码按下面的间隔重试，默认最多 6 次（含首次）：10 秒、30 秒、2 分钟、10 分钟、30 分钟、1 小时。用尽后状态变为 `FAILED`，不再自动投递。签名错误应返回 `401`，尚未落库或依赖的开放 API 暂时失败应返回非 `2xx`，让KeenChat继续重试。
 
 ```python
 import hashlib, hmac, time

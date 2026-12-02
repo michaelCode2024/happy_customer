@@ -1,8 +1,8 @@
-# 通语开放接口文档
+# KeenChat开放接口文档
 
 版本 **v1** · 更新日期 **2026-11-02** · 适用服务端 **TongYu 主线**
 
-本文是业务系统（CRM、订单系统、自建客服页、BI）对接通语的服务端接口说明。所有接口均由**你的后端**调用，密钥不得出现在浏览器、App 安装包或聊天页面中。
+本文是业务系统（CRM、订单系统、自建客服页、BI）对接KeenChat的服务端接口说明。所有接口均由**你的后端**调用，密钥不得出现在浏览器、App 安装包或聊天页面中。
 
 ## 文档说明
 
@@ -34,7 +34,7 @@
 
 | 术语 | 含义 |
 | --- | --- |
-| 企业 / 租户 | 使用通语客服业务的客户主体，密钥与数据都以企业为边界 |
+| 企业 / 租户 | 使用KeenChat AI 客服业务的客户主体，密钥与数据都以企业为边界 |
 | 客服入口 / inbox | 一个聊天渠道，前端嵌入用 `inboxKey`（公开 Key）标识 |
 | 访客 / visitor | 咨询者。可以是匿名，也可以绑定业务系统的 `externalId` |
 | 坐席 / agent | 企业侧客服人员 |
@@ -50,7 +50,7 @@
 请求头二选一，两者等价：
 
 ```http
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 ```
 
 ```http
@@ -101,8 +101,8 @@ Authorization: Bearer <服务端密钥>
 
 | 凭证 | 用途 | 出现位置 |
 | --- | --- | --- |
-| 服务端密钥 | 你的后端调用开放接口 | 请求头 `X-TongYu-Key` |
-| 回调签名密钥 | 你验证通语推送的签名 | 回调请求头 `X-TongYu-Signature` 的计算密钥 |
+| 服务端密钥 | 你的后端调用开放接口 | 请求头 `X-KeenChat-Key` |
+| 回调签名密钥 | 你验证KeenChat推送的签名 | 回调请求头 `X-TongYu-Signature` 的计算密钥 |
 
 两者不可混用，回调签名密钥属于每个回调地址自己，详见 `webhook.md`。
 
@@ -191,7 +191,7 @@ Authorization: Bearer <服务端密钥>
 
 | `code` | HTTP | 含义 |
 | --- | --- | --- |
-| `API_KEY_REQUIRED` | 401 | 缺少 `X-TongYu-Key` 请求头 |
+| `API_KEY_REQUIRED` | 401 | 缺少 `X-KeenChat-Key` 请求头 |
 | `API_KEY_INVALID` | 401 | 密钥不存在 |
 | `API_KEY_REVOKED` | 401 | 密钥已被撤销 |
 | `API_KEY_EXPIRED` | 401 | 密钥已过期 |
@@ -286,7 +286,7 @@ Authorization: Bearer <服务端密钥>
 ```http
 GET /api/v1/open/me HTTP/1.1
 Host: chat.example.com
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 ```
 
 **响应参数**
@@ -343,7 +343,7 @@ X-TongYu-Key: <服务端密钥>
 ```http
 POST /api/v1/open/visitor-identity HTTP/1.1
 Host: chat.example.com
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 Content-Type: application/json
 
 {
@@ -464,7 +464,7 @@ Content-Type: application/json
 ```http
 GET /api/v1/open/conversations?status=OPEN&assigneeId=none&limit=50&offset=0 HTTP/1.1
 Host: chat.example.com
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 ```
 
 **响应参数**
@@ -579,7 +579,7 @@ X-TongYu-Key: <服务端密钥>
 ```http
 PATCH /api/v1/open/conversations/5b0f...9c0d HTTP/1.1
 Host: chat.example.com
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 Content-Type: application/json
 
 {
@@ -631,7 +631,7 @@ Content-Type: application/json
 ```http
 GET /api/v1/open/conversations/5b0f...9c0d/messages?after=8&limit=50 HTTP/1.1
 Host: chat.example.com
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 ```
 
 **响应参数**
@@ -704,7 +704,7 @@ X-TongYu-Key: <服务端密钥>
 ```http
 POST /api/v1/open/conversations/5b0f...9c0d/messages HTTP/1.1
 Host: chat.example.com
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 Content-Type: application/json
 
 {
@@ -878,7 +878,7 @@ Content-Type: application/json
 ```http
 POST /api/v1/open/visitors/2a7b...9c0d/conversations HTTP/1.1
 Host: chat.example.com
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 Content-Type: application/json
 
 {
@@ -1097,7 +1097,7 @@ Content-Type: application/json
 ```http
 POST /api/v1/open/conversations/5b0f...9c0d/read HTTP/1.1
 Host: chat.example.com
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 Content-Type: application/json
 
 {
@@ -1130,7 +1130,7 @@ Content-Type: application/json
 
 ## 群聊接口
 
-群聊接口全部需要套餐能力 `groups`，群必须是客户服务群（`kind` 为 `SERVICE`）且绑定生效的客服入口。用户标识统一使用你系统的 `externalId`，通语只在对应入口下建立 visitor 映射，不会镜像你的用户库，也不会创建坐席账号。
+群聊接口全部需要套餐能力 `groups`，群必须是客户服务群（`kind` 为 `SERVICE`）且绑定生效的客服入口。用户标识统一使用你系统的 `externalId`，KeenChat只在对应入口下建立 visitor 映射，不会镜像你的用户库，也不会创建坐席账号。
 
 ### 群容量与角色规则
 
@@ -1170,7 +1170,7 @@ Content-Type: application/json
 ```http
 POST /api/v1/open/groups HTTP/1.1
 Host: chat.example.com
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 Content-Type: application/json
 
 {
@@ -1431,7 +1431,7 @@ Content-Type: application/json
 ```http
 POST /api/v1/open/groups/3e4f...5a6b/members HTTP/1.1
 Host: chat.example.com
-X-TongYu-Key: <服务端密钥>
+X-KeenChat-Key: <服务端密钥>
 Content-Type: application/json
 
 {

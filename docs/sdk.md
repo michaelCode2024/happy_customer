@@ -2,7 +2,7 @@
 
 版本 **v1** · 更新日期 **2026-11-02** · 适用服务端 **TongYu 主线**
 
-通语**不发布手写的多语言 SDK**。接口仍在演进，手写实现一旦落后于文档，读者拿到的是过时的调用方式。取而代之：用 `/docs/openapi.json` 生成客户端，官方只维护一份可直接复制的 Go 最小客户端（见下文），覆盖鉴权、错误解析、退避重试与幂等。
+KeenChat**不发布手写的多语言 SDK**。接口仍在演进，手写实现一旦落后于文档，读者拿到的是过时的调用方式。取而代之：用 `/docs/openapi.json` 生成客户端，官方只维护一份可直接复制的 Go 最小客户端（见下文），覆盖鉴权、错误解析、退避重试与幂等。
 
 ## 从 OpenAPI 生成客户端
 
@@ -24,12 +24,12 @@ npx openapi-typescript openapi.json -o tongyu.d.ts
 
 ## 注入鉴权
 
-生成的客户端都留了默认 header 的入口。把 `X-TongYu-Key` 放在这一层，不要逐个接口传，也不要写进前端代码。
+生成的客户端都留了默认 header 的入口。把 `X-KeenChat-Key` 放在这一层，不要逐个接口传，也不要写进前端代码。
 
 ```go
 cfg := client.NewConfiguration()
 cfg.Servers = client.ServerConfigurations{{URL: "https://chat.example.com"}}
-cfg.AddDefaultHeader("X-TongYu-Key", os.Getenv("TONGYU_KEY"))
+cfg.AddDefaultHeader("X-KeenChat-Key", os.Getenv("TONGYU_KEY"))
 api := client.NewAPIClient(cfg)
 ```
 
@@ -39,7 +39,7 @@ import { Configuration, DefaultApi } from './tongyu-client';
 
 const api = new DefaultApi(new Configuration({
   basePath: 'https://chat.example.com',
-  headers: { 'X-TongYu-Key': process.env.TONGYU_KEY! }
+  headers: { 'X-KeenChat-Key': process.env.TONGYU_KEY! }
 }));
 ```
 
@@ -48,7 +48,7 @@ const api = new DefaultApi(new Configuration({
 import os, tongyu
 
 configuration = tongyu.Configuration(host="https://chat.example.com")
-configuration.api_key["X-TongYu-Key"] = os.environ["TONGYU_KEY"]
+configuration.api_key["X-KeenChat-Key"] = os.environ["TONGYU_KEY"]
 
 with tongyu.ApiClient(configuration) as api:
     me = tongyu.DefaultApi(api).me()
@@ -131,7 +131,7 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) error
 		if err != nil {
 			return err
 		}
-		req.Header.Set("X-TongYu-Key", c.Key)
+		req.Header.Set("X-KeenChat-Key", c.Key)
 		if payload != nil {
 			req.Header.Set("Content-Type", "application/json")
 		}
