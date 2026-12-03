@@ -25,6 +25,7 @@ func (a *API) registerAdmin(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /api/v1/admin/tenant", a.requireRole(manage, a.adminUpdateTenant))
 	mux.HandleFunc("GET /api/v1/admin/subscription", a.requireRole(manage, a.adminSubscription))
 	mux.HandleFunc("POST /api/v1/admin/checkout/create", a.requireRole(manage, a.adminCreateCheckout))
+	mux.HandleFunc("GET /api/v1/admin/checkout/status", a.requireRole(manage, a.adminCheckoutStatus))
 	mux.HandleFunc("GET /api/v1/admin/telegram", a.requireRole(manage, a.adminGetTelegram))
 	mux.HandleFunc("PUT /api/v1/admin/telegram", a.requireRole(manage, a.adminUpdateTelegram))
 	mux.HandleFunc("POST /api/v1/admin/telegram/test", a.requireRole(manage, a.adminTestTelegram))

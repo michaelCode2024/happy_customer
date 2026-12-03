@@ -55,8 +55,11 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   /// 正在发起 PayKit 收银台下单的套餐标识；为空表示当前无进行中的下单请求。
   String? _creatingCheckoutPlan;
 
-  /// 最近一次创建的 PayKit 收银台订单信息，用于在页面内联展示支付链接与刷新入口。
+  /// 最近一次创建的 PayKit 收银台订单信息，用于在页面内联展示支付链接与自动监听状态。
   Map<String, dynamic>? _latestCheckout;
+
+  /// PayKit 收银台订单自动轮询定时器，每 3 秒静默检查到账状态。
+  Timer? _checkoutPollTimer;
 
   /// 当前激活的企业管理页签索引（0=套餐与续费, 1=团队成员, 2=客服入口, 3=操作记录, 4=团队素材）。
   late int _activeTab;
@@ -66,6 +69,51 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     super.initState();
     _activeTab = widget.initialTab.clamp(0, 4);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _stopCheckoutPolling();
+    super.dispose();
+  }
+
+  /// 停止 PayKit 收银台订单自动到账轮询定时器。
+  void _stopCheckoutPolling() {
+    _checkoutPollTimer?.cancel();
+    _checkoutPollTimer = null;
+  }
+
+  /// 启动 PayKit 收银台订单每 3 秒自动到账监听，确认支付后自动刷新企业套餐并关闭待付卡片。
+  void _startCheckoutPolling(String mchOrderNo) {
+    _stopCheckoutPolling();
+    final cleanNo = mchOrderNo.trim();
+    if (cleanNo.isEmpty) return;
+    _checkoutPollTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
+      if (!mounted) {
+        _stopCheckoutPolling();
+        return;
+      }
+      try {
+        final res = await widget.api.adminGet(
+          'checkout/status?mchOrderNo=${Uri.encodeQueryComponent(cleanNo)}',
+        );
+        final status = asString(res['status']).toUpperCase();
+        if (status == 'PAID') {
+          _stopCheckoutPolling();
+          if (!mounted) return;
+          setState(() => _latestCheckout = null);
+          _notice(AppLocale.tr(
+            '链上付款已确认，套餐权益已自动开通',
+            'On-chain payment confirmed. Plan activated.',
+          ));
+          await _load();
+        } else if (status == 'EXPIRED' || status == 'FAILED') {
+          _stopCheckoutPolling();
+        }
+      } catch (_) {
+        // 忽略单次轮询网络波动
+      }
+    });
   }
 
   Future<void> _load() async {
@@ -1288,12 +1336,43 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   icon: const Icon(Icons.copy_rounded, size: 15),
                   label: Text(AppLocale.tr('复制链接', 'Copy Link')),
                 ),
-              OutlinedButton.icon(
-                onPressed: _loading ? null : _load,
-                icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: Text(AppLocale.tr('刷新到账状态', 'Refresh Status')),
-              ),
             ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: scheme.primary.withValues(alpha: 0.22)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF10B981),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    AppLocale.tr(
+                      '正在自动监听链上到账，付款确认后自动开通套餐 · 多付金额自动顺延服务天数',
+                      'Listening for on-chain payment automatically · Overpaid amount extends validity',
+                    ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -1919,6 +1998,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
       });
       if (!mounted) return;
       setState(() => _latestCheckout = res);
+      _startCheckoutPolling(asString(res['mchOrderNo']));
       await _load();
       if (!mounted) return;
       await _showCheckoutCreatedDialog(res);
@@ -1978,16 +2058,35 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   ),
                 ),
               ],
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(
+                  color: Theme.of(ctx).colorScheme.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                      color: Theme.of(ctx).colorScheme.primary.withValues(alpha: 0.22)),
+                ),
+                child: Text(
+                  AppLocale.tr(
+                    '正在自动监听链上到账，付款确认后自动开通套餐 · 多付金额自动顺延服务天数',
+                    'Listening for on-chain payment automatically · Overpaid amount extends validity',
+                  ),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(ctx).colorScheme.primary,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _load();
-            },
-            child: Text(AppLocale.tr('刷新到账状态', 'Refresh Status')),
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(AppLocale.tr('稍后查看', 'Close')),
           ),
           if (url.isNotEmpty)
             FilledButton.icon(

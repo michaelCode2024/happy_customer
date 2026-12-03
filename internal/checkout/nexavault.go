@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -149,6 +150,75 @@ func (c *Client) CreateDeposit(ctx context.Context, in CreateOrderInput) (Create
 			sep = "&"
 		}
 		envelope.Data.CheckoutURL += sep + "lang=" + lang
+	}
+	return envelope.Data, nil
+}
+
+// QueriedOrder represents the latest order state returned by NexaVault deposit query API.
+type QueriedOrder struct {
+	OrderNo        string `json:"orderNo"`
+	MchOrderNo     string `json:"mchOrderNo"`
+	Status         string `json:"status"`
+	ChainKey       string `json:"chainKey"`
+	Coin           string `json:"coin"`
+	ExpectedAmount string `json:"expectedAmount"`
+	ActualAmount   string `json:"actualAmount"`
+	TxHash         string `json:"txHash"`
+}
+
+// QueryDeposit queries the latest order status from NexaVault Merchant Gateway (`/api/v1/merchant/deposit/query`).
+func (c *Client) QueryDeposit(ctx context.Context, mchOrderNo string) (QueriedOrder, error) {
+	if !c.Enabled() {
+		return QueriedOrder{}, errors.New("checkout gateway is not configured")
+	}
+	cleanNo := strings.TrimSpace(mchOrderNo)
+	if cleanNo == "" {
+		return QueriedOrder{}, errors.New("mchOrderNo is required")
+	}
+
+	timestamp := strconv.FormatInt(time.Now().UnixMilli(), 10)
+	nonceBytes := make([]byte, 8)
+	_, _ = rand.Read(nonceBytes)
+	nonce := hex.EncodeToString(nonceBytes)
+
+	signStr := BuildSignString(map[string]any{"mchOrderNo": cleanNo}, timestamp, nonce)
+	signature := Sign(signStr, c.cfg.MerchantSecret)
+
+	target := c.cfg.BaseURL + "/api/v1/merchant/deposit/query?mchOrderNo=" + url.QueryEscape(cleanNo)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return QueriedOrder{}, err
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("X-Merchant-Key", c.cfg.MerchantKey)
+	req.Header.Set("X-Timestamp", timestamp)
+	req.Header.Set("X-Nonce", nonce)
+	req.Header.Set("X-Signature", signature)
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return QueriedOrder{}, err
+	}
+	defer resp.Body.Close()
+
+	respBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		return QueriedOrder{}, err
+	}
+	if resp.StatusCode >= 300 {
+		return QueriedOrder{}, fmt.Errorf("checkout query HTTP %d: %s", resp.StatusCode, string(respBytes))
+	}
+
+	var envelope struct {
+		Code int          `json:"code"`
+		Msg  string       `json:"msg"`
+		Data QueriedOrder `json:"data"`
+	}
+	if err := json.Unmarshal(respBytes, &envelope); err != nil {
+		return QueriedOrder{}, err
+	}
+	if envelope.Code != 0 {
+		return QueriedOrder{}, fmt.Errorf("checkout query error: %s", envelope.Msg)
 	}
 	return envelope.Data, nil
 }

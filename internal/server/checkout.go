@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"sort"
 	"strconv"
@@ -231,21 +232,32 @@ func (a *API) checkoutWebhook(w http.ResponseWriter, r *http.Request) {
 	mchOrderNo, _ := payload["mchOrderNo"].(string)
 	orderNo, _ := payload["orderNo"].(string)
 	txHash, _ := payload["txHash"].(string)
+	coin := fmt.Sprint(payload["coin"])
+	actualStr := fmt.Sprint(payload["actualAmount"])
 
+	statusCode, err := a.fulfillCheckoutOrder(r.Context(), mchOrderNo, orderNo, coin, actualStr, txHash)
+	if err != nil {
+		w.WriteHeader(statusCode)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = w.Write([]byte("SUCCESS"))
+}
+
+// fulfillCheckoutOrder idempotently verifies settlement coin/amount, extends subscription validity
+// (including proportional extra days for overpaid USDT/USDC), and records the paid audit entry.
+func (a *API) fulfillCheckoutOrder(ctx context.Context, mchOrderNo, orderNo, coin, actualStr, txHash string) (int, error) {
 	// Expected format: TY_<PLAN>_<N>M_<32HEX>_<TS>
 	parts := strings.Split(mchOrderNo, "_")
 	if len(parts) < 5 || parts[0] != "TY" {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = w.Write([]byte("SUCCESS"))
-		return
+		return http.StatusOK, nil
 	}
 	planKey := parts[1]
 	monthsStr := strings.TrimSuffix(parts[2], "M")
 	months, mErr := strconv.Atoi(monthsStr)
 	tenantID, uErr := uuid.Parse(parts[3])
 	if mErr != nil || months <= 0 || uErr != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		return
+		return http.StatusBadRequest, fmt.Errorf("invalid mchOrderNo format")
 	}
 
 	var matched *planCatalogItem
@@ -257,63 +269,62 @@ func (a *API) checkoutWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if matched == nil {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = w.Write([]byte("SUCCESS"))
-		return
+		return http.StatusOK, nil
 	}
 
 	// Verify settlement coin and paid amount against server-side plan catalog before granting subscription.
-	coin := strings.ToUpper(strings.TrimSpace(fmt.Sprint(payload["coin"])))
-	if coin != "USDT" && coin != "USDC" {
-		a.logger.Warn("checkout webhook unsupported coin", "mchOrderNo", mchOrderNo, "coin", coin)
-		w.WriteHeader(http.StatusBadRequest)
-		return
+	cleanCoin := strings.ToUpper(strings.TrimSpace(coin))
+	if cleanCoin != "USDT" && cleanCoin != "USDC" {
+		a.logger.Warn("checkout webhook unsupported coin", "mchOrderNo", mchOrderNo, "coin", cleanCoin)
+		return http.StatusBadRequest, fmt.Errorf("unsupported coin")
 	}
 	_, expectedTotal, pErr := calculateCheckoutAmount(*matched, months)
 	if pErr != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
+		return http.StatusInternalServerError, pErr
 	}
-	actualStr := strings.TrimSpace(fmt.Sprint(payload["actualAmount"]))
-	actualAmt, aErr := strconv.ParseFloat(actualStr, 64)
+	cleanActual := strings.TrimSpace(actualStr)
+	actualAmt, aErr := strconv.ParseFloat(cleanActual, 64)
 	if aErr != nil || actualAmt+0.0045 < expectedTotal {
-		a.logger.Warn("checkout webhook underpaid", "mchOrderNo", mchOrderNo, "expected", expectedTotal, "actual", actualStr)
-		w.WriteHeader(http.StatusBadRequest)
-		return
+		a.logger.Warn("checkout webhook underpaid", "mchOrderNo", mchOrderNo, "expected", expectedTotal, "actual", cleanActual)
+		return http.StatusBadRequest, fmt.Errorf("underpaid")
 	}
 
-	tx, err := a.db.Begin(r.Context())
+	// Calculate proportional extra validity days when the buyer overpays beyond the invoice total.
+	extraDays := 0
+	if actualAmt > expectedTotal+0.01 && expectedTotal > 0 {
+		dailyRate := expectedTotal / float64(months*30)
+		if dailyRate > 0 {
+			extraDays = int(math.Floor((actualAmt - expectedTotal) / dailyRate))
+		}
+	}
+
+	tx, err := a.db.Begin(ctx)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
+		return http.StatusInternalServerError, err
 	}
-	defer tx.Rollback(r.Context()) //nolint:errcheck
+	defer tx.Rollback(ctx) //nolint:errcheck
 
-	// Advisory lock per order guarantees idempotency on concurrent webhook retries.
-	if _, err := tx.Exec(r.Context(), `select pg_advisory_xact_lock(hashtextextended($1, 0))`, mchOrderNo); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
+	// Advisory lock per order guarantees idempotency on concurrent webhook/poll retries.
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, mchOrderNo); err != nil {
+		return http.StatusInternalServerError, err
 	}
 	var alreadyProcessed bool
-	if err := tx.QueryRow(r.Context(), `
+	if err := tx.QueryRow(ctx, `
 		select exists(
 			select 1 from audit_log
 			 where tenant_id = $1 and action = 'checkout.paid' and detail ->> 'mchOrderNo' = $2
 		)`, tenantID, mchOrderNo).Scan(&alreadyProcessed); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
+		return http.StatusInternalServerError, err
 	}
 	if alreadyProcessed {
-		_ = tx.Commit(r.Context())
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = w.Write([]byte("SUCCESS"))
-		return
+		_ = tx.Commit(ctx)
+		return http.StatusOK, nil
 	}
 
 	intervalExpr := fmt.Sprintf("%d months", months)
-	if _, err := tx.Exec(r.Context(), `
+	if _, err := tx.Exec(ctx, `
 		insert into tenant_subscription(tenant_id, plan, status, seat_limit, monthly_message_limit, monthly_ai_limit, service_starts_at, service_ends_at, updated_at)
-		values($1, $2, 'ACTIVE', $3, $4, $5, now(), now() + $6::interval, now())
+		values($1, $2, 'ACTIVE', $3, $4, $5, now(), now() + $6::interval + make_interval(days => $7), now())
 		on conflict (tenant_id) do update
 		   set plan = excluded.plan,
 		       status = 'ACTIVE',
@@ -321,35 +332,82 @@ func (a *API) checkoutWebhook(w http.ResponseWriter, r *http.Request) {
 		       monthly_message_limit = greatest(tenant_subscription.monthly_message_limit, excluded.monthly_message_limit),
 		       monthly_ai_limit = greatest(tenant_subscription.monthly_ai_limit, excluded.monthly_ai_limit),
 		       service_starts_at = coalesce(tenant_subscription.service_starts_at, now()),
-		       service_ends_at = greatest(coalesce(tenant_subscription.service_ends_at, now()), now()) + $6::interval,
+		       service_ends_at = greatest(coalesce(tenant_subscription.service_ends_at, now()), now()) + $6::interval + make_interval(days => $7),
 		       updated_at = now()`,
-		tenantID, matched.Plan, matched.SeatLimit, matched.MonthlyMessageLimit, matched.MonthlyAILimit, intervalExpr); err != nil {
+		tenantID, matched.Plan, matched.SeatLimit, matched.MonthlyMessageLimit, matched.MonthlyAILimit, intervalExpr, extraDays); err != nil {
 		a.logger.Error("upgrade subscription on checkout failed", "error", err)
-		w.WriteHeader(http.StatusInternalServerError)
-		return
+		return http.StatusInternalServerError, err
 	}
 
 	detailBytes, _ := json.Marshal(map[string]any{
-		"orderNo": orderNo, "mchOrderNo": mchOrderNo, "plan": matched.Plan, "months": months, "txHash": txHash,
+		"orderNo": orderNo, "mchOrderNo": mchOrderNo, "plan": matched.Plan, "months": months, "extraDays": extraDays, "txHash": txHash,
 	})
-	if _, err := tx.Exec(r.Context(), `
+	if _, err := tx.Exec(ctx, `
 		insert into audit_log(id, tenant_id, actor_type, action, target_type, target_id, detail)
 		values(gen_random_uuid(), $1, 'SYSTEM', 'checkout.paid', 'subscription', $1, $2::jsonb)`,
 		tenantID, detailBytes); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
+		return http.StatusInternalServerError, err
 	}
 
-	if err := tx.Commit(r.Context()); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		return
+	if err := tx.Commit(ctx); err != nil {
+		return http.StatusInternalServerError, err
 	}
 
-	a.publish(r.Context(), []string{realtime.TenantChannel(tenantID.String()), realtime.PlatformChannel}, realtime.Event{
+	a.publish(ctx, []string{realtime.TenantChannel(tenantID.String()), realtime.PlatformChannel}, realtime.Event{
 		Type: "subscription.updated", TenantID: tenantID.String(), Data: map[string]any{"plan": matched.Plan, "status": "ACTIVE"},
 	})
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = w.Write([]byte("SUCCESS"))
+	return http.StatusOK, nil
+}
+
+// adminCheckoutStatus polls NexaVault for a pending checkout order owned by the current tenant
+// and triggers idempotent subscription fulfillment once on-chain payment is confirmed.
+func (a *API) adminCheckoutStatus(w http.ResponseWriter, r *http.Request, p auth.Principal) {
+	mchOrderNo := strings.TrimSpace(r.URL.Query().Get("mchOrderNo"))
+	if mchOrderNo == "" {
+		fail(w, 400, "缺少订单号 mchOrderNo")
+		return
+	}
+	parts := strings.Split(mchOrderNo, "_")
+	if len(parts) < 5 || parts[0] != "TY" {
+		fail(w, 400, "无效的订单号格式")
+		return
+	}
+	tenantID, err := uuid.Parse(parts[3])
+	if err != nil || tenantID != p.TenantID {
+		fail(w, 403, "无权查询该订单状态")
+		return
+	}
+
+	var alreadyPaid bool
+	if err := a.db.QueryRow(r.Context(), `
+		select exists(
+			select 1 from audit_log
+			 where tenant_id = $1 and action = 'checkout.paid' and detail ->> 'mchOrderNo' = $2
+		)`, p.TenantID, mchOrderNo).Scan(&alreadyPaid); err == nil && alreadyPaid {
+		respond(w, 200, map[string]any{"mchOrderNo": mchOrderNo, "status": "PAID"})
+		return
+	}
+
+	status := "PENDING"
+	if a.checkout != nil && a.checkout.Enabled() {
+		queried, qErr := a.checkout.QueryDeposit(r.Context(), mchOrderNo)
+		if qErr == nil {
+			remoteStatus := strings.ToUpper(strings.TrimSpace(queried.Status))
+			if remoteStatus == "PAID" {
+				actual := strings.TrimSpace(queried.ActualAmount)
+				if actual == "" {
+					actual = strings.TrimSpace(queried.ExpectedAmount)
+				}
+				if code, fErr := a.fulfillCheckoutOrder(r.Context(), mchOrderNo, queried.OrderNo, queried.Coin, actual, queried.TxHash); fErr == nil && code == http.StatusOK {
+					status = "PAID"
+				}
+			} else if remoteStatus != "" {
+				status = remoteStatus
+			}
+		}
+	}
+
+	respond(w, 200, map[string]any{"mchOrderNo": mchOrderNo, "status": status})
 }
 
 // checkoutOrderItem represents a tenant subscription checkout record merged from audit_log events.
