@@ -144,7 +144,7 @@ func (c *Client) CreateDeposit(ctx context.Context, in CreateOrderInput) (Create
 	if envelope.Data.CheckoutURL == "" && envelope.Data.OrderNo != "" {
 		envelope.Data.CheckoutURL = c.cfg.BaseURL + "/checkout/" + envelope.Data.OrderNo
 	}
-	if lang := strings.ToLower(strings.TrimSpace(in.Lang)); lang == "zh" || lang == "en" {
+	if lang := normalizeNexaVaultLang(in.Lang); lang != "" {
 		sep := "?"
 		if strings.Contains(envelope.Data.CheckoutURL, "?") {
 			sep = "&"
@@ -316,4 +316,27 @@ func Sign(payloadString, secret string) string {
 	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write([]byte(payloadString))
 	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// normalizeNexaVaultLang 归一化跳转星汇收银台的语种参数，支持 6 种国际语言透传。
+func normalizeNexaVaultLang(raw string) string {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	switch {
+	case s == "":
+		return ""
+	case strings.HasPrefix(s, "zh") || s == "cn":
+		return "zh"
+	case strings.HasPrefix(s, "en") || s == "us":
+		return "en"
+	case strings.HasPrefix(s, "es"):
+		return "es"
+	case strings.HasPrefix(s, "ja") || s == "jp":
+		return "ja"
+	case strings.HasPrefix(s, "ko") || s == "kr":
+		return "ko"
+	case strings.HasPrefix(s, "pt") || s == "br":
+		return "pt"
+	default:
+		return ""
+	}
 }

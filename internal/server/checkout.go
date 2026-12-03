@@ -150,10 +150,7 @@ func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth
 	amountStr := strconv.FormatFloat(total, 'f', 2, 64)
 	amountStr = strings.TrimRight(strings.TrimRight(amountStr, "0"), ".")
 
-	lang := strings.ToLower(strings.TrimSpace(in.Lang))
-	if lang != "en" {
-		lang = "zh"
-	}
+	lang := normalizeCheckoutLang(in.Lang)
 	title := fmt.Sprintf("%s (%d mo)", matched.TitleEn, months)
 	if lang == "zh" {
 		title = fmt.Sprintf("%s（%d 个月）", matched.TitleZh, months)
@@ -530,4 +527,23 @@ func mergeCheckoutOrders(rows []checkoutAuditRow, limit int) []checkoutOrderItem
 		out = out[:limit]
 	}
 	return out
+}
+
+// normalizeCheckoutLang 将结账请求语种归一化为受支持的 6 种语言代码，默认回退至中文。
+func normalizeCheckoutLang(raw string) string {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	switch {
+	case strings.HasPrefix(s, "en"):
+		return "en"
+	case strings.HasPrefix(s, "es"):
+		return "es"
+	case strings.HasPrefix(s, "ja") || s == "jp":
+		return "ja"
+	case strings.HasPrefix(s, "ko") || s == "kr":
+		return "ko"
+	case strings.HasPrefix(s, "pt") || s == "br":
+		return "pt"
+	default:
+		return "zh"
+	}
 }

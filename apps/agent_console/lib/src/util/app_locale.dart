@@ -793,16 +793,20 @@ class LanguageSwitchButton extends StatelessWidget {
 
         return PopupMenuButton<String>(
           tooltip: AppLocale.tr('切换界面语言', 'Switch language'),
-          offset: const Offset(0, 40),
+          offset: const Offset(0, 42),
           elevation: 10,
           shadowColor: const Color(0x26131B2E),
-          color: Colors.white,
+          color: dark ? theme.colorScheme.surfaceContainerHigh : Colors.white,
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFFE2E7FF)),
+            side: BorderSide(
+              color: dark
+                  ? theme.colorScheme.outlineVariant
+                  : const Color(0xFFE2E7FF),
+            ),
           ),
-          menuPadding: const EdgeInsets.symmetric(vertical: 4),
+          menuPadding: const EdgeInsets.symmetric(vertical: 6),
           onSelected: AppLocale.setLang,
           itemBuilder: (context) => AppLocale.supported
               .map(
@@ -811,6 +815,7 @@ class LanguageSwitchButton extends StatelessWidget {
                   label: item.label,
                   tag: item.tag,
                   selected: item.code == currentCode,
+                  dark: dark,
                 ),
               )
               .toList(growable: false),
@@ -876,12 +881,14 @@ class _LanguageMenuEntry extends PopupMenuEntry<String> {
     required this.label,
     required this.tag,
     required this.selected,
+    this.dark = false,
   });
 
   final String code;
   final String label;
   final String tag;
   final bool selected;
+  final bool dark;
 
   @override
   double get height => 44;
@@ -897,16 +904,21 @@ class _LanguageMenuEntryState extends State<_LanguageMenuEntry> {
   @override
   Widget build(BuildContext context) {
     final selected = widget.selected;
+    final dark = widget.dark;
+    final selectedBg = dark ? const Color(0xFF283148) : const Color(0xFFEEF0FF);
+    final hoverBg = dark ? const Color(0xFF232B3E) : const Color(0xFFF4F5FF);
+    final activeText = dark ? const Color(0xFFA5B4FC) : const Color(0xFF5347EE);
+    final normalText = dark ? const Color(0xFFF1F5F9) : const Color(0xFF131B2E);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: Material(
-        color: selected ? const Color(0xFFEEF2FF) : Colors.transparent,
+        color: selected ? selectedBg : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          hoverColor: selected ? Colors.transparent : const Color(0xFFF5F7FF),
-          focusColor: const Color(0xFFF5F7FF),
+          hoverColor: selected ? Colors.transparent : hoverBg,
+          focusColor: hoverBg,
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
           onTap: () => Navigator.pop<String>(context, widget.code),
@@ -927,9 +939,7 @@ class _LanguageMenuEntryState extends State<_LanguageMenuEntry> {
                         fontSize: 13.5,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected
-                            ? const Color(0xFF1D4ED8)
-                            : const Color(0xFF131B2E),
+                        color: selected ? activeText : normalText,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -940,8 +950,12 @@ class _LanguageMenuEntryState extends State<_LanguageMenuEntry> {
                       ),
                       decoration: BoxDecoration(
                         color: selected
-                            ? const Color(0xFFDBEAFE)
-                            : const Color(0xFFF1F5F9),
+                            ? (dark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFE2E7FF))
+                            : (dark
+                                ? const Color(0xFF1E293B)
+                                : const Color(0xFFF1F5F9)),
                         borderRadius: BorderRadius.circular(5),
                       ),
                       child: Text(
@@ -951,8 +965,10 @@ class _LanguageMenuEntryState extends State<_LanguageMenuEntry> {
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.4,
                           color: selected
-                              ? const Color(0xFF1D4ED8)
-                              : const Color(0xFF64748B),
+                              ? activeText
+                              : (dark
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF64748B)),
                         ),
                       ),
                     ),
@@ -960,10 +976,12 @@ class _LanguageMenuEntryState extends State<_LanguageMenuEntry> {
                 ),
                 const SizedBox(width: 14),
                 if (selected)
-                  const Icon(
+                  Icon(
                     Icons.check_rounded,
                     size: 16,
-                    color: Color(0xFF2563EB),
+                    color: dark
+                        ? const Color(0xFFA5B4FC)
+                        : const Color(0xFF635BFF),
                   )
                 else
                   const SizedBox(width: 16),
