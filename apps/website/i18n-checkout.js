@@ -2,12 +2,14 @@
   'use strict';
 
   var STORAGE_KEY = 'tongyu.site.lang';
-  var SUPPORTED = ['zh', 'en', 'es', 'ja'];
+  var SUPPORTED = ['en', 'zh', 'es', 'ja', 'ko', 'pt'];
   var LANG_LABELS = {
-    zh: '简体中文',
     en: 'English',
+    zh: '简体中文',
     es: 'Español',
     ja: '日本語',
+    ko: '한국어',
+    pt: 'Português',
   };
   var cachedCatalog = null;
 
@@ -34,7 +36,7 @@
       productHead: '<h2>One Unified Workbench + Mobile Telegram Bridge</h2><p>Built in Go + Flutter for ultra-low memory footprint and instant notifications across Web, Android, iOS PWA, and Telegram.</p>',
       integrateHead: '<h2>1-Line Embed for Any Website, Shopify, or WordPress</h2><p>Paste a single lightweight Shadow-DOM script tag, or install our official WordPress &amp; WooCommerce plugin.</p>',
       plansHead: '<h2>Transparent Enterprise Plans — Zero Per-Seat Tax</h2><p>Start flexibly with monthly team billing, or lock in unlimited-seat annual Managed Cloud ($3,999/yr) and Private VPS ($9,999/yr) plans.</p>',
-      footerBottom: '<span>KeenChat · Self-Hosted AI Live Chat &amp; Telegram Support</span><span>Multi-language ready: EN · 中文 · ES · JA</span>',
+      footerBottom: '<span>KeenChat · Self-Hosted AI Live Chat &amp; Telegram Support</span><span>Multi-language ready: EN · 中文 · ES · JA · KO · PT</span>',
       starterTitle: 'Team Monthly Plan',
       starterDesc: 'Flexible monthly onboarding for growing teams',
       starterItems: ['Web, Shopify & WordPress live chat + AI KB', 'Telegram instant notifications & 2-way replies', 'Open API & fast team setup'],
@@ -70,7 +72,7 @@
       productHead: '<h2>Una Sola Consola + Puente Bidireccional con Telegram</h2><p>Desarrollado en Go + Flutter con consumo mínimo de RAM y alertas instantáneas en Web, Android, iOS y Telegram.</p>',
       integrateHead: '<h2>Integración en 1 Línea para Web, Shopify o WordPress</h2><p>Copia una etiqueta script ligera sin afectar la velocidad de tu tienda online.</p>',
       plansHead: '<h2>Planes Empresariales Transparentes Sin Impuesto por Agente</h2><p>Comienza con pago mensual flexible o elige nuestros planes anuales con agentes ilimitados: Cloud ($3,999/año) o VPS Privado ($9,999/año).</p>',
-      footerBottom: '<span>KeenChat · Plataforma de Chat con IA y Telegram</span><span>Multilenguaje: EN · 中文 · ES · JA</span>',
+      footerBottom: '<span>KeenChat · Plataforma de Chat con IA y Telegram</span><span>Multilenguaje: EN · 中文 · ES · JA · KO · PT</span>',
       starterTitle: 'Plan Mensual de Equipo',
       starterDesc: 'Inicio flexible mes a mes para equipos en crecimiento',
       starterItems: ['Chat en vivo para Web, Shopify y WordPress + IA', 'Alertas instantáneas y respuestas en Telegram', 'API abierta y puesta en marcha rápida'],
@@ -106,7 +108,7 @@
       productHead: '<h2>統合ワークベンチ + モバイル＆Telegram 連携</h2><p>Go + Flutter 採用で低メモリ動作。Web・Android・iOS PWA で通知を逃しません。</p>',
       integrateHead: '<h2>タグ 1 行で Web サイト・Shopify・WordPress に導入</h2><p>軽量スクリプトを貼り付けるだけで、PC・スマホ・アプリすべてに対応します。</p>',
       plansHead: '<h2>席数課金なしの明快な法人料金プラン</h2><p>柔軟な月額チーム導入から、席数無制限のマネージドクラウド年額 ($3,999/年)・専用 VPS 導入 ($9,999/年) まで選択可能。</p>',
-      footerBottom: '<span>KeenChat · AI チャット＆カスタマーサポート基盤</span><span>多言語対応: EN · 中文 · ES · JA</span>',
+      footerBottom: '<span>KeenChat · AI チャット＆カスタマーサポート基盤</span><span>多言語対応: EN · 中文 · ES · JA · KO · PT</span>',
       starterTitle: 'チーム月額プラン',
       starterDesc: 'まずは月額から始めたい成長チーム向け',
       starterItems: ['Web / Shopify / WordPress チャット + AI ナレッジ', 'Telegram 即時通知＆双方向返信', 'オープン API と迅速な導入'],
@@ -120,8 +122,81 @@
       proItems: ['Go + Flutter + Widget フル環境専有構築', '完全ホワイトラベル・席数＆ドメイン無制限', 'SSO 認証・S3 保管・専任エンジニア支援'],
       proCta: '専用導入を相談 ($9,999/年)',
     },
+    ko: {
+      htmlLang: 'ko',
+      docTitle: 'KeenChat · 자체 호스팅 AI 실시간 채팅 & Telegram 양방향 고객지원',
+      brandHtml: '<img src="/website/logo.svg" width="36" height="36" alt=""><strong>KeenChat</strong><span>AI &amp; Telegram 고객지원</span>',
+      navLinks: '<a class="is-ai" href="#ai"><span class="spark" aria-hidden="true"></span>AI 응대</a><a href="#product">기능</a><a href="#integrate">연동</a><a href="#plans">요금제</a><a href="/docs">API 문서</a><a href="/website/help.html" data-open="support">지원</a>',
+      navDownloads: '다운로드',
+      navLogin: '로그인',
+      navContact: '도입 문의',
+      navConsole: '콘솔 열기',
+      heroH1: 'AI가 먼저 즉답하고.<br>Telegram으로 어디서나 응대합니다.',
+      heroLead: 'KeenChat은 초경량 Go 기반 AI 실시간 채팅 및 Telegram 양방향 고객지원 플랫폼입니다. 지식베이스를 바탕으로 24시간 자동 응답하고, 복잡한 문의는 상담원에게 즉시 인계합니다.',
+      heroActions: '<a class="btn btn-primary" href="#plans">클라우드 &amp; 자체 구축 보기</a><button class="btn btn-ghost" type="button" data-open="business">AI 라이브 데모</button>',
+      heroHint: '<span class="spark" aria-hidden="true"></span>우측 하단 채팅 버튼을 눌러 KeenChat AI를 바로 체험해 보세요.',
+      aiHead: '<h2>지식베이스 기반 24시간 AI 1차 응대</h2><p>FAQ와 제품 문서를 한 번만 연결하세요. AI가 스트리밍으로 정확히 답변하고, 확신도가 낮으면 즉시 상담원이나 Telegram으로 넘깁니다.</p>',
+      flowHtml:
+        '<li><span class="step">1</span><h3>방문자 문의</h3><p>웹, Shopify, H5, 앱 문의가 먼저 AI 응대로 들어옵니다.</p></li>' +
+        '<li><span class="step">2</span><h3>지식베이스 검색</h3><p>등록된 문서만을 근거로 정확한 답변을 실시간 생성합니다.</p></li>' +
+        '<li><span class="step">3</span><h3>스마트 상담원 인계</h3><p>확신도가 낮으면 콘솔 또는 Telegram으로 즉시 전환합니다.</p></li>' +
+        '<li><span class="step">4</span><h3>미해결 질문 인사이트</h3><p>답변하지 못한 질문을 자동 집계해 원클릭으로 지식에 추가합니다.</p></li>',
+      productHead: '<h2>통합 워크벤치 + 모바일 Telegram 브리지</h2><p>Go + Flutter로 초저메모리 구동. 웹, Android, iOS PWA, Telegram에서 알림을 놓치지 않습니다.</p>',
+      integrateHead: '<h2>웹사이트·Shopify·WordPress 한 줄 설치</h2><p>가벼운 Shadow-DOM 스크립트 한 줄만 붙여 넣거나 공식 WordPress 플러그인을 설치하세요.</p>',
+      plansHead: '<h2>좌석당 추가 과금 없는 투명한 기업 요금제</h2><p>유연한 월간 팀 요금제로 시작하거나 상담원 무제한 연간 매니지드 클라우드($3,999/년) 및 프라이빗 VPS($9,999/년)를 선택하세요.</p>',
+      footerBottom: '<span>KeenChat · 자체 호스팅 AI 채팅 &amp; Telegram 고객지원</span><span>다국어 지원: EN · 中文 · ES · JA · KO · PT</span>',
+      starterTitle: '팀 월간 플랜',
+      starterDesc: '성장하는 팀을 위한 유연한 월간 구독',
+      starterItems: ['웹·Shopify·WordPress 실시간 채팅 + AI 지식베이스', 'Telegram 즉시 알림 및 양방향 답장', '오픈 API 및 빠른 팀 온보딩'],
+      starterCta: '시작하기 ($399/월)',
+      growthTitle: '매니지드 클라우드 (연간)',
+      growthDesc: '상담원 무제한 (월 약 $333.2) · 24시간 AI + Telegram',
+      growthItems: ['상담원 좌석 무제한 · 좌석당 과금 $0', 'pgvector AI 지식베이스 및 상담원 코파일럿', 'Telegram 양방향 실시간 응답 · 최대 3개 도메인'],
+      growthCta: '구독하기 ($3,999/년)',
+      proTitle: '프라이빗 VPS ($9,999/년)',
+      proDesc: '전용 프라이빗 서버 구축 · 100% 데이터 주권',
+      proItems: ['Go + Flutter + Widget 전용 서버 구축', '100% 화이트라벨 · 좌석 및 도메인 무제한', '방문자 SSO 인증, S3 아카이브 및 1:1 운영 지원'],
+      proCta: '프라이빗 VPS 문의 ($9,999/년)',
+    },
+    pt: {
+      htmlLang: 'pt-BR',
+      docTitle: 'KeenChat · Chat ao Vivo com IA e Suporte Bidirecional no Telegram',
+      brandHtml: '<img src="/website/logo.svg" width="36" height="36" alt=""><strong>KeenChat</strong><span>IA &amp; Suporte no Telegram</span>',
+      navLinks: '<a class="is-ai" href="#ai"><span class="spark" aria-hidden="true"></span>Atendimento IA</a><a href="#product">Recursos</a><a href="#integrate">Integrações</a><a href="#plans">Planos</a><a href="/docs">Docs API</a><a href="/website/help.html" data-open="support">Suporte</a>',
+      navDownloads: 'Downloads',
+      navLogin: 'Entrar',
+      navContact: 'Falar com Vendas',
+      navConsole: 'Abrir Console',
+      heroH1: 'A IA Responde Primeiro.<br>Atenda de Qualquer Lugar pelo Telegram.',
+      heroLead: 'KeenChat é uma plataforma ultraleve em Go de chat ao vivo com IA e suporte bidirecional via Telegram. Baseada na sua base de conhecimento, a IA resolve dúvidas 24/7 e transfere casos complexos para sua equipe.',
+      heroActions: '<a class="btn btn-primary" href="#plans">Ver Planos Cloud e VPS</a><button class="btn btn-ghost" type="button" data-open="business">Testar Demo IA</button>',
+      heroHint: '<span class="spark" aria-hidden="true"></span>Clique no botão de chat no canto inferior direito para testar o KeenChat IA ao vivo.',
+      aiHead: '<h2>Atendimento IA 24/7 Baseado no seu Conhecimento</h2><p>Conecte seu FAQ e manuais uma única vez. A IA responde em tempo real e transfere para um agente humano quando necessário.</p>',
+      flowHtml:
+        '<li><span class="step">1</span><h3>Visitante Pergunta</h3><p>Mensagens da Web, Shopify, H5 e App passam primeiro pela IA.</p></li>' +
+        '<li><span class="step">2</span><h3>IA Consulta Documentos</h3><p>Gera respostas precisas em streaming estritamente com base na sua documentação.</p></li>' +
+        '<li><span class="step">3</span><h3>Transferência Inteligente</h3><p>Passa instantaneamente para agentes humanos ou Telegram quando houver dúvida.</p></li>' +
+        '<li><span class="step">4</span><h3>Insights de Lacunas</h3><p>Agrupa perguntas sem resposta para você adicionar soluções em 1 clique.</p></li>',
+      productHead: '<h2>Console Unificado + Ponte Bidirecional no Telegram</h2><p>Construído em Go + Flutter para consumo mínimo de memória e notificações instantâneas na Web, Android, iOS PWA e Telegram.</p>',
+      integrateHead: '<h2>Embed em 1 Linha para Qualquer Site, Shopify ou WordPress</h2><p>Cole uma única tag de script leve em Shadow-DOM ou instale nosso plugin oficial para WordPress e WooCommerce.</p>',
+      plansHead: '<h2>Planos Empresariais Transparentes — Zero Taxa por Agente</h2><p>Comece com assinatura mensal flexível ou garanta agentes ilimitados nos planos anuais Cloud ($3,999/ano) e VPS Privado ($9,999/ano).</p>',
+      footerBottom: '<span>KeenChat · Chat ao Vivo com IA e Suporte no Telegram</span><span>Multilíngue: EN · 中文 · ES · JA · KO · PT</span>',
+      starterTitle: 'Plano Mensal de Equipe',
+      starterDesc: 'Início mensal flexível para equipes em crescimento',
+      starterItems: ['Chat ao vivo Web, Shopify e WordPress + IA', 'Alertas instantâneos e respostas no Telegram', 'API aberta e configuração rápida'],
+      starterCta: 'Começar ($399/mês)',
+      growthTitle: 'Cloud Gerenciado (Anual)',
+      growthDesc: 'Agentes ilimitados (~$333.2/mês) · IA 24/7 + Telegram',
+      growthItems: ['Agentes ilimitados · $0 por assento extra', 'Base de Conhecimento IA pgvector + Copiloto', 'Respostas bidirecionais no Telegram · até 3 domínios'],
+      growthCta: 'Assinar ($3,999/ano)',
+      proTitle: 'VPS Privado ($9,999/ano)',
+      proDesc: 'Implantação em servidor próprio · 100% soberania de dados',
+      proItems: ['Implantação dedicada Go + Flutter + Widget', '100% White-Label · Agentes e domínios ilimitados', 'SSO de visitantes, arquivo S3 e suporte 1 a 1'],
+      proCta: 'Solicitar VPS ($9,999/ano)',
+    },
   };
 
+  /** 解析初始页面语种（URL 参数 > 本地存储 > 浏览器语言）。 */
   function detectInitialLang() {
     try {
       var q = new URLSearchParams(window.location.search).get('lang');
@@ -133,8 +208,10 @@
     if (nav.indexOf('zh') === 0) return 'zh';
     if (nav.indexOf('es') === 0) return 'es';
     if (nav.indexOf('ja') === 0) return 'ja';
+    if (nav.indexOf('ko') === 0) return 'ko';
+    if (nav.indexOf('pt') === 0) return 'pt';
     if (nav.indexOf('en') === 0) return 'en';
-    return 'zh';
+    return 'en';
   }
 
   var currentLang = detectInitialLang();
@@ -201,7 +278,7 @@
       var ctaLabel = isZh
         ? '在线开通 — $' + priceText + '/' + unitZh
         : 'Subscribe — $' + priceText + '/' + unitEn;
-      var consoleHref = '/console/?surface=agent&lang=' + (isZh ? 'zh' : 'en');
+      var consoleHref = '/console/?surface=agent&lang=' + currentLang;
       return (
         '<article class="plan' + featured + '">' +
         '<h3>' + title + '</h3>' +
@@ -223,7 +300,7 @@
           ? '<li>含完整 AI 知识库 + Telegram 双向秒回</li><li>100% 白标去版权 · 不限坐席数量</li><li>收银台付款后全自动秒发源码包</li>'
           : d.proItems.map(function (it) { return '<li>' + it + '</li>'; }).join('')) +
         '</ul>' +
-        '<a class="btn btn-primary" href="' + proUrl + sep + 'lang=' + (isZh ? 'zh' : 'en') + '" target="_blank" rel="noopener noreferrer">' +
+        '<a class="btn btn-primary" href="' + proUrl + sep + 'lang=' + currentLang + '" target="_blank" rel="noopener noreferrer">' +
         (isZh ? '立即买断下载源码' : d.proCta) +
         '</a></article>'
       );
@@ -234,25 +311,38 @@
     }
   }
 
-  var LANG_CODES = { zh: 'CN', en: 'US', es: 'ES', ja: 'JP' };
-  var LANG_TRIGGER_LABELS = { zh: '简体中文', en: 'English', es: 'Español', ja: '日本語' };
+  var LANG_CODES = { en: 'EN', zh: 'ZH', es: 'ES', ja: 'JA', ko: 'KO', pt: 'PT' };
+  var LANG_TRIGGER_LABELS = {
+    en: 'English',
+    zh: '简体中文',
+    es: 'Español',
+    ja: '日本語',
+    ko: '한국어',
+    pt: 'Português',
+  };
 
-  /** 返回对应语言的彩色圆形国旗 SVG 标记。 */
+  /** 返回对应语言的 24x18 彩色国旗 SVG 标记（无 clipPath ID 冲突）。 */
   function flagSvg(code) {
     if (code === 'zh') {
-      return '<svg class="ks-lang-flag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#DE2910"/><polygon points="7.2,5.0 8.1,7.6 10.8,7.6 8.6,9.2 9.4,11.8 7.2,10.2 5.0,11.8 5.8,9.2 3.6,7.6 6.3,7.6" fill="#FFDE00"/><circle cx="13.2" cy="5.0" r="1.05" fill="#FFDE00"/><circle cx="15.1" cy="7.5" r="1.05" fill="#FFDE00"/><circle cx="14.7" cy="10.8" r="1.05" fill="#FFDE00"/><circle cx="12.4" cy="13.0" r="1.05" fill="#FFDE00"/></svg>';
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#DE2910"/><g fill="#FFDE00"><polygon points="5.2,2.8 5.85,4.8 7.95,4.8 6.25,6.05 6.9,8.05 5.2,6.8 3.5,8.05 4.15,6.05 2.45,4.8 4.55,4.8"/><circle cx="9.6" cy="2.6" r="0.8"/><circle cx="11.1" cy="4.3" r="0.8"/><circle cx="11.1" cy="6.6" r="0.8"/><circle cx="9.6" cy="8.3" r="0.8"/></g></svg>';
     }
     if (code === 'es') {
-      return '<svg class="ks-lang-flag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><clipPath id="ks-es"><circle cx="12" cy="12" r="11"/></clipPath></defs><g clip-path="url(#ks-es)"><rect width="24" height="24" fill="#AA151B"/><rect y="6.5" width="24" height="11" fill="#F1BF00"/><circle cx="7.5" cy="12" r="2.2" fill="#AA151B"/></g></svg>';
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#AA151B"/><rect y="4.5" width="24" height="9" fill="#F1BF00"/><rect x="5" y="7" width="3" height="4" rx="0.8" fill="#AA151B"/></svg>';
     }
     if (code === 'ja') {
-      return '<svg class="ks-lang-flag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/><circle cx="12" cy="12" r="5.2" fill="#BC002D"/></svg>';
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#FFFFFF"/><circle cx="12" cy="9" r="4.8" fill="#BC002D"/></svg>';
     }
-    return '<svg class="ks-lang-flag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><clipPath id="ks-us"><circle cx="12" cy="12" r="11"/></clipPath></defs><g clip-path="url(#ks-us)"><rect width="24" height="24" fill="#FFFFFF"/><rect y="0" width="24" height="3.5" fill="#B22234"/><rect y="7" width="24" height="3.5" fill="#B22234"/><rect y="14" width="24" height="3.5" fill="#B22234"/><rect y="20.5" width="24" height="3.5" fill="#B22234"/><rect width="12.5" height="13.5" fill="#3C3B6E"/><circle cx="3.2" cy="3.2" r="0.9" fill="#fff"/><circle cx="6.3" cy="3.2" r="0.9" fill="#fff"/><circle cx="9.4" cy="3.2" r="0.9" fill="#fff"/><circle cx="4.7" cy="6.6" r="0.9" fill="#fff"/><circle cx="7.9" cy="6.6" r="0.9" fill="#fff"/><circle cx="3.2" cy="10" r="0.9" fill="#fff"/><circle cx="6.3" cy="10" r="0.9" fill="#fff"/><circle cx="9.4" cy="10" r="0.9" fill="#fff"/></g></svg>';
+    if (code === 'ko') {
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#FFFFFF"/><circle cx="12" cy="9" r="4.2" fill="#CD2E3A"/><path d="M7.8,9 A4.2,4.2 0 0,0 16.2,9 A2.1,2.1 0 0,0 12,9 A2.1,2.1 0 0,1 7.8,9 Z" fill="#0047A0"/><g stroke="#111827" stroke-width="1" stroke-linecap="round"><line x1="4" y1="3.8" x2="6.6" y2="5.4"/><line x1="3.3" y1="5.2" x2="5.9" y2="6.8"/><line x1="17.4" y1="5.4" x2="20" y2="3.8"/><line x1="18.1" y1="6.8" x2="20.7" y2="5.2"/><line x1="3.3" y1="12.8" x2="5.9" y2="11.2"/><line x1="4" y1="14.2" x2="6.6" y2="12.6"/><line x1="18.1" y1="11.2" x2="20.7" y2="12.8"/><line x1="17.4" y1="12.6" x2="20" y2="14.2"/></g></svg>';
+    }
+    if (code === 'pt') {
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#009C3B"/><polygon points="12,2.4 21.2,9 12,15.6 2.8,9" fill="#FFDF00"/><circle cx="12" cy="9" r="3.4" fill="#002776"/><path d="M8.9,8.4 Q12,7.2 15.1,9.5" fill="none" stroke="#FFFFFF" stroke-width="0.9"/></svg>';
+    }
+    return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#FFFFFF"/><g fill="#B22234"><rect y="0" width="24" height="1.5"/><rect y="2.8" width="24" height="1.4"/><rect y="5.6" width="24" height="1.4"/><rect y="8.4" width="24" height="1.4"/><rect y="11.2" width="24" height="1.4"/><rect y="14.0" width="24" height="1.4"/><rect y="16.6" width="24" height="1.4"/></g><rect width="10.8" height="9.8" rx="1.2" fill="#3C3B6E"/><g fill="#FFFFFF"><circle cx="2.2" cy="2.1" r="0.65"/><circle cx="4.6" cy="2.1" r="0.65"/><circle cx="7.0" cy="2.1" r="0.65"/><circle cx="9.2" cy="2.1" r="0.65"/><circle cx="3.4" cy="4.0" r="0.65"/><circle cx="5.8" cy="4.0" r="0.65"/><circle cx="8.1" cy="4.0" r="0.65"/><circle cx="2.2" cy="5.9" r="0.65"/><circle cx="4.6" cy="5.9" r="0.65"/><circle cx="7.0" cy="5.9" r="0.65"/><circle cx="9.2" cy="5.9" r="0.65"/><circle cx="3.4" cy="7.8" r="0.65"/><circle cx="5.8" cy="7.8" r="0.65"/><circle cx="8.1" cy="7.8" r="0.65"/></g></svg>';
   }
 
   /**
-   * 注入统一彩色国旗浮层语言切换器样式。
+   * 注入统一 6 语种彩色国旗浮层语言切换器样式。
    */
   function ensureLangStyles() {
     if (document.getElementById('ks-lang-dd-style')) return;
@@ -264,7 +354,8 @@
       '.ks-lang-trigger::-webkit-details-marker{display:none}' +
       '.ks-lang-trigger:hover{border-color:#93b4fd;background:#faf8ff;box-shadow:0 4px 12px rgba(37,99,235,.10)}' +
       '.ks-lang-dd[open] .ks-lang-trigger{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}' +
-      '.ks-lang-flag{flex-shrink:0;border-radius:999px;box-shadow:0 1px 2px rgba(19,27,46,.12)}' +
+      '.ks-lang-flag-wrap{display:inline-flex;align-items:center;flex-shrink:0}' +
+      '.ks-lang-flag{width:20px;height:15px;border-radius:3px;flex-shrink:0;display:block;box-shadow:0 0 0 1px rgba(15,23,42,.12),0 1px 2px rgba(15,23,42,.08)}' +
       '.ks-lang-chev{width:14px;height:14px;color:#64748b;transition:transform .2s;flex-shrink:0}' +
       '.ks-lang-dd[open] .ks-lang-chev{transform:rotate(180deg);color:#2563eb}' +
       '.ks-lang-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:90;min-width:196px;padding:6px;border-radius:14px;background:#fff;border:1px solid #e2e7ff;box-shadow:0 14px 36px rgba(19,27,46,.12),0 2px 6px rgba(19,27,46,.04);display:flex;flex-direction:column;gap:2px}' +
@@ -280,7 +371,7 @@
   }
 
   /**
-   * 挂载或同步 KeenChat 官网 4 语种彩色国旗语言切换器。
+   * 挂载或同步 KeenChat 官网 6 语种彩色国旗语言切换器。
    */
   function ensureLangSelect() {
     ensureLangStyles();
@@ -336,6 +427,7 @@
     return dd;
   }
 
+  /** 将当前 6 语种文案与链接参数同步到页面各区域。 */
   function applyLang() {
     ensureLangSelect();
 
@@ -368,11 +460,10 @@
     setHtml('#plans .section-head', t.plansHead);
     setHtml('.footer-bottom', t.footerBottom);
 
-    var consoleLang = currentLang === 'zh' ? 'zh' : 'en';
     var links = document.querySelectorAll('a[href^="/console/"]');
     links.forEach(function (a) {
-      var base = a.getAttribute('href').replace(/([?&])lang=[a-z]+/g, '').replace(/[?&]$/, '');
-      a.setAttribute('href', base + (base.indexOf('?') >= 0 ? '&' : '?') + 'lang=' + consoleLang);
+      var base = a.getAttribute('href').replace(/([?&])lang=[a-z-]+/gi, '').replace(/[?&]$/, '');
+      a.setAttribute('href', base + (base.indexOf('?') >= 0 ? '&' : '?') + 'lang=' + currentLang);
     });
 
     renderPlans();

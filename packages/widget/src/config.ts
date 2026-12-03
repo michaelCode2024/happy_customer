@@ -2,7 +2,7 @@
 // attributes and window.TongYuSettings into this shape, and a page that
 // imports the module configures the element directly.
 
-import type { WidgetLang } from './i18n.js';
+import { widgetStrings, type WidgetLang } from './i18n.js';
 
 export interface TongYuWidgetOptions {
   /** Origin of the TongYu server, for example https://chat.example.com. */
@@ -106,11 +106,21 @@ export interface WidgetBridge {
   getVisitor?: () => { externalId?: string; identityToken?: string; displayName?: string; email?: string; phone?: string } | undefined;
 }
 
-const PRODUCT_WINDOW_TITLES = new Set(['通语客服', '语聊客服', 'KeenChat 在线客服', 'KeenChat Support', 'Live Support']);
+const PRODUCT_WINDOW_TITLES = new Set([
+  '通语客服',
+  '语聊客服',
+  'KeenChat 在线客服',
+  'KeenChat Support',
+  'Live Support',
+  'Soporte KeenChat',
+  'KeenChat サポート',
+  'KeenChat 고객지원',
+  'Suporte KeenChat',
+]);
 
 /**
  * 嵌入页顶部名称。宿主用 title 指定时优先于入口里的聊天窗口名称。
- * 未指定时，嵌入页回落到入口名称，再没有则显示「在线客服」/ Live Support。
+ * 未指定时，嵌入页回落到入口名称，再没有则按当前语种显示默认标题。
  */
 export function windowTitle(
   hostTitle: string | undefined,
@@ -118,12 +128,13 @@ export function windowTitle(
   embedded: boolean,
   lang: WidgetLang = 'zh',
 ): string {
+  const s = widgetStrings(lang);
   const host = hostTitle?.trim() ?? '';
   if (host && !PRODUCT_WINDOW_TITLES.has(host)) return host;
   const channel = channelTitle?.trim() ?? '';
-  if (channel && !(lang === 'en' && /[\u4e00-\u9fff]/.test(channel))) return channel;
-  if (embedded) return lang === 'en' ? 'Live Support' : '在线客服';
-  return lang === 'en' ? 'KeenChat Support' : (host || 'KeenChat 在线客服');
+  if (channel && !(lang !== 'zh' && /[\u4e00-\u9fff]/.test(channel))) return channel;
+  if (embedded) return s.defaultEmbeddedTitle;
+  return lang === 'zh' ? (host || s.defaultTitle) : s.defaultTitle;
 }
 
 export const DEFAULTS = {

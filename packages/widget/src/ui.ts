@@ -6,7 +6,14 @@ import type { ChannelItem } from "./types.js";
 
 import { requestMicrophone, collectRecordingChunks } from './recording.js';
 import { DEFAULTS, windowTitle, type ResolvedOptions } from './config.js';
-import { loadSavedWidgetLang, saveWidgetLang, widgetStrings, type WidgetLang } from './i18n.js';
+import {
+  WIDGET_LANGS,
+  isSupportedWidgetLang,
+  loadSavedWidgetLang,
+  saveWidgetLang,
+  widgetStrings,
+  type WidgetLang,
+} from './i18n.js';
 import { type ChatStore, type Snapshot } from './store.js';
 import type { ChatMessage, Conversation, SearchHit } from './types.js';
 
@@ -778,35 +785,33 @@ export class WidgetView {
       : this.#options.embedded
         ? `<button type="button" class="rd-icon rd-page-back" title="${escapeAttr(s.back)}" aria-label="${escapeAttr(s.back)}">${ICONS.back}</button>`
         : `<button type="button" class="rd-icon rd-minimize" title="${escapeAttr(s.minimize)}" aria-label="${escapeAttr(s.minimize)}">${ICONS.minimize}</button><button type="button" class="rd-icon rd-close" title="${escapeAttr(s.close)}" aria-label="${escapeAttr(s.close)}">${ICONS.close}</button>`;
-/** 渲染当前语言对应的彩色圆形国旗 SVG 徽标（zh=五星红旗，en=星条旗）。 */
+/** 渲染指定 6 语种对应的 24x18 彩色国旗 SVG 徽标（无 clipPath ID）。 */
 function widgetFlagSvg(lang: WidgetLang): string {
-  if (lang === 'en') {
-    return '<svg class="rd-lang-flag" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">' +
-      '<defs><clipPath id="rd-us"><circle cx="12" cy="12" r="11"/></clipPath></defs>' +
-      '<g clip-path="url(#rd-us)">' +
-      '<rect width="24" height="24" fill="#fff"/>' +
-      '<rect y="0" width="24" height="3.5" fill="#B22234"/>' +
-      '<rect y="7" width="24" height="3.5" fill="#B22234"/>' +
-      '<rect y="14" width="24" height="3.5" fill="#B22234"/>' +
-      '<rect y="20.5" width="24" height="3.5" fill="#B22234"/>' +
-      '<rect width="12.5" height="13.5" fill="#3C3B6E"/>' +
-      '<circle cx="3.2" cy="3.2" r="0.9" fill="#fff"/><circle cx="6.3" cy="3.2" r="0.9" fill="#fff"/><circle cx="9.4" cy="3.2" r="0.9" fill="#fff"/>' +
-      '<circle cx="4.7" cy="6.6" r="0.9" fill="#fff"/><circle cx="7.9" cy="6.6" r="0.9" fill="#fff"/>' +
-      '<circle cx="3.2" cy="10" r="0.9" fill="#fff"/><circle cx="6.3" cy="10" r="0.9" fill="#fff"/><circle cx="9.4" cy="10" r="0.9" fill="#fff"/>' +
-      '</g></svg>';
+  switch (lang) {
+    case 'zh':
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#DE2910"/><g fill="#FFDE00"><polygon points="5.2,2.8 5.85,4.8 7.95,4.8 6.25,6.05 6.9,8.05 5.2,6.8 3.5,8.05 4.15,6.05 2.45,4.8 4.55,4.8"/><circle cx="9.6" cy="2.6" r="0.8"/><circle cx="11.1" cy="4.3" r="0.8"/><circle cx="11.1" cy="6.6" r="0.8"/><circle cx="9.6" cy="8.3" r="0.8"/></g></svg>';
+    case 'es':
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#AA151B"/><rect y="4.5" width="24" height="9" fill="#F1BF00"/><rect x="5" y="7" width="3" height="4" rx="0.8" fill="#AA151B"/></svg>';
+    case 'ja':
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#FFFFFF"/><circle cx="12" cy="9" r="4.8" fill="#BC002D"/></svg>';
+    case 'ko':
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#FFFFFF"/><circle cx="12" cy="9" r="4.2" fill="#CD2E3A"/><path d="M7.8,9 A4.2,4.2 0 0,0 16.2,9 A2.1,2.1 0 0,0 12,9 A2.1,2.1 0 0,1 7.8,9 Z" fill="#0047A0"/><g stroke="#111827" stroke-width="1" stroke-linecap="round"><line x1="4" y1="3.8" x2="6.6" y2="5.4"/><line x1="3.3" y1="5.2" x2="5.9" y2="6.8"/><line x1="17.4" y1="5.4" x2="20" y2="3.8"/><line x1="18.1" y1="6.8" x2="20.7" y2="5.2"/><line x1="3.3" y1="12.8" x2="5.9" y2="11.2"/><line x1="4" y1="14.2" x2="6.6" y2="12.6"/><line x1="18.1" y1="11.2" x2="20.7" y2="12.8"/><line x1="17.4" y1="12.6" x2="20" y2="14.2"/></g></svg>';
+    case 'pt':
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#009C3B"/><polygon points="12,2.4 21.2,9 12,15.6 2.8,9" fill="#FFDF00"/><circle cx="12" cy="9" r="3.4" fill="#002776"/><path d="M8.9,8.4 Q12,7.2 15.1,9.5" fill="none" stroke="#FFFFFF" stroke-width="0.9"/></svg>';
+    case 'en':
+    default:
+      return '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#FFFFFF"/><g fill="#B22234"><rect y="0" width="24" height="1.5"/><rect y="2.8" width="24" height="1.4"/><rect y="5.6" width="24" height="1.4"/><rect y="8.4" width="24" height="1.4"/><rect y="11.2" width="24" height="1.4"/><rect y="14.0" width="24" height="1.4"/><rect y="16.6" width="24" height="1.4"/></g><rect width="10.8" height="9.8" rx="1.2" fill="#3C3B6E"/><g fill="#FFFFFF"><circle cx="2.2" cy="2.1" r="0.65"/><circle cx="4.6" cy="2.1" r="0.65"/><circle cx="7.0" cy="2.1" r="0.65"/><circle cx="9.2" cy="2.1" r="0.65"/><circle cx="3.4" cy="4.0" r="0.65"/><circle cx="5.8" cy="4.0" r="0.65"/><circle cx="8.1" cy="4.0" r="0.65"/><circle cx="2.2" cy="5.9" r="0.65"/><circle cx="4.6" cy="5.9" r="0.65"/><circle cx="7.0" cy="5.9" r="0.65"/><circle cx="9.2" cy="5.9" r="0.65"/><circle cx="3.4" cy="7.8" r="0.65"/><circle cx="5.8" cy="7.8" r="0.65"/><circle cx="8.1" cy="7.8" r="0.65"/></g></svg>';
   }
-  return '<svg class="rd-lang-flag" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">' +
-    '<circle cx="12" cy="12" r="11" fill="#DE2910"/>' +
-    '<polygon points="7.2,5.0 8.1,7.6 10.8,7.6 8.6,9.2 9.4,11.8 7.2,10.2 5.0,11.8 5.8,9.2 3.6,7.6 6.3,7.6" fill="#FFDE00"/>' +
-    '<circle cx="13.2" cy="5.0" r="1.05" fill="#FFDE00"/><circle cx="15.1" cy="7.5" r="1.05" fill="#FFDE00"/>' +
-    '<circle cx="14.7" cy="10.8" r="1.05" fill="#FFDE00"/><circle cx="12.4" cy="13.0" r="1.05" fill="#FFDE00"/>' +
-    '</svg>';
 }
 
     const langFlag = widgetFlagSvg(this.#lang);
-    const langCodeText = this.#lang === 'en' ? 'EN' : '中文';
+    const langCodeText = WIDGET_LANGS.find((item) => item.code === this.#lang)?.tag ?? 'EN';
+    const langMenuItems = WIDGET_LANGS.map((item) => {
+      const active = item.code === this.#lang;
+      return `<button type="button" class="rd-lang-item${active ? ' is-active' : ''}" role="menuitemradio" aria-checked="${active ? 'true' : 'false'}" data-lang-opt="${item.code}"><span class="rd-lang-left">${widgetFlagSvg(item.code)}<span>${escapeHtml(item.label)}</span><span class="rd-lang-code">${item.tag}</span></span><span class="rd-lang-check" aria-hidden="true">✓</span></button>`;
+    }).join('');
     /**
-     * 渲染客服面板主体结构：顶部渐变栏集成搜索与语言切换，底部为双层输入卡片与悬浮表情面板。
+     * 渲染客服面板主体结构：顶部渐变栏集成搜索与 6 语种国旗切换器，底部为双层输入卡片与悬浮表情面板。
      */
     panel.innerHTML = `
       <header class="rd-header">
@@ -823,7 +828,10 @@ function widgetFlagSvg(lang: WidgetLang): string {
         </div>
         <div class="rd-header-actions">
           <button type="button" class="rd-icon rd-history" title="${escapeAttr(s.history)}" aria-label="${escapeAttr(s.history)}">${ICONS.search}</button>
-          <button type="button" class="rd-lang-toggle" title="${escapeAttr(s.langToggleTitle)}" aria-label="${escapeAttr(s.langToggleTitle)}">${langFlag}<span>${langCodeText}</span></button>
+          <div class="rd-lang-dd">
+            <button type="button" class="rd-lang-toggle" title="${escapeAttr(s.langToggleTitle)}" aria-label="${escapeAttr(s.langToggleTitle)}" aria-haspopup="menu" aria-expanded="false">${langFlag}<span>${langCodeText}</span><span class="rd-lang-chev" aria-hidden="true">▾</span></button>
+            <div class="rd-lang-menu" role="menu" hidden>${langMenuItems}</div>
+          </div>
           <button type="button" class="rd-icon rd-back" title="${escapeAttr(s.backToList)}" hidden>${ICONS.back}</button>
           ${windowControls}
         </div>
@@ -1102,7 +1110,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
     mic.addEventListener('click', () => {
       if (this.#recording || this.#requestingMicrophone || this.#fingerDown) return;
       if (!this.#voiceMode && !this.#canRecord()) {
-        this.#flashRecordingError('此浏览器不支持录音，请使用Chrome或Edge，并通过HTTPS或localhost访问');
+        this.#flashRecordingError(widgetStrings(this.#lang).micNotSupported);
         return;
       }
       const next = !this.#voiceMode;
@@ -1177,10 +1185,36 @@ function widgetFlagSvg(lang: WidgetLang): string {
       }
     });
 
-    panel.querySelector('.rd-lang-toggle')?.addEventListener('click', () => {
-      this.#lang = this.#lang === 'en' ? 'zh' : 'en';
-      saveWidgetLang(this.#options.storage, this.#lang);
-      this.applyWhiteLabel({});
+    const langToggle = panel.querySelector<HTMLButtonElement>('.rd-lang-toggle');
+    const langMenu = panel.querySelector<HTMLDivElement>('.rd-lang-menu');
+    const closeLangMenu = () => {
+      if (langMenu) langMenu.hidden = true;
+      langToggle?.setAttribute('aria-expanded', 'false');
+    };
+    langToggle?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (!langMenu) return;
+      const open = langMenu.hidden;
+      langMenu.hidden = !open;
+      langToggle.setAttribute('aria-expanded', String(open));
+    });
+    langMenu?.querySelectorAll<HTMLButtonElement>('[data-lang-opt]').forEach((opt) => {
+      opt.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const chosen = opt.dataset.langOpt;
+        closeLangMenu();
+        if (!isSupportedWidgetLang(chosen) || chosen === this.#lang) return;
+        this.#lang = chosen;
+        saveWidgetLang(this.#options.storage, this.#lang);
+        this.applyWhiteLabel({});
+      });
+    });
+    panel.addEventListener('pointerdown', (event) => {
+      const target = event.target as Node | null;
+      const langDd = panel.querySelector('.rd-lang-dd');
+      if (langMenu && !langMenu.hidden && target && langDd && !langDd.contains(target)) {
+        closeLangMenu();
+      }
     });
     panel.querySelector('.rd-close')?.addEventListener('click', () => this.#handlers.onClose());
     panel.querySelector('.rd-minimize')?.addEventListener('click', () => this.#handlers.onClose());
@@ -1286,18 +1320,18 @@ function widgetFlagSvg(lang: WidgetLang): string {
     const uploadStatus = composer.querySelector('.rd-upload-status') as HTMLElement;
     uploadStatus.hidden = snapshot.uploading === 0;
     uploadStatus.textContent = snapshot.uploading
-      ? this.#lang === 'en'
-        ? `Sending ${snapshot.uploading} attachment(s)…`
-        : `正在发送 ${snapshot.uploading} 个附件…`
+      ? widgetStrings(this.#lang).uploadingAttachments(snapshot.uploading)
       : '';
   }
 
-  /** 解析当前语言下的面板标题（优先语言专属配置）。 */
+  /** 解析当前语言下的面板标题（优先语言专属配置，非中文态过滤纯中文默认标题）。 */
   #resolvedTitle(): string {
     const s = widgetStrings(this.#lang);
-    const byLang = this.#lang === 'en' ? this.#options.titleEn : this.#options.titleZh;
-    if (byLang?.trim()) return byLang.trim();
-    if (this.#lang === 'en' && (this.#options.title === DEFAULTS.title || this.#options.title === '通语客服')) {
+    const byLang = this.#lang === 'zh' ? this.#options.titleZh : this.#options.titleEn;
+    if (this.#lang === 'zh' || this.#lang === 'en') {
+      if (byLang?.trim()) return byLang.trim();
+    }
+    if (this.#lang !== 'zh' && (this.#options.title === DEFAULTS.title || this.#options.title === '通语客服' || /[\u4e00-\u9fff]/.test(this.#options.title))) {
       return s.defaultTitle;
     }
     if (this.#lang === 'zh' && this.#options.title === 'KeenChat Support') {
@@ -1306,12 +1340,14 @@ function widgetFlagSvg(lang: WidgetLang): string {
     return this.#options.title;
   }
 
-  /** 解析当前语言下的副标题。 */
+  /** 解析当前语言下的副标题，非中文态自动回退到当前语种默认副标题。 */
   #resolvedSubtitle(): string {
     const s = widgetStrings(this.#lang);
-    const byLang = this.#lang === 'en' ? this.#options.subtitleEn : this.#options.subtitleZh;
-    if (byLang?.trim()) return byLang.trim();
-    if (this.#lang === 'en' && (this.#options.subtitle === DEFAULTS.subtitle || this.#options.subtitle === '通语为您服务')) {
+    const byLang = this.#lang === 'zh' ? this.#options.subtitleZh : this.#options.subtitleEn;
+    if (this.#lang === 'zh' || this.#lang === 'en') {
+      if (byLang?.trim()) return byLang.trim();
+    }
+    if (this.#lang !== 'zh' && (this.#options.subtitle === DEFAULTS.subtitle || this.#options.subtitle === '通语为您服务' || /[\u4e00-\u9fff]/.test(this.#options.subtitle))) {
       return s.defaultSubtitle;
     }
     if (this.#lang === 'zh' && this.#options.subtitle === 'We typically reply in a few minutes') {
@@ -1320,12 +1356,14 @@ function widgetFlagSvg(lang: WidgetLang): string {
     return this.#options.subtitle;
   }
 
-  /** 解析当前语言下的输入框占位提示。 */
+  /** 解析当前语言下的输入框占位提示，非中文态自动回退到当前语种默认提示。 */
   #resolvedPlaceholder(): string {
     const s = widgetStrings(this.#lang);
-    const byLang = this.#lang === 'en' ? this.#options.placeholderEn : this.#options.placeholderZh;
-    if (byLang?.trim()) return byLang.trim();
-    if (this.#lang === 'en' && (this.#options.placeholder === DEFAULTS.placeholder || this.#options.placeholder === '请输入消息…')) {
+    const byLang = this.#lang === 'zh' ? this.#options.placeholderZh : this.#options.placeholderEn;
+    if (this.#lang === 'zh' || this.#lang === 'en') {
+      if (byLang?.trim()) return byLang.trim();
+    }
+    if (this.#lang !== 'zh' && (this.#options.placeholder === DEFAULTS.placeholder || this.#options.placeholder === '请输入消息…' || /[\u4e00-\u9fff]/.test(this.#options.placeholder))) {
       return s.placeholder;
     }
     if (this.#lang === 'zh' && this.#options.placeholder === 'Type a message…') {
@@ -1334,25 +1372,29 @@ function widgetFlagSvg(lang: WidgetLang): string {
     return this.#options.placeholder;
   }
 
-  /** 解析当前语言下的欢迎语，英文态自动过滤纯中文服务端默认欢迎语。 */
+  /** 解析当前语言下的欢迎语，非中文态自动过滤纯中文服务端默认欢迎语。 */
   #resolvedWelcomeMessage(snapshot: Snapshot): string {
     const s = widgetStrings(this.#lang);
-    const byLang = this.#lang === 'en' ? this.#options.welcomeMessageEn : this.#options.welcomeMessageZh;
-    if (byLang?.trim()) return byLang.trim();
+    const byLang = this.#lang === 'zh' ? this.#options.welcomeMessageZh : this.#options.welcomeMessageEn;
+    if (this.#lang === 'zh' || this.#lang === 'en') {
+      if (byLang?.trim()) return byLang.trim();
+    }
     const raw = (snapshot.automation?.openReply || snapshot.welcomeMessage || this.#options.welcomeMessage || '').trim();
     if (!raw) return s.welcomeFallback;
-    if (this.#lang === 'en' && /[\u4e00-\u9fff]/.test(raw)) return s.welcomeFallback;
+    if (this.#lang !== 'zh' && /[\u4e00-\u9fff]/.test(raw)) return s.welcomeFallback;
     return raw;
   }
 
-  /** 解析当前语言下的离线提示语。 */
+  /** 解析当前语言下的离线提示语，非中文态自动过滤纯中文服务端默认离线提示。 */
   #resolvedOfflineMessage(snapshot: Snapshot): string {
     const s = widgetStrings(this.#lang);
-    const byLang = this.#lang === 'en' ? this.#options.offlineMessageEn : this.#options.offlineMessageZh;
-    if (byLang?.trim()) return byLang.trim();
+    const byLang = this.#lang === 'zh' ? this.#options.offlineMessageZh : this.#options.offlineMessageEn;
+    if (this.#lang === 'zh' || this.#lang === 'en') {
+      if (byLang?.trim()) return byLang.trim();
+    }
     const raw = (snapshot.offlineMessage || this.#options.offlineMessage || '').trim();
     if (!raw) return s.statusOfflineDefault;
-    if (this.#lang === 'en' && /[\u4e00-\u9fff]/.test(raw)) return s.statusOfflineDefault;
+    if (this.#lang !== 'zh' && /[\u4e00-\u9fff]/.test(raw)) return s.statusOfflineDefault;
     return raw;
   }
 
@@ -1420,7 +1462,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
    * 解析当前语言下的预设快捷问题列表，作为服务端未配置引导问题时的本地兜底。
    */
   #resolvedQuickPrompts(): string[] {
-    const byLang = this.#lang === 'en' ? this.#options.quickPromptsEn : this.#options.quickPromptsZh;
+    const byLang = this.#lang === 'zh' ? this.#options.quickPromptsZh : this.#options.quickPromptsEn;
     if (byLang?.length) return byLang;
     return this.#options.quickPrompts ?? [];
   }
@@ -3031,9 +3073,21 @@ ${this.#options.embedded ? `
 .rd-tool svg { width: 26px; height: 26px; }
 .rd-tool:hover span { border-color: ${accent}; }
 .rd-upload-status { padding: 4px 16px 10px; font-size: 12px; color: ${accent}; }
-.rd-lang-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; min-width: 30px; padding: 0 8px 0 6px; border: 1px solid ${light ? '#e5e7eb' : '#374151'}; border-radius: 999px; background: transparent; color: ${light ? '#4b5563' : '#d1d5db'}; font: 700 11px/1 var(--rd-font); cursor: pointer; align-self: center; }
-.rd-lang-flag { flex-shrink: 0; border-radius: 999px; display: block; }
+.rd-lang-dd { position: relative; display: inline-flex; align-items: center; }
+.rd-lang-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 28px; min-width: 30px; padding: 0 8px 0 6px; border: 1px solid ${light ? '#e5e7eb' : '#374151'}; border-radius: 999px; background: transparent; color: ${light ? '#4b5563' : '#d1d5db'}; font: 700 11px/1 var(--rd-font); cursor: pointer; align-self: center; }
+.rd-lang-toggle .ks-lang-flag, .rd-lang-item .ks-lang-flag { width: 18px; height: 13.5px; border-radius: 2.5px; flex-shrink: 0; display: block; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.14); }
+.rd-lang-chev { font-size: 10px; opacity: 0.85; line-height: 1; }
 .rd-lang-toggle:hover { border-color: ${accent}; color: ${accent}; }
+.rd-lang-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 172px; padding: 5px; border-radius: 12px; background: ${light ? '#ffffff' : '#1e2430'}; border: 1px solid ${light ? '#e2e7ff' : '#334155'}; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18); display: flex; flex-direction: column; gap: 2px; }
+.rd-lang-menu[hidden] { display: none; }
+.rd-lang-item { width: 100%; border: 0; background: transparent; cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 9px; border-radius: 8px; color: ${light ? '#131b2e' : '#f1f5f9'}; font: 500 12.5px/1.2 var(--rd-font); transition: background 0.14s, color 0.14s; }
+.rd-lang-item:hover { background: ${light ? '#f4f6ff' : '#2b3344'}; }
+.rd-lang-item.is-active { background: ${light ? '#eef2ff' : '#2b3859'}; color: ${light ? '#1d4ed8' : '#93c5fd'}; font-weight: 700; }
+.rd-lang-left { display: inline-flex; align-items: center; gap: 8px; }
+.rd-lang-code { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: ${light ? '#94a3b8' : '#94a3b8'}; }
+.rd-lang-item.is-active .rd-lang-code { color: ${light ? '#3b82f6' : '#93c5fd'}; }
+.rd-lang-check { font-size: 12px; font-weight: 700; color: ${light ? '#2563eb' : '#60a5fa'}; opacity: 0; }
+.rd-lang-item.is-active .rd-lang-check { opacity: 1; }
 .rd-powered { display: flex; justify-content: center; padding: 3px 12px 6px; background: ${light ? '#ffffff' : '#1e1f24'}; }
 .rd-powered a { font-size: 11px; color: ${light ? '#94a3b8' : '#64748b'}; text-decoration: none; }
 .rd-powered a:hover { color: ${accent}; }

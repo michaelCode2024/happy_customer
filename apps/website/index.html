@@ -34,6 +34,25 @@
     .top-actions { display: flex; align-items: center; gap: 8px; }
     .btn-sm { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: #fff; color: var(--ink2); cursor: pointer; }
     .btn-sm:hover { border-color: var(--blue); color: var(--blue); }
+    /* 彩色国旗浮层语言切换器（6 语种 Flag Popover Menu） */
+    .ks-lang-dd { position: relative; display: inline-block; }
+    .ks-lang-trigger { list-style: none; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px 0 9px; border-radius: 999px; background: #fff; border: 1px solid #e2e7ff; color: #131b2e; font-size: 12.5px; font-weight: 600; cursor: pointer; user-select: none; box-shadow: 0 2px 8px rgba(19, 27, 46, .05); transition: border-color .18s, box-shadow .18s, background-color .18s; white-space: nowrap; }
+    .ks-lang-trigger::-webkit-details-marker { display: none; }
+    .ks-lang-trigger:hover { border-color: #93b4fd; background: #faf8ff; box-shadow: 0 4px 12px rgba(37, 99, 235, .10); }
+    .ks-lang-dd[open] .ks-lang-trigger { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+    .ks-lang-flag-wrap { display: inline-flex; align-items: center; flex-shrink: 0; }
+    .ks-lang-flag { width: 20px; height: 15px; border-radius: 3px; flex-shrink: 0; display: block; box-shadow: 0 0 0 1px rgba(15, 23, 42, .12), 0 1px 2px rgba(15, 23, 42, .08); }
+    .ks-lang-chev { width: 13px; height: 13px; color: #64748b; transition: transform .2s; flex-shrink: 0; }
+    .ks-lang-dd[open] .ks-lang-chev { transform: rotate(180deg); color: #2563eb; }
+    .ks-lang-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 90; min-width: 196px; padding: 6px; border-radius: 14px; background: #fff; border: 1px solid #e2e7ff; box-shadow: 0 14px 36px rgba(19, 27, 46, .12), 0 2px 6px rgba(19, 27, 46, .04); display: flex; flex-direction: column; gap: 2px; }
+    .ks-lang-item { width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8.5px 11px; border-radius: 10px; color: #131b2e; font-size: 13px; font-weight: 500; transition: background .15s, color .15s; }
+    .ks-lang-item:hover { background: #f4f6ff; }
+    .ks-lang-item.is-active { background: #eef2ff; color: #1d4ed8; font-weight: 700; }
+    .ks-lang-left { display: inline-flex; align-items: center; gap: 9px; }
+    .ks-lang-code { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: #94a3b8; }
+    .ks-lang-item.is-active .ks-lang-code { color: #3b82f6; }
+    .ks-lang-check { width: 15px; height: 15px; color: #2563eb; flex-shrink: 0; opacity: 0; }
+    .ks-lang-item.is-active .ks-lang-check { opacity: 1; }
     main { flex: 1; padding: 40px 0 56px; }
     .head-box { margin-bottom: 24px; }
     .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); font-size: 12px; font-weight: 700; }
@@ -63,12 +82,19 @@
     <div class="wrap topbar">
       <a class="brand" href="/">
         <img src="/website/logo.svg" width="32" height="32" alt="">
-        <strong>KeenChat AI 客服</strong>
-        <span data-zh="工作台入口" data-en="Workspace Portal">工作台入口</span>
+        <strong data-i18n="brandName">KeenChat AI 客服</strong>
+        <span data-i18n="brandSub">工作台入口</span>
       </a>
       <div class="top-actions">
-        <button id="lang-btn" class="btn-sm" type="button">EN</button>
-        <a class="btn-sm" href="https://kitspry.com/zh/keenchat/" id="suite-link" data-zh="← 产品介绍与方案官网" data-en="← Product Overview & Pricing">← 产品介绍与方案官网</a>
+        <details id="lang-dd" class="ks-lang-dd" data-lang-dd>
+          <summary class="ks-lang-trigger" aria-label="Switch language">
+            <span id="lang-flag" class="ks-lang-flag-wrap"></span>
+            <span id="lang-cur">简体中文</span>
+            <svg class="ks-lang-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 7.5 10 12l4.5-4.5"/></svg>
+          </summary>
+          <div class="ks-lang-menu" role="menu" id="lang-menu"></div>
+        </details>
+        <a class="btn-sm" href="https://kitspry.com/zh/keenchat/" id="suite-link" data-i18n="suiteLink">← 产品介绍与方案官网</a>
       </div>
     </div>
   </header>
@@ -76,52 +102,52 @@
   <main>
     <div class="wrap">
       <div class="head-box">
-        <span class="badge"><span class="dot"></span><span data-zh="在线服务就绪" data-en="Online Service Ready">在线服务就绪</span></span>
-        <h1 data-zh="请选择你要进入的具体工作端" data-en="Select Workspace Destination">请选择你要进入的具体工作端</h1>
-        <p class="sub" data-zh="产品功能详情与商业版订阅报价请访问 KitSpry 总官网，本页提供各工作端快捷直达入口。" data-en="Explore full product details and pricing on KitSpry.com, or jump directly to your workspace below.">产品功能详情与商业版订阅报价请访问 KitSpry 总官网，本页提供各工作端快捷直达入口。</p>
+        <span class="badge"><span class="dot"></span><span data-i18n="badge">在线服务就绪</span></span>
+        <h1 data-i18n="heading">请选择你要进入的具体工作端</h1>
+        <p class="sub" data-i18n="sub">产品功能详情与商业版订阅报价请访问 KitSpry 总官网，本页提供各工作端快捷直达入口。</p>
       </div>
 
       <div class="grid">
-        <a class="entry-card primary" href="/console/?surface=agent">
+        <a class="entry-card primary" id="console-link" href="/console/?surface=agent&lang=zh">
           <div>
-            <span class="role-tag" data-zh="客服坐席端" data-en="Agent Console">客服坐席端</span>
-            <h2 data-zh="进入坐席接待工作台" data-en="Agent Reception Workbench">进入坐席接待工作台</h2>
-            <p data-zh="一线客服登录入口：实时处理访客咨询、查看 AI 知识库应答记录、多语种自动互译与人工接管。" data-en="Live chat inbox for support agents: handle visitor threads, AI handoffs, and real-time translation.">一线客服登录入口：实时处理访客咨询、查看 AI 知识库应答记录、多语种自动互译与人工接管。</p>
+            <span class="role-tag" data-i18n="agentTag">客服坐席端</span>
+            <h2 data-i18n="agentTitle">进入坐席接待工作台</h2>
+            <p data-i18n="agentDesc">一线客服登录入口：实时处理访客咨询、查看 AI 知识库应答记录、多语种自动互译与人工接管。</p>
           </div>
           <div class="entry-foot">
-            <span class="go" data-zh="进入工作台 →" data-en="Open Console →">进入工作台 →</span>
+            <span class="go" data-i18n="agentCta">进入工作台 →</span>
           </div>
         </a>
 
         <a class="entry-card" href="/downloads/">
           <div>
-            <span class="role-tag" data-zh="App 客户端" data-en="Client Apps">App 客户端</span>
-            <h2 data-zh="桌面与安卓客户端下载" data-en="Android & Desktop Downloads">桌面与安卓客户端下载</h2>
-            <p data-zh="下载 Android 坐席端签名安装包（APK）或安装桌面/手机 PWA 端，随时随地接收新消息推送。" data-en="Download signed Android agent APK or install mobile/desktop PWA with instant push alerts.">下载 Android 坐席端签名安装包（APK）或安装桌面/手机 PWA 端，随时随地接收新消息推送。</p>
+            <span class="role-tag" data-i18n="downloadTag">App 客户端</span>
+            <h2 data-i18n="downloadTitle">桌面与安卓客户端下载</h2>
+            <p data-i18n="downloadDesc">下载 Android 坐席端签名安装包（APK）或安装桌面/手机 PWA 端，随时随地接收新消息推送。</p>
           </div>
           <div class="entry-foot">
-            <span class="go" data-zh="前往下载页 →" data-en="Downloads →">前往下载页 →</span>
+            <span class="go" data-i18n="downloadCta">前往下载页 →</span>
           </div>
         </a>
 
         <a class="entry-card" href="/docs">
           <div>
-            <span class="role-tag" data-zh="技术接入端" data-en="Developer Docs">技术接入端</span>
-            <h2 data-zh="开放接口与嵌入文档" data-en="Web SDK & OpenAPI Docs">开放接口与嵌入文档</h2>
-            <p data-zh="查看一行代码挂载 Web 访客组件、App H5 内嵌参数、已登录用户身份签名与 Webhook 回调说明。" data-en="Integration reference for Web widget snippet, mobile WebView, visitor SSO, and webhooks.">查看一行代码挂载 Web 访客组件、App H5 内嵌参数、已登录用户身份签名与 Webhook 回调说明。</p>
+            <span class="role-tag" data-i18n="docsTag">技术接入端</span>
+            <h2 data-i18n="docsTitle">开放接口与嵌入文档</h2>
+            <p data-i18n="docsDesc">查看一行代码挂载 Web 访客组件、App H5 内嵌参数、已登录用户身份签名与 Webhook 回调说明。</p>
           </div>
           <div class="entry-foot">
-            <span class="go" data-zh="查看接口文档 →" data-en="Read Docs →">查看接口文档 →</span>
+            <span class="go" data-i18n="docsCta">查看接口文档 →</span>
           </div>
         </a>
       </div>
 
       <div class="visitor-bar">
         <div>
-          <strong data-zh="想以【网站访客身份】直接测试 AI 秒回与转人工？" data-en="Want to test live AI reception & Telegram handoff as a visitor?">想以【网站访客身份】直接测试 AI 秒回与转人工？</strong>
-          <div style="font-size:13px;color:var(--ink2)" data-zh="点击右侧按钮即可唤起真实运行中的 KeenChat 访客聊天窗口。" data-en="Click the button to launch the live visitor chat widget right on this page.">点击右侧按钮即可唤起真实运行中的 KeenChat 访客聊天窗口。</div>
+          <strong data-i18n="visitorTitle">想以【网站访客身份】直接测试 AI 秒回与转人工？</strong>
+          <div style="font-size:13px;color:var(--ink2)" data-i18n="visitorDesc">点击右侧按钮即可唤起真实运行中的 KeenChat 访客聊天窗口。</div>
         </div>
-        <button class="btn-primary" type="button" data-open="business" data-prefill="你好，我正在测试 KeenChat 访客端 AI 自动接待与转人工流程。" data-zh="唤起访客对话窗体验" data-en="Launch Visitor Chat Demo">唤起访客对话窗体验</button>
+        <button class="btn-primary" id="visitor-demo-btn" type="button" data-open="business" data-prefill="你好，我正在测试 KeenChat 访客端 AI 自动接待与转人工流程。" data-i18n="visitorCta">唤起访客对话窗体验</button>
       </div>
     </div>
   </main>
@@ -129,29 +155,286 @@
   <footer>
     <div class="wrap foot-row">
       <span>KeenChat Cloud · Powered by KitSpry</span>
-      <a href="https://kitspry.com/zh/" id="foot-suite" data-zh="KitSpry 企业商业软件总官网 ↗" data-en="KitSpry Enterprise Software Suite ↗">KitSpry 企业商业软件总官网 ↗</a>
+      <a href="https://kitspry.com/zh/" id="foot-suite" data-i18n="footSuite">KitSpry 企业商业软件总官网 ↗</a>
     </div>
   </footer>
 
   <script>
     (function () {
-      var en = false;
-      var btn = document.getElementById("lang-btn");
+      var STORAGE_KEY = "tongyu.site.lang";
+      var LANGS = [
+        { code: "en", label: "English", tag: "EN", htmlLang: "en" },
+        { code: "zh", label: "简体中文", tag: "ZH", htmlLang: "zh-CN" },
+        { code: "es", label: "Español", tag: "ES", htmlLang: "es" },
+        { code: "ja", label: "日本語", tag: "JA", htmlLang: "ja" },
+        { code: "ko", label: "한국어", tag: "KO", htmlLang: "ko" },
+        { code: "pt", label: "Português", tag: "PT", htmlLang: "pt-BR" }
+      ];
+      var FLAGS = {
+        zh: '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#DE2910"/><g fill="#FFDE00"><polygon points="5.2,2.8 5.85,4.8 7.95,4.8 6.25,6.05 6.9,8.05 5.2,6.8 3.5,8.05 4.15,6.05 2.45,4.8 4.55,4.8"/><circle cx="9.6" cy="2.6" r="0.8"/><circle cx="11.1" cy="4.3" r="0.8"/><circle cx="11.1" cy="6.6" r="0.8"/><circle cx="9.6" cy="8.3" r="0.8"/></g></svg>',
+        en: '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#FFFFFF"/><g fill="#B22234"><rect y="0" width="24" height="1.5"/><rect y="2.8" width="24" height="1.4"/><rect y="5.6" width="24" height="1.4"/><rect y="8.4" width="24" height="1.4"/><rect y="11.2" width="24" height="1.4"/><rect y="14.0" width="24" height="1.4"/><rect y="16.6" width="24" height="1.4"/></g><rect width="10.8" height="9.8" rx="1.2" fill="#3C3B6E"/><g fill="#FFFFFF"><circle cx="2.2" cy="2.1" r="0.65"/><circle cx="4.6" cy="2.1" r="0.65"/><circle cx="7.0" cy="2.1" r="0.65"/><circle cx="9.2" cy="2.1" r="0.65"/><circle cx="3.4" cy="4.0" r="0.65"/><circle cx="5.8" cy="4.0" r="0.65"/><circle cx="8.1" cy="4.0" r="0.65"/><circle cx="2.2" cy="5.9" r="0.65"/><circle cx="4.6" cy="5.9" r="0.65"/><circle cx="7.0" cy="5.9" r="0.65"/><circle cx="9.2" cy="5.9" r="0.65"/><circle cx="3.4" cy="7.8" r="0.65"/><circle cx="5.8" cy="7.8" r="0.65"/><circle cx="8.1" cy="7.8" r="0.65"/></g></svg>',
+        es: '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#AA151B"/><rect y="4.5" width="24" height="9" fill="#F1BF00"/><rect x="5" y="7" width="3" height="4" rx="0.8" fill="#AA151B"/></svg>',
+        ja: '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#FFFFFF"/><circle cx="12" cy="9" r="4.8" fill="#BC002D"/></svg>',
+        ko: '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#FFFFFF"/><circle cx="12" cy="9" r="4.2" fill="#CD2E3A"/><path d="M7.8,9 A4.2,4.2 0 0,0 16.2,9 A2.1,2.1 0 0,0 12,9 A2.1,2.1 0 0,1 7.8,9 Z" fill="#0047A0"/><g stroke="#111827" stroke-width="1" stroke-linecap="round"><line x1="4" y1="3.8" x2="6.6" y2="5.4"/><line x1="3.3" y1="5.2" x2="5.9" y2="6.8"/><line x1="17.4" y1="5.4" x2="20" y2="3.8"/><line x1="18.1" y1="6.8" x2="20.7" y2="5.2"/><line x1="3.3" y1="12.8" x2="5.9" y2="11.2"/><line x1="4" y1="14.2" x2="6.6" y2="12.6"/><line x1="18.1" y1="11.2" x2="20.7" y2="12.8"/><line x1="17.4" y1="12.6" x2="20" y2="14.2"/></g></svg>',
+        pt: '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#009C3B"/><polygon points="12,2.4 21.2,9 12,15.6 2.8,9" fill="#FFDF00"/><circle cx="12" cy="9" r="3.4" fill="#002776"/><path d="M8.9,8.4 Q12,7.2 15.1,9.5" fill="none" stroke="#FFFFFF" stroke-width="0.9"/></svg>'
+      };
+      var COPY = {
+        en: {
+          docTitle: "KeenChat AI Support · Workspace Portal",
+          metaDesc: "Direct portal to KeenChat AI Support workspaces: live agent workbench, client apps, and developer API docs.",
+          brandName: "KeenChat AI Support",
+          brandSub: "Workspace Portal",
+          suiteLink: "← Product Overview & Pricing",
+          badge: "Online Service Ready",
+          heading: "Select Workspace Destination",
+          sub: "Explore full product details and pricing on KitSpry.com, or jump directly to your workspace below.",
+          agentTag: "Agent Console",
+          agentTitle: "Agent Reception Workbench",
+          agentDesc: "Live chat inbox for support agents: handle visitor threads, AI handoffs, and real-time translation.",
+          agentCta: "Open Console →",
+          downloadTag: "Client Apps",
+          downloadTitle: "Android & Desktop Downloads",
+          downloadDesc: "Download signed Android agent APK or install mobile/desktop PWA with instant push alerts.",
+          downloadCta: "Downloads →",
+          docsTag: "Developer Docs",
+          docsTitle: "Web SDK & OpenAPI Docs",
+          docsDesc: "Integration reference for Web widget snippet, mobile WebView, visitor SSO, and webhooks.",
+          docsCta: "Read Docs →",
+          visitorTitle: "Want to test live AI reception & Telegram handoff as a visitor?",
+          visitorDesc: "Click the button to launch the live visitor chat widget right on this page.",
+          visitorCta: "Launch Visitor Chat Demo",
+          visitorPrefill: "Hello, I am testing the KeenChat visitor AI reception and human handoff flow.",
+          footSuite: "KitSpry Enterprise Software Suite ↗"
+        },
+        zh: {
+          docTitle: "KeenChat AI 客服 · 工作台入口",
+          metaDesc: "KeenChat AI 客服云系统功能直达入口：坐席接待工作台、客户端下载与开放接口文档。",
+          brandName: "KeenChat AI 客服",
+          brandSub: "工作台入口",
+          suiteLink: "← 产品介绍与方案官网",
+          badge: "在线服务就绪",
+          heading: "请选择你要进入的具体工作端",
+          sub: "产品功能详情与商业版订阅报价请访问 KitSpry 总官网，本页提供各工作端快捷直达入口。",
+          agentTag: "客服坐席端",
+          agentTitle: "进入坐席接待工作台",
+          agentDesc: "一线客服登录入口：实时处理访客咨询、查看 AI 知识库应答记录、多语种自动互译与人工接管。",
+          agentCta: "进入工作台 →",
+          downloadTag: "App 客户端",
+          downloadTitle: "桌面与安卓客户端下载",
+          downloadDesc: "下载 Android 坐席端签名安装包（APK）或安装桌面/手机 PWA 端，随时随地接收新消息推送。",
+          downloadCta: "前往下载页 →",
+          docsTag: "技术接入端",
+          docsTitle: "开放接口与嵌入文档",
+          docsDesc: "查看一行代码挂载 Web 访客组件、App H5 内嵌参数、已登录用户身份签名与 Webhook 回调说明。",
+          docsCta: "查看接口文档 →",
+          visitorTitle: "想以【网站访客身份】直接测试 AI 秒回与转人工？",
+          visitorDesc: "点击右侧按钮即可唤起真实运行中的 KeenChat 访客聊天窗口。",
+          visitorCta: "唤起访客对话窗体验",
+          visitorPrefill: "你好，我正在测试 KeenChat 访客端 AI 自动接待与转人工流程。",
+          footSuite: "KitSpry 企业商业软件总官网 ↗"
+        },
+        es: {
+          docTitle: "KeenChat AI · Portal de Espacios de Trabajo",
+          metaDesc: "Acceso directo a la consola de agentes KeenChat AI, descargas de aplicaciones y documentación OpenAPI.",
+          brandName: "KeenChat AI",
+          brandSub: "Portal de Trabajo",
+          suiteLink: "← Producto y Precios",
+          badge: "Servicio en Línea Listo",
+          heading: "Selecciona tu Espacio de Trabajo",
+          sub: "Consulta funciones y precios en KitSpry.com, o accede directamente a cada herramienta abajo.",
+          agentTag: "Consola de Agentes",
+          agentTitle: "Mesa de Atención en Vivo",
+          agentDesc: "Bandeja en tiempo real para agentes: gestiona chats de visitantes, respuestas IA y traducción automática.",
+          agentCta: "Abrir Consola →",
+          downloadTag: "Aplicaciones",
+          downloadTitle: "Descargas Android y Escritorio",
+          downloadDesc: "Descarga el APK firmado de Android o instala la PWA de escritorio/móvil con alertas push instantáneas.",
+          downloadCta: "Ir a Descargas →",
+          docsTag: "Desarrolladores",
+          docsTitle: "SDK Web y Documentación API",
+          docsDesc: "Guía de integración para widget web en una línea, WebView móvil, SSO de visitantes y webhooks.",
+          docsCta: "Ver Documentación →",
+          visitorTitle: "¿Quieres probar la atención IA en vivo y el pase a humano como visitante?",
+          visitorDesc: "Haz clic en el botón para abrir el widget de chat en vivo de KeenChat en esta página.",
+          visitorCta: "Probar Chat de Visitante",
+          visitorPrefill: "Hola, estoy probando la atención automática con IA y el pase a agente de KeenChat.",
+          footSuite: "Suite Empresarial KitSpry ↗"
+        },
+        ja: {
+          docTitle: "KeenChat AI サポート · ワークスペース入口",
+          metaDesc: "KeenChat AI サポートのオペレーター画面、クライアントダウンロード、開発者向け API ドキュメントへの直通ポータル。",
+          brandName: "KeenChat AI",
+          brandSub: "ワークスペース入口",
+          suiteLink: "← 製品紹介・料金プラン",
+          badge: "オンライン稼働中",
+          heading: "利用するワークスペースを選択",
+          sub: "詳細な機能紹介・料金は KitSpry 公式サイトをご覧ください。以下から各画面へ直接移動できます。",
+          agentTag: "オペレーター画面",
+          agentTitle: "対応ワークベンチを開く",
+          agentDesc: "リアルタイムの訪問者対応、AI ナレッジ応答履歴の確認、多言語自動翻訳、有人引き継ぎを一元管理。",
+          agentCta: "管理画面へ →",
+          downloadTag: "クライアントアプリ",
+          downloadTitle: "Android・デスクトップ版ダウンロード",
+          downloadDesc: "署名済み Android APK の取得やデスクトップ / モバイル PWA の導入で、新着通知を即座に受信。",
+          downloadCta: "ダウンロードへ →",
+          docsTag: "開発者ドキュメント",
+          docsTitle: "Web SDK・OpenAPI 仕様",
+          docsDesc: "1 行スクリプトでの Web ウィジェット埋め込み、WebView 連携、SSO 署名、Webhook 仕様を確認。",
+          docsCta: "API 文書を見る →",
+          visitorTitle: "訪問者として AI 即答と有人引き継ぎを体験してみませんか？",
+          visitorDesc: "右のボタンをクリックすると、このページ上で稼働中の KeenChat ウィジェットが起動します。",
+          visitorCta: "訪問者チャットを体験",
+          visitorPrefill: "こんにちは。KeenChat の AI 自動応答と有人引き継ぎ機能をテストしています。",
+          footSuite: "KitSpry 法人向けソフトウェア総合サイト ↗"
+        },
+        ko: {
+          docTitle: "KeenChat AI 고객지원 · 워크스페이스 포털",
+          metaDesc: "KeenChat AI 상담 콘솔, 클라이언트 앱 다운로드 및 개발자 OpenAPI 문서 바로가기 포털.",
+          brandName: "KeenChat AI",
+          brandSub: "워크스페이스 포털",
+          suiteLink: "← 제품 소개 및 요금제",
+          badge: "온라인 서비스 준비 완료",
+          heading: "이동할 워크스페이스를 선택하세요",
+          sub: "자세한 기능과 요금은 KitSpry 공식 사이트에서 확인하고, 아래에서 각 작업 공간으로 바로 이동할 수 있습니다.",
+          agentTag: "상담원 콘솔",
+          agentTitle: "실시간 상담 워크벤치 열기",
+          agentDesc: "방문자 실시간 문의 응대, AI 지식베이스 응답 확인, 다국어 자동 번역 및 상담원 인계 관리.",
+          agentCta: "콘솔 열기 →",
+          downloadTag: "클라이언트 앱",
+          downloadTitle: "Android 및 데스크톱 다운로드",
+          downloadDesc: "서명된 Android APK를 다운로드하거나 데스크톱/모바일 PWA를 설치해 실시간 푸시 알림을 받으세요.",
+          downloadCta: "다운로드 이동 →",
+          docsTag: "개발자 문서",
+          docsTitle: "Web SDK 및 OpenAPI 문서",
+          docsDesc: "한 줄 코드 Web 위젯 설치, 모바일 WebView 연동, 방문자 SSO 서명 및 Webhook 가이드.",
+          docsCta: "문서 보기 →",
+          visitorTitle: "방문자 입장에서 AI 즉시 응답과 상담원 연결을 테스트해 보시겠어요?",
+          visitorDesc: "오른쪽 버튼을 클릭하면 이 페이지에서 실제 동작 중인 KeenChat 방문자 채팅창이 열립니다.",
+          visitorCta: "방문자 채팅 체험하기",
+          visitorPrefill: "안녕하세요, KeenChat 방문자 AI 자동 응대와 상담원 연결 흐름을 테스트 중입니다.",
+          footSuite: "KitSpry 엔터프라이즈 공식 사이트 ↗"
+        },
+        pt: {
+          docTitle: "KeenChat AI · Portal de Acesso",
+          metaDesc: "Portal direto para o console de agentes KeenChat AI, downloads de aplicativos e documentação OpenAPI.",
+          brandName: "KeenChat AI",
+          brandSub: "Portal de Acesso",
+          suiteLink: "← Produto e Planos",
+          badge: "Serviço Online Pronto",
+          heading: "Escolha seu Ambiente de Trabalho",
+          sub: "Veja recursos completos e planos em KitSpry.com ou acesse diretamente sua ferramenta abaixo.",
+          agentTag: "Console do Agente",
+          agentTitle: "Central de Atendimento ao Vivo",
+          agentDesc: "Caixa de entrada em tempo real para agentes: atenda visitantes, revise respostas da IA e traduza chats.",
+          agentCta: "Abrir Console →",
+          downloadTag: "Aplicativos",
+          downloadTitle: "Downloads Android e Desktop",
+          downloadDesc: "Baixe o APK assinado para Android ou instale o PWA para desktop/celular com alertas push imediatos.",
+          downloadCta: "Ver Downloads →",
+          docsTag: "Desenvolvedores",
+          docsTitle: "SDK Web e Documentação API",
+          docsDesc: "Referência para embed em 1 linha, WebView móvel, SSO de visitantes e callbacks de Webhook.",
+          docsCta: "Ler Documentação →",
+          visitorTitle: "Quer testar o atendimento IA e a transferência para humano como visitante?",
+          visitorDesc: "Clique no botão ao lado para abrir o widget de chat ao vivo do KeenChat nesta página.",
+          visitorCta: "Testar Chat do Visitante",
+          visitorPrefill: "Olá, estou testando o atendimento automático por IA e transferência para agente no KeenChat.",
+          footSuite: "Suíte Empresarial KitSpry ↗"
+        }
+      };
+
+      var dd = document.getElementById("lang-dd");
+      var menu = document.getElementById("lang-menu");
+      var flagWrap = document.getElementById("lang-flag");
+      var curLbl = document.getElementById("lang-cur");
       var suiteLink = document.getElementById("suite-link");
       var footSuite = document.getElementById("foot-suite");
-      function apply() {
-        document.documentElement.lang = en ? "en" : "zh-CN";
-        btn.textContent = en ? "中文" : "EN";
-        suiteLink.href = en ? "https://kitspry.com/keenchat/" : "https://kitspry.com/zh/keenchat/";
-        footSuite.href = en ? "https://kitspry.com/" : "https://kitspry.com/zh/";
-        document.querySelectorAll("[data-zh]").forEach(function (el) {
-          el.textContent = en ? el.getAttribute("data-en") : el.getAttribute("data-zh");
+      var consoleLink = document.getElementById("console-link");
+      var demoBtn = document.getElementById("visitor-demo-btn");
+      var metaDesc = document.querySelector('meta[name="description"]');
+
+      /** 将任意语言输入规范化为支持的 6 语种代码，未匹配时返回空串。 */
+      function normalizeLang(raw) {
+        var clean = String(raw || "").trim().toLowerCase();
+        if (clean.indexOf("zh") === 0) return "zh";
+        if (clean.indexOf("es") === 0) return "es";
+        if (clean.indexOf("ja") === 0) return "ja";
+        if (clean.indexOf("ko") === 0) return "ko";
+        if (clean.indexOf("pt") === 0) return "pt";
+        if (clean.indexOf("en") === 0) return "en";
+        return "";
+      }
+
+      /** 按 URL 参数、本地存储与浏览器语言优先级解析初始语种。 */
+      function detectLang() {
+        try {
+          var q = normalizeLang(new URLSearchParams(window.location.search).get("lang"));
+          if (q) return q;
+          var saved = normalizeLang(window.localStorage.getItem(STORAGE_KEY));
+          if (saved) return saved;
+        } catch (_) {}
+        return normalizeLang(navigator.language) || "en";
+      }
+
+      /** 构建 6 语种彩色国旗下拉菜单项。 */
+      function renderMenu() {
+        if (!menu) return;
+        menu.innerHTML = LANGS.map(function (item) {
+          return (
+            '<button type="button" class="ks-lang-item" role="menuitemradio" aria-checked="false" data-lang-opt="' + item.code + '">' +
+            '<span class="ks-lang-left">' + FLAGS[item.code] + '<span>' + item.label + '</span><span class="ks-lang-code">' + item.tag + '</span></span>' +
+            '<svg class="ks-lang-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5 8.2 14.2 15.5 6.8"/></svg>' +
+            '</button>'
+          );
+        }).join("");
+      }
+
+      var currentLang = detectLang();
+
+      /** 同步 6 语种国旗切换器、全页文案、官网跳转链接与坐席工作台语言参数。 */
+      function apply(lang) {
+        var meta = LANGS.find(function (item) { return item.code === lang; }) || LANGS[0];
+        var dict = COPY[meta.code] || COPY.en;
+        currentLang = meta.code;
+        document.documentElement.lang = meta.htmlLang;
+        document.title = dict.docTitle;
+        if (metaDesc) metaDesc.setAttribute("content", dict.metaDesc);
+        if (flagWrap) flagWrap.innerHTML = FLAGS[meta.code];
+        if (curLbl) curLbl.textContent = meta.label;
+        document.querySelectorAll("[data-lang-opt]").forEach(function (opt) {
+          var active = opt.getAttribute("data-lang-opt") === meta.code;
+          opt.classList.toggle("is-active", active);
+          opt.setAttribute("aria-checked", active ? "true" : "false");
+        });
+        var langPrefix = meta.code === "en" ? "" : meta.code + "/";
+        if (suiteLink) suiteLink.href = "https://kitspry.com/" + langPrefix + "keenchat/";
+        if (footSuite) footSuite.href = "https://kitspry.com/" + langPrefix;
+        if (consoleLink) consoleLink.href = "/console/?surface=agent&lang=" + meta.code;
+        if (demoBtn) demoBtn.setAttribute("data-prefill", dict.visitorPrefill);
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          var key = el.getAttribute("data-i18n");
+          if (key && dict[key]) el.textContent = dict[key];
         });
       }
-      if (/^en/i.test(location.search.replace(/^\?lang=/, "")) || (!/^zh/i.test(navigator.language || "") && location.search.indexOf("lang=zh") < 0 && false)) {
-        en = true;
-      }
-      btn.addEventListener("click", function () { en = !en; apply(); });
+
+      renderMenu();
+      apply(currentLang);
+
+      document.querySelectorAll("[data-lang-opt]").forEach(function (opt) {
+        opt.addEventListener("click", function () {
+          var nextLang = normalizeLang(opt.getAttribute("data-lang-opt"));
+          if (dd) dd.removeAttribute("open");
+          if (!nextLang || nextLang === currentLang) return;
+          try { window.localStorage.setItem(STORAGE_KEY, nextLang); } catch (_) {}
+          apply(nextLang);
+        });
+      });
+      document.addEventListener("click", function (ev) {
+        if (dd && dd.hasAttribute("open") && !dd.contains(ev.target)) dd.removeAttribute("open");
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && dd) dd.removeAttribute("open");
+      });
     })();
   </script>
 </body>
