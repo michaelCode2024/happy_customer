@@ -4,11 +4,9 @@
 
   const CONFIG_URL = '/website/support-config.json';
   const WIDGET_URL = '/widget.js';
-  const LOGO_URL = '/website/logo.png?v=20261204e';
-  const MASCOT_URL = '/website/mascot-keenchat-anim.webp?v=20261204e';
-  const POS_KEY = 'kc_fab_pos_v1';
-  const PANEL_CSS =
-    '@media (min-width: 481px){.rd-panel:not(.is-embedded){bottom:20px;height:min(640px,calc(100dvh - 40px))}}';
+  const LOGO_URL = location.origin + '/website/logo.png?v=20261204f';
+  const MASCOT_URL = location.origin + '/website/mascot-keenchat-anim.webp?v=20261204f';
+  const POS_KEY = 'kc_mascot_pos_v2';
   const ENTRIES = ['business', 'support'];
 
   /**
@@ -164,11 +162,13 @@
       referrer: location.origin + location.pathname,
       attributes: { supportSource: 'WEBSITE', supportEntry: name },
       logoUrl: LOGO_URL,
-      avatarUrl: LOGO_URL,
+      avatarUrl: MASCOT_URL,
       launcher: 'none',
       source: 'WEB',
       locale: copy.locale,
-      customCss: PANEL_CSS,
+      customCss:
+        '@media (min-width: 481px){.rd-panel:not(.is-embedded){bottom:106px;height:min(620px,calc(100dvh - 126px))}}' +
+        '.rd-header{gap:8px;padding:13px 14px}.rd-header-main{flex:1;min-width:0;gap:10px}.rd-header-main>.rd-avatar{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.95);border:1.5px solid rgba(255,255,255,0.6);overflow:hidden;padding:2px}.rd-empty .rd-avatar.lg{width:48px;height:48px;border-radius:14px;background:#F4F2FF;border:1px solid #E2E7FF;overflow:hidden;padding:2px}.rd-avatar.sm{background:#F4F2FF;border:1px solid #E2E7FF;overflow:hidden;padding:1px}.rd-brand-img{width:100%;height:100%;object-fit:contain;border-radius:inherit}',
       onEvent: handleEvent,
     };
     Object.keys(options).forEach((key) => {
@@ -195,8 +195,12 @@
         widget = api.mount(options);
         current = `${name}:${lang}`;
       }
-      widget.open();
-      if (prefill) widget.prefill(prefill);
+      if (!prefill && typeof widget.toggle === 'function') {
+        widget.toggle();
+      } else {
+        widget.open();
+        if (prefill) widget.prefill(prefill);
+      }
     } catch {
       toast(getCopy().unavailable);
     } finally {
@@ -249,7 +253,7 @@
   }
 
   /**
-   * 渲染右下角 3D 动态透明客服吉祥物并绑定全屏拖拽与边缘吸附。
+   * 渲染右下角 3D 动态透明客服吉祥物（无气泡无圆点，支持全屏自由拖拽）。
    */
   function renderDock() {
     if (dock || !document.body.hasAttribute('data-tongyu-dock')) return;
@@ -257,12 +261,12 @@
     dock = document.createElement('div');
     dock.className = 'ks-ai-fab-wrap';
     dock.innerHTML =
-      `<span class="ks-ai-fab-tip">${copy.tip}</span>` +
       `<button type="button" class="ks-ai-fab" data-open="support" aria-label="${copy.aria}">` +
-      `<img class="ks-ai-fab-mascot" src="${MASCOT_URL}" alt="" draggable="false">` +
-      '<span class="ks-ai-fab-dot" aria-hidden="true"></span>' +
-      '</button>';
-    tipEl = dock.querySelector('.ks-ai-fab-tip');
+      '<span class="ks-ai-fab-roam">' +
+      '<span class="ks-ai-fab-aura" aria-hidden="true"></span>' +
+      `<img class="ks-ai-fab-mascot" src="${MASCOT_URL}" alt="" width="82" height="86" draggable="false">` +
+      '</span></button>';
+    tipEl = null;
     fabBtn = dock.querySelector('.ks-ai-fab');
     document.body.append(dock);
     bindDrag(dock, fabBtn);
@@ -275,27 +279,28 @@
     let startY = 0;
     let origLeft = 0;
     let origTop = 0;
-    const pad = 12;
+    let lastX = 0;
+    const pad = 10;
 
-    const applyPos = (left, top, snap) => {
+    const applyPos = (left, top) => {
       const rect = wrap.getBoundingClientRect();
-      const maxX = Math.max(pad, window.innerWidth - rect.width - pad);
-      const maxY = Math.max(pad, window.innerHeight - rect.height - pad);
+      const w = rect.width || 84;
+      const h = rect.height || 84;
+      const maxX = Math.max(pad, window.innerWidth - w - pad);
+      const maxY = Math.max(pad, window.innerHeight - h - pad);
       const x = Math.min(Math.max(pad, left), maxX);
       const y = Math.min(Math.max(pad, top), maxY);
-      wrap.classList.toggle('is-snapping', !!snap);
-      wrap.classList.toggle('is-left', x + rect.width / 2 < window.innerWidth / 2);
       wrap.style.left = `${Math.round(x)}px`;
       wrap.style.top = `${Math.round(y)}px`;
       wrap.style.right = 'auto';
       wrap.style.bottom = 'auto';
-      return { x, y };
+      return { left: x, top: y };
     };
 
     try {
       const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
-      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
-        requestAnimationFrame(() => applyPos(saved.x, saved.y, false));
+      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+        requestAnimationFrame(() => applyPos(saved.left, saved.top));
       }
     } catch {}
 
@@ -306,41 +311,54 @@
       moved = false;
       startX = e.clientX;
       startY = e.clientY;
+      lastX = e.clientX;
       origLeft = rect.left;
       origTop = rect.top;
-      wrap.classList.remove('is-snapping');
+      wrap.style.transition = 'none';
       btn.setPointerCapture?.(e.pointerId);
     });
 
-    window.addEventListener('pointermove', (e) => {
+    btn.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
       if (!moved && Math.hypot(dx, dy) < 6) return;
       moved = true;
       wrap.classList.add('is-dragging');
-      applyPos(origLeft + dx, origTop + dy, false);
+      const vx = e.clientX - lastX;
+      lastX = e.clientX;
+      const tilt = Math.max(-14, Math.min(14, vx * 1.1));
+      wrap.style.setProperty('--ks-tilt', `${tilt.toFixed(1)}deg`);
+      applyPos(origLeft + dx, origTop + dy);
     });
 
-    const endDrag = () => {
+    const endDrag = (e) => {
       if (!dragging) return;
       dragging = false;
       wrap.classList.remove('is-dragging');
+      wrap.style.setProperty('--ks-tilt', '0deg');
+      try {
+        if (btn.hasPointerCapture?.(e.pointerId)) btn.releasePointerCapture(e.pointerId);
+      } catch {}
       if (!moved) return;
       const rect = wrap.getBoundingClientRect();
-      const snapLeft = rect.left + rect.width / 2 < window.innerWidth / 2 ? pad : window.innerWidth - rect.width - pad;
-      const pos = applyPos(snapLeft, rect.top, true);
+      let targetLeft = rect.left;
+      const maxX = Math.max(pad, window.innerWidth - rect.width - pad);
+      if (rect.left < 28) targetLeft = 12;
+      else if (window.innerWidth - rect.right < 28) targetLeft = maxX;
+      wrap.style.transition = 'left 0.22s ease-out, top 0.22s ease-out';
+      const pos = applyPos(targetLeft, rect.top);
       try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch {}
       btn.dataset.skipClick = '1';
-      setTimeout(() => { delete btn.dataset.skipClick; }, 80);
+      setTimeout(() => { delete btn.dataset.skipClick; }, 140);
     };
 
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
+    btn.addEventListener('pointerup', endDrag);
+    btn.addEventListener('pointercancel', endDrag);
     window.addEventListener('resize', () => {
       if (wrap.style.left) {
         const rect = wrap.getBoundingClientRect();
-        applyPos(rect.left, rect.top, false);
+        applyPos(rect.left, rect.top);
       }
     });
   }

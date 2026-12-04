@@ -1,54 +1,20 @@
-/* KeenChat 右下角 3D 飞翼动态客服吉祥物（支持全屏拖拽与边缘吸附） */
+/* KeenChat 右下角 3D 飞翼动态客服吉祥物（无气泡纯拖拽，统一对齐 KitSpry 官网） */
 .ks-ai-fab-wrap {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  right: 20px;
+  bottom: 20px;
   z-index: 9990;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  width: 84px;
+  height: 84px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  font-family: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-}
-
-.ks-ai-fab-wrap.is-snapping {
-  transition: left 0.34s cubic-bezier(0.22, 1, 0.36, 1), top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ks-ai-fab-wrap.is-dragging .ks-ai-fab-tip {
-  opacity: 0 !important;
-}
-
-.ks-ai-fab-wrap.is-left {
-  flex-direction: row-reverse;
-}
-
-.ks-ai-fab-tip {
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: #131B2E;
-  color: #FFFFFF;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: 0 10px 24px rgba(19, 27, 46, 0.22);
-  opacity: 0;
-  transform: translateX(8px);
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.ks-ai-fab-wrap:hover .ks-ai-fab-tip {
-  opacity: 1;
-  transform: translateX(0);
 }
 
 .ks-ai-fab {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: 84px;
+  height: 84px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -56,24 +22,65 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 14px 24px rgba(99, 91, 255, 0.34));
-  transition: transform 0.2s ease, filter 0.2s ease;
+  outline: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.ks-ai-fab:hover {
-  transform: translateY(-3px) scale(1.04);
-  filter: drop-shadow(0 18px 28px rgba(99, 91, 255, 0.44));
-}
-
-.ks-ai-fab:active {
+.ks-ai-fab-wrap.is-dragging .ks-ai-fab {
   cursor: grabbing;
-  transform: scale(0.96);
 }
 
-.ks-ai-fab:focus-visible {
-  outline: 2.5px solid #635BFF;
-  outline-offset: 4px;
-  border-radius: 20px;
+.ks-ai-fab-roam {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: ksMascotRoam 6.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ks-ai-fab-wrap.is-dragging .ks-ai-fab-roam {
+  animation-play-state: paused;
+}
+
+.ks-ai-fab-aura {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 52px;
+  height: 14px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 212, 255, 0.48) 0%, rgba(99, 91, 255, 0.28) 55%, transparent 78%);
+  filter: blur(4px);
+  animation: ksAuraPulse 3s ease-in-out infinite;
+}
+
+.ks-ai-fab-mascot {
+  width: 82px;
+  height: 86px;
+  object-fit: contain;
+  display: block;
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 10px 16px rgba(99, 91, 255, 0.28));
+  transform: rotate(var(--ks-tilt, 0deg));
+  transition: transform 0.16s ease-out, filter 0.22s ease;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.ks-ai-fab-wrap:hover:not(.is-dragging) .ks-ai-fab-mascot {
+  transform: scale(1.07) rotate(-2deg);
+  filter: drop-shadow(0 14px 22px rgba(99, 91, 255, 0.42));
+}
+
+.ks-ai-fab:active .ks-ai-fab-mascot {
+  transform: scale(0.96) rotate(var(--ks-tilt, 0deg));
 }
 
 .ks-ai-fab[aria-busy="true"] {
@@ -81,25 +88,16 @@
   opacity: 0.85;
 }
 
-.ks-ai-fab-mascot {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-  pointer-events: none;
-  -webkit-user-drag: none;
+@keyframes ksMascotRoam {
+  0%, 100% { transform: translate3d(0px, 0px, 0) rotate(0deg); }
+  25% { transform: translate3d(5px, -7px, 0) rotate(-2deg); }
+  50% { transform: translate3d(0px, -2px, 0) rotate(1.5deg); }
+  75% { transform: translate3d(-5px, -8px, 0) rotate(2deg); }
 }
 
-.ks-ai-fab-dot {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  background: #10B981;
-  border: 2px solid #FFFFFF;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28);
+@keyframes ksAuraPulse {
+  0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.78; }
+  50% { transform: translateX(-50%) scale(0.84); opacity: 0.42; }
 }
 
 .ks-ai-fab .dock-badge {
@@ -135,21 +133,32 @@
   box-shadow: 0 14px 34px rgba(19, 27, 46, 0.24);
 }
 
-html.tongyu-chat-open .ks-ai-fab-wrap {
-  display: none;
+@media (prefers-reduced-motion: reduce) {
+  .ks-ai-fab-roam,
+  .ks-ai-fab-aura {
+    animation: none !important;
+  }
 }
 
 @media (max-width: 640px) {
   .ks-ai-fab-wrap {
-    right: 16px;
-    bottom: 16px;
+    right: 14px;
+    bottom: 14px;
+    width: 68px;
+    height: 68px;
   }
-  .ks-ai-fab-tip {
-    display: none;
+  .ks-ai-fab,
+  .ks-ai-fab-roam {
+    width: 68px;
+    height: 68px;
   }
-  .ks-ai-fab {
-    width: 76px;
-    height: 76px;
+  .ks-ai-fab-mascot {
+    width: 66px;
+    height: 70px;
+  }
+  .ks-ai-fab-aura {
+    width: 42px;
+    height: 11px;
   }
   .tongyu-toast {
     right: 16px;
