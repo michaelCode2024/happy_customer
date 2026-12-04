@@ -10,11 +10,10 @@
   const ENTRIES = ['business', 'support'];
 
   /**
-   * 6 语种悬浮球提示与聊天窗口文案映射。
+   * 6 语种无障碍标签与聊天窗口文案映射。
    */
   const WIDGET_I18N = {
     en: {
-      tip: 'AI Support Online',
       aria: 'Open AI Support Chat',
       title: 'KeenChat Support',
       subtitle: 'AI & Engineers Online',
@@ -24,7 +23,6 @@
       locale: 'en'
     },
     zh: {
-      tip: 'AI 智能客服在线',
       aria: '打开 AI 智能客服',
       title: 'KeenChat 在线支持',
       subtitle: 'AI 即时解答 · 可转人工顾问',
@@ -34,7 +32,6 @@
       locale: 'zh-CN'
     },
     es: {
-      tip: 'Soporte IA en Línea',
       aria: 'Abrir Chat de Soporte IA',
       title: 'Soporte KeenChat',
       subtitle: 'IA y Técnicos en Línea',
@@ -44,7 +41,6 @@
       locale: 'es'
     },
     ja: {
-      tip: 'AI サポート稼働中',
       aria: 'AI チャットサポートを開く',
       title: 'KeenChat サポート',
       subtitle: 'AI 即時回答 · 担当者へ接続可',
@@ -54,7 +50,6 @@
       locale: 'ja'
     },
     ko: {
-      tip: 'AI 고객지원 온라인',
       aria: 'AI 지원 채팅 열기',
       title: 'KeenChat 고객지원',
       subtitle: 'AI 즉시 답변 · 담당자 연결 가능',
@@ -64,7 +59,6 @@
       locale: 'ko'
     },
     pt: {
-      tip: 'Suporte IA Online',
       aria: 'Abrir Chat de Suporte IA',
       title: 'Suporte KeenChat',
       subtitle: 'IA e Especialistas Online',
@@ -80,7 +74,6 @@
   let current;
   let opener;
   let dock;
-  let tipEl;
   let fabBtn;
   let toastTimer;
 
@@ -244,11 +237,10 @@
   }
 
   /**
-   * 同步更新右下角悬浮球的 6 语种提示文案与无障碍标签。
+   * 同步更新右下角悬浮球的 6 语种无障碍标签。
    */
   function syncFabCopy() {
     const copy = getCopy();
-    if (tipEl) tipEl.textContent = copy.tip;
     if (fabBtn) fabBtn.setAttribute('aria-label', copy.aria);
   }
 
@@ -266,7 +258,6 @@
       '<span class="ks-ai-fab-aura" aria-hidden="true"></span>' +
       `<img class="ks-ai-fab-mascot" src="${MASCOT_URL}" alt="" width="82" height="86" draggable="false">` +
       '</span></button>';
-    tipEl = null;
     fabBtn = dock.querySelector('.ks-ai-fab');
     document.body.append(dock);
     bindDrag(dock, fabBtn);
