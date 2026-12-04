@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:tongyu_agent_console/src/ui/overview_page.dart';
 import 'package:tongyu_agent_console/src/ui/brand.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 
 import 'package:flutter/material.dart';
@@ -506,119 +507,84 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) {
           final scheme = Theme.of(ctx).colorScheme;
-          return AlertDialog(
-            title: const Row(
+          return LuminousDialog(
+            title: '自定义左侧导航与权限控制',
+            subtitle: '配置各菜单项的展示名称、启用状态及访问权限',
+            icon: Icons.tune_rounded,
+            palette: KeenChatIconPalettes.settings,
+            width: 560,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.tune_rounded, size: 20),
-                SizedBox(width: 8),
-                Text('自定义左侧导航与权限控制',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              ],
-            ),
-            content: SizedBox(
-              width: 520,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '管理员可配置各菜单项的展示名称、启用状态，以及访问权限控制（全员可见 / 仅主管可见）：',
-                    style:
-                        TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 12),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final spec in baseSpecs)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 5),
-                              child: Row(
-                                children: [
-                                  Icon(spec.icon,
-                                      size: 18, color: scheme.onSurfaceVariant),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    flex: 3,
-                                    child: TextFormField(
-                                      initialValue:
-                                          tempLabels[spec.id] ?? spec.label,
-                                      decoration: const InputDecoration(
-                                        isDense: true,
-                                        contentPadding: EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 8),
-                                        border: OutlineInputBorder(),
-                                      ),
-                                      style: const TextStyle(fontSize: 12),
-                                      onChanged: (val) {
-                                        tempLabels[spec.id] = val.trim();
-                                      },
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  // 权限选择下拉框：全员 / 仅主管
-                                  Expanded(
-                                    flex: 2,
-                                    child: DropdownButtonFormField<String>(
-                                      value: tempRoles[spec.id] ??
-                                          (spec.role ?? 'ALL'),
-                                      isDense: true,
-                                      decoration: const InputDecoration(
-                                        isDense: true,
-                                        contentPadding: EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 6),
-                                        border: OutlineInputBorder(),
-                                      ),
-                                      style: RelayTheme.uiText(
-                                          fontSize: 12,
-                                          color: scheme.onSurface),
-                                      items: const [
-                                        DropdownMenuItem(
-                                            value: 'ALL',
-                                            child: Text('全员可见',
-                                                style:
-                                                    TextStyle(fontSize: 11))),
-                                        DropdownMenuItem(
-                                            value: 'SUPERVISOR',
-                                            child: Text('仅主管',
-                                                style:
-                                                    TextStyle(fontSize: 11))),
-                                      ],
-                                      onChanged: (v) {
-                                        if (v != null) {
-                                          setDlgState(() {
-                                            tempRoles[spec.id] = v;
-                                          });
-                                        }
-                                      },
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Checkbox(
-                                    value: tempEnabled[spec.id] ?? true,
-                                    onChanged: (v) {
-                                      setDlgState(() {
-                                        tempEnabled[spec.id] = v ?? true;
-                                      });
-                                    },
-                                  ),
-                                  const Text('启用',
-                                      style: TextStyle(fontSize: 12)),
-                                ],
-                              ),
+                for (final spec in baseSpecs)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      children: [
+                        Icon(spec.icon,
+                            size: 18, color: scheme.onSurfaceVariant),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 3,
+                          child: TextFormField(
+                            initialValue: tempLabels[spec.id] ?? spec.label,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
                             ),
-                        ],
-                      ),
+                            style: const TextStyle(fontSize: 12.5),
+                            onChanged: (val) {
+                              tempLabels[spec.id] = val.trim();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // 权限选择下拉框：全员 / 仅主管
+                        Expanded(
+                          flex: 2,
+                          child: LuminousCompactDropdown<String>(
+                            value: tempRoles[spec.id] ?? (spec.role ?? 'ALL'),
+                            tooltip: '访问权限控制',
+                            options: const [
+                              LuminousDropdownOption(
+                                value: 'ALL',
+                                label: '全员可见',
+                                icon: Icons.groups_outlined,
+                                palette: KeenChatIconPalettes.groups,
+                              ),
+                              LuminousDropdownOption(
+                                value: 'SUPERVISOR',
+                                label: '仅主管',
+                                icon: Icons.admin_panel_settings_outlined,
+                                palette: KeenChatIconPalettes.enterprise,
+                              ),
+                            ],
+                            onChanged: (v) {
+                              setDlgState(() {
+                                tempRoles[spec.id] = v;
+                              });
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Checkbox(
+                          value: tempEnabled[spec.id] ?? true,
+                          onChanged: (v) {
+                            setDlgState(() {
+                              tempEnabled[spec.id] = v ?? true;
+                            });
+                          },
+                        ),
+                        const Text('启用', style: TextStyle(fontSize: 12)),
+                      ],
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
             actions: [
-              TextButton(
+              OutlinedButton(
                 onPressed: () {
                   setState(() {
                     _customMenuLabels.clear();
@@ -630,7 +596,8 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                 },
                 child: const Text('恢复默认'),
               ),
-              FilledButton(
+              LuminousPrimaryButton(
+                label: '保存配置',
                 onPressed: () {
                   setState(() {
                     _customMenuLabels = tempLabels;
@@ -640,7 +607,6 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                   _saveMenuConfig();
                   Navigator.of(ctx).pop();
                 },
-                child: const Text('保存配置'),
               ),
             ],
           );
@@ -1130,6 +1096,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                           onOpenSettings: () => setState(
                             () => _section = WorkbenchSection.settings,
                           ),
+                          onSignOut: _confirmSignOut,
                         ),
                       ])),
                   Expanded(child: body),
@@ -1170,6 +1137,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         return MobileMoreHubPage(
           agentName: widget.session.agent?.displayName,
           tenantName: widget.session.tenant?.name,
+          onSignOut: _confirmSignOut,
           // 网页版把「系统更新」放在更多页顶，避免埋进设置 → 外观与通知才找得到。
           header: kIsWeb
               ? PwaPanel(
@@ -1396,6 +1364,22 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         WorkbenchSection.enterprise => '企业管理',
         WorkbenchSection.more => '更多',
       };
+
+  /// 弹出退出登录确认对话框并在确认后结束当前设备会话。
+  Future<void> _confirmSignOut() async {
+    final confirmed = await showLuminousConfirmDialog(
+      context: context,
+      title: AppLocale.tr('退出登录', 'Sign Out'),
+      message: '只结束本机这次登录，其他设备保持登录。你的接待状态会变为离线，未结束的会话仍保留在服务端。',
+      confirmLabel: AppLocale.tr('退出登录', 'Sign Out'),
+      cancelLabel: AppLocale.tr('取消', 'Cancel'),
+      danger: true,
+      icon: Icons.logout_rounded,
+    );
+    if (confirmed == true) {
+      await widget.session.logout();
+    }
+  }
 }
 
 class _SectionSpec {
@@ -1504,8 +1488,8 @@ class _RailLeading extends StatelessWidget {
 
 /// 桌面端顶栏右侧账户下拉菜单。
 ///
-/// 触发区仅展示头像、昵称与柔和下拉箭头；展开后收敛商业套餐管理、界面语言一键切换
-/// 与个人外观设置三项低频入口，使顶栏视觉保持极简聚焦。
+/// 触发区仅展示头像、昵称与柔和下拉箭头；展开后收敛商业套餐管理、界面语言一键切换、
+/// 个人外观设置以及醒目的退出登录入口。
 class _AgentAccountMenu extends StatelessWidget {
   const _AgentAccountMenu({
     required this.agent,
@@ -1513,6 +1497,7 @@ class _AgentAccountMenu extends StatelessWidget {
     required this.showName,
     required this.onOpenEnterprise,
     required this.onOpenSettings,
+    required this.onSignOut,
   });
 
   final AgentProfile? agent;
@@ -1520,6 +1505,7 @@ class _AgentAccountMenu extends StatelessWidget {
   final bool showName;
   final VoidCallback onOpenEnterprise;
   final VoidCallback onOpenSettings;
+  final VoidCallback onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -1568,6 +1554,8 @@ class _AgentAccountMenu extends StatelessWidget {
                 _showAccountLanguagePicker(context, currentCode);
               case 'settings':
                 onOpenSettings();
+              case 'signout':
+                onSignOut();
             }
           },
           itemBuilder: (context) => <PopupMenuEntry<String>>[
@@ -1676,6 +1664,34 @@ class _AgentAccountMenu extends StatelessWidget {
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
                       color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const PopupMenuDivider(height: 9),
+            PopupMenuItem<String>(
+              value: 'signout',
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.logout_rounded,
+                    size: 16,
+                    color: dark
+                        ? const Color(0xFFFDA4AF)
+                        : const Color(0xFFE11D48),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    AppLocale.tr('退出登录', 'Sign Out'),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: dark
+                          ? const Color(0xFFFDA4AF)
+                          : const Color(0xFFE11D48),
                     ),
                   ),
                 ],

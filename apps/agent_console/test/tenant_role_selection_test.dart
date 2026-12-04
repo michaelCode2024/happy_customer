@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tongyu_agent_console/src/platform/create_agent_dialog.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/state/credential_store.dart';
 
@@ -18,7 +19,7 @@ void main() {
               body: CreateAgentDialog(
                   controller: controller, tenantId: 'test'))));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.tap(find.byType(LuminousDropdownField<String>));
       await tester.pumpAndSettle();
       expect(find.text('客服主管'), findsOneWidget);
       expect(find.text('客服坐席'), findsWidgets);

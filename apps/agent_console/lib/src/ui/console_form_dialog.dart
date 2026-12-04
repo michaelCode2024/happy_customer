@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 
-/// 管理表单共用布局：错误留在表单内，提交期间阻止误关和重复请求。
+/// 管理表单共用布局：基于 [LuminousDialog] 统一渲染新版圆角极光顶栏与渐变按钮。
 class ConsoleFormDialog extends StatelessWidget {
   const ConsoleFormDialog(
       {super.key,
@@ -12,119 +14,40 @@ class ConsoleFormDialog extends StatelessWidget {
       this.error,
       this.submitLabel = '保存',
       this.icon = Icons.edit_outlined,
-      this.width = 680});
+      this.palette = KeenChatIconPalettes.inbox,
+      this.width = 640});
   final String title, description, submitLabel;
   final Widget child;
   final VoidCallback onSubmit;
   final bool busy;
   final String? error;
   final IconData icon;
+  final KeenChatIconPalette palette;
   final double width;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return PopScope(
-        canPop: !busy,
-        child: Dialog(
-            insetPadding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-                constraints: BoxConstraints(
-                    maxWidth: width,
-                    maxHeight: MediaQuery.sizeOf(context).height - 40),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 22, 16, 20),
-                      child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                    color: colors.primaryContainer,
-                                    borderRadius: BorderRadius.circular(8)),
-                                child: Icon(icon,
-                                    color: colors.primary, size: 22)),
-                            const SizedBox(width: 14),
-                            Expanded(
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                  Text(title,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge),
-                                  const SizedBox(height: 5),
-                                  Text(description,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                              color: colors.onSurfaceVariant)),
-                                ])),
-                            IconButton(
-                                tooltip: '关闭表单',
-                                onPressed:
-                                    busy ? null : () => Navigator.pop(context),
-                                icon: const Icon(Icons.close, size: 20)),
-                          ])),
-                  const Divider(),
-                  if (error != null)
-                    Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                        child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                                color: colors.errorContainer.withAlpha(100),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                    color: colors.error.withAlpha(70))),
-                            child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(Icons.error_outline,
-                                      size: 18, color: colors.error),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                      child: Text(error!,
-                                          style:
-                                              TextStyle(color: colors.error))),
-                                ]))),
-                  Flexible(
-                      child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(24),
-                          child: AbsorbPointer(absorbing: busy, child: child))),
-                  const Divider(),
-                  Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 16),
-                      child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            OutlinedButton(
-                                onPressed:
-                                    busy ? null : () => Navigator.pop(context),
-                                child: const Text('取消')),
-                            const SizedBox(width: 10),
-                            FilledButton(
-                                onPressed: busy ? null : onSubmit,
-                                child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (busy) ...[
-                                        const SizedBox(
-                                            width: 14,
-                                            height: 14,
-                                            child: CircularProgressIndicator(
-                                                strokeWidth: 2)),
-                                        const SizedBox(width: 8)
-                                      ],
-                                      Text(busy ? '正在提交…' : submitLabel),
-                                    ])),
-                          ])),
-                ]))));
+    return LuminousDialog(
+      title: title,
+      subtitle: description,
+      icon: icon,
+      palette: palette,
+      error: error,
+      width: width,
+      busy: busy,
+      content: child,
+      actions: [
+        OutlinedButton(
+          onPressed: busy ? null : () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        LuminousPrimaryButton(
+          label: submitLabel,
+          busy: busy,
+          onPressed: onSubmit,
+        ),
+      ],
+    );
   }
 }
 
@@ -136,16 +59,7 @@ class ConsoleField extends StatelessWidget {
   final bool required;
   @override
   Widget build(BuildContext context) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          if (required)
-            Text('* ',
-                style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          Text(label, style: Theme.of(context).textTheme.labelLarge)
-        ]),
-        const SizedBox(height: 8),
-        child,
-      ]);
+      LuminousFormField(label: label, required: required, child: child);
 }
 
 class ConsoleFormGrid extends StatelessWidget {

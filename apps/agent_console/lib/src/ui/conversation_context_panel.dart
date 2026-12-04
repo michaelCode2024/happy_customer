@@ -128,16 +128,14 @@ class _ConversationContextPanelState extends State<ConversationContextPanel> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            i == 0
-                                ? Icons.person_outline_rounded
-                                : Icons.auto_awesome_rounded,
-                            size: 15,
-                            color: _tab == i
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant,
+                          KeenChat3dGlassIcon(
+                            asset: i == 0
+                                ? KeenChat3dAsset.visitorProfile
+                                : KeenChat3dAsset.aiSparkle,
+                            size: 20,
+                            active: _tab == i,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 6),
                           Text(
                             i == 0 ? '客户资料' : 'AI 助手',
                             style: TextStyle(

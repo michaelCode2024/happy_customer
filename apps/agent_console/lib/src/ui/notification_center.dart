@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import '../api/tongyu_api.dart';
 import '../api/models.dart';
@@ -84,66 +85,15 @@ class _NotificationCenterState extends State<NotificationCenter> {
                   ? _items.where((i) => i['readAt'] == null).toList()
                   : _items;
 
-              return AlertDialog(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16)),
-                titlePadding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                actionsPadding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-                title: Row(
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: _unread > 0
-                            ? const Color(0xFFFFEBEE)
-                            : const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        _unread > 0
-                            ? Icons.chat_bubble_rounded
-                            : Icons.chat_bubble_outline_rounded,
-                        color: _unread > 0
-                            ? const Color(0xFFE53935)
-                            : const Color(0xFF2563EB),
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        '消息通知中心',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (_unread > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFEBEE),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: const Color(0xFFFFCDD2)),
-                        ),
-                        child: Text(
-                          '$_unread 条新消息',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFFC62828),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+              return LuminousDialog(
+                title: '消息通知中心',
+                subtitle: _unread > 0 ? '$_unread 条新消息待查看' : '实时掌握新咨询与转接提醒',
+                asset3d: KeenChat3dAsset.bellNotify,
+                width: 540,
+                scrollable: false,
+                contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                 content: SizedBox(
-                    width: 500,
-                    height: 520,
+                    height: 500,
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -748,7 +698,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                     )),
                         ])),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(ctx),
                       child: const Text('关闭'))
                 ],
@@ -789,7 +739,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 height: 30,
-                padding: EdgeInsets.symmetric(horizontal: hasUnread ? 8 : 7),
+                padding: EdgeInsets.symmetric(horizontal: hasUnread ? 4 : 0),
                 decoration: BoxDecoration(
                   color: bg,
                   borderRadius: BorderRadius.circular(8),
@@ -797,18 +747,16 @@ class _NotificationCenterState extends State<NotificationCenter> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    KeenChatVectorIcon(
-                      glyph: KeenChatGlyph.bellInbox,
-                      color: iconColor,
-                      size: 16.5,
-                      strokeWidth: 1.85,
-                      duotoneOpacity: hasUnread ? 0.24 : 0.14,
+                    KeenChat3dGlassIcon(
+                      asset: KeenChat3dAsset.bellNotify,
+                      size: 30,
+                      active: hasUnread,
                     ),
                     if (hasUnread) ...[
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 5),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 1),
+                            horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: const Color(0xFFE11D48),
                           borderRadius: BorderRadius.circular(999),
@@ -816,7 +764,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                         child: Text(
                           _unread > 99 ? '99+' : '$_unread',
                           style: const TextStyle(
-                            fontSize: 10,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                             height: 1.15,

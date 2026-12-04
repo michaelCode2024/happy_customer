@@ -385,17 +385,21 @@ class RelayTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surface,
+        backgroundColor: isDark ? const Color(0xFF171B22) : Colors.white,
         surfaceTintColor: Colors.transparent,
+        elevation: 16,
+        shadowColor: const Color(0x24131B2E),
         titleTextStyle: TextStyle(
-          fontSize: 17,
+          fontSize: 16.5,
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
           fontFamily: _fontFamily.first,
           fontFamilyFallback: _cjkFallback,
         ),
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusXl)),
+          borderRadius: BorderRadius.circular(radiusXl),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: isDark ? const Color(0xFF1B2232) : Colors.white,

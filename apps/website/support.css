@@ -1,13 +1,151 @@
-.tongyu-dock{position:fixed;right:24px;bottom:24px;z-index:1000;display:grid;gap:8px;justify-items:end;font-family:"Plus Jakarta Sans","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif}
-.tongyu-dock button{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 20px 0 16px;border:0;border-radius:999px;font-family:inherit;font-size:14.5px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 14px 34px rgba(12,29,64,.18)}
-.tongyu-dock button:focus-visible{outline:2.5px solid #635BFF;outline-offset:3px}
-.tongyu-dock button[aria-busy=true]{cursor:progress;opacity:.75}
-.tongyu-dock .dock-ai{color:#fff;background:linear-gradient(120deg,#3a6bff 0%,#6b5cff 52%,#8f5ff7 100%);box-shadow:0 16px 38px rgba(107,92,255,.38)}
-.tongyu-dock .dock-support{color:#0c1d40;background:#fff;border:1px solid #e4eaf5}
-.tongyu-dock svg{width:18px;height:18px;flex:none}
-.tongyu-dock .dock-spark{width:16px;height:16px;flex:none;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2c.6 4.9 2.6 7.9 9 9.9v.2c-6.4 2-8.4 5-9 9.9h-.2c-.6-4.9-2.6-7.9-9-9.9v-.2c6.4-2 8.4-5 9-9.9z'/%3E%3C/svg%3E") center / contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2c.6 4.9 2.6 7.9 9 9.9v.2c-6.4 2-8.4 5-9 9.9h-.2c-.6-4.9-2.6-7.9-9-9.9v-.2c6.4-2 8.4-5 9-9.9z'/%3E%3C/svg%3E") center / contain no-repeat}
-.tongyu-dock .dock-badge{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#ff4d4f;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center}
-.tongyu-toast{position:fixed;right:24px;bottom:136px;z-index:1001;max-width:min(320px,calc(100vw - 48px));padding:12px 16px;border-radius:12px;background:#0c1d40;color:#fff;font-family:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6;box-shadow:0 14px 34px rgba(12,29,64,.24)}
-html.tongyu-chat-open .tongyu-dock{display:none}
-@media(max-width:640px){.tongyu-dock{right:14px;bottom:16px}.tongyu-dock button{min-height:44px;padding:0 16px 0 13px;font-size:13.5px}.tongyu-toast{right:14px;bottom:128px;max-width:calc(100vw - 28px)}}
-@media print{.tongyu-dock,.tongyu-toast{display:none}}
+/* KeenChat 右下角 AI 机器人客服悬浮球（对齐 KitSpry 官网样式） */
+.ks-ai-fab-wrap {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 9990;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.ks-ai-fab-tip {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #131B2E;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px rgba(19, 27, 46, 0.22);
+  opacity: 0;
+  transform: translateX(8px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.ks-ai-fab-wrap:hover .ks-ai-fab-tip {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.ks-ai-fab {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(135deg, #4F46E5 0%, #635BFF 52%, #7C3AED 100%);
+  color: #FFFFFF;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 30px -6px rgba(99, 91, 255, 0.55), 0 4px 12px rgba(15, 23, 42, 0.16);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.ks-ai-fab:hover {
+  transform: translateY(-2px) scale(1.04);
+  filter: brightness(1.06);
+  box-shadow: 0 16px 36px -6px rgba(99, 91, 255, 0.65), 0 6px 16px rgba(15, 23, 42, 0.2);
+}
+
+.ks-ai-fab:active {
+  transform: scale(0.96);
+}
+
+.ks-ai-fab:focus-visible {
+  outline: 2.5px solid #635BFF;
+  outline-offset: 3px;
+}
+
+.ks-ai-fab[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.ks-ai-fab-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #10B981;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28);
+}
+
+.ks-ai-fab-svg {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+.ks-ai-fab .dock-badge {
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #EF4444;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  border: 2px solid #FFFFFF;
+}
+
+.tongyu-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 92px;
+  z-index: 9995;
+  max-width: min(320px, calc(100vw - 44px));
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #131B2E;
+  color: #FFFFFF;
+  font-family: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13.5px;
+  line-height: 1.6;
+  box-shadow: 0 14px 34px rgba(19, 27, 46, 0.24);
+}
+
+html.tongyu-chat-open .ks-ai-fab-wrap {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .ks-ai-fab-wrap {
+    right: 16px;
+    bottom: 16px;
+  }
+  .ks-ai-fab-tip {
+    display: none;
+  }
+  .ks-ai-fab {
+    width: 52px;
+    height: 52px;
+  }
+  .ks-ai-fab-svg {
+    width: 28px;
+    height: 28px;
+  }
+  .tongyu-toast {
+    right: 16px;
+    bottom: 82px;
+  }
+}
+
+@media print {
+  .ks-ai-fab-wrap,
+  .tongyu-toast {
+    display: none;
+  }
+}

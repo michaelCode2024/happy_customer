@@ -10,6 +10,7 @@ import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
@@ -457,23 +458,29 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               if (i > 0) const SizedBox(width: 4),
               InkWell(
                 borderRadius: BorderRadius.circular(12),
+                splashFactory: NoSplash.splashFactory,
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                hoverColor: Colors.transparent,
                 onTap: () => setState(() => _activeTab = i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                   decoration: BoxDecoration(
-                    color: _activeTab == i ? Colors.white : Colors.transparent,
+                    color: _activeTab == i
+                        ? Colors.white
+                        : const Color(0x00FFFFFF),
                     borderRadius: BorderRadius.circular(12),
-                    boxShadow: _activeTab == i
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x22635BFF),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ]
-                        : null,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _activeTab == i
+                            ? const Color(0x22635BFF)
+                            : const Color(0x00635BFF),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -551,44 +558,47 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFFAF8FF),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildEnterpriseHeader(),
-            const SizedBox(height: 14),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: _buildEnterpriseTabs(),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null
-                      ? Padding(
-                          padding: const EdgeInsets.all(16),
-                          child:
-                              ErrorBanner(message: _error!, onDismiss: _load),
-                        )
-                      : IndexedStack(
-                          index: _activeTab,
-                          children: [
-                            _usage(),
-                            _memberList(),
-                            _inboxList(),
-                            _auditList(),
-                            SupportAssetsPage(
-                                api: widget.api, embedded: true),
-                          ],
-                        ),
-            ),
-          ],
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLocale.current,
+      builder: (context, _, __) => Scaffold(
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).scaffoldBackgroundColor
+            : const Color(0xFFFAF8FF),
+        body: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildEnterpriseHeader(),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _buildEnterpriseTabs(),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _error != null
+                        ? Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: ErrorBanner(
+                                message: _error!, onDismiss: _load),
+                          )
+                        : IndexedStack(
+                            index: _activeTab,
+                            children: [
+                              _usage(),
+                              _memberList(),
+                              _inboxList(),
+                              _auditList(),
+                              SupportAssetsPage(
+                                  api: widget.api, embedded: true),
+                            ],
+                          ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -874,31 +884,70 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                       color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<int>(
+                LuminousDropdownField<int>(
                   key: ValueKey('auto-close-$_autoCloseMinutes'),
+                  label: '自动结束时长',
                   value: _autoCloseMinutes,
-                  decoration: const InputDecoration(
-                    labelText: '自动结束时长',
-                    isDense: true,
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 0, child: Text('不自动结束')),
-                    DropdownMenuItem(value: 15, child: Text('15 分钟')),
-                    DropdownMenuItem(value: 30, child: Text('30 分钟')),
-                    DropdownMenuItem(value: 45, child: Text('45 分钟')),
-                    DropdownMenuItem(value: 60, child: Text('1 小时')),
-                    DropdownMenuItem(value: 90, child: Text('1.5 小时')),
-                    DropdownMenuItem(value: 120, child: Text('2 小时')),
-                    DropdownMenuItem(value: 180, child: Text('3 小时')),
-                    DropdownMenuItem(value: 240, child: Text('4 小时')),
+                  enabled: !_savingAutoClose,
+                  options: const [
+                    LuminousDropdownOption(
+                      value: 0,
+                      label: '不自动结束',
+                      icon: Icons.all_inclusive_rounded,
+                      palette: KeenChatIconPalettes.settings,
+                    ),
+                    LuminousDropdownOption(
+                      value: 15,
+                      label: '15 分钟',
+                      icon: Icons.timer_outlined,
+                      palette: KeenChatIconPalettes.overview,
+                    ),
+                    LuminousDropdownOption(
+                      value: 30,
+                      label: '30 分钟',
+                      icon: Icons.timer_outlined,
+                      palette: KeenChatIconPalettes.overview,
+                    ),
+                    LuminousDropdownOption(
+                      value: 45,
+                      label: '45 分钟',
+                      icon: Icons.timer_outlined,
+                      palette: KeenChatIconPalettes.inbox,
+                    ),
+                    LuminousDropdownOption(
+                      value: 60,
+                      label: '1 小时',
+                      icon: Icons.schedule_rounded,
+                      palette: KeenChatIconPalettes.inbox,
+                    ),
+                    LuminousDropdownOption(
+                      value: 90,
+                      label: '1.5 小时',
+                      icon: Icons.schedule_rounded,
+                      palette: KeenChatIconPalettes.ai,
+                    ),
+                    LuminousDropdownOption(
+                      value: 120,
+                      label: '2 小时',
+                      icon: Icons.schedule_rounded,
+                      palette: KeenChatIconPalettes.ai,
+                    ),
+                    LuminousDropdownOption(
+                      value: 180,
+                      label: '3 小时',
+                      icon: Icons.hourglass_bottom_rounded,
+                      palette: KeenChatIconPalettes.knowledge,
+                    ),
+                    LuminousDropdownOption(
+                      value: 240,
+                      label: '4 小时',
+                      icon: Icons.hourglass_bottom_rounded,
+                      palette: KeenChatIconPalettes.knowledge,
+                    ),
                   ],
-                  onChanged: _savingAutoClose
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            unawaited(_saveAutoClose(value));
-                          }
-                        },
+                  onChanged: (value) {
+                    unawaited(_saveAutoClose(value));
+                  },
                 ),
               ],
             ),
@@ -1297,7 +1346,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
           Text(
             '${AppLocale.tr('单号', 'Order')}: $orderNo · '
             '${_localizedPlanName(plan, AppLocale.isEn)} ($months ${AppLocale.tr('个月', 'mo')}) · '
-            '$amount USDT/USDC',
+            '${_formatOrderAmountSummary(amount)}',
             style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
           ),
           if (url.isNotEmpty) ...[
@@ -1516,8 +1565,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     final isHighlighted = isCurrent || isRecommended;
     final isUpgrade = !isCurrent && planRank > currentTierRank;
 
-    final title =
-        isEn ? asString(plan['titleEn']) : asString(plan['titleZh']);
+    final title = AppLocale.tr(
+      asString(plan['titleZh']),
+      asString(plan['titleEn']),
+    );
     final isAnnualPlan =
         asString(plan['billingCycle']).toLowerCase() == 'annual';
     final basePrice = double.tryParse(asString(plan['priceUsd'])) ?? 0;
@@ -1526,25 +1577,34 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         : (_billingMonths >= 12
             ? basePrice * _billingMonths * 0.85
             : basePrice * _billingMonths);
-    final payableText = _formatUsdAmount(payableTotal);
-    final originalAnnualText = _formatUsdAmount(basePrice * _billingMonths);
-    final monthlyEquivText = _formatUsdAmount(basePrice / 12);
-    final highlights =
-        ((isEn ? plan['highlightsEn'] : plan['highlightsZh']) as List<dynamic>? ??
-                const [])
-            .map((e) => e.toString())
-            .toList();
+    final localPayableText = AppLocale.formatLocalFromUsd(payableTotal);
+    final usdtPayableText = AppLocale.formatUsdtAmount(payableTotal);
+    final localOriginalAnnualText =
+        AppLocale.formatLocalFromUsd(basePrice * _billingMonths);
+    final localMonthlyEquivText = AppLocale.formatLocalFromUsd(basePrice / 12);
+    final highlights = _localizedPlanHighlights(
+      plan,
+      localMonthlyEquivText: localMonthlyEquivText,
+    );
     final isSubmitting = _creatingCheckoutPlan == planKey;
 
     final accentBorder = isHighlighted
         ? RelayTheme.indigo
         : (dark ? scheme.outlineVariant : const Color(0xFFE4E7F5));
+    final cardBg = dark
+        ? const Color(0xFF1A202E)
+        : (isHighlighted ? const Color(0xFFFAF9FF) : Colors.white);
+    final cycleLabel = isAnnualPlan
+        ? AppLocale.tr('年付', '/ yr')
+        : (_billingMonths == 12
+            ? AppLocale.tr('年付实付', '12 mo')
+            : AppLocale.tr('月付', '/ mo'));
+    final priceMetaLabel = AppLocale.currencyCode == 'USD'
+        ? 'USDT/USDC · $cycleLabel'
+        : '$cycleLabel · ≈ $usdtPayableText USDT/USDC';
 
-    final bodyContent = Container(
-      color: isHighlighted && !dark
-          ? const Color(0xFFFAF9FF)
-          : Colors.transparent,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+    final bodyContent = Padding(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       child: Column(
         mainAxisSize: stretchHeight ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1595,26 +1655,28 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 6,
+            runSpacing: 2,
             children: [
               Text(
-                '\$$payableText',
+                localPayableText,
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.6,
+                  height: 1.1,
                   color: isHighlighted ? RelayTheme.indigo : scheme.onSurface,
                 ),
               ),
-              const SizedBox(width: 6),
-              Text(
-                isAnnualPlan
-                    ? 'USDT/USDC · ${AppLocale.tr('年付', '/ yr')}'
-                    : 'USDT/USDC · ${_billingMonths == 12 ? AppLocale.tr('年付实付', '12 mo') : AppLocale.tr('月付', '/ mo')}',
-                style: TextStyle(
-                    fontSize: 12, color: scheme.onSurfaceVariant),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(
+                  priceMetaLabel,
+                  style: TextStyle(
+                      fontSize: 12, color: scheme.onSurfaceVariant),
+                ),
               ),
             ],
           ),
@@ -1647,7 +1709,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             const SizedBox(height: 6),
             Text(
               _billingMonths >= 12
-                  ? '${AppLocale.tr('原价', 'List')} \$$originalAnnualText · ${AppLocale.tr('已享年付 85 折优惠', '15% annual discount applied')}'
+                  ? '${AppLocale.tr('原价', 'List')} $localOriginalAnnualText · ${AppLocale.tr('已享年付 85 折优惠', '15% annual discount applied')}'
                   : AppLocale.tr(
                       '按月灵活订阅 · 随时可升级至年付不限坐席',
                       'Flexible monthly billing · upgrade anytime',
@@ -1664,8 +1726,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             const SizedBox(height: 4),
             Text(
               planKey == 'ENTERPRISE'
-                  ? '${AppLocale.tr('折合约', 'Approx.')} \$$monthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('独立服务器整套交付 · 不限坐席', 'Dedicated server · Unlimited seats')}'
-                  : '${AppLocale.tr('折合约', 'Approx.')} \$$monthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('不限坐席零坐席税 · 云端全托管', 'Unlimited seats · Fully managed cloud')}',
+                  ? '${AppLocale.tr('折合约', 'Approx.')} $localMonthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('独立服务器整套交付 · 不限坐席', 'Dedicated server · Unlimited seats')}'
+                  : '${AppLocale.tr('折合约', 'Approx.')} $localMonthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('不限坐席零坐席税 · 云端全托管', 'Unlimited seats · Fully managed cloud')}',
               style: TextStyle(
                 fontSize: 11.5,
                 color: isHighlighted
@@ -1771,12 +1833,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
 
     return Container(
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF1A202E) : Colors.white,
+        color: cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: accentBorder,
-          width: isHighlighted ? 1.8 : 1.0,
-        ),
         boxShadow: isHighlighted
             ? [
                 BoxShadow(
@@ -1787,27 +1845,15 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               ]
             : WbTokens.softShadow(context),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: stretchHeight ? MainAxisSize.max : MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 4,
-            decoration: BoxDecoration(
-              gradient: isHighlighted
-                  ? RelayTheme.actionGradient
-                  : LinearGradient(
-                      colors: [
-                        const Color(0xFFE2E7FF).withAlpha(dark ? 50 : 180),
-                        const Color(0xFFE2E7FF).withAlpha(dark ? 50 : 180),
-                      ],
-                    ),
-            ),
-          ),
-          if (stretchHeight) Expanded(child: bodyContent) else bodyContent,
-        ],
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: accentBorder,
+          width: isHighlighted ? 1.8 : 1.0,
+        ),
       ),
+      clipBehavior: Clip.antiAlias,
+      child: bodyContent,
     );
   }
 
@@ -1975,12 +2021,44 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               ],
             ),
           ),
-          if (amountUsd.isNotEmpty)
-            Text(
-              '\$$amountUsd',
-              style: const TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w700),
+          if (amountUsd.isNotEmpty) ...[
+            Builder(
+              builder: (context) {
+                final usdVal = double.tryParse(amountUsd);
+                if (usdVal == null || usdVal <= 0) {
+                  return Text(
+                    '\$$amountUsd',
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w700),
+                  );
+                }
+                final localText = AppLocale.formatLocalFromUsd(usdVal);
+                final usdtText = AppLocale.formatUsdtAmount(usdVal);
+                if (AppLocale.currencyCode == 'USD') {
+                  return Text(
+                    localText,
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w700),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      localText,
+                      style: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      '$usdtText USDT',
+                      style: TextStyle(
+                          fontSize: 11, color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                );
+              },
             ),
+          ],
         ],
       ),
     );
@@ -2029,7 +2107,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${_localizedPlanName(plan, AppLocale.isEn)} · $months ${AppLocale.tr('个月', 'mo')} · $amountUsd USDT/USDC',
+                '${_localizedPlanName(plan, AppLocale.isEn)} · $months ${AppLocale.tr('个月', 'mo')} · ${_formatOrderAmountSummary(amountUsd)}',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
@@ -2141,12 +2219,58 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   String _localizedPlanName(String plan, bool isEn) {
     if (!isEn) return planLabel(plan);
     return switch (plan.toUpperCase()) {
-      'TRIAL' => 'Trial',
-      'STARTER' => 'Starter',
-      'GROWTH' => 'Growth',
-      'ENTERPRISE' => 'Enterprise',
+      'TRIAL' => AppLocale.tr('体验版', 'Trial'),
+      'STARTER' => AppLocale.tr('团队月付版', 'Starter'),
+      'GROWTH' => AppLocale.tr('云托管年付版', 'Growth'),
+      'ENTERPRISE' => AppLocale.tr('私有化部署版', 'Enterprise'),
       _ => plan,
     };
+  }
+
+  /// 按当前界面语言解析套餐亮点文案，并将其中内嵌的美元换算值替换为本地货币。
+  List<String> _localizedPlanHighlights(
+    Map<String, dynamic> plan, {
+    required String localMonthlyEquivText,
+  }) {
+    final zhList = (plan['highlightsZh'] as List<dynamic>? ?? const [])
+        .map((e) => e.toString())
+        .toList();
+    final enList = (plan['highlightsEn'] as List<dynamic>? ?? const [])
+        .map((e) => e.toString())
+        .toList();
+    final count = zhList.length > enList.length ? zhList.length : enList.length;
+    final zeroFeeToken = '${AppLocale.currencySymbol}0';
+    final result = <String>[];
+    for (var i = 0; i < count; i++) {
+      final zhItem = i < zhList.length ? zhList[i] : '';
+      final enItem = i < enList.length ? enList[i] : zhItem;
+      var text = zhItem.isNotEmpty
+          ? AppLocale.tr(zhItem, enItem.isNotEmpty ? enItem : zhItem)
+          : enItem;
+      text = text.replaceAll(
+        RegExp(r'(?:~)?\$333\.25?'),
+        localMonthlyEquivText,
+      );
+      if (AppLocale.currencyCode != 'USD') {
+        text = text.replaceAll(r'$0', zeroFeeToken);
+      }
+      result.add(text);
+    }
+    return result;
+  }
+
+  /// 将订单美元金额格式化为当前界面语言的本地货币与等值稳定币摘要。
+  String _formatOrderAmountSummary(String amountUsd) {
+    final usdVal = double.tryParse(amountUsd.trim());
+    if (usdVal == null || usdVal <= 0) {
+      return '$amountUsd USDT/USDC';
+    }
+    final usdtText = AppLocale.formatUsdtAmount(usdVal);
+    if (AppLocale.currencyCode == 'USD') {
+      return '$usdtText USDT/USDC';
+    }
+    final localText = AppLocale.formatLocalFromUsd(usdVal);
+    return '$localText（$usdtText USDT/USDC）';
   }
 
   /// 将订阅状态码格式化为当前界面语言的显示文本。
@@ -2185,14 +2309,6 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               fontSize: 11, fontWeight: FontWeight.w600, color: tone),
         ),
       );
-
-  /// 格式化美元金额并去除小数末尾多余的零。
-  String _formatUsdAmount(double value) {
-    final fixed = value.toStringAsFixed(2);
-    if (fixed.endsWith('.00')) return fixed.substring(0, fixed.length - 3);
-    if (fixed.endsWith('0')) return fixed.substring(0, fixed.length - 1);
-    return fixed;
-  }
 
   /// 返回首个非空字符串；均为空时返回空串。
   String firstNonEmpty(String a, String b) => a.trim().isNotEmpty ? a : b;
@@ -2325,16 +2441,25 @@ class _MemberDialogState extends State<_MemberDialog> {
                                   ? null
                                   : '请输入用户名'),
                           const SizedBox(height: 16),
-                          DropdownButtonFormField<String>(
+                          LuminousDropdownField<String>(
+                              label: '角色',
                               value: _roleValue,
-                              decoration:
-                                  const InputDecoration(labelText: '角色'),
-                              items: ['AGENT', 'SUPERVISOR']
-                                  .map((r) => DropdownMenuItem(
-                                      value: r, child: Text(_role(r))))
-                                  .toList(),
+                              options: [
+                                LuminousDropdownOption(
+                                  value: 'AGENT',
+                                  label: _role('AGENT'),
+                                  icon: Icons.support_agent_rounded,
+                                  palette: KeenChatIconPalettes.inbox,
+                                ),
+                                LuminousDropdownOption(
+                                  value: 'SUPERVISOR',
+                                  label: _role('SUPERVISOR'),
+                                  icon: Icons.admin_panel_settings_rounded,
+                                  palette: KeenChatIconPalettes.enterprise,
+                                ),
+                              ],
                               onChanged: (v) =>
-                                  setState(() => _roleValue = v!)),
+                                  setState(() => _roleValue = v)),
                           const SizedBox(height: 16),
                           TextFormField(
                               controller: _capacity,
@@ -2571,20 +2696,30 @@ class _InboxDialogState extends State<_InboxDialog> {
                               const SizedBox(height: 8),
                             ]),
                         if (widget.inbox != null) ...[
-                          DropdownButtonFormField<String>(
+                          LuminousDropdownField<String>(
+                              label: '分配方式',
                               value: _strategy,
-                              decoration:
-                                  const InputDecoration(labelText: '分配方式'),
-                              items: const [
-                                DropdownMenuItem(
-                                    value: 'LOAD_BALANCED',
-                                    child: Text('优先空闲成员')),
-                                DropdownMenuItem(
-                                    value: 'ROUND_ROBIN', child: Text('轮流分配')),
-                                DropdownMenuItem(
-                                    value: 'FIXED', child: Text('指定成员'))
+                              options: const [
+                                LuminousDropdownOption(
+                                  value: 'LOAD_BALANCED',
+                                  label: '优先空闲成员',
+                                  icon: Icons.balance_rounded,
+                                  palette: KeenChatIconPalettes.groups,
+                                ),
+                                LuminousDropdownOption(
+                                  value: 'ROUND_ROBIN',
+                                  label: '轮流分配',
+                                  icon: Icons.autorenew_rounded,
+                                  palette: KeenChatIconPalettes.overview,
+                                ),
+                                LuminousDropdownOption(
+                                  value: 'FIXED',
+                                  label: '指定成员',
+                                  icon: Icons.person_pin_rounded,
+                                  palette: KeenChatIconPalettes.inbox,
+                                ),
                               ],
-                              onChanged: (v) => setState(() => _strategy = v!)),
+                              onChanged: (v) => setState(() => _strategy = v)),
                           const SizedBox(height: 16),
                           TextFormField(
                               controller: _acceptanceTimeout,
@@ -2599,21 +2734,27 @@ class _InboxDialogState extends State<_InboxDialog> {
                                     : null;
                               }),
                           if (_strategy == 'FIXED')
-                            DropdownButtonFormField<String>(
-                              value: _fixedAgent.isEmpty ? null : _fixedAgent,
-                              decoration:
-                                  const InputDecoration(labelText: '指定接待成员'),
-                              items: [
-                                for (final member in widget.members)
-                                  DropdownMenuItem(
+                            Padding(
+                              padding: const EdgeInsets.only(top: 14),
+                              child: LuminousDropdownField<String>(
+                                label: '指定接待成员',
+                                value: _fixedAgent.isNotEmpty
+                                    ? _fixedAgent
+                                    : (widget.members.isNotEmpty
+                                        ? asString(widget.members.first['id'])
+                                        : ''),
+                                options: [
+                                  for (final member in widget.members)
+                                    LuminousDropdownOption(
                                       value: asString(member['id']),
-                                      child:
-                                          Text(asString(member['displayName'])))
-                              ],
-                              validator: (v) =>
-                                  (v ?? '').isEmpty ? '请选择接待成员' : null,
-                              onChanged: (v) =>
-                                  setState(() => _fixedAgent = v ?? ''),
+                                      label: asString(member['displayName']),
+                                      icon: Icons.person_outline_rounded,
+                                      palette: KeenChatIconPalettes.overview,
+                                    ),
+                                ],
+                                onChanged: (v) =>
+                                    setState(() => _fixedAgent = v),
+                              ),
                             ),
                           if (widget.canAI)
                             SwitchListTile(

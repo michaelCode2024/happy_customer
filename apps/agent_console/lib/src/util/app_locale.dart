@@ -60,6 +60,81 @@ class AppLocale {
     return _i18nMap[code]?[en] ?? en;
   }
 
+  /// 各界面语言对应的展示币种与对美元参考汇率表。
+  static const Map<
+      String,
+      ({
+        String code,
+        String symbol,
+        double rateFromUsd,
+        bool zeroDecimals,
+      })> _currencyByLang = {
+    'en': (code: 'USD', symbol: '\$', rateFromUsd: 1.0, zeroDecimals: false),
+    'zh': (code: 'CNY', symbol: '¥', rateFromUsd: 7.25, zeroDecimals: false),
+    'es': (code: 'EUR', symbol: '€', rateFromUsd: 0.92, zeroDecimals: false),
+    'ja': (code: 'JPY', symbol: '¥', rateFromUsd: 152.0, zeroDecimals: true),
+    'ko': (code: 'KRW', symbol: '₩', rateFromUsd: 1400.0, zeroDecimals: true),
+    'pt': (code: 'BRL', symbol: 'R\$', rateFromUsd: 5.80, zeroDecimals: false),
+  };
+
+  /// 返回当前界面语言对应的币种代码、符号与对美元汇率配置。
+  static ({String code, String symbol, double rateFromUsd, bool zeroDecimals})
+      get currencySpec =>
+          _currencyByLang[current.value] ?? _currencyByLang['en']!;
+
+  /// 返回当前界面语言对应的三位币种代码（如 `USD`、`CNY`）。
+  static String get currencyCode => currencySpec.code;
+
+  /// 返回当前界面语言对应的货币符号（如 `\$`、`¥`、`€`、`₩`、`R\$`）。
+  static String get currencySymbol => currencySpec.symbol;
+
+  /// 按当前界面语言将美元基准价换算并格式化为本地货币金额字符串。
+  ///
+  /// 人民币、欧元、日元、韩元、巴西雷亚尔等非美元币种在金额较大或零小数货币下
+  /// 自动取整，避免出现琐碎小数位。
+  static String formatLocalFromUsd(double usdAmount,
+      {bool roundLargeWhole = true}) {
+    final spec = currencySpec;
+    final converted = usdAmount * spec.rateFromUsd;
+    if (spec.code == 'USD') {
+      return '${spec.symbol}${_formatGroupedDecimal(converted, maxDecimals: 2)}';
+    }
+    if (spec.zeroDecimals || (roundLargeWhole && converted.abs() >= 100)) {
+      return '${spec.symbol}${_formatGroupedInt(converted.round())}';
+    }
+    return '${spec.symbol}${_formatGroupedDecimal(converted, maxDecimals: 2)}';
+  }
+
+  /// 将美元或等值稳定币金额格式化为带千分位分隔符的紧凑数字字符串。
+  static String formatUsdtAmount(double usdAmount) =>
+      _formatGroupedDecimal(usdAmount, maxDecimals: 2);
+
+  /// 将整数格式化为千分位逗号分隔字符串。
+  static String _formatGroupedInt(int value) {
+    final neg = value < 0;
+    final raw = value.abs().toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < raw.length; i++) {
+      if (i > 0 && (raw.length - i) % 3 == 0) {
+        buf.write(',');
+      }
+      buf.write(raw[i]);
+    }
+    return neg ? '-$buf' : '$buf';
+  }
+
+  /// 将浮点数格式化为千分位分隔且去除末尾多余零的字符串。
+  static String _formatGroupedDecimal(double value, {int maxDecimals = 2}) {
+    final fixed = value.toStringAsFixed(maxDecimals);
+    final parts = fixed.split('.');
+    final intVal = int.tryParse(parts[0]) ?? 0;
+    final intStr = _formatGroupedInt(intVal);
+    if (parts.length < 2) return intStr;
+    var frac = parts[1].replaceFirst(RegExp(r'0+$'), '');
+    if (frac.isEmpty) return intStr;
+    return '$intStr.$frac';
+  }
+
   /// 从 URL 参数或本地存储恢复上次选择的界面语言。
   static Future<void> restore() async {
     if (kIsWeb) {
@@ -514,6 +589,21 @@ const Map<String, Map<String, String>> _i18nMap = {
     'name@company.com': 'nombre@empresa.com',
     '· Manage': '· Gestionar',
     'Other sign-in methods': 'Otros métodos de acceso',
+    'Trial': 'Prueba',
+    'Growth': 'Crecimiento',
+    'Enterprise': 'Empresarial',
+    'Team Monthly Plan': 'Plan Mensual de Equipo',
+    'Managed Cloud (Annual)': 'Cloud Administrado (Anual)',
+    'Private VPS (Annual)': 'VPS Privado (Anual)',
+    'Flexible monthly billing · fast team onboarding': 'Suscripción mensual flexible · arranque rápido para equipos',
+    'Web/H5 live chat, AI knowledge base & Open API': 'Chat en vivo Web/H5 + base de conocimiento IA y API abierta',
+    'Instant Telegram notifications & 2-way replies': 'Notificaciones en vivo y respuesta bidireccional en Telegram',
+    'Unlimited seats · \$0 per-seat tax (~\$333.2/mo)': 'Asientos ilimitados · \$0 por agente (~\$333.2/mes)',
+    '24/7 pgvector AI Auto-Reply & Agent Copilot': 'Atención IA 24/7 con base de conocimiento + copiloto',
+    '2-Way Telegram live replies & up to 3 domains': 'Respuestas bidireccionales en Telegram y hasta 3 dominios',
+    'Dedicated Private VPS deployment · 100% data ownership': 'Despliegue en servidor dedicado · 100% soberanía de datos',
+    'Unlimited seats & domains · Verified Visitor SSO': 'Asientos y dominios ilimitados · SSO verificado de visitantes',
+    '100% White-Label, S3 storage & dedicated onboarding': 'Marca blanca total, archivo S3 y soporte de entrega 1 a 1',
   },
   'ja': {
     'AI Service Desk': 'AI サポートデスク',
@@ -873,6 +963,21 @@ const Map<String, Map<String, String>> _i18nMap = {
     'name@company.com': 'name@company.com',
     '· Manage': '· 管理',
     'Other sign-in methods': 'その他のログイン方法',
+    'Trial': 'トライアル',
+    'Growth': 'グロース',
+    'Enterprise': 'エンタープライズ',
+    'Team Monthly Plan': 'チーム月額プラン',
+    'Managed Cloud (Annual)': 'マネージドクラウド (年額)',
+    'Private VPS (Annual)': 'プライベート VPS (年額)',
+    'Flexible monthly billing · fast team onboarding': '柔軟な月額契約 · チームの迅速な立ち上げに最適',
+    'Web/H5 live chat, AI knowledge base & Open API': 'Web/H5 ライブチャット + AI ナレッジ＆公開 API',
+    'Instant Telegram notifications & 2-way replies': 'Telegram 即時通知＆双方向リアルタイム返信',
+    'Unlimited seats · \$0 per-seat tax (~\$333.2/mo)': '席数無制限・追加席課金 \$0（月換算約 \$333.2）',
+    '24/7 pgvector AI Auto-Reply & Agent Copilot': '24 時間 AI 自動応答＋オペレーター補助',
+    '2-Way Telegram live replies & up to 3 domains': 'Telegram 双方向返信＆最大 3 ドメイン対応',
+    'Dedicated Private VPS deployment · 100% data ownership': '専有サーバーフル導入 · 100% データ主権',
+    'Unlimited seats & domains · Verified Visitor SSO': '席数・ドメイン無制限 · SSO 訪問者認証',
+    '100% White-Label, S3 storage & dedicated onboarding': '完全ホワイトラベル・S3 保管・専任オンボーディング',
   },
   'ko': {
     'AI Service Desk': 'AI 고객지원 데스크',
@@ -1232,6 +1337,21 @@ const Map<String, Map<String, String>> _i18nMap = {
     'name@company.com': 'name@company.com',
     '· Manage': '· 관리',
     'Other sign-in methods': '다른 로그인 방식',
+    'Trial': '체험판',
+    'Growth': '그로스',
+    'Enterprise': '엔터프라이즈',
+    'Team Monthly Plan': '팀 월간 플랜',
+    'Managed Cloud (Annual)': '매니지드 클라우드 (연간)',
+    'Private VPS (Annual)': '프라이빗 VPS (연간)',
+    'Flexible monthly billing · fast team onboarding': '유연한 월간 구독 · 빠른 팀 도입에 최적화',
+    'Web/H5 live chat, AI knowledge base & Open API': '웹/H5 실시간 채팅 + AI 지식베이스 및 오픈 API',
+    'Instant Telegram notifications & 2-way replies': 'Telegram 실시간 알림 및 양방향 답장',
+    'Unlimited seats · \$0 per-seat tax (~\$333.2/mo)': '좌석 무제한 · 좌석당 과금 \$0 (월 약 \$333.2)',
+    '24/7 pgvector AI Auto-Reply & Agent Copilot': '24시간 AI 자동 응대 + 상담원 코파일럿',
+    '2-Way Telegram live replies & up to 3 domains': 'Telegram 양방향 응답 및 최대 3개 도메인 지원',
+    'Dedicated Private VPS deployment · 100% data ownership': '독립 서버 전체 구축 · 100% 데이터 주권',
+    'Unlimited seats & domains · Verified Visitor SSO': '좌석·도메인 무제한 · 서버 검증 방문자 SSO',
+    '100% White-Label, S3 storage & dedicated onboarding': '100% 화이트라벨, S3 보관 및 1:1 전담 구축 지원',
   },
   'pt': {
     'AI Service Desk': 'Central de Suporte IA',
@@ -1591,6 +1711,21 @@ const Map<String, Map<String, String>> _i18nMap = {
     'name@company.com': 'nome@empresa.com',
     '· Manage': '· Gerenciar',
     'Other sign-in methods': 'Outros métodos de login',
+    'Trial': 'Teste',
+    'Growth': 'Crescimento',
+    'Enterprise': 'Empresarial',
+    'Team Monthly Plan': 'Plano Mensal de Equipe',
+    'Managed Cloud (Annual)': 'Cloud Gerenciado (Anual)',
+    'Private VPS (Annual)': 'VPS Privado (Anual)',
+    'Flexible monthly billing · fast team onboarding': 'Assinatura mensal flexível · início rápido para equipes',
+    'Web/H5 live chat, AI knowledge base & Open API': 'Chat ao vivo Web/H5 + base de conhecimento IA e API aberta',
+    'Instant Telegram notifications & 2-way replies': 'Notificações instantâneas e resposta bidirecional no Telegram',
+    'Unlimited seats · \$0 per-seat tax (~\$333.2/mo)': 'Assentos ilimitados · \$0 por agente (~\$333.2/mês)',
+    '24/7 pgvector AI Auto-Reply & Agent Copilot': 'Atendimento IA 24/7 com base de conhecimento + copiloto',
+    '2-Way Telegram live replies & up to 3 domains': 'Respostas bidirecionais no Telegram e até 3 domínios',
+    'Dedicated Private VPS deployment · 100% data ownership': 'Implantação em servidor dedicado · 100% soberania de dados',
+    'Unlimited seats & domains · Verified Visitor SSO': 'Assentos e domínios ilimitados · SSO verificado de visitantes',
+    '100% White-Label, S3 storage & dedicated onboarding': 'White-label completo, arquivo S3 e suporte 1 a 1',
   },
 };
 
@@ -2115,6 +2250,7 @@ class LanguageInlineSelector extends StatelessWidget {
           final sub = AppLocale.subLabel(code, currentCode);
           return InkWell(
             borderRadius: BorderRadius.circular(10),
+            splashFactory: NoSplash.splashFactory,
             splashColor: Colors.transparent,
             highlightColor: Colors.transparent,
             focusColor: Colors.transparent,
@@ -2126,17 +2262,25 @@ class LanguageInlineSelector extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected
                     ? (dark ? const Color(0xFF283148) : Colors.white)
-                    : Colors.transparent,
+                    : (dark
+                        ? const Color(0x00283148)
+                        : const Color(0x00FFFFFF)),
                 borderRadius: BorderRadius.circular(10),
                 border: selected
                     ? Border.all(color: scheme.primary.withAlpha(90))
-                    : Border.all(color: Colors.transparent),
-                boxShadow: selected && !dark
-                    ? const [
+                    : Border.all(
+                        color: dark
+                            ? const Color(0x00283148)
+                            : const Color(0x00FFFFFF),
+                      ),
+                boxShadow: !dark
+                    ? [
                         BoxShadow(
-                          color: Color(0x12131B2E),
+                          color: selected
+                              ? const Color(0x12131B2E)
+                              : const Color(0x00131B2E),
                           blurRadius: 8,
-                          offset: Offset(0, 2),
+                          offset: const Offset(0, 2),
                         ),
                       ]
                     : null,

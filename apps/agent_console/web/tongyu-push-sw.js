@@ -112,7 +112,7 @@ self.addEventListener('push', event => {
   } catch (_) {}
   event.waitUntil(self.registration.showNotification(noticeText(data.title, 48, '客户'), {
     body:noticeText(data.body, 120, '发来一条消息'),
-    icon:'/console/icons/Icon-192.png', badge:'/console/icons/Icon-192.png',
+    icon:'/console/icons/Icon-192.png?v=20261204b', badge:'/console/icons/Icon-192.png?v=20261204b',
     tag:typeof data.tag==='string'?data.tag:'tongyu-message',
     data:{url:typeof data.url==='string'&&data.url.startsWith('/console/')?data.url:'/console/?surface=agent'}
   }));

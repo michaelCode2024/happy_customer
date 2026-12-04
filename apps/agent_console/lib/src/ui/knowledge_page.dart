@@ -1,5 +1,6 @@
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
 import 'package:tongyu_agent_console/src/ui/support_assets_page.dart';
 import 'package:flutter/material.dart';
@@ -454,6 +455,10 @@ class _KnowledgePageState extends State<KnowledgePage> {
                   if (i > 0) const SizedBox(width: 4),
                   InkWell(
                     borderRadius: BorderRadius.circular(12),
+                    splashFactory: NoSplash.splashFactory,
+                    splashColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    hoverColor: Colors.transparent,
                     onTap: () {
                       setState(() => _tab = i);
                       if (i == 0) _load();
@@ -463,17 +468,19 @@ class _KnowledgePageState extends State<KnowledgePage> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
-                        color: _tab == i ? Colors.white : Colors.transparent,
+                        color: _tab == i
+                            ? Colors.white
+                            : const Color(0x00FFFFFF),
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: _tab == i
-                            ? const [
-                                BoxShadow(
-                                  color: Color(0x22635BFF),
-                                  blurRadius: 8,
-                                  offset: Offset(0, 2),
-                                ),
-                              ]
-                            : null,
+                        boxShadow: [
+                          BoxShadow(
+                            color: _tab == i
+                                ? const Color(0x22635BFF)
+                                : const Color(0x00635BFF),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -788,36 +795,30 @@ class _KnowledgePageState extends State<KnowledgePage> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Container(
-                    height: 38,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8F9FF),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE5E8FF)),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: _statusFilter,
-                        isDense: true,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF334155),
-                        ),
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded,
-                            size: 18, color: Color(0xFF64748B)),
-                        items: const [
-                          DropdownMenuItem(value: '', child: Text('全部状态')),
-                          DropdownMenuItem(
-                              value: 'ACTIVE', child: Text('仅看已启用')),
-                          DropdownMenuItem(
-                              value: 'DISABLED', child: Text('仅看已停用')),
-                        ],
-                        onChanged: (v) =>
-                            setState(() => _statusFilter = v ?? ''),
+                  LuminousCompactDropdown<String>(
+                    value: _statusFilter,
+                    tooltip: '按启用状态筛选',
+                    options: const [
+                      LuminousDropdownOption(
+                        value: '',
+                        label: '全部状态',
+                        icon: Icons.filter_list_rounded,
+                        palette: KeenChatIconPalettes.inbox,
                       ),
-                    ),
+                      LuminousDropdownOption(
+                        value: 'ACTIVE',
+                        label: '仅看已启用',
+                        icon: Icons.check_circle_outline_rounded,
+                        palette: KeenChatIconPalettes.groups,
+                      ),
+                      LuminousDropdownOption(
+                        value: 'DISABLED',
+                        label: '仅看已停用',
+                        icon: Icons.pause_circle_outline_rounded,
+                        palette: KeenChatIconPalettes.warning,
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => _statusFilter = v),
                   ),
                 ],
               ),
@@ -1745,136 +1746,143 @@ class _KnowledgeDialogState extends State<_KnowledgeDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isNew = widget.existing == null;
-    return AlertDialog(
-      title: Text(isNew ? '新增知识条目' : '编辑知识条目'),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              if (_error != null)
-                Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
-              DropdownButtonFormField<String>(
-                  value: widget.categories.any((c) => c['id'] == _category)
-                      ? _category
-                      : '',
-                  decoration: const InputDecoration(labelText: '知识分类'),
-                  items: [
-                    const DropdownMenuItem(value: '', child: Text('未分类')),
-                    for (final c in widget.categories)
-                      DropdownMenuItem(
-                          value: c['id'].toString(),
-                          child: Text(c['name'].toString()))
-                  ],
-                  onChanged: (v) => setState(() => _category = v ?? '')),
-              if (widget.categories.isEmpty) ...[
-                const SizedBox(height: 6),
-                if (widget.onManageCategories != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _busy ? null : widget.onManageCategories,
-                      icon: const Icon(Icons.category_outlined, size: 16),
-                      label: const Text('还没有分类，去添加'),
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ),
-                  )
-                else
-                  Text(
-                    '还没有知识分类。分类由主管在知识库中添加。',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+    return LuminousDialog(
+      title: isNew ? '新增知识条目' : '编辑知识条目',
+      subtitle: '用于 AI 智能回复与客服快捷引用',
+      icon: Icons.menu_book_rounded,
+      palette: KeenChatIconPalettes.knowledge,
+      width: 540,
+      busy: _busy,
+      error: _error,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          LuminousDropdownField<String>(
+              label: '知识分类',
+              value: widget.categories.any((c) => c['id'] == _category)
+                  ? _category
+                  : '',
+              options: [
+                const LuminousDropdownOption(
+                  value: '',
+                  label: '未分类',
+                  icon: Icons.folder_open_rounded,
+                  palette: KeenChatIconPalettes.settings,
+                ),
+                for (final c in widget.categories)
+                  LuminousDropdownOption(
+                    value: c['id'].toString(),
+                    label: c['name'].toString(),
+                    icon: Icons.menu_book_rounded,
+                    palette: KeenChatIconPalettes.knowledge,
                   ),
               ],
-              const SizedBox(height: 12),
-              TextField(
-                controller: _title,
-                decoration: const InputDecoration(
-                  labelText: '标题',
-                  hintText: '例如：发货时间说明',
+              onChanged: (v) => setState(() => _category = v)),
+          if (widget.categories.isEmpty) ...[
+            const SizedBox(height: 6),
+            if (widget.onManageCategories != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _busy ? null : widget.onManageCategories,
+                  icon: const Icon(Icons.category_outlined, size: 16),
+                  label: const Text('还没有分类，去添加'),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _content,
-                minLines: 5,
-                maxLines: 12,
-                decoration: const InputDecoration(
-                  labelText: '内容',
-                  hintText: '写清楚事实与口径。AI 会基于这段内容回答，越具体越准确。',
-                  alignLabelWithHint: true,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _examples,
-                minLines: 3,
-                maxLines: 6,
-                decoration: const InputDecoration(
-                  labelText: '客户可能的问法（每行一条）',
-                  hintText: '什么时候发货\n多久能到',
-                  alignLabelWithHint: true,
-                ),
-              ),
-              const SizedBox(height: 10),
+              )
+            else
               Text(
-                '标题在同一个企业内唯一，重复标题请编辑原条目。',
+                '还没有知识分类。分类由主管在知识库中添加。',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-            ],
+          ],
+          const SizedBox(height: 14),
+          LuminousFormField(
+            label: '标题',
+            required: true,
+            child: TextField(
+              controller: _title,
+              decoration: const InputDecoration(
+                hintText: '例如：发货时间说明',
+              ),
+            ),
           ),
-        ),
+          const SizedBox(height: 14),
+          LuminousFormField(
+            label: '内容',
+            required: true,
+            child: TextField(
+              controller: _content,
+              minLines: 5,
+              maxLines: 12,
+              decoration: const InputDecoration(
+                hintText: '写清楚事实与口径。AI 会基于这段内容回答，越具体越准确。',
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          LuminousFormField(
+            label: '客户可能的问法（每行一条）',
+            helper: '标题在同一个企业内唯一，重复标题请编辑原条目。',
+            child: TextField(
+              controller: _examples,
+              minLines: 3,
+              maxLines: 6,
+              decoration: const InputDecoration(
+                hintText: '什么时候发货\n多久能到',
+              ),
+            ),
+          ),
+        ],
       ),
       actions: <Widget>[
-        TextButton(
+        OutlinedButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
           child: const Text('取消'),
         ),
-        FilledButton(
-          onPressed: _busy
-              ? null
-              : () async {
-                  final title = _title.text.trim();
-                  final content = _content.text.trim();
-                  if (title.isEmpty || content.isEmpty) {
-                    setState(() => _error = "请填写标题和内容");
-                    return;
-                  }
-                  setState(() {
-                    _busy = true;
-                    _error = null;
-                  });
-                  try {
-                    await widget.onSave(
-                      _KnowledgeDraft(
-                        title: title,
-                        categoryId: _category,
-                        content: content,
-                        examples: _examples.text
-                            .split('\n')
-                            .map((line) => line.trim())
-                            .where((line) => line.isNotEmpty)
-                            .toList(growable: false),
-                      ),
-                    );
-                    if (mounted) Navigator.of(context).pop(true);
-                  } catch (e) {
-                    if (mounted)
-                      setState(() {
-                        _busy = false;
-                        _error = '保存失败，请修改后重试：$e';
-                      });
-                  }
-                },
-          child: const Text('保存'),
+        LuminousPrimaryButton(
+          label: '保存',
+          busy: _busy,
+          onPressed: () async {
+            final title = _title.text.trim();
+            final content = _content.text.trim();
+            if (title.isEmpty || content.isEmpty) {
+              setState(() => _error = '请填写标题和内容');
+              return;
+            }
+            setState(() {
+              _busy = true;
+              _error = null;
+            });
+            try {
+              await widget.onSave(
+                _KnowledgeDraft(
+                  title: title,
+                  categoryId: _category,
+                  content: content,
+                  examples: _examples.text
+                      .split('\n')
+                      .map((line) => line.trim())
+                      .where((line) => line.isNotEmpty)
+                      .toList(growable: false),
+                ),
+              );
+              if (mounted) Navigator.of(context).pop(true);
+            } catch (e) {
+              if (mounted) {
+                setState(() {
+                  _busy = false;
+                  _error = '保存失败，请修改后重试：$e';
+                });
+              }
+            }
+          },
         ),
       ],
     );

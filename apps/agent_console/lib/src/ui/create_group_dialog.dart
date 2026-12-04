@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 
 /// 创建规则与字段校验集中在弹窗内；失败保留填写内容。
 class CreateGroupDialog extends StatefulWidget {
@@ -129,30 +131,21 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final noInbox = _kind == 'SERVICE' && widget.inboxes.isEmpty;
-    return PopScope(
-        canPop: !_busy,
-        child: AlertDialog(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-            contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-            actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-            insetPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            title: const Text('创建群聊'),
-            content: SizedBox(
-                width: 560,
-                child: SingleChildScrollView(
-                    child: Form(
-                        key: _form,
-                        child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text('先选择沟通对象，再填写群名称。你将成为这个群的群主。',
-                                  style: theme.textTheme.bodySmall),
-                              const SizedBox(height: 16),
-                              _label('1. 选择群类型'),
+    return LuminousDialog(
+        title: '创建群聊',
+        subtitle: '先选择沟通对象，再填写群名称。你将成为这个群的群主。',
+        icon: Icons.groups_rounded,
+        palette: KeenChatIconPalettes.groups,
+        width: 560,
+        busy: _busy,
+        error: _error,
+        content: Form(
+            key: _form,
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _label('1. 选择群类型'),
                               LayoutBuilder(builder: (context, constraints) {
                                 final internal = _kindCard(
                                     'INTERNAL',
@@ -212,22 +205,20 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                                       child: const Text(
                                           '你还没有可用的客服入口，暂时不能创建客户服务群。请联系主管为你分配入口权限，或切换为内部协作群。'))
                                 else
-                                  DropdownButtonFormField<String>(
-                                      value: _inbox,
-                                      isExpanded: true,
-                                      decoration: _decoration('请选择客服入口'),
-                                      items: widget.inboxes
-                                          .map((i) => DropdownMenuItem(
-                                              value: i.id,
-                                              child: Text(i.name,
-                                                  overflow:
-                                                      TextOverflow.ellipsis)))
-                                          .toList(),
-                                      onChanged: _busy
-                                          ? null
-                                          : (v) => setState(() => _inbox = v),
-                                      validator: (v) =>
-                                          v == null ? '请选择有接待权限的客服入口' : null),
+                                  LuminousDropdownField<String>(
+                                      value: _inbox ?? widget.inboxes.first.id,
+                                      enabled: !_busy,
+                                      options: [
+                                        for (final i in widget.inboxes)
+                                          LuminousDropdownOption(
+                                            value: i.id,
+                                            label: i.name,
+                                            icon: Icons.inbox_rounded,
+                                            palette: KeenChatIconPalettes.inbox,
+                                          ),
+                                      ],
+                                      onChanged: (v) =>
+                                          setState(() => _inbox = v)),
                                 if (!noInbox)
                                   const Padding(
                                       padding: EdgeInsets.only(top: 8),
@@ -258,26 +249,16 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                                         if (_kind == 'INTERNAL')
                                           const Text('• 内部协作群不能邀请客户。')
                                       ])),
-                              if (_error != null)
-                                Padding(
-                                    padding: const EdgeInsets.only(top: 12),
-                                    child: Text(_error!,
-                                        style: TextStyle(
-                                            color: theme.colorScheme.error))),
-                            ])))),
-            actions: [
-              TextButton(
-                  onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                  child: const Text('取消')),
-              FilledButton.icon(
-                  onPressed: _busy || noInbox ? null : _create,
-                  icon: _busy
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.add, size: 18),
-                  label: Text(_busy ? '正在创建' : '创建并进入群聊'))
-            ]));
+                            ])),
+        actions: [
+          OutlinedButton(
+              onPressed: _busy ? null : () => Navigator.of(context).pop(),
+              child: const Text('取消')),
+          LuminousPrimaryButton(
+              label: '创建并进入群聊',
+              busyLabel: '正在创建…',
+              busy: _busy,
+              onPressed: _busy || noInbox ? null : _create),
+        ]);
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 
 import 'package:tongyu_agent_console/src/api/models.dart';
@@ -120,35 +121,39 @@ class _StatsPageState extends State<StatsPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (overview?.isTenantWide ?? false) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEEF2FF),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFC7D2FE)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<int>(
-                      value: _days,
-                      isDense: true,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF4338CA),
-                      ),
-                      items: const <DropdownMenuItem<int>>[
-                        DropdownMenuItem<int>(value: 7, child: Text('近 7 天')),
-                        DropdownMenuItem<int>(value: 14, child: Text('近 14 天')),
-                        DropdownMenuItem<int>(value: 30, child: Text('近 30 天')),
-                        DropdownMenuItem<int>(value: 90, child: Text('近 90 天')),
-                      ],
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setState(() => _days = value);
-                        _load();
-                      },
+                LuminousCompactDropdown<int>(
+                  value: _days,
+                  tooltip: '统计周期',
+                  options: const <LuminousDropdownOption<int>>[
+                    LuminousDropdownOption<int>(
+                      value: 7,
+                      label: '近 7 天',
+                      icon: Icons.today_rounded,
+                      palette: KeenChatIconPalettes.analytics,
                     ),
-                  ),
+                    LuminousDropdownOption<int>(
+                      value: 14,
+                      label: '近 14 天',
+                      icon: Icons.date_range_rounded,
+                      palette: KeenChatIconPalettes.overview,
+                    ),
+                    LuminousDropdownOption<int>(
+                      value: 30,
+                      label: '近 30 天',
+                      icon: Icons.calendar_month_rounded,
+                      palette: KeenChatIconPalettes.inbox,
+                    ),
+                    LuminousDropdownOption<int>(
+                      value: 90,
+                      label: '近 90 天',
+                      icon: Icons.insights_rounded,
+                      palette: KeenChatIconPalettes.ai,
+                    ),
+                  ],
+                  onChanged: (value) {
+                    setState(() => _days = value);
+                    _load();
+                  },
                 ),
                 const SizedBox(width: 10),
               ],

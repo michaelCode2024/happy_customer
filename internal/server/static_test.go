@@ -34,6 +34,7 @@ func TestStaticRoutes(t *testing.T) {
 		"console/assets/fonts/NotoSansSC-Regular.otf": "font-bytes",
 		"website/index.html":                          `<title>通语 TongYu</title><a href="/console/?surface=agent">登录</a>`,
 		"website/site.css":                            "body{margin:0}",
+		"website/favicon.ico":                         "ico-bytes",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(path)), []byte(content), 0644); err != nil {
 			t.Fatal(err)
@@ -50,6 +51,7 @@ func TestStaticRoutes(t *testing.T) {
 		{path: "/widget.js", content: "window.TongYu", status: 200},
 		{path: "/", content: "通语 TongYu", status: 200},
 		{path: "/website/site.css", content: "margin:0", status: 200},
+		{path: "/favicon.ico", content: "ico-bytes", status: 200},
 		{path: "/website/missing.js", status: 404},
 		{path: "/unknown", status: 404},
 		{path: "/api/unknown", status: 404},
@@ -57,7 +59,7 @@ func TestStaticRoutes(t *testing.T) {
 		{path: "/console/main.dart.js", content: "console.log", status: 200},
 		{path: "/console/unavailable.js", status: 404},
 		{path: "/console/unknown/route", content: `/console/`, status: 200},
-		{path: "/h5/demo-web", content: `"demo-web"`, status: 200},
+		{path: "/h5/demo-web", content: `favicon-64.png`, status: 200},
 		{path: "/h5/key%3Fwith%23symbols", content: `"key?with#symbols"`, status: 200},
 		{path: "/h5/%22%3Cscript%3E", content: `\u003cscript`, status: 200},
 	} {

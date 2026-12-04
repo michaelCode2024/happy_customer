@@ -406,6 +406,7 @@ class MobileMoreHubPage extends StatelessWidget {
     this.agentName,
     this.tenantName,
     this.onOpenSettings,
+    this.onSignOut,
     this.header,
   });
 
@@ -413,6 +414,9 @@ class MobileMoreHubPage extends StatelessWidget {
   final String? agentName;
   final String? tenantName;
   final VoidCallback? onOpenSettings;
+
+  /// 点击底部独立「退出登录」卡片时的确认回调。
+  final VoidCallback? onSignOut;
 
   /// 页顶附加入口（如网页版「系统更新」），避免埋进设置子页后找不到。
   final Widget? header;
@@ -547,6 +551,63 @@ class MobileMoreHubPage extends StatelessWidget {
                         group: '个人设置',
                         icon: Icons.settings_outlined,
                         onTap: onOpenSettings!,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (onSignOut != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+                  child: Material(
+                    color: card,
+                    borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      splashFactory: NoSplash.splashFactory,
+                      splashColor: Colors.transparent,
+                      highlightColor: Colors.transparent,
+                      hoverColor: const Color(0x0FE11D48),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        onSignOut!();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 13),
+                        child: Row(
+                          children: [
+                            const KeenChatColorBadge(
+                              icon: Icons.logout_rounded,
+                              palette: KeenChatIconPalettes.enterprise,
+                              size: 32,
+                              iconSize: 16,
+                              radius: 9,
+                              elevated: false,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                AppLocale.tr('退出登录', 'Sign Out'),
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark
+                                      ? const Color(0xFFFDA4AF)
+                                      : const Color(0xFFE11D48),
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: isDark
+                                  ? const Color(0xFFFDA4AF)
+                                  : const Color(0xFFE11D48),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

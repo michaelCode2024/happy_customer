@@ -409,13 +409,29 @@ Widget messageSoundButton({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
       ),
     );
 
-Widget messageAlertSettings({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
-    _AlertSettings(api: api, onTestInAppPush: onTestInAppPush);
+/// 构建网页端消息声音与桌面通知设置面板。
+///
+/// [frameless] 为 true 时隐藏外层白卡边框，供设置页直接内嵌在统一卡片中。
+Widget messageAlertSettings({
+  TongYuApi? api,
+  VoidCallback? onTestInAppPush,
+  bool frameless = false,
+}) =>
+    _AlertSettings(
+      api: api,
+      onTestInAppPush: onTestInAppPush,
+      frameless: frameless,
+    );
 
 class _AlertSettings extends StatefulWidget {
-  const _AlertSettings({this.api, this.onTestInAppPush});
+  const _AlertSettings({
+    this.api,
+    this.onTestInAppPush,
+    this.frameless = false,
+  });
   final TongYuApi? api;
   final VoidCallback? onTestInAppPush;
+  final bool frameless;
   @override
   State<_AlertSettings> createState() => _AlertSettingsState();
 }
@@ -452,45 +468,72 @@ class _AlertSettingsState extends State<_AlertSettings> {
               },
               onTestInAppPush: widget.onTestInAppPush,
               status: _soundStatus,
+              frameless: widget.frameless,
             ),
             const SizedBox(height: 12),
-            SwitchListTile(
-                title: const Text('桌面通知'),
-                subtitle: Text(_status ?? '离开当前页面时提醒。允许后会同时打开浏览器推送，关掉标签也能收到'),
-                value:
-                    html.window.localStorage['tongyu.desktopAlerts'] == 'on' &&
-                        html.Notification.permission == 'granted',
-                onChanged: (v) async {
-                  if (!v) {
-                    setState(() => html
-                        .window.localStorage['tongyu.desktopAlerts'] = 'off');
-                    _publishDeskAlerts();
-                    final api = widget.api;
-                    if (api == null) return;
-                    final message = await disableBackgroundPush(api);
-                    if (!mounted) return;
-                    if (message != '后台消息提醒已关闭') {
-                      html.window.localStorage['tongyu.desktopAlerts'] = 'on';
-                      _publishDeskAlerts();
-                    }
-                    setState(() => _status = message);
-                    notifyPushStateChanged();
-                    return;
-                  }
-                  if (!html.Notification.supported) {
-                    setState(() => _status = '当前浏览器不支持桌面通知');
-                    return;
-                  }
-                  final api = widget.api;
-                  if (api == null) return;
-                  final opening = enableBackgroundPush(api);
-                  setState(() => _status = '请在 Chrome 弹窗中允许通知');
-                  final message = await opening;
-                  if (!mounted) return;
-                  rememberDeskAlerts();
-                  if (!mounted) return;
-                  setState(() => _status = message);
-                  notifyPushStateChanged();
-                }),
+            Builder(builder: (context) {
+              final scheme = Theme.of(context).colorScheme;
+              final desktopEnabled =
+                  html.window.localStorage['tongyu.desktopAlerts'] == 'on' &&
+                      html.Notification.permission == 'granted';
+              final tile = Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 2),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    title: const Text('桌面通知'),
+                    subtitle: Text(
+                        _status ?? '离开当前页面时提醒。允许后会同时打开浏览器推送，关掉标签也能收到'),
+                    value: desktopEnabled,
+                    onChanged: (v) async {
+                      if (!v) {
+                        setState(() => html
+                            .window.localStorage['tongyu.desktopAlerts'] = 'off');
+                        _publishDeskAlerts();
+                        final api = widget.api;
+                        if (api == null) return;
+                        final message = await disableBackgroundPush(api);
+                        if (!mounted) return;
+                        if (message != '后台消息提醒已关闭') {
+                          html.window.localStorage['tongyu.desktopAlerts'] =
+                              'on';
+                          _publishDeskAlerts();
+                        }
+                        setState(() => _status = message);
+                        notifyPushStateChanged();
+                        return;
+                      }
+                      if (!html.Notification.supported) {
+                        setState(() => _status = '当前浏览器不支持桌面通知');
+                        return;
+                      }
+                      final api = widget.api;
+                      if (api == null) return;
+                      final opening = enableBackgroundPush(api);
+                      setState(() => _status = '请在 Chrome 弹窗中允许通知');
+                      final message = await opening;
+                      if (!mounted) return;
+                      rememberDeskAlerts();
+                      if (!mounted) return;
+                      setState(() => _status = message);
+                      notifyPushStateChanged();
+                    }),
+              );
+              return Container(
+                decoration: BoxDecoration(
+                  color: widget.frameless
+                      ? scheme.surfaceContainerHighest.withAlpha(45)
+                      : scheme.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                      color: scheme.outlineVariant
+                          .withAlpha(widget.frameless ? 120 : 255)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: tile,
+              );
+            }),
           ]));
 }

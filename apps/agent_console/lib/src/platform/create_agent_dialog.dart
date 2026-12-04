@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 
@@ -113,17 +115,23 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
                               (v ?? '').length < 8 ? '初始密码至少 8 位' : null)),
                   ConsoleField('账户角色',
                       required: true,
-                      child: DropdownButtonFormField<String>(
-                          isExpanded: true,
+                      child: LuminousDropdownField<String>(
                           value: _role,
-                          items: const [
-                            DropdownMenuItem(
-                                value: 'AGENT', child: Text('客服坐席')),
-                            DropdownMenuItem(
-                                value: 'SUPERVISOR', child: Text('客服主管'))
+                          options: const [
+                            LuminousDropdownOption(
+                              value: 'AGENT',
+                              label: '客服坐席',
+                              icon: Icons.support_agent_rounded,
+                              palette: KeenChatIconPalettes.inbox,
+                            ),
+                            LuminousDropdownOption(
+                              value: 'SUPERVISOR',
+                              label: '客服主管',
+                              icon: Icons.admin_panel_settings_rounded,
+                              palette: KeenChatIconPalettes.enterprise,
+                            ),
                           ],
-                          onChanged: (v) =>
-                              setState(() => _role = v ?? _role))),
+                          onChanged: (v) => setState(() => _role = v))),
                 ])),
             const SizedBox(height: 20),
             Text('账号不会发送邀请邮件，请将登录信息交给对应成员。',

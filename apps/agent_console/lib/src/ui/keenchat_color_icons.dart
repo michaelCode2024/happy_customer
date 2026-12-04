@@ -1269,3 +1269,112 @@ class KeenChatSoftIconButton extends StatelessWidget {
     );
   }
 }
+
+/// KeenChat 3D 彩色磨砂玻璃高频功能图标枚举。
+///
+/// 对应 `assets/icons/` 下的透明圆角方章资源，用于顶栏与会话工作区高频操作按钮。
+enum KeenChat3dAsset {
+  /// 消息通知铃铛。
+  bellNotify('assets/icons/bell_notify.png', KeenChatGlyph.bellInbox,
+      KeenChatIconPalettes.knowledge),
+
+  /// 声音提醒扬声器。
+  soundAlert('assets/icons/sound_alert.png', KeenChatGlyph.soundOn,
+      KeenChatIconPalettes.overview),
+
+  /// 客户资料名片。
+  visitorProfile('assets/icons/visitor_profile.png', KeenChatGlyph.profile,
+      KeenChatIconPalettes.overview),
+
+  /// 会话搜索放大镜。
+  searchGlass('assets/icons/search_glass.png', KeenChatGlyph.search,
+      KeenChatIconPalettes.inbox),
+
+  /// 更多操作菜单。
+  moreActions('assets/icons/more_actions.png', KeenChatGlyph.more,
+      KeenChatIconPalettes.ai),
+
+  /// AI 智能助手星芒。
+  aiSparkle('assets/icons/ai_sparkle.png', KeenChatGlyph.aiSparkle,
+      KeenChatIconPalettes.ai);
+
+  const KeenChat3dAsset(this.assetPath, this.fallbackGlyph, this.palette);
+
+  final String assetPath;
+  final KeenChatGlyph fallbackGlyph;
+  final KeenChatIconPalette palette;
+}
+
+/// 3D 彩色磨砂玻璃圆角方章图标组件。
+///
+/// 优先渲染高分辨率透明圆角方章 PNG，在无资源包的测试环境下自动回退为双色调矢量图标；
+/// [active] 为 true 时叠加主色微光边框，方便识别选中或展开状态。
+class KeenChat3dGlassIcon extends StatelessWidget {
+  /// 构造一枚 3D 彩色磨砂玻璃圆角方章图标。
+  ///
+  /// [asset] 指定功能图标枚举，[size] 为渲染尺寸（默认 30px），
+  /// [active] 控制激活态光晕描边，[opacity] 控制整体透明度。
+  const KeenChat3dGlassIcon({
+    super.key,
+    required this.asset,
+    this.size = 30,
+    this.active = false,
+    this.opacity = 1.0,
+  });
+
+  final KeenChat3dAsset asset;
+  final double size;
+  final bool active;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = (size * 0.26).clamp(6.0, 12.0);
+    return Opacity(
+      opacity: opacity,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(
+            color: active
+                ? asset.palette.gradientEnd.withAlpha(185)
+                : const Color(0xFFE2E7FF),
+            width: active ? 1.4 : 0.9,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: active
+                  ? asset.palette.glowColor
+                  : const Color(0x14131B2E),
+              blurRadius: active ? 10 : 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius - 0.5),
+          child: Image.asset(
+            asset.assetPath,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.high,
+            errorBuilder: (_, __, ___) => ColoredBox(
+              color: asset.palette.resolvedSoftBg,
+              child: Center(
+                child: KeenChatVectorIcon(
+                  glyph: asset.fallbackGlyph,
+                  color: asset.palette.foregroundOnSoft,
+                  size: size * 0.54,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

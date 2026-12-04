@@ -48,6 +48,11 @@ index_html = index_html.replace(
     "tongyuAppendBootstrap('flutter_bootstrap.js')",
     f"tongyuAppendBootstrap('flutter_bootstrap.js?release={release}')",
 )
+index_html = re.sub(
+    r"tongyuAppendBootstrap\('flutter_bootstrap\.js\?v='\s*\+\s*bust\)",
+    f"tongyuAppendBootstrap('flutter_bootstrap.js?release={release}')",
+    index_html,
+)
 index_html = index_html.replace(
     'src="pwa-client.js"',
     f'src="pwa-client.js?release={release}"',
@@ -65,6 +70,8 @@ files = [
     'flutter_bootstrap.js',
     'manifest.json',
     'favicon.svg',
+    'favicon.png',
+    'favicon.ico',
     'pwa-client.js',
     'push-client.js',
 ]

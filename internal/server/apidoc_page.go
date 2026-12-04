@@ -12,6 +12,9 @@ var openAPIPage = template.Must(template.New("openapi").Parse(`<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>{{.Title}}</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261204b">
+<link rel="icon" type="image/svg+xml" href="/website/logo.svg?v=20261204b">
+<link rel="shortcut icon" href="/favicon.ico?v=20261204b">
 <style>
 :root{
   --bg:#FAF8FF; --panel:#FFFFFF; --ink:#131B2E; --ink2:#2E364D; --muted:#4A5568;
@@ -34,7 +37,7 @@ header.top{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.88);
 .bar{max-width:1400px;margin:0 auto;padding:0 24px;height:62px;display:flex;align-items:center;gap:18px}
 .brand{display:flex;align-items:center;gap:11px;color:inherit;min-width:0}
 .brand:hover{text-decoration:none}
-.mark{width:32px;height:32px;flex:none;display:block}
+.mark{width:32px;height:32px;flex:none;display:block;border-radius:8px;object-fit:contain}
 .brand-name{font-size:16px;font-weight:700;letter-spacing:.4px;white-space:nowrap}
 .doc-pick{position:relative;display:flex;align-items:center}
 .doc-pick select{appearance:none;-webkit-appearance:none;height:32px;padding:0 30px 0 11px;
@@ -281,13 +284,7 @@ footer a{color:var(--muted)}
 <body>
 <header class="top"><div class="bar">
   <a class="brand" href="/docs">
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-      <defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#3f6bff"/><stop offset="1" stop-color="#1f3fd0"/>
-      </linearGradient></defs>
-      <rect width="32" height="32" rx="9" fill="url(#mk)"/>
-      <path d="M9 10.6h14v8.6h-7.1L11.6 22v-2.8H9z" fill="#fff"/>
-    </svg>
+    <img class="mark" src="/website/logo.png?v=20261204b" width="32" height="32" alt="">
     <span class="brand-name">KeenChat</span>
   </a>
   <div class="doc-pick">

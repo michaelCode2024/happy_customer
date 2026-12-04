@@ -13,11 +13,42 @@
   };
   var cachedCatalog = null;
 
+  /** 六语种对应的展示币种与对美元参考汇率表。 */
+  var CURRENCY_BY_LANG = {
+    en: { code: 'USD', symbol: '$', rate: 1.0, zeroDecimals: false },
+    zh: { code: 'CNY', symbol: '¥', rate: 7.25, zeroDecimals: false },
+    es: { code: 'EUR', symbol: '€', rate: 0.92, zeroDecimals: false },
+    ja: { code: 'JPY', symbol: '¥', rate: 152.0, zeroDecimals: true },
+    ko: { code: 'KRW', symbol: '₩', rate: 1400.0, zeroDecimals: true },
+    pt: { code: 'BRL', symbol: 'R$', rate: 5.80, zeroDecimals: false },
+  };
+
+  /** 按当前语种将美元金额换算并格式化为本地货币字符串。 */
+  function formatLocalPrice(usdAmount, lang) {
+    var spec = CURRENCY_BY_LANG[lang] || CURRENCY_BY_LANG.en;
+    var n = Number(usdAmount);
+    if (!Number.isFinite(n)) return String(usdAmount || '');
+    var converted = n * spec.rate;
+    if (spec.code === 'USD') {
+      return spec.symbol + Number(converted.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+    if (spec.zeroDecimals || Math.abs(converted) >= 100) {
+      return spec.symbol + Math.round(converted).toLocaleString('en-US');
+    }
+    return spec.symbol + Number(converted.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+
+  /** 将美元/USDT 金额格式化为紧凑数字串。 */
+  function formatUsdt(usdAmount) {
+    var n = Number(usdAmount);
+    return Number.isFinite(n) ? Number(n.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(usdAmount || '');
+  }
+
   var DICT = {
     en: {
       htmlLang: 'en',
       docTitle: 'KeenChat · Self-Hosted AI Live Chat & 2-Way Telegram Support',
-      brandHtml: '<img src="/website/logo.svg" width="36" height="36" alt=""><strong>KeenChat</strong><span>AI &amp; Telegram Support</span>',
+      brandHtml: '<img src="/website/logo.svg?v=20261204b" width="36" height="36" alt=""><strong>KeenChat</strong><span>AI &amp; Telegram Support</span>',
       navLinks: '<a class="is-ai" href="#ai"><span class="spark" aria-hidden="true"></span>AI Reception</a><a href="#product">Features</a><a href="#integrate">Integrations</a><a href="#plans">Pricing</a><a href="/docs">API Docs</a><a href="/website/help.html" data-open="support">Support</a>',
       navDownloads: 'Downloads',
       navLogin: 'Sign In',
@@ -53,7 +84,7 @@
     es: {
       htmlLang: 'es',
       docTitle: 'KeenChat · Chat en Vivo con IA y Soporte Bidireccional en Telegram',
-      brandHtml: '<img src="/website/logo.svg" width="36" height="36" alt=""><strong>KeenChat</strong><span>IA y Soporte en Telegram</span>',
+      brandHtml: '<img src="/website/logo.svg?v=20261204b" width="36" height="36" alt=""><strong>KeenChat</strong><span>IA y Soporte en Telegram</span>',
       navLinks: '<a class="is-ai" href="#ai"><span class="spark" aria-hidden="true"></span>Recepción IA</a><a href="#product">Funciones</a><a href="#integrate">Integración</a><a href="#plans">Precios</a><a href="/docs">API</a><a href="/website/help.html" data-open="support">Soporte</a>',
       navDownloads: 'Descargas',
       navLogin: 'Iniciar sesión',
@@ -71,25 +102,25 @@
         '<li><span class="step">4</span><h3>Mejora Continua</h3><p>Agrupa dudas no resueltas de los últimos 30 días para añadirlas en 1 clic.</p></li>',
       productHead: '<h2>Una Sola Consola + Puente Bidireccional con Telegram</h2><p>Desarrollado en Go + Flutter con consumo mínimo de RAM y alertas instantáneas en Web, Android, iOS y Telegram.</p>',
       integrateHead: '<h2>Integración en 1 Línea para Web, Shopify o WordPress</h2><p>Copia una etiqueta script ligera sin afectar la velocidad de tu tienda online.</p>',
-      plansHead: '<h2>Planes Empresariales Transparentes Sin Impuesto por Agente</h2><p>Comienza con pago mensual flexible o elige nuestros planes anuales con agentes ilimitados: Cloud ($3,999/año) o VPS Privado ($9,999/año).</p>',
+      plansHead: '<h2>Planes Empresariales Transparentes Sin Impuesto por Agente</h2><p>Comienza con pago mensual flexible o elige nuestros planes anuales con agentes ilimitados: Cloud (€3,679/año) o VPS Privado (€9,199/año).</p>',
       footerBottom: '<span>KeenChat · Plataforma de Chat con IA y Telegram</span><span>Multilenguaje: EN · 中文 · ES · JA · KO · PT</span>',
       starterTitle: 'Plan Mensual de Equipo',
       starterDesc: 'Inicio flexible mes a mes para equipos en crecimiento',
       starterItems: ['Chat en vivo para Web, Shopify y WordPress + IA', 'Alertas instantáneas y respuestas en Telegram', 'API abierta y puesta en marcha rápida'],
-      starterCta: 'Empezar ($399/mes)',
+      starterCta: 'Empezar (€367/mes)',
       growthTitle: 'Cloud Administrado (Anual)',
-      growthDesc: 'Agentes ilimitados (~$333.2/mes) · IA 24/7 + Telegram',
-      growthItems: ['Agentes ilimitados · $0 por asiento extra', 'Base de conocimientos IA + Copiloto', 'Respuestas bidireccionales en Telegram · hasta 3 dominios'],
-      growthCta: 'Activar ($3,999/año)',
-      proTitle: 'VPS Privado ($9,999/año)',
+      growthDesc: 'Agentes ilimitados (~€307/mes) · IA 24/7 + Telegram',
+      growthItems: ['Agentes ilimitados · €0 por asiento extra', 'Base de conocimientos IA + Copiloto', 'Respuestas bidireccionales en Telegram · hasta 3 dominios'],
+      growthCta: 'Activar (€3,679/año)',
+      proTitle: 'VPS Privado (€9,199/año)',
       proDesc: 'Despliegue en servidor propio · 100% soberanía de datos',
       proItems: ['Despliegue dedicado Go + Flutter + Widget', '100% Marca Blanca · Agentes y dominios ilimitados', 'SSO de visitantes, archivo S3 y soporte 1a1'],
-      proCta: 'Solicitar VPS ($9,999/año)',
+      proCta: 'Solicitar VPS (€9,199/año)',
     },
     ja: {
       htmlLang: 'ja',
       docTitle: 'KeenChat · 自社ホスト可能な AI チャット＆Telegram 双方向カスタマーサポート',
-      brandHtml: '<img src="/website/logo.svg" width="36" height="36" alt=""><strong>KeenChat</strong><span>AI &amp; Telegram サポート</span>',
+      brandHtml: '<img src="/website/logo.svg?v=20261204b" width="36" height="36" alt=""><strong>KeenChat</strong><span>AI &amp; Telegram サポート</span>',
       navLinks: '<a class="is-ai" href="#ai"><span class="spark" aria-hidden="true"></span>AI 自動応答</a><a href="#product">機能一覧</a><a href="#integrate">導入方法</a><a href="#plans">料金プラン</a><a href="/docs">API 文書</a><a href="/website/help.html" data-open="support">サポート</a>',
       navDownloads: 'アプリ',
       navLogin: 'ログイン',
@@ -107,25 +138,25 @@
         '<li><span class="step">4</span><h3>未解決質問の自動集計</h3><p>過去 30 日間の未解決質問を頻度順に表示し、ワンクリックで追記。</p></li>',
       productHead: '<h2>統合ワークベンチ + モバイル＆Telegram 連携</h2><p>Go + Flutter 採用で低メモリ動作。Web・Android・iOS PWA で通知を逃しません。</p>',
       integrateHead: '<h2>タグ 1 行で Web サイト・Shopify・WordPress に導入</h2><p>軽量スクリプトを貼り付けるだけで、PC・スマホ・アプリすべてに対応します。</p>',
-      plansHead: '<h2>席数課金なしの明快な法人料金プラン</h2><p>柔軟な月額チーム導入から、席数無制限のマネージドクラウド年額 ($3,999/年)・専用 VPS 導入 ($9,999/年) まで選択可能。</p>',
+      plansHead: '<h2>席数課金なしの明快な法人料金プラン</h2><p>柔軟な月額チーム導入から、席数無制限のマネージドクラウド年額 (¥607,848/年)・専用 VPS 導入 (¥1,519,848/年) まで選択可能。</p>',
       footerBottom: '<span>KeenChat · AI チャット＆カスタマーサポート基盤</span><span>多言語対応: EN · 中文 · ES · JA · KO · PT</span>',
       starterTitle: 'チーム月額プラン',
       starterDesc: 'まずは月額から始めたい成長チーム向け',
       starterItems: ['Web / Shopify / WordPress チャット + AI ナレッジ', 'Telegram 即時通知＆双方向返信', 'オープン API と迅速な導入'],
-      starterCta: '利用開始 ($399/月)',
+      starterCta: '利用開始 (¥60,648/月)',
       growthTitle: 'マネージドクラウド (年額)',
-      growthDesc: '席数無制限 (月換算約 $333.2) · 24 時間 AI 応答',
+      growthDesc: '席数無制限 (月換算約 ¥50,646) · 24 時間 AI 応答',
       growthItems: ['オペレーター席数無制限・追加席課金ゼロ', 'AI ナレッジベース＆返信アシスタント', 'Telegram 双方向返信・最大 3 ドメイン対応'],
-      growthCta: '今すぐ契約 ($3,999/年)',
-      proTitle: 'プライベート VPS 導入 ($9,999/年)',
+      growthCta: '今すぐ契約 (¥607,848/年)',
+      proTitle: 'プライベート VPS 導入 (¥1,519,848/年)',
       proDesc: '自社専用サーバー環境・データ完全主権',
       proItems: ['Go + Flutter + Widget フル環境専有構築', '完全ホワイトラベル・席数＆ドメイン無制限', 'SSO 認証・S3 保管・専任エンジニア支援'],
-      proCta: '専用導入を相談 ($9,999/年)',
+      proCta: '専用導入を相談 (¥1,519,848/年)',
     },
     ko: {
       htmlLang: 'ko',
       docTitle: 'KeenChat · 자체 호스팅 AI 실시간 채팅 & Telegram 양방향 고객지원',
-      brandHtml: '<img src="/website/logo.svg" width="36" height="36" alt=""><strong>KeenChat</strong><span>AI &amp; Telegram 고객지원</span>',
+      brandHtml: '<img src="/website/logo.svg?v=20261204b" width="36" height="36" alt=""><strong>KeenChat</strong><span>AI &amp; Telegram 고객지원</span>',
       navLinks: '<a class="is-ai" href="#ai"><span class="spark" aria-hidden="true"></span>AI 응대</a><a href="#product">기능</a><a href="#integrate">연동</a><a href="#plans">요금제</a><a href="/docs">API 문서</a><a href="/website/help.html" data-open="support">지원</a>',
       navDownloads: '다운로드',
       navLogin: '로그인',
@@ -143,25 +174,25 @@
         '<li><span class="step">4</span><h3>미해결 질문 인사이트</h3><p>답변하지 못한 질문을 자동 집계해 원클릭으로 지식에 추가합니다.</p></li>',
       productHead: '<h2>통합 워크벤치 + 모바일 Telegram 브리지</h2><p>Go + Flutter로 초저메모리 구동. 웹, Android, iOS PWA, Telegram에서 알림을 놓치지 않습니다.</p>',
       integrateHead: '<h2>웹사이트·Shopify·WordPress 한 줄 설치</h2><p>가벼운 Shadow-DOM 스크립트 한 줄만 붙여 넣거나 공식 WordPress 플러그인을 설치하세요.</p>',
-      plansHead: '<h2>좌석당 추가 과금 없는 투명한 기업 요금제</h2><p>유연한 월간 팀 요금제로 시작하거나 상담원 무제한 연간 매니지드 클라우드($3,999/년) 및 프라이빗 VPS($9,999/년)를 선택하세요.</p>',
+      plansHead: '<h2>좌석당 추가 과금 없는 투명한 기업 요금제</h2><p>유연한 월간 팀 요금제로 시작하거나 상담원 무제한 연간 매니지드 클라우드(₩5,598,600/년) 및 프라이빗 VPS(₩13,998,600/년)를 선택하세요.</p>',
       footerBottom: '<span>KeenChat · 자체 호스팅 AI 채팅 &amp; Telegram 고객지원</span><span>다국어 지원: EN · 中文 · ES · JA · KO · PT</span>',
       starterTitle: '팀 월간 플랜',
       starterDesc: '성장하는 팀을 위한 유연한 월간 구독',
       starterItems: ['웹·Shopify·WordPress 실시간 채팅 + AI 지식베이스', 'Telegram 즉시 알림 및 양방향 답장', '오픈 API 및 빠른 팀 온보딩'],
-      starterCta: '시작하기 ($399/월)',
+      starterCta: '시작하기 (₩558,600/월)',
       growthTitle: '매니지드 클라우드 (연간)',
-      growthDesc: '상담원 무제한 (월 약 $333.2) · 24시간 AI + Telegram',
-      growthItems: ['상담원 좌석 무제한 · 좌석당 과금 $0', 'pgvector AI 지식베이스 및 상담원 코파일럿', 'Telegram 양방향 실시간 응답 · 최대 3개 도메인'],
-      growthCta: '구독하기 ($3,999/년)',
-      proTitle: '프라이빗 VPS ($9,999/년)',
+      growthDesc: '상담원 무제한 (월 약 ₩466,480) · 24시간 AI + Telegram',
+      growthItems: ['상담원 좌석 무제한 · 좌석당 과금 ₩0', 'pgvector AI 지식베이스 및 상담원 코파일럿', 'Telegram 양방향 실시간 응답 · 최대 3개 도메인'],
+      growthCta: '구독하기 (₩5,598,600/년)',
+      proTitle: '프라이빗 VPS (₩13,998,600/년)',
       proDesc: '전용 프라이빗 서버 구축 · 100% 데이터 주권',
       proItems: ['Go + Flutter + Widget 전용 서버 구축', '100% 화이트라벨 · 좌석 및 도메인 무제한', '방문자 SSO 인증, S3 아카이브 및 1:1 운영 지원'],
-      proCta: '프라이빗 VPS 문의 ($9,999/년)',
+      proCta: '프라이빗 VPS 문의 (₩13,998,600/년)',
     },
     pt: {
       htmlLang: 'pt-BR',
       docTitle: 'KeenChat · Chat ao Vivo com IA e Suporte Bidirecional no Telegram',
-      brandHtml: '<img src="/website/logo.svg" width="36" height="36" alt=""><strong>KeenChat</strong><span>IA &amp; Suporte no Telegram</span>',
+      brandHtml: '<img src="/website/logo.svg?v=20261204b" width="36" height="36" alt=""><strong>KeenChat</strong><span>IA &amp; Suporte no Telegram</span>',
       navLinks: '<a class="is-ai" href="#ai"><span class="spark" aria-hidden="true"></span>Atendimento IA</a><a href="#product">Recursos</a><a href="#integrate">Integrações</a><a href="#plans">Planos</a><a href="/docs">Docs API</a><a href="/website/help.html" data-open="support">Suporte</a>',
       navDownloads: 'Downloads',
       navLogin: 'Entrar',
@@ -179,20 +210,20 @@
         '<li><span class="step">4</span><h3>Insights de Lacunas</h3><p>Agrupa perguntas sem resposta para você adicionar soluções em 1 clique.</p></li>',
       productHead: '<h2>Console Unificado + Ponte Bidirecional no Telegram</h2><p>Construído em Go + Flutter para consumo mínimo de memória e notificações instantâneas na Web, Android, iOS PWA e Telegram.</p>',
       integrateHead: '<h2>Embed em 1 Linha para Qualquer Site, Shopify ou WordPress</h2><p>Cole uma única tag de script leve em Shadow-DOM ou instale nosso plugin oficial para WordPress e WooCommerce.</p>',
-      plansHead: '<h2>Planos Empresariais Transparentes — Zero Taxa por Agente</h2><p>Comece com assinatura mensal flexível ou garanta agentes ilimitados nos planos anuais Cloud ($3,999/ano) e VPS Privado ($9,999/ano).</p>',
+      plansHead: '<h2>Planos Empresariais Transparentes — Zero Taxa por Agente</h2><p>Comece com assinatura mensal flexível ou garanta agentes ilimitados nos planos anuais Cloud (R$23,194/ano) e VPS Privado (R$57,994/ano).</p>',
       footerBottom: '<span>KeenChat · Chat ao Vivo com IA e Suporte no Telegram</span><span>Multilíngue: EN · 中文 · ES · JA · KO · PT</span>',
       starterTitle: 'Plano Mensal de Equipe',
       starterDesc: 'Início mensal flexível para equipes em crescimento',
       starterItems: ['Chat ao vivo Web, Shopify e WordPress + IA', 'Alertas instantâneos e respostas no Telegram', 'API aberta e configuração rápida'],
-      starterCta: 'Começar ($399/mês)',
+      starterCta: 'Começar (R$2,314/mês)',
       growthTitle: 'Cloud Gerenciado (Anual)',
-      growthDesc: 'Agentes ilimitados (~$333.2/mês) · IA 24/7 + Telegram',
-      growthItems: ['Agentes ilimitados · $0 por assento extra', 'Base de Conhecimento IA pgvector + Copiloto', 'Respostas bidirecionais no Telegram · até 3 domínios'],
-      growthCta: 'Assinar ($3,999/ano)',
-      proTitle: 'VPS Privado ($9,999/ano)',
+      growthDesc: 'Agentes ilimitados (~R$1,933/mês) · IA 24/7 + Telegram',
+      growthItems: ['Agentes ilimitados · R$0 por assento extra', 'Base de Conhecimento IA pgvector + Copiloto', 'Respostas bidirecionais no Telegram · até 3 domínios'],
+      growthCta: 'Assinar (R$23,194/ano)',
+      proTitle: 'VPS Privado (R$57,994/ano)',
       proDesc: 'Implantação em servidor próprio · 100% soberania de dados',
       proItems: ['Implantação dedicada Go + Flutter + Widget', '100% White-Label · Agentes e domínios ilimitados', 'SSO de visitantes, arquivo S3 e suporte 1 a 1'],
-      proCta: 'Solicitar VPS ($9,999/ano)',
+      proCta: 'Solicitar VPS (R$57,994/ano)',
     },
   };
 
@@ -261,10 +292,6 @@
     var proUrl = cachedCatalog.proSourceUrl || '';
     var isZh = currentLang === 'zh';
     var d = DICT[currentLang] || DICT.en;
-    var fmtPrice = function (raw) {
-      var n = Number(raw);
-      return Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(raw || '');
-    };
     var cards = plans.map(function (p) {
       var featured = p.plan === 'GROWTH' ? ' featured' : '';
       var btnCls = p.plan === 'GROWTH' ? 'btn btn-primary' : 'btn btn-ghost';
@@ -272,17 +299,23 @@
       var items = (isZh ? p.highlightsZh : p.highlightsEn) || [];
       var liHtml = items.map(function (it) { return '<li>' + it + '</li>'; }).join('');
       var isAnnual = String(p.billingCycle || '').toLowerCase() === 'annual';
-      var priceText = fmtPrice(p.priceUsd);
+      var localPrice = formatLocalPrice(p.priceUsd, currentLang);
+      var usdtPrice = formatUsdt(p.priceUsd);
       var unitZh = isAnnual ? '年' : '月';
       var unitEn = isAnnual ? 'yr' : 'mo';
       var ctaLabel = isZh
-        ? '在线开通 — $' + priceText + '/' + unitZh
-        : 'Subscribe — $' + priceText + '/' + unitEn;
+        ? '在线开通 — ' + localPrice + '/' + unitZh
+        : 'Subscribe — ' + localPrice + '/' + unitEn;
+      var subLine = isZh
+        ? localPrice + ' / ' + unitZh + '（≈ ' + usdtPrice + ' USDT/USDC 自动开通）'
+        : (currentLang === 'en'
+            ? localPrice + ' / ' + (isAnnual ? 'year' : 'month') + ' (USDC · USDT Checkout)'
+            : localPrice + ' / ' + (isAnnual ? 'year' : 'month') + ' (≈ ' + usdtPrice + ' USDT/USDC)');
       var consoleHref = '/console/?surface=agent&lang=' + currentLang;
       return (
         '<article class="plan' + featured + '">' +
         '<h3>' + title + '</h3>' +
-        '<p>$' + priceText + (isZh ? ' / ' + unitZh + '（支持多链免实名收银台自动开通）' : ' / ' + (isAnnual ? 'year' : 'month') + ' (USDC · USDT Checkout)') + '</p>' +
+        '<p>' + subLine + '</p>' +
         '<ul>' + liHtml + '</ul>' +
         '<a class="' + btnCls + '" href="' + consoleHref + '">' + ctaLabel + '</a>' +
         '</article>'

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import '../platform/platform_controller.dart';
 import '../api/api_exception.dart';
@@ -772,14 +773,20 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
         Text(_mode == 'SET' ? '修改每月额度不清零本月已使用量。' : '追加额度仅在本月有效；下月恢复每月基础额度。'),
         const SizedBox(height: 24),
         if (_mode == 'SET') ...[
-          DropdownButtonFormField<String>(
+          LuminousDropdownField<String>(
+              label: '服务套餐（可自定义额度）',
               value: _plan,
-              decoration: const InputDecoration(labelText: '服务套餐（可自定义额度）'),
-              items: ['TRIAL', 'STARTER', 'GROWTH', 'ENTERPRISE']
-                  .map((p) =>
-                      DropdownMenuItem(value: p, child: Text(planLabel(p))))
-                  .toList(),
-              onChanged: _saving ? null : (v) => _defaults(v!)),
+              enabled: !_saving,
+              options: [
+                for (final p in const ['TRIAL', 'STARTER', 'GROWTH', 'ENTERPRISE'])
+                  LuminousDropdownOption(
+                    value: p,
+                    label: planLabel(p),
+                    icon: Icons.workspace_premium_rounded,
+                    palette: KeenChatIconPalettes.enterprise,
+                  ),
+              ],
+              onChanged: (v) => _defaults(v)),
           const SizedBox(height: 18),
           LayoutBuilder(builder: (context, c) {
             final fields = [
@@ -804,15 +811,31 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
             ]);
           }),
           const SizedBox(height: 18),
-          DropdownButtonFormField<String>(
+          LuminousDropdownField<String>(
+              label: '套餐服务状态',
               value: _status,
-              decoration: const InputDecoration(labelText: '套餐服务状态'),
-              items: const [
-                DropdownMenuItem(value: 'ACTIVE', child: Text('正常服务')),
-                DropdownMenuItem(value: 'PAST_DUE', child: Text('已逾期')),
-                DropdownMenuItem(value: 'CANCELED', child: Text('已取消'))
+              enabled: !_saving,
+              options: const [
+                LuminousDropdownOption(
+                  value: 'ACTIVE',
+                  label: '正常服务',
+                  icon: Icons.check_circle_outline_rounded,
+                  palette: KeenChatIconPalettes.groups,
+                ),
+                LuminousDropdownOption(
+                  value: 'PAST_DUE',
+                  label: '已逾期',
+                  icon: Icons.schedule_rounded,
+                  palette: KeenChatIconPalettes.knowledge,
+                ),
+                LuminousDropdownOption(
+                  value: 'CANCELED',
+                  label: '已取消',
+                  icon: Icons.cancel_outlined,
+                  palette: KeenChatIconPalettes.enterprise,
+                ),
               ],
-              onChanged: _saving ? null : (v) => setState(() => _status = v!)),
+              onChanged: (v) => setState(() => _status = v)),
           const SizedBox(height: 24),
           const Text('服务期限', style: TextStyle(fontWeight: FontWeight.w600)),
           Wrap(spacing: 8, children: [

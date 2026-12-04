@@ -21,6 +21,9 @@ var h5Page = template.Must(template.New("h5").Parse(`<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 	<title>KeenChat AI 客服</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261204b">
+  <link rel="icon" type="image/svg+xml" href="/website/logo.svg?v=20261204b">
+  <link rel="shortcut icon" href="/favicon.ico?v=20261204b">
   <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;position:fixed;inset:0;background:#f5f6f8;overscroll-behavior:none}</style>
 </head>
 <body>
@@ -60,6 +63,22 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 		http.ServeFile(w, r, filepath.Join(website, "index.html"))
 	})
 	mux.Handle("GET /website/", http.StripPrefix("/website/", http.FileServer(http.Dir(website))))
+	mux.HandleFunc("GET /favicon.ico", serveRootIcon(
+		filepath.Join(website, "favicon.ico"),
+		filepath.Join(a.cfg.StaticDir, "console", "favicon.ico"),
+	))
+	mux.HandleFunc("GET /favicon.png", serveRootIcon(
+		filepath.Join(website, "favicon-64.png"),
+		filepath.Join(a.cfg.StaticDir, "console", "favicon.png"),
+	))
+	mux.HandleFunc("GET /favicon.svg", serveRootIcon(
+		filepath.Join(website, "logo.svg"),
+		filepath.Join(a.cfg.StaticDir, "console", "favicon.svg"),
+	))
+	mux.HandleFunc("GET /apple-touch-icon.png", serveRootIcon(
+		filepath.Join(website, "apple-touch-icon.png"),
+		filepath.Join(a.cfg.StaticDir, "console", "icons", "apple-touch-icon.png"),
+	))
 	mux.HandleFunc("GET /groups.html", func(w http.ResponseWriter, r *http.Request) {
 		a.setFrameAncestors(w)
 		w.Header().Set("Cache-Control", "no-store")
@@ -330,6 +349,25 @@ func gzipConsoleAsset(path string) (gzippedFile, error) {
 	}
 	gzipAssetCache.Store(path, item)
 	return item, nil
+}
+
+// serveRootIcon 按候选路径顺序返回站点根路径图标，并以 no-cache 防止浏览器长期锁定旧图标。
+func serveRootIcon(candidates ...string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		for _, candidate := range candidates {
+			if candidate == "" {
+				continue
+			}
+			info, err := os.Stat(candidate)
+			if err != nil || info.IsDir() {
+				continue
+			}
+			w.Header().Set("Cache-Control", "no-cache")
+			http.ServeFile(w, r, candidate)
+			return
+		}
+		http.NotFound(w, r)
+	}
 }
 
 // setFrameAncestors lets the host product iframe /h5 while still allowing an

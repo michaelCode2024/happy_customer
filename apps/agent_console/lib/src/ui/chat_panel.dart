@@ -1,6 +1,7 @@
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/ai_assist_panel.dart';
 import 'package:tongyu_agent_console/src/ui/mobile_canned_sheet.dart';
@@ -752,23 +753,27 @@ class _ChatPanelState extends State<ChatPanel> {
     final controller = TextEditingController(text: message.content);
     final next = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('编辑消息'),
+      builder: (context) => LuminousDialog(
+        title: '编辑消息',
+        subtitle: '修改已发送给访客的回复内容',
+        icon: Icons.edit_outlined,
+        palette: KeenChatIconPalettes.inbox,
+        width: 460,
         content: TextField(
           controller: controller,
           autofocus: true,
-          minLines: 1,
+          minLines: 2,
           maxLines: 6,
           decoration: const InputDecoration(hintText: '修改后的内容'),
         ),
         actions: <Widget>[
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('取消'),
           ),
-          FilledButton(
+          LuminousPrimaryButton(
+            label: '保存',
             onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('保存'),
           ),
         ],
       ),
@@ -784,22 +789,14 @@ class _ChatPanelState extends State<ChatPanel> {
   /// Recalls a message. Confirmed first, because the transcript keeps a
   /// tombstone and the visitor sees the message disappear.
   Future<void> _recallMessage(ChatMessage message) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLuminousConfirmDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('撤回这条消息？'),
-        content: const Text('撤回后访客将看不到这条消息，会话记录里会留下“已撤回”的标记。'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('撤回'),
-          ),
-        ],
-      ),
+      title: '撤回这条消息？',
+      message: '撤回后访客将看不到这条消息，会话记录里会留下“已撤回”的标记。',
+      confirmLabel: '撤回',
+      cancelLabel: '取消',
+      danger: true,
+      icon: Icons.delete_outline_rounded,
     );
     if (confirmed != true) {
       return;
@@ -871,11 +868,15 @@ class _ChatPanelState extends State<ChatPanel> {
         .toList(growable: false);
     final target = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('转发到'),
+      builder: (context) => LuminousDialog(
+        title: '转发到',
+        subtitle: '选择要接收这条消息的会话',
+        icon: Icons.forward_outlined,
+        palette: KeenChatIconPalettes.channels,
+        width: 440,
+        scrollable: false,
         content: SizedBox(
-          width: 420,
-          height: 380,
+          height: 360,
           child: options.isEmpty
               ? const Center(child: Text('当前列表里没有其它会话'))
               : ListView.builder(
@@ -884,11 +885,16 @@ class _ChatPanelState extends State<ChatPanel> {
                     final conversation = options[index];
                     return ListTile(
                       dense: true,
-                      leading: Icon(
-                        conversation.isUnassigned
+                      leading: KeenChatColorBadge(
+                        icon: conversation.isUnassigned
                             ? Icons.inbox_outlined
                             : Icons.support_agent,
-                        size: 18,
+                        palette: conversation.isUnassigned
+                            ? KeenChatIconPalettes.knowledge
+                            : KeenChatIconPalettes.inbox,
+                        size: 30,
+                        filled: false,
+                        elevated: false,
                       ),
                       title: Text(
                         conversation.visitorName.isEmpty
@@ -911,7 +917,7 @@ class _ChatPanelState extends State<ChatPanel> {
                 ),
         ),
         actions: <Widget>[
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('取消'),
           ),
@@ -1593,32 +1599,32 @@ class _ThreadHeader extends StatelessWidget {
                 MediaQuery.sizeOf(context).width >= 760)
               Padding(
                 padding: const EdgeInsets.only(left: 4),
-                child: KeenChatSoftIconButton(
-                  icon: Icons.person_outline_rounded,
-                  glyph: KeenChatGlyph.profile,
-                  palette: KeenChatIconPalettes.overview,
-                  tooltip: '客户资料',
-                  onPressed: onOpenProfile,
-                  size: 32,
-                  iconSize: 17,
+                child: Tooltip(
+                  message: '客户资料',
+                  child: InkWell(
+                    onTap: onOpenProfile,
+                    borderRadius: BorderRadius.circular(9),
+                    child: const KeenChat3dGlassIcon(
+                      asset: KeenChat3dAsset.visitorProfile,
+                      size: 32,
+                    ),
+                  ),
                 ),
               ),
             if (MediaQuery.sizeOf(context).width >= 760)
               Padding(
                 padding: const EdgeInsets.only(left: 6),
-                child: KeenChatSoftIconButton(
-                  icon: searchOpen
-                      ? Icons.search_off_rounded
-                      : Icons.search_rounded,
-                  glyph: searchOpen
-                      ? KeenChatGlyph.searchOff
-                      : KeenChatGlyph.search,
-                  palette: KeenChatIconPalettes.inbox,
-                  tooltip: searchOpen ? '关闭搜索' : '搜索会话内容',
-                  onPressed: onToggleSearch,
-                  active: searchOpen,
-                  size: 32,
-                  iconSize: 17,
+                child: Tooltip(
+                  message: searchOpen ? '关闭搜索' : '搜索会话内容',
+                  child: InkWell(
+                    onTap: onToggleSearch,
+                    borderRadius: BorderRadius.circular(9),
+                    child: KeenChat3dGlassIcon(
+                      asset: KeenChat3dAsset.searchGlass,
+                      size: 32,
+                      active: searchOpen,
+                    ),
+                  ),
                 ),
               ),
             if (MediaQuery.sizeOf(context).width < 760 && onOpenAssist != null)
@@ -1731,21 +1737,9 @@ class _ThreadHeader extends StatelessWidget {
                     palette: KeenChatIconPalettes.inbox,
                   ),
                 ],
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: KeenChatIconPalettes.ai.resolvedSoftBg,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(
-                      color: KeenChatIconPalettes.ai.gradientEnd.withAlpha(36),
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.more_horiz_rounded,
-                    size: 18,
-                    color: KeenChatIconPalettes.ai.foregroundOnSoft,
-                  ),
+                child: const KeenChat3dGlassIcon(
+                  asset: KeenChat3dAsset.moreActions,
+                  size: 32,
                 ),
               ),
             ),

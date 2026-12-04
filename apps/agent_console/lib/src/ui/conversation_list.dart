@@ -7,6 +7,8 @@ import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
 
@@ -121,23 +123,22 @@ class _ConversationListPanelState extends State<ConversationListPanel> {
                               : RelayTheme.surfaceLavender,
                           borderRadius: BorderRadius.circular(11),
                         ),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final entry in const [
-                                (QueueFilter.all, '全部'),
-                                (QueueFilter.unassigned, '待接待'),
-                                (QueueFilter.mine, '我的'),
-                                (QueueFilter.resolved, '已结束'),
-                              ])
-                                _InboxFilterTab(
+                        child: Row(
+                          children: [
+                            for (final entry in const [
+                              (QueueFilter.all, '全部'),
+                              (QueueFilter.unassigned, '待接待'),
+                              (QueueFilter.mine, '我的'),
+                              (QueueFilter.resolved, '已结束'),
+                            ])
+                              Expanded(
+                                child: _InboxFilterTab(
                                   label: entry.$2,
                                   selected: workbench.filter == entry.$1,
                                   onTap: () => workbench.setFilter(entry.$1),
                                 ),
-                            ],
-                          ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
@@ -235,48 +236,26 @@ class _ConversationListPanelState extends State<ConversationListPanel> {
                     ),
                     if (multiInbox) ...[
                       const SizedBox(width: 6),
-                      SizedBox(
-                        width: 108,
-                        child: DropdownButtonFormField<String?>(
-                          value: workbench.inboxFilter,
-                          isDense: true,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            filled: true,
-                            fillColor: dark
-                                ? theme.colorScheme.surfaceContainerLow
-                                : Colors.white,
-                            prefixIcon:
-                                const Icon(Icons.inbox_outlined, size: 16),
-                            prefixIconConstraints: const BoxConstraints(
-                              minWidth: 28,
-                              minHeight: 28,
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 4,
-                            ),
+                      LuminousCompactDropdown<String?>(
+                        value: workbench.inboxFilter,
+                        tooltip: '按客服入口筛选',
+                        maxWidth: 120,
+                        options: <LuminousDropdownOption<String?>>[
+                          const LuminousDropdownOption<String?>(
+                            value: null,
+                            label: '全部客服入口',
+                            icon: Icons.all_inbox_rounded,
+                            palette: KeenChatIconPalettes.inbox,
                           ),
-                          items: <DropdownMenuItem<String?>>[
-                            const DropdownMenuItem<String?>(
-                              value: null,
-                              child: Text(
-                                '全部客服入口',
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                          for (final inbox in widget.session.inboxes)
+                            LuminousDropdownOption<String?>(
+                              value: inbox.id,
+                              label: inbox.name,
+                              icon: Icons.inbox_rounded,
+                              palette: KeenChatIconPalettes.overview,
                             ),
-                            for (final inbox in widget.session.inboxes)
-                              DropdownMenuItem<String?>(
-                                value: inbox.id,
-                                child: Text(
-                                  inbox.name,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: (value) => workbench.setInboxFilter(value),
-                        ),
+                        ],
+                        onChanged: (value) => workbench.setInboxFilter(value),
                       ),
                     ],
                   ],
@@ -714,7 +693,8 @@ class _InboxFilterTab extends StatelessWidget {
       hoverColor: Colors.transparent,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected
               ? (dark ? const Color(0xFF283148) : Colors.white)

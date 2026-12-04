@@ -1029,6 +1029,16 @@ class LuminousActionPill extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           borderRadius: BorderRadius.circular(12),
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: danger
+              ? (dark
+                  ? const Color(0x1AFDA4AF)
+                  : const Color(0x0FE11D48))
+              : (dark
+                  ? const Color(0x14FFFFFF)
+                  : const Color(0x0A635BFF)),
           child: Container(
             padding: EdgeInsets.symmetric(
               horizontal: compact ? 10 : 12,
@@ -1247,99 +1257,106 @@ class LuminousSegmentedTabs extends StatelessWidget {
             Semantics(
               button: true,
               selected: selectedIndex == i,
-              child: GestureDetector(
-                onTap: () => onSelected(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: selectedIndex == i
-                        ? (dark ? const Color(0xFF283148) : Colors.white)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: selectedIndex == i && !dark
-                        ? [
-                            BoxShadow(
-                              color: const Color(0xFF635BFF).withAlpha(36),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      KeenChatColorBadge(
-                        icon: specs[i].icon,
-                        glyph: specs[i].glyph,
-                        palette: specs[i].palette,
-                        size: 20,
-                        iconSize: 12,
-                        radius: 6,
-                        elevated: false,
-                      ),
-                      const SizedBox(width: 7),
-                      Text(
-                        specs[i].label,
-                        style: RelayTheme.uiText(
-                          fontSize: 12.5,
-                          fontWeight: selectedIndex == i
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          color: selectedIndex == i
-                              ? (dark
-                                  ? Colors.white
-                                  : const Color(0xFF4F46E5))
-                              : (dark
-                                  ? const Color(0xFF94A3B8)
-                                  : const Color(0xFF64748B)),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: () => onSelected(i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: selectedIndex == i
+                          ? (dark ? const Color(0xFF283148) : Colors.white)
+                          : (dark
+                              ? const Color(0x00283148)
+                              : const Color(0x00FFFFFF)),
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: dark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: selectedIndex == i
+                                    ? const Color(0xFF635BFF).withAlpha(36)
+                                    : const Color(0x00635BFF),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        KeenChatColorBadge(
+                          icon: specs[i].icon,
+                          glyph: specs[i].glyph,
+                          palette: specs[i].palette,
+                          size: 20,
+                          iconSize: 12,
+                          radius: 6,
+                          elevated: false,
                         ),
-                      ),
-                      if (specs[i].badge != null) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(
+                        const SizedBox(width: 7),
+                        Text(
+                          specs[i].label,
+                          style: RelayTheme.uiText(
+                            fontSize: 12.5,
+                            fontWeight: selectedIndex == i
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                             color: selectedIndex == i
-                                ? const Color(0xFFEEF2FF)
-                                : const Color(0xFFE2E8F0).withAlpha(150),
-                            borderRadius: BorderRadius.circular(999),
+                                ? (dark
+                                    ? Colors.white
+                                    : const Color(0xFF4F46E5))
+                                : (dark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B)),
                           ),
-                          child: Text(
-                            specs[i].badge!,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
+                        ),
+                        if (specs[i].badge != null) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(
                               color: selectedIndex == i
-                                  ? const Color(0xFF4F46E5)
-                                  : const Color(0xFF64748B),
+                                  ? const Color(0xFFEEF2FF)
+                                  : const Color(0xFFE2E8F0).withAlpha(150),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              specs[i].badge!,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: selectedIndex == i
+                                    ? const Color(0xFF4F46E5)
+                                    : const Color(0xFF64748B),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                      if (specs[i].pro) ...[
-                        const SizedBox(width: 5),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0F172A),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Text(
-                            'PRO',
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFFFCD34D),
+                        ],
+                        if (specs[i].pro) ...[
+                          const SizedBox(width: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0F172A),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Text(
+                              'PRO',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFFCD34D),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),

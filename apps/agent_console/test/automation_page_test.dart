@@ -59,7 +59,7 @@ void main() {
     await tester.enterText(inputs.at(0), '服务时间');
     await tester.enterText(inputs.at(1), '时间');
     await tester.enterText(inputs.at(2), '09:00–18:00');
-    await tester.tap(find.text('确定'));
+    await tester.tap(find.text('保存规则'));
     await tester.pumpAndSettle();
     expect(find.text('服务时间'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -107,7 +107,7 @@ void main() {
     await tester.enterText(fields.at(0), '卡片');
     await tester.enterText(fields.at(2), 'javascript:bad');
     await tester.enterText(fields.at(3), '回复');
-    await tester.tap(find.text('确定'));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(find.text('请填写标题和内容，链接与图片必须使用 http/https 地址'), findsOneWidget);
     expect(tester.takeException(), isNull);

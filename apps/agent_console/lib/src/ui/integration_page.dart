@@ -9,6 +9,7 @@ import 'package:tongyu_agent_console/src/ui/code_block.dart';
 import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/channel_preview_stub.dart'
@@ -78,6 +79,9 @@ class _IntegrationPageState extends State<IntegrationPage> {
   final _subtitleCtrl = TextEditingController();
   final _tgTokenCtrl = TextEditingController();
   final _tgChatIdCtrl = TextEditingController();
+  final ChannelPreviewController _previewController =
+      ChannelPreviewController();
+  PreviewFocusZone _previewFocusZone = PreviewFocusZone.none;
 
   @override
   void initState() {
@@ -104,6 +108,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
     _subtitleCtrl.dispose();
     _tgTokenCtrl.dispose();
     _tgChatIdCtrl.dispose();
+    _previewController.dispose();
     super.dispose();
   }
 
@@ -275,10 +280,33 @@ class _IntegrationPageState extends State<IntegrationPage> {
   }
 
   void _updateChannelField(String key, dynamic value) {
+    final zone = switch (key) {
+      'channelTitle' || 'channelSubtitle' => PreviewFocusZone.header,
+      'quickLinks' => PreviewFocusZone.quickLinks,
+      'cards' => PreviewFocusZone.cards,
+      'menuItems' => PreviewFocusZone.menuItems,
+      _ => _previewFocusZone,
+    };
     setState(() {
       _channelConfig[key] = value;
       _channelDirty = true;
+      _previewFocusZone = zone;
     });
+  }
+
+  /// 根据选中的接入渠道索引映射对应的预览终端形态。
+  PreviewDeviceMode _deviceModeForChannel(int index) {
+    return switch (index) {
+      1 => PreviewDeviceMode.mobileH5,
+      2 => PreviewDeviceMode.mobileApp,
+      _ => PreviewDeviceMode.desktopWeb,
+    };
+  }
+
+  String? get _previewHost {
+    final uri = Uri.tryParse(widget.api.server);
+    if (uri == null || uri.host.isEmpty) return null;
+    return '${uri.scheme}://${uri.host}';
   }
 
   List<Map<String, dynamic>> _configItems(String key) =>
@@ -450,102 +478,107 @@ class _IntegrationPageState extends State<IntegrationPage> {
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, update) => AlertDialog(
-          title: Text(
-            existing == null
-                ? AppLocale.tr('新增服务项', 'Add Item')
-                : AppLocale.tr('编辑服务项', 'Edit Item'),
-          ),
-          content: SizedBox(
-            width: 480,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: title,
-                    decoration: InputDecoration(
-                      labelText: AppLocale.tr('标题', 'Title'),
-                    ),
+        builder: (ctx, update) => LuminousDialog(
+          title: existing == null
+              ? AppLocale.tr('新增服务项', 'Add Item')
+              : AppLocale.tr('编辑服务项', 'Edit Item'),
+          subtitle: AppLocale.tr(
+              '配置访客端自助卡片或快捷入口行为', 'Configure widget quick action'),
+          icon: Icons.bolt_rounded,
+          palette: KeenChatIconPalettes.knowledge,
+          width: 500,
+          error: error,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LuminousFormField(
+                label: AppLocale.tr('标题', 'Title'),
+                required: true,
+                child: TextField(
+                  controller: title,
+                  decoration: InputDecoration(
+                    hintText: AppLocale.tr('输入标题', 'Enter title'),
                   ),
-                  if (isCard) ...[
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: desc,
-                      minLines: 2,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        labelText: AppLocale.tr('卡片说明', 'Description'),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: image,
-                      decoration: InputDecoration(
-                        labelText: AppLocale.tr(
-                          '图片地址（http/https，可选）',
-                          'Image URL (optional)',
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    value: action,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: AppLocale.tr('点击动作', 'Action'),
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: 'REPLY',
-                        child: Text(AppLocale.tr('回复内容', 'Send Reply')),
-                      ),
-                      DropdownMenuItem(
-                        value: 'LINK',
-                        child: Text(AppLocale.tr('打开链接', 'Open Link')),
-                      ),
-                      DropdownMenuItem(
-                        value: 'HANDOFF',
-                        child: Text(AppLocale.tr('转人工客服', 'Human Handoff')),
-                      ),
-                    ],
-                    onChanged: (v) => update(() => action = v ?? 'REPLY'),
-                  ),
-                  if (action != 'HANDOFF') ...[
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: value,
-                      minLines: 2,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        labelText: action == 'LINK'
-                            ? AppLocale.tr('链接地址', 'Target URL')
-                            : AppLocale.tr('回复内容', 'Reply Content'),
-                      ),
-                    ),
-                  ],
-                  if (error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      error!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(ctx).colorScheme.error,
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
-            ),
+              if (isCard) ...[
+                const SizedBox(height: 14),
+                LuminousFormField(
+                  label: AppLocale.tr('卡片说明', 'Description'),
+                  child: TextField(
+                    controller: desc,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      hintText: AppLocale.tr('简短说明', 'Short description'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                LuminousFormField(
+                  label: AppLocale.tr(
+                    '图片地址（http/https，可选）',
+                    'Image URL (optional)',
+                  ),
+                  child: TextField(
+                    controller: image,
+                    decoration: const InputDecoration(hintText: 'https://...'),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              LuminousDropdownField<String>(
+                label: AppLocale.tr('点击动作', 'Action'),
+                value: action,
+                options: [
+                  LuminousDropdownOption(
+                    value: 'REPLY',
+                    label: AppLocale.tr('回复内容', 'Send Reply'),
+                    icon: Icons.chat_bubble_outline_rounded,
+                    palette: KeenChatIconPalettes.inbox,
+                  ),
+                  LuminousDropdownOption(
+                    value: 'LINK',
+                    label: AppLocale.tr('打开链接', 'Open Link'),
+                    icon: Icons.open_in_new_rounded,
+                    palette: KeenChatIconPalettes.overview,
+                  ),
+                  LuminousDropdownOption(
+                    value: 'HANDOFF',
+                    label: AppLocale.tr('转人工客服', 'Human Handoff'),
+                    icon: Icons.support_agent_rounded,
+                    palette: KeenChatIconPalettes.groups,
+                  ),
+                ],
+                onChanged: (v) => update(() => action = v),
+              ),
+              if (action != 'HANDOFF') ...[
+                const SizedBox(height: 14),
+                LuminousFormField(
+                  label: action == 'LINK'
+                      ? AppLocale.tr('链接地址', 'Target URL')
+                      : AppLocale.tr('回复内容', 'Reply Content'),
+                  required: true,
+                  child: TextField(
+                    controller: value,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      hintText: action == 'LINK' ? 'https://...' : '',
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
           actions: [
-            TextButton(
+            OutlinedButton(
               onPressed: () => Navigator.pop(ctx),
               child: Text(AppLocale.tr('取消', 'Cancel')),
             ),
-            FilledButton(
+            LuminousPrimaryButton(
+              label: AppLocale.tr('确定', 'Confirm'),
               onPressed: () {
                 final uri = Uri.tryParse(value.text.trim());
                 final img = Uri.tryParse(image.text.trim());
@@ -577,7 +610,6 @@ class _IntegrationPageState extends State<IntegrationPage> {
                   'value': value.text.trim(),
                 });
               },
-              child: Text(AppLocale.tr('确定', 'Confirm')),
             ),
           ],
         ),
@@ -1046,46 +1078,22 @@ class _IntegrationPageState extends State<IntegrationPage> {
   }
 
   Widget _inboxSelectorPill(ThemeData theme) {
-    final scheme = theme.colorScheme;
-    return Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF635BFF).withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+    return LuminousCompactDropdown<String>(
+      value: _selectedInbox ?? '',
+      tooltip: AppLocale.tr('切换当前客服入口', 'Switch inbox'),
+      options: [
+        for (final item in _inboxes)
+          LuminousDropdownOption(
+            value: asString(item['id']),
+            label:
+                '${AppLocale.tr('当前入口：', 'Inbox: ')}${asString(item['name'])}',
+            icon: Icons.inbox_rounded,
+            palette: KeenChatIconPalettes.inbox,
           ),
-        ],
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: _selectedInbox,
-          isDense: true,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-          style: RelayTheme.uiText(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: scheme.onSurface,
-          ),
-          items: [
-            for (final item in _inboxes)
-              DropdownMenuItem(
-                value: asString(item['id']),
-                child: Text(
-                  '${AppLocale.tr('当前入口：', 'Inbox: ')}${asString(item['name'])}',
-                ),
-              ),
-          ],
-          onChanged: (id) {
-            if (id != null) _selectInbox(id);
-          },
-        ),
-      ),
+      ],
+      onChanged: (id) {
+        if (id.isNotEmpty) _selectInbox(id);
+      },
     );
   }
 
@@ -1161,13 +1169,14 @@ class _IntegrationPageState extends State<IntegrationPage> {
     );
 
     final rightPreview = ChannelLivePreviewStage(
-      title: _titleCtrl.text.isNotEmpty
-          ? _titleCtrl.text
-          : _currentInboxName,
-      subtitle: _subtitleCtrl.text,
-      quickLinks: _configItems('quickLinks'),
-      cards: _configItems('cards'),
-      menuItems: _configItems('menuItems'),
+      config: _channelConfig,
+      inboxName: _currentInboxName,
+      titleOverride: _titleCtrl.text,
+      subtitleOverride: _subtitleCtrl.text,
+      initialMode: _deviceModeForChannel(_selectedChannel),
+      focusZone: _previewFocusZone,
+      controller: _previewController,
+      previewHost: _previewHost,
     );
 
     return _twoColumnLayout(left: leftCard, right: rightPreview, leftFlex: 60);
@@ -1260,13 +1269,14 @@ class _IntegrationPageState extends State<IntegrationPage> {
     );
 
     final rightPreview = ChannelLivePreviewStage(
-      title: _titleCtrl.text.isNotEmpty
-          ? _titleCtrl.text
-          : _currentInboxName,
-      subtitle: _subtitleCtrl.text,
-      quickLinks: _configItems('quickLinks'),
-      cards: _configItems('cards'),
-      menuItems: _configItems('menuItems'),
+      config: _channelConfig,
+      inboxName: _currentInboxName,
+      titleOverride: _titleCtrl.text,
+      subtitleOverride: _subtitleCtrl.text,
+      initialMode: _deviceModeForChannel(_selectedChannel),
+      focusZone: _previewFocusZone,
+      controller: _previewController,
+      previewHost: _previewHost,
     );
 
     return _twoColumnLayout(left: leftCard, right: rightPreview, leftFlex: 60);
@@ -1636,7 +1646,10 @@ class _IntegrationPageState extends State<IntegrationPage> {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => setState(() => _selectedChannel = index),
+        onTap: () {
+          setState(() => _selectedChannel = index);
+          _previewController.setDeviceMode(_deviceModeForChannel(index));
+        },
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(

@@ -28,7 +28,213 @@
   };
 
   /**
-   * Normalizes an arbitrary language tag to one of the 6 supported codes.
+   * 共享顶栏与深色页脚的 6 语种词典，与总官网 Luminous 门户保持术语和结构一致。
+   */
+  var SHELL_COPY = {
+    en: {
+      telePill: 'AI Agent Engine Online (42 Languages)',
+      teleText: 'Omnichannel Web, App & Telegram · Sub-second RAG knowledge base & live translation',
+      teleMetric: 'Avg Response: ~0.6s',
+      teleStatus: 'Uptime 99.98%',
+      navHome: 'Workspace Portal',
+      navDownloads: 'Client Apps',
+      navDocs: 'OpenAPI Docs',
+      navHelp: 'Support & Help',
+      navSuite: 'Plans & Pricing',
+      navConsole: 'Open Workbench',
+      footerTagline: 'Commercial AI live support delivered via managed cloud or private server deployment on predictable annual plans.',
+      footerStatus: 'Global Enterprise Nodes Active (99.98%)',
+      footerColWorkspace: 'KeenChat Workspaces',
+      footerWsConsole: 'Agent Reception Workbench',
+      footerWsDownloads: 'Android, iOS & WP Apps',
+      footerWsDocs: 'Web SDK & OpenAPI Docs',
+      footerWsHelp: 'Support & Help Center',
+      footerColSuite: 'KitSpry Suite',
+      footerSuiteHome: 'KitSpry Official Website',
+      footerSuiteKeenchat: 'KeenChat Product Overview',
+      footerSuitePaykit: 'PayKit Multi-Chain Gateway',
+      footerSuitePartners: 'Partners (20%–30%)',
+      footerColSales: 'Sales & Technical Support',
+      footerSalesDesc: 'Annual managed cloud onboarding, private VPS deployment & integration support:',
+      footerSalesBtn: 'Open Live AI Support',
+      footerHours: 'Response Hours: 10:00 - 22:00 (UTC+8) · Live chat powered by KeenChat AI',
+      footerRights: 'All rights reserved.',
+      footerAbout: 'About',
+      footerPrivacy: 'Privacy Policy',
+      footerTerms: 'Terms of Service',
+      footerContact: 'Contact Sales'
+    },
+    zh: {
+      telePill: 'AI 坐席引擎在线 (42 语种)',
+      teleText: '支持 Web、App 与 Telegram 全渠道接入 · 毫秒级 RAG 知识库与实时双向互译',
+      teleMetric: '平均响应: ~0.6s',
+      teleStatus: '全年可用性 99.98%',
+      navHome: '工作台入口',
+      navDownloads: '客户端下载',
+      navDocs: '接口文档',
+      navHelp: '帮助支持',
+      navSuite: '方案与报价',
+      navConsole: '进入工作台',
+      footerTagline: '专注商业级 AI 客服系统的云端托管开通、客户服务器私有化部署与品牌白标合作，提供全年版本升级与 7×24 运维保障。',
+      footerStatus: '全球企业集群稳定运行中 (99.98%)',
+      footerColWorkspace: 'KeenChat 工作端直达',
+      footerWsConsole: '坐席接待工作台',
+      footerWsDownloads: '桌面与手机客户端下载',
+      footerWsDocs: '开放接口与嵌入文档',
+      footerWsHelp: '技术支持与帮助中心',
+      footerColSuite: 'KitSpry 产品矩阵',
+      footerSuiteHome: 'KitSpry 商业软件总官网',
+      footerSuiteKeenchat: 'KeenChat 产品介绍与报价',
+      footerSuitePaykit: 'PayKit 多链免托管收银',
+      footerSuitePartners: '渠道合伙人分润 (20%–30%)',
+      footerColSales: '商务与技术支持',
+      footerSalesDesc: '云托管年度开通、独立服务器私有化部署与接入联调支持：',
+      footerSalesBtn: '打开在线商务咨询',
+      footerHours: '响应时效: 10:00 - 22:00 (UTC+8) · 在线咨询由 KeenChat AI 客服实时驱动',
+      footerRights: '保留所有权利。',
+      footerAbout: '关于我们',
+      footerPrivacy: '隐私政策',
+      footerTerms: '服务条款',
+      footerContact: '联系销售'
+    },
+    es: {
+      telePill: 'Motor IA Activo (42 Idiomas)',
+      teleText: 'Web, App y Telegram omnicanal · Base RAG subsegundo y traducción bidireccional',
+      teleMetric: 'Respuesta: ~0.6s',
+      teleStatus: 'Disponibilidad 99.98%',
+      navHome: 'Portal',
+      navDownloads: 'Aplicaciones',
+      navDocs: 'Documentación API',
+      navHelp: 'Soporte',
+      navSuite: 'Planes y Precios',
+      navConsole: 'Abrir Consola',
+      footerTagline: 'Soporte al cliente con IA en nube gestionada o despliegue privado en servidor con planes anuales transparentes.',
+      footerStatus: 'Nodos Empresariales Activos (99.98%)',
+      footerColWorkspace: 'Espacios KeenChat',
+      footerWsConsole: 'Consola de Agentes',
+      footerWsDownloads: 'Apps Android, iOS y WP',
+      footerWsDocs: 'SDK Web y OpenAPI',
+      footerWsHelp: 'Centro de Ayuda',
+      footerColSuite: 'Suite KitSpry',
+      footerSuiteHome: 'Sitio Oficial KitSpry',
+      footerSuiteKeenchat: 'Resumen KeenChat IA',
+      footerSuitePaykit: 'Pasarela PayKit Multicadena',
+      footerSuitePartners: 'Socios (20%–30%)',
+      footerColSales: 'Ventas y Soporte',
+      footerSalesDesc: 'Alta anual en nube, despliegue privado en VPS y soporte de integración:',
+      footerSalesBtn: 'Abrir Soporte en Vivo',
+      footerHours: 'Horario: 10:00 - 22:00 (UTC+8) · Chat impulsado por KeenChat AI',
+      footerRights: 'Todos los derechos reservados.',
+      footerAbout: 'Nosotros',
+      footerPrivacy: 'Privacidad',
+      footerTerms: 'Términos',
+      footerContact: 'Contactar'
+    },
+    ja: {
+      telePill: 'AI 対応エンジン稼働中 (42 言語)',
+      teleText: 'Web・アプリ・Telegram 全チャネル統合 · 高速 RAG ナレッジとリアルタイム翻訳',
+      teleMetric: '平均応答: ~0.6s',
+      teleStatus: '稼働率 99.98%',
+      navHome: 'ポータル',
+      navDownloads: 'アプリ導入',
+      navDocs: 'API 仕様',
+      navHelp: 'ヘルプ',
+      navSuite: '料金プラン',
+      navConsole: '管理画面へ',
+      footerTagline: 'クラウド版と自社サーバー私有化の両方に対応した法人向け AI カスタマーサポート基盤。',
+      footerStatus: 'グローバル拠点稼働中 (99.98%)',
+      footerColWorkspace: 'KeenChat ワークスペース',
+      footerWsConsole: 'オペレーター対応画面',
+      footerWsDownloads: 'Android・iOS・WP 導入',
+      footerWsDocs: 'Web SDK・OpenAPI',
+      footerWsHelp: 'サポートセンター',
+      footerColSuite: 'KitSpry 製品群',
+      footerSuiteHome: 'KitSpry 公式サイト',
+      footerSuiteKeenchat: 'KeenChat 製品詳細',
+      footerSuitePaykit: 'PayKit マルチチェーン決済',
+      footerSuitePartners: 'パートナー制度 (20%–30%)',
+      footerColSales: '営業・技術サポート',
+      footerSalesDesc: '年間クラウド契約、プライベート VPS 構築、導入連携のご相談：',
+      footerSalesBtn: 'オンライン相談を開く',
+      footerHours: '対応時間: 10:00 - 22:00 (UTC+8) · KeenChat AI によるリアルタイム対応',
+      footerRights: 'All rights reserved.',
+      footerAbout: '会社概要',
+      footerPrivacy: 'プライバシー',
+      footerTerms: '利用規約',
+      footerContact: 'お問い合わせ'
+    },
+    ko: {
+      telePill: 'AI 상담 엔진 가동 중 (42개 언어)',
+      teleText: 'Web·앱·Telegram 통합 연동 · 초고속 RAG 지식 베이스 및 실시간 양방향 번역',
+      teleMetric: '평균 응답: ~0.6s',
+      teleStatus: '가동률 99.98%',
+      navHome: '포털',
+      navDownloads: '앱 다운로드',
+      navDocs: 'API 문서',
+      navHelp: '고객지원',
+      navSuite: '요금제',
+      navConsole: '콘솔 열기',
+      footerTagline: '클라우드 호스팅 및 단독 서버 구축을 지원하는 기업용 AI 고객지원 솔루션입니다.',
+      footerStatus: '글로벌 엔터프라이즈 노드 정상 (99.98%)',
+      footerColWorkspace: 'KeenChat 워크스페이스',
+      footerWsConsole: '상담원 응대 워크벤치',
+      footerWsDownloads: '모바일 및 플러그인 다운로드',
+      footerWsDocs: 'Web SDK 및 OpenAPI',
+      footerWsHelp: '지원 및 도움말',
+      footerColSuite: 'KitSpry 제품군',
+      footerSuiteHome: 'KitSpry 공식 사이트',
+      footerSuiteKeenchat: 'KeenChat 제품 소개',
+      footerSuitePaykit: 'PayKit 멀티체인 결제',
+      footerSuitePartners: '파트너 프로그램 (20%–30%)',
+      footerColSales: '영업 및 기술 지원',
+      footerSalesDesc: '연간 클라우드 도입, 프라이빗 서버 구축 및 연동 기술 지원:',
+      footerSalesBtn: '실시간 상담 열기',
+      footerHours: '응답 시간: 10:00 - 22:00 (UTC+8) · KeenChat AI 실시간 지원',
+      footerRights: 'All rights reserved.',
+      footerAbout: '소개',
+      footerPrivacy: '개인정보처리방침',
+      footerTerms: '이용약관',
+      footerContact: '문의하기'
+    },
+    pt: {
+      telePill: 'Motor IA Online (42 Idiomas)',
+      teleText: 'Web, App e Telegram omnicanal · Base RAG subsegundo e tradução em tempo real',
+      teleMetric: 'Resposta: ~0.6s',
+      teleStatus: 'Disponibilidade 99.98%',
+      navHome: 'Portal',
+      navDownloads: 'Aplicativos',
+      navDocs: 'Docs API',
+      navHelp: 'Ajuda',
+      navSuite: 'Planos e Preços',
+      navConsole: 'Abrir Console',
+      footerTagline: 'Suporte ao cliente com IA em nuvem gerenciada ou implantação privada em servidor com planos anuais fixos.',
+      footerStatus: 'Nós Empresariais Ativos (99.98%)',
+      footerColWorkspace: 'Espaços KeenChat',
+      footerWsConsole: 'Bancada de Atendimento',
+      footerWsDownloads: 'Apps Android, iOS e WP',
+      footerWsDocs: 'Web SDK e OpenAPI',
+      footerWsHelp: 'Central de Suporte',
+      footerColSuite: 'Suíte KitSpry',
+      footerSuiteHome: 'Site Oficial KitSpry',
+      footerSuiteKeenchat: 'Visão Geral KeenChat',
+      footerSuitePaykit: 'Gateway PayKit Multicadeia',
+      footerSuitePartners: 'Parceiros (20%–30%)',
+      footerColSales: 'Vendas e Suporte',
+      footerSalesDesc: 'Ativação anual em nuvem, implantação privada em VPS e suporte de integração:',
+      footerSalesBtn: 'Abrir Suporte ao Vivo',
+      footerHours: 'Horário: 10:00 - 22:00 (UTC+8) · Chat operado por KeenChat AI',
+      footerRights: 'Todos os direitos reservados.',
+      footerAbout: 'Sobre',
+      footerPrivacy: 'Privacidade',
+      footerTerms: 'Termos de Uso',
+      footerContact: 'Falar com Vendas'
+    }
+  };
+
+  /**
+   * 将任意语言标识归一化为支持的 6 语种代码之一。
+   * @param {string} raw 原始语言标识
+   * @returns {string} 归一化后的语言代码或空字符串
    */
   function normalizeLang(raw) {
     var clean = String(raw || '').trim().toLowerCase();
@@ -42,7 +248,8 @@
   }
 
   /**
-   * Resolves the initial language from URL `?lang=`, localStorage, or browser locale.
+   * 按 URL `?lang=`、本地持久化存储与浏览器语言优先级解析初始语言。
+   * @returns {string} 6 语种代码之一
    */
   function detectLang() {
     try {
@@ -55,21 +262,22 @@
   }
 
   /**
-   * Injects shared CSS rules for the dual-label 6-language flag dropdown.
+   * 注入双标注防换行 6 语种国旗切换器样式，并屏蔽外部 summary 伪元素污染。
    */
   function injectStyles() {
     if (document.getElementById('ks-site-lang-style')) return;
     var st = document.createElement('style');
     st.id = 'ks-site-lang-style';
     st.textContent =
-      '.ks-lang-dd{position:relative;display:inline-flex;align-items:center}' +
-      '.ks-lang-trigger{list-style:none;outline:none;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 11px 0 9px;border-radius:999px;background:#fff;border:1px solid #e2e7ff;color:#131b2e;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer;user-select:none;white-space:nowrap;box-shadow:0 2px 8px rgba(19,27,46,.05);transition:border-color .18s,box-shadow .18s,background-color .18s}' +
+      '.ks-lang-dd{position:relative;display:inline-flex;align-items:center;flex-shrink:0}' +
+      '.ks-lang-trigger{list-style:none;outline:none;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px 0 10px;border-radius:999px;background:#fff;border:1px solid #e2e7ff;color:#131b2e;font-size:13px;font-weight:600;line-height:1;cursor:pointer;user-select:none;white-space:nowrap;box-shadow:0 2px 8px rgba(19,27,46,.05);transition:border-color .18s,box-shadow .18s,background-color .18s}' +
       '.ks-lang-trigger::-webkit-details-marker{display:none}' +
+      '.ks-lang-trigger::before,.ks-lang-trigger::after{content:none !important;display:none !important}' +
       '.ks-lang-trigger:hover{border-color:#a5b4fc;background:#faf8ff;box-shadow:0 4px 12px rgba(99,91,255,.10)}' +
       '.ks-lang-dd[open] .ks-lang-trigger,.ks-lang-trigger:focus-visible{border-color:#635bff;background:#fff;box-shadow:0 0 0 3px rgba(99,91,255,.14)}' +
       '.ks-lang-flag-wrap{display:inline-flex;align-items:center;flex-shrink:0}' +
       '.ks-lang-flag{width:20px;height:15px;border-radius:3px;flex-shrink:0;display:block;box-shadow:0 0 0 1px rgba(15,23,42,.12),0 1px 2px rgba(15,23,42,.08)}' +
-      '.ks-lang-chev{width:13px;height:13px;color:#64748b;transition:transform .2s,color .2s;flex-shrink:0}' +
+      '.ks-lang-chev{width:14px;height:14px;color:#64748b;transition:transform .2s,color .2s;flex-shrink:0}' +
       '.ks-lang-dd[open] .ks-lang-chev{transform:rotate(180deg);color:#635bff}' +
       '.ks-lang-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:90;min-width:240px;width:max-content;padding:6px;border-radius:14px;background:#fff;border:1px solid #e2e7ff;box-shadow:0 16px 40px -8px rgba(19,27,46,.14),0 4px 12px rgba(99,91,255,.06);display:flex;flex-direction:column;gap:4px}' +
       '.ks-lang-item{width:100%;border:none;background:transparent;cursor:pointer;text-align:left;text-decoration:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:8px 11px;border-radius:10px;color:#131b2e;font-size:13px;font-weight:500;line-height:1.25;white-space:nowrap;box-shadow:none;transform:none;outline:none;transition:background .15s,color .15s}' +
@@ -79,28 +287,29 @@
       '.ks-lang-sub{font-size:11.5px;font-weight:500;color:#94a3b8;white-space:nowrap}' +
       '.ks-lang-item.is-active .ks-lang-sub{color:#635bff}' +
       '.ks-lang-check{width:15px;height:15px;color:#635bff;flex-shrink:0;opacity:0}' +
-      '.ks-lang-item.is-active .ks-lang-check{opacity:1}';
+      '.ks-lang-item.is-active .ks-lang-check{opacity:1}' +
+      '@media (max-width:480px){.ks-lang-trigger{height:34px;padding:0 9px 0 8px;gap:6px;font-size:12px}}';
     document.head.appendChild(st);
   }
 
   /**
-   * Appends or updates `?lang=<code>` on internal navigation links while preserving hashes.
+   * 为站内与总官网链接同步当前语种前缀或 `?lang=` 参数。
+   * @param {string} lang 当前激活语种
    */
   function propagateLinks(lang) {
+    var prefix = lang === 'en' ? '' : lang + '/';
     document.querySelectorAll('a[href]').forEach(function (a) {
       var raw = a.getAttribute('href') || '';
       if (!raw || raw.charAt(0) === '#' || raw.indexOf('mailto:') === 0 || raw.indexOf('tel:') === 0) return;
       if (raw.indexOf('https://kitspry.com/') === 0) {
-        var prefix = lang === 'en' ? '' : lang + '/';
-        if (raw.indexOf('/keenchat') !== -1) {
-          a.href = 'https://kitspry.com/' + prefix + 'keenchat/';
-        } else {
-          a.href = 'https://kitspry.com/' + prefix;
-        }
+        var routeSuffix = '';
+        var m = raw.match(/^https:\/\/kitspry\.com\/(?:(?:zh|es|ja|ko|pt)\/)?(.*)$/);
+        if (m && m[1]) routeSuffix = m[1];
+        a.href = 'https://kitspry.com/' + prefix + routeSuffix;
         return;
       }
       if (raw.charAt(0) !== '/') return;
-      if (raw.indexOf('/website/keenchat-live-chat.zip') === 0) return;
+      if (raw.indexOf('/website/keenchat-live-chat.zip') === 0 || raw.indexOf('/website/apple-guide/') === 0) return;
       try {
         var u = new URL(raw, window.location.origin);
         u.searchParams.set('lang', lang);
@@ -110,7 +319,21 @@
   }
 
   /**
-   * Mounts the 6-language selector into `[data-site-lang-mount]` and binds page translation callbacks.
+   * 同步更新页面共享顶栏与深色页脚的 6 语种文案。
+   * @param {string} lang 当前激活语种
+   */
+  function applyShellCopy(lang) {
+    var shellDict = SHELL_COPY[lang] || SHELL_COPY.en;
+    document.querySelectorAll('[data-ks-shell]').forEach(function (el) {
+      var key = el.getAttribute('data-ks-shell');
+      if (key && shellDict[key] != null) el.textContent = shellDict[key];
+    });
+  }
+
+  /**
+   * 挂载 6 语种国旗切换器并执行页面词典、共享外壳与链接的本地化更新。
+   * @param {{ copy?: Record<string, object>, onApply?: Function }} [options] 页面词典与回调
+   * @returns {{ getLang: Function, apply: Function }} 语言控制器实例
    */
   function initSiteLang(options) {
     injectStyles();
@@ -163,6 +386,8 @@
       if (flagWrap) flagWrap.innerHTML = FLAGS[meta.code];
       if (curLbl) curLbl.textContent = meta.label;
       renderMenu(meta.code);
+      applyShellCopy(meta.code);
+
       var dict = copyMap[meta.code] || copyMap.en;
       if (dict) {
         if (dict.docTitle) document.title = dict.docTitle;
@@ -181,6 +406,9 @@
       }
       propagateLinks(meta.code);
       if (typeof onApply === 'function') onApply(meta.code, dict);
+      try {
+        document.dispatchEvent(new CustomEvent('ks:langchange', { detail: { lang: meta.code } }));
+      } catch (_) {}
     }
 
     apply(currentLang);
@@ -212,6 +440,7 @@
   window.TongyuSiteLang = {
     detectLang: detectLang,
     normalizeLang: normalizeLang,
+    getLang: detectLang,
     init: initSiteLang
   };
 })();

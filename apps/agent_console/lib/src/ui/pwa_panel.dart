@@ -5,6 +5,7 @@ import '../api/tongyu_api.dart';
 import '../util/pwa_bridge.dart';
 import 'desk_bar.dart';
 import 'desk_notice.dart';
+import 'keenchat_color_icons.dart';
 
 /// 安装、离线就绪和版本更新使用同一个入口，避免把浏览器权限误当成已开启。
 class PwaPanel extends StatefulWidget {
@@ -312,23 +313,71 @@ class _PwaPanelState extends State<PwaPanel> {
     final update = _status['update'] == true;
 
     if (widget.settingsOnly) {
-      return ListTile(
-        leading: Icon(
-          Icons.system_update_alt_rounded,
-          color: update ? const Color(0xFF635BFF) : null,
+      final theme = Theme.of(context);
+      final scheme = theme.colorScheme;
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: scheme.primary.withAlpha(10),
+          onTap: () async {
+            await _action('checkUpdate');
+            if (!mounted) return;
+            setState(() => _status = pwaStatus());
+            if (_status['update'] != true) return;
+            await _confirmUpdate();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                const KeenChatColorBadge(
+                  icon: Icons.system_update_alt_rounded,
+                  palette: KeenChatIconPalettes.overview,
+                  size: 32,
+                  iconSize: 16,
+                  radius: 9,
+                  elevated: false,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        '系统更新',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        update ? '新版本已就绪，可立即更新' : '检查并安装网页版新版本',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: update
+                              ? const Color(0xFF635BFF)
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                update
+                    ? const Icon(Icons.circle,
+                        size: 10, color: Color(0xFF635BFF))
+                    : Icon(Icons.chevron_right_rounded,
+                        size: 20, color: scheme.onSurfaceVariant),
+              ],
+            ),
+          ),
         ),
-        title: const Text('系统更新'),
-        subtitle: Text(update ? '新版本已就绪，可立即更新' : '检查并安装网页版新版本'),
-        trailing: update
-            ? const Icon(Icons.circle, size: 10, color: Color(0xFF635BFF))
-            : const Icon(Icons.chevron_right),
-        onTap: () async {
-          await _action('checkUpdate');
-          if (!mounted) return;
-          setState(() => _status = pwaStatus());
-          if (_status['update'] != true) return;
-          await _confirmUpdate();
-        },
       );
     }
 

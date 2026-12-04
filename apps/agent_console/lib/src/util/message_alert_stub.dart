@@ -128,7 +128,14 @@ Widget messageSoundButton({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
                     ])),
       ),
     );
-Widget messageAlertSettings({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
+/// 构建客户端消息声音与后台保活设置面板。
+///
+/// [frameless] 为 true 时隐藏外层白卡边框，供设置页直接内嵌在统一卡片中。
+Widget messageAlertSettings({
+  TongYuApi? api,
+  VoidCallback? onTestInAppPush,
+  bool frameless = false,
+}) =>
     StatefulBuilder(
     builder: (context, refresh) => ValueListenableBuilder<bool>(
         valueListenable: _enabled,
@@ -150,6 +157,7 @@ Widget messageAlertSettings({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
                 onTest: () =>
                     _channel.invokeMethod<void>('test').catchError((_) {}),
                 onTestInAppPush: onTestInAppPush,
+                frameless: frameless,
               ),
               const _BatteryOptimizationCard(),
             ])));

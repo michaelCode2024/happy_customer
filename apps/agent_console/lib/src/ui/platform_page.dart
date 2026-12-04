@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/platform/platform_models.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/platform_account_page.dart';
 
@@ -680,19 +681,37 @@ class _AiSection extends StatelessWidget {
               style: theme.textTheme.titleMedium,
             ),
             const Spacer(),
-            DropdownButton<int>(
+            LuminousCompactDropdown<int>(
               value: usage.days,
-              underline: const SizedBox.shrink(),
-              items: const <DropdownMenuItem<int>>[
-                DropdownMenuItem<int>(value: 7, child: Text('近 7 天')),
-                DropdownMenuItem<int>(value: 14, child: Text('近 14 天')),
-                DropdownMenuItem<int>(value: 30, child: Text('近 30 天')),
-                DropdownMenuItem<int>(value: 90, child: Text('近 90 天')),
+              tooltip: '统计时间范围',
+              options: const <LuminousDropdownOption<int>>[
+                LuminousDropdownOption<int>(
+                  value: 7,
+                  label: '近 7 天',
+                  icon: Icons.today_rounded,
+                  palette: KeenChatIconPalettes.analytics,
+                ),
+                LuminousDropdownOption<int>(
+                  value: 14,
+                  label: '近 14 天',
+                  icon: Icons.date_range_rounded,
+                  palette: KeenChatIconPalettes.overview,
+                ),
+                LuminousDropdownOption<int>(
+                  value: 30,
+                  label: '近 30 天',
+                  icon: Icons.calendar_month_rounded,
+                  palette: KeenChatIconPalettes.inbox,
+                ),
+                LuminousDropdownOption<int>(
+                  value: 90,
+                  label: '近 90 天',
+                  icon: Icons.insights_rounded,
+                  palette: KeenChatIconPalettes.ai,
+                ),
               ],
               onChanged: (value) {
-                if (value != null) {
-                  controller.refreshAiUsage(days: value);
-                }
+                controller.refreshAiUsage(days: value);
               },
             ),
           ],

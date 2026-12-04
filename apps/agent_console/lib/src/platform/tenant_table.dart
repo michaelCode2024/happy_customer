@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 
 import 'package:tongyu_agent_console/src/platform/platform_models.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
@@ -481,24 +483,35 @@ class _CreateTenantDialogState extends State<CreateTenantDialog> {
             const SizedBox(height: 28),
             ConsoleFormSection('服务配置',
                 child: ConsoleField('套餐',
-                    child: DropdownButtonFormField<String>(
-                        isExpanded: true,
+                    child: LuminousDropdownField<String>(
                         value: _plan,
-                        items: const [
-                          DropdownMenuItem(
-                              value: 'TRIAL',
-                              child: Text('体验版 · 2 坐席 / 1000 条')),
-                          DropdownMenuItem(
-                              value: 'STARTER',
-                              child: Text('专业版 · 1 坐席 / 5000 条')),
-                          DropdownMenuItem(
-                              value: 'GROWTH',
-                              child: Text('旗舰版 · 3 坐席 / 50,000 条')),
-                          DropdownMenuItem(
-                              value: 'ENTERPRISE',
-                              child: Text('企业版 · 10 坐席 / 1,000,000 条'))
+                        options: const [
+                          LuminousDropdownOption(
+                            value: 'TRIAL',
+                            label: '体验版 · 2 坐席 / 1000 条',
+                            icon: Icons.bolt_rounded,
+                            palette: KeenChatIconPalettes.overview,
+                          ),
+                          LuminousDropdownOption(
+                            value: 'STARTER',
+                            label: '专业版 · 1 坐席 / 5000 条',
+                            icon: Icons.workspace_premium_outlined,
+                            palette: KeenChatIconPalettes.inbox,
+                          ),
+                          LuminousDropdownOption(
+                            value: 'GROWTH',
+                            label: '旗舰版 · 3 坐席 / 50,000 条',
+                            icon: Icons.rocket_launch_rounded,
+                            palette: KeenChatIconPalettes.ai,
+                          ),
+                          LuminousDropdownOption(
+                            value: 'ENTERPRISE',
+                            label: '企业版 · 10 坐席 / 1,000,000 条',
+                            icon: Icons.diamond_outlined,
+                            palette: KeenChatIconPalettes.enterprise,
+                          ),
                         ],
-                        onChanged: (v) => setState(() => _plan = v ?? _plan)))),
+                        onChanged: (v) => setState(() => _plan = v)))),
             const SizedBox(height: 16),
             ExpansionTile(
                 tilePadding: EdgeInsets.zero,
