@@ -249,7 +249,7 @@ func (a *API) widgetBootstrap(w http.ResponseWriter, r *http.Request) {
 		"expiresIn":   int(a.cfg.WidgetTokenTTL.Seconds()),
 		"inbox": map[string]any{"id": inbox.ID, "name": inbox.Name, "welcomeMessage": inbox.WelcomeMessage, "offlineMessage": inbox.OfflineMessage, "automation": a.publicAutomation(r.Context(), inbox.ID),
 			"logoUrl": inbox.LogoURL, "avatarUrl": inbox.AvatarURL, "fontFamily": inbox.FontFamily, "bubbleRadius": inbox.BubbleRadius, "customCss": inbox.CustomCSS, "reopenGraceMinutes": inbox.ReopenGrace,
-			"hidePoweredBy": a.shouldHidePoweredBy(r.Context(), inbox.TenantID), "poweredByUrl": a.resolvePoweredByURL()},
+			"hidePoweredBy": a.shouldHidePoweredBy(r.Context(), inbox.TenantID), "poweredByUrl": a.resolvePoweredByURL(), "turnstileSiteKey": a.turnstileSiteKeyForInbox(inbox.PublicKey)},
 		"aiEnabled":         inbox.AIEnabled && a.tenantHasFeature(r.Context(), inbox.TenantID, "ai") && a.ai.Available() && a.cfg.AI.AutoReplyEnabled,
 		"agentsOnline":      inbox.AgentsAvailable,
 		"openConversations": openConversations,
@@ -259,12 +259,21 @@ func (a *API) widgetBootstrap(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) createConversation(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	var in struct {
-		Subject string  `json:"subject"`
-		Content *string `json:"content"`
-		Source  string  `json:"source"`
+		Subject        string  `json:"subject"`
+		Content        *string `json:"content"`
+		Source         string  `json:"source"`
+		TurnstileToken string  `json:"turnstileToken"`
 	}
 	if !decode(w, r, &in) {
 		return
+	}
+	var inboxPublicKey string
+	_ = a.db.QueryRow(r.Context(), `select public_key from inbox where id = $1 and tenant_id = $2`, p.InboxID, p.TenantID).Scan(&inboxPublicKey)
+	if a.inboxRequiresTurnstile(inboxPublicKey) && !a.visitorHasVerifiedIdentity(r.Context(), p.VisitorID) {
+		if err := a.verifyTurnstileToken(r.Context(), r, in.TurnstileToken, "chat_start"); err != nil {
+			failCode(w, 403, "TURNSTILE_FAILED", "安全环境校验未通过，请重试")
+			return
+		}
 	}
 	source := strings.ToUpper(strings.TrimSpace(in.Source))
 	if source == "" {
@@ -360,13 +369,13 @@ func (a *API) listConversations(w http.ResponseWriter, r *http.Request, p auth.P
 	a.attachRatings(r.Context(), items)
 	var online int
 	var aiEnabled bool
-	var welcome, offline string
+	var welcome, offline, publicKey string
 	var css, logo, avatar, font string
 	var radius, reopenGrace int
-	if err := a.db.QueryRow(r.Context(), `select coalesce(i.welcome_message,''), coalesce(i.offline_message,''), coalesce(s.enabled,false),
+	if err := a.db.QueryRow(r.Context(), `select coalesce(i.public_key,''), coalesce(i.welcome_message,''), coalesce(i.offline_message,''), coalesce(s.enabled,false),
 	 (select count(*)::int from agent_presence ap join agent ag on ag.id=ap.agent_id join agent_inbox ai on ai.agent_id=ag.id where ai.inbox_id=i.id and ag.status='ACTIVE' and `+agentOnlineRecently+`)
 	 ,coalesce(i.custom_css,''),coalesce(i.logo_url,''),coalesce(i.avatar_url,''),coalesce(i.font_family,''),coalesce(i.bubble_radius,12),coalesce(i.reopen_grace_minutes,1440)
-	 from inbox i left join ai_setting s on s.inbox_id=i.id where i.id=$1 and i.tenant_id=$2 and i.status='ACTIVE'`, p.InboxID, p.TenantID).Scan(&welcome, &offline, &aiEnabled, &online, &css, &logo, &avatar, &font, &radius, &reopenGrace); err != nil {
+	 from inbox i left join ai_setting s on s.inbox_id=i.id where i.id=$1 and i.tenant_id=$2 and i.status='ACTIVE'`, p.InboxID, p.TenantID).Scan(&publicKey, &welcome, &offline, &aiEnabled, &online, &css, &logo, &avatar, &font, &radius, &reopenGrace); err != nil {
 		fail(w, 404, "客服入口已停用")
 		return
 	}
@@ -375,7 +384,7 @@ func (a *API) listConversations(w http.ResponseWriter, r *http.Request, p auth.P
 	}
 	// 恢复匿名历史及长连接重连时仍读取最新渠道皮肤，不能只在首次bootstrap应用。
 	respond(w, 200, map[string]any{"items": items, "agentsOnline": online, "aiEnabled": aiEnabled && a.tenantHasFeature(r.Context(), p.TenantID, "ai") && a.ai.Available() && a.cfg.AI.AutoReplyEnabled, "welcomeMessage": welcome, "offlineMessage": offline, "automation": a.publicAutomation(r.Context(), p.InboxID),
-		"inbox": map[string]any{"customCss": css, "logoUrl": logo, "avatarUrl": avatar, "fontFamily": font, "bubbleRadius": radius, "reopenGraceMinutes": reopenGrace, "hidePoweredBy": a.shouldHidePoweredBy(r.Context(), p.TenantID), "poweredByUrl": a.resolvePoweredByURL()}})
+		"inbox": map[string]any{"customCss": css, "logoUrl": logo, "avatarUrl": avatar, "fontFamily": font, "bubbleRadius": radius, "reopenGraceMinutes": reopenGrace, "hidePoweredBy": a.shouldHidePoweredBy(r.Context(), p.TenantID), "poweredByUrl": a.resolvePoweredByURL(), "turnstileSiteKey": a.turnstileSiteKeyForInbox(publicKey)}})
 }
 
 func (a *API) getConversation(w http.ResponseWriter, r *http.Request, p auth.Principal) {

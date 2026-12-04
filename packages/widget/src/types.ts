@@ -118,6 +118,7 @@ export interface InboxInfo {
   customCss?: string;
   hidePoweredBy?: boolean;
   poweredByUrl?: string;
+  turnstileSiteKey?: string;
 }
 
 export interface BootstrapResult {

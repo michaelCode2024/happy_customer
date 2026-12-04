@@ -69,6 +69,8 @@ export interface TongYuWidgetOptions {
   hidePoweredBy?: boolean;
   /** Link opened when clicking the Lite edition footer badge. */
   poweredByUrl?: string;
+  /** Cloudflare Turnstile 公钥，由服务端按入口动态下发，非空时在首条建会话前完成人机核验。 */
+  turnstileSiteKey?: string;
   /** 会话来源用于渠道统计，H5 页面默认 H5，App WebView 可指定 APP。 */
   source?: "WEB" | "H5" | "APP" | "PC";
   /**

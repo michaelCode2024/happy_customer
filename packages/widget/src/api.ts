@@ -83,10 +83,18 @@ export class VisitorApi {
     return this.#json<BootstrapResult>('POST', '/api/v1/widget/bootstrap', input, false);
   }
 
-  createConversation(subject: string, content: string, source: string): Promise<{ conversation: Conversation; message?: Message }> {
+  createConversation(
+    subject: string,
+    content: string,
+    source: string,
+    turnstileToken?: string,
+  ): Promise<{ conversation: Conversation; message?: Message }> {
     const body: Record<string, unknown> = { subject, source };
     if (content.trim()) {
       body.content = content;
+    }
+    if (turnstileToken && turnstileToken.trim()) {
+      body.turnstileToken = turnstileToken.trim();
     }
     return this.#json('POST', '/api/v1/widget/conversations', body);
   }

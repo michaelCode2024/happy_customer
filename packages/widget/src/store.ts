@@ -7,6 +7,7 @@ import type { ChannelPresentation, ChannelItem, InboxInfo } from "./types.js";
 import { ApiError, VisitorApi } from './api.js';
 import { windowTitle, type ResolvedOptions } from './config.js';
 import { VisitorSocket, type SocketStatus } from './socket.js';
+import { acquireTurnstileToken, preloadTurnstile } from './turnstile.js';
 import {
   toChatMessage,
   type ChatMessage,
@@ -310,8 +311,12 @@ export class ChatStore {
     if ('customCss' in inbox) wl.customCss = inbox.customCss || '';
     if (typeof inbox.hidePoweredBy === 'boolean') wl.hidePoweredBy = inbox.hidePoweredBy;
     if (inbox.poweredByUrl) wl.poweredByUrl = inbox.poweredByUrl;
+    if ('turnstileSiteKey' in inbox) wl.turnstileSiteKey = inbox.turnstileSiteKey || '';
     if (Object.keys(wl).length === 0) {
       return;
+    }
+    if (this.#state.open && wl.turnstileSiteKey) {
+      preloadTurnstile(wl.turnstileSiteKey);
     }
     if (Object.entries(wl).every(([key,value]) => this.#options[key as keyof ResolvedOptions] === value)) return;
     Object.assign(this.#options, wl);
@@ -341,6 +346,9 @@ export class ChatStore {
   open(): void {
     this.#patch({ open: true });
     this.#emit({ type: 'open' });
+    if (this.#options.turnstileSiteKey) {
+      preloadTurnstile(this.#options.turnstileSiteKey);
+    }
     if (this.#state.status === 'IDLE') {
       void this.init();
       return;
@@ -483,10 +491,17 @@ export class ChatStore {
     }
   }
 
-  #createFreshRow(content: string, subject?: string): Promise<Conversation> {
-    return this.#api
-      .createConversation(subject ?? this.#options.subject ?? '', content, this.#options.source ?? (this.#options.embedded ? 'APP' : 'WEB'))
-      .then((created) => created.conversation);
+  async #createFreshRow(content: string, subject?: string): Promise<Conversation> {
+    const turnstileToken = this.#options.turnstileSiteKey
+      ? await acquireTurnstileToken(this.#options.turnstileSiteKey, 'chat_start')
+      : undefined;
+    const created = await this.#api.createConversation(
+      subject ?? this.#options.subject ?? '',
+      content,
+      this.#options.source ?? (this.#options.embedded ? 'APP' : 'WEB'),
+      turnstileToken,
+    );
+    return created.conversation;
   }
 
   /**

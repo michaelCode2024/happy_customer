@@ -42,6 +42,15 @@ type Config struct {
 	AI           AI
 	RateLimit    RateLimit
 	Upload       Upload
+	Turnstile    Turnstile
+}
+
+// Turnstile 保存 Cloudflare Turnstile 隐形人机核验配置。
+type Turnstile struct {
+	SiteKey   string
+	Secret    string
+	InboxKeys []string
+	Hostnames []string
 }
 
 type Telegram struct {
@@ -317,6 +326,12 @@ func Load() (Config, error) {
 			AllowedTypes: splitAndTrim(env("UPLOAD_ALLOWED_TYPES",
 				"image/png,image/jpeg,image/gif,image/webp,audio/webm,audio/mp4,audio/ogg,audio/mpeg,audio/wav,video/mp4,video/webm,application/pdf,text/plain,application/zip,font/woff,font/woff2,font/ttf,font/otf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")),
 			PublicBasePath: "/api/v1/files",
+		},
+		Turnstile: Turnstile{
+			SiteKey:   strings.TrimSpace(env("TURNSTILE_SITE_KEY", "")),
+			Secret:    strings.TrimSpace(env("TURNSTILE_SECRET", "")),
+			InboxKeys: splitAndTrim(env("TURNSTILE_INBOX_KEYS", "")),
+			Hostnames: splitAndTrim(env("TURNSTILE_HOSTNAMES", "")),
 		},
 	}
 	if len(cfg.WidgetTokenKey) < 32 {
