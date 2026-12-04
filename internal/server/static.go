@@ -62,6 +62,68 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, filepath.Join(website, "index.html"))
 	})
+	// 公开 SEO 与 AI 检索端点：显式放行搜索引擎与大模型爬虫，同时严格屏蔽坐席控制台与内部会话路径。
+	mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
+		base := strings.TrimRight(a.cfg.PublicBaseURL, "/")
+		if base == "" {
+			base = "https://chat.kitspry.com"
+		}
+		disallow := "Disallow: /console/\nDisallow: /api/\nDisallow: /h5/\nDisallow: /demo/"
+		bots := []string{"OAI-SearchBot", "GPTBot", "ChatGPT-User", "ClaudeBot", "PerplexityBot", "Google-Extended", "Bingbot"}
+		var sb strings.Builder
+		sb.WriteString("User-agent: *\nAllow: /\n")
+		sb.WriteString(disallow)
+		sb.WriteString("\n\n")
+		for _, bot := range bots {
+			sb.WriteString("User-agent: ")
+			sb.WriteString(bot)
+			sb.WriteString("\nAllow: /\n")
+			sb.WriteString(disallow)
+			sb.WriteString("\n\n")
+		}
+		sb.WriteString("Sitemap: ")
+		sb.WriteString(base)
+		sb.WriteString("/sitemap.xml\n")
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		_, _ = w.Write([]byte(sb.String()))
+	})
+	mux.HandleFunc("GET /sitemap.xml", func(w http.ResponseWriter, r *http.Request) {
+		base := strings.TrimRight(a.cfg.PublicBaseURL, "/")
+		if base == "" {
+			base = "https://chat.kitspry.com"
+		}
+		today := time.Now().Format("2006-01-02")
+		urls := []string{
+			base + "/",
+			base + "/downloads/",
+			base + "/docs",
+			base + "/website/help.html",
+		}
+		var sb strings.Builder
+		sb.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
+		for _, u := range urls {
+			sb.WriteString("  <url><loc>")
+			sb.WriteString(u)
+			sb.WriteString("</loc><lastmod>")
+			sb.WriteString(today)
+			sb.WriteString("</lastmod></url>\n")
+		}
+		sb.WriteString("</urlset>\n")
+		w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		_, _ = w.Write([]byte(sb.String()))
+	})
+	mux.HandleFunc("GET /llms.txt", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		http.ServeFile(w, r, filepath.Join(website, "llms.txt"))
+	})
+	mux.HandleFunc("GET /8f4e2a91c7b34d069e51a2c8f7d30b64.txt", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		_, _ = w.Write([]byte("8f4e2a91c7b34d069e51a2c8f7d30b64"))
+	})
 	mux.Handle("GET /website/", http.StripPrefix("/website/", http.FileServer(http.Dir(website))))
 	mux.HandleFunc("GET /favicon.ico", serveRootIcon(
 		filepath.Join(website, "favicon.ico"),

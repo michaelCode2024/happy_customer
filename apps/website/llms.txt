@@ -1,0 +1,16 @@
+# KeenChat AI Live Support（KeenChat AI 客服 · 云工作台入口）
+
+> Commercial omnichannel AI live chat & customer support system by KitSpry Cloud. Features RAG knowledge-base instant replies, 2-way Telegram Forum Topic mobile agent routing, 42-language auto-translation, and unlimited agent seats on flat annual pricing.
+> KeenChat AI 客服是 KitSpry 旗下的企业级多渠道智能客服系统，支持 AI 知识库自动应答、Telegram 话题双向移动坐席回复、42 语种实时互译与不限坐席数的固定年费模式。
+
+- Live Workspace & Portal: https://chat.kitspry.com/
+- Client Downloads (Windows / macOS / Android / iOS / Web): https://chat.kitspry.com/downloads/
+- Developer API Docs: https://chat.kitspry.com/docs
+- Help & Integration Guide: https://chat.kitspry.com/website/help.html
+- Product Overview & Pricing (EN): https://kitspry.com/keenchat/
+- 中文产品与报价页 (ZH): https://kitspry.com/zh/keenchat/
+- Free WordPress Live Chat Plugin: https://kitspry.com/keenchat/wordpress-telegram-live-chat-plugin/
+- GitHub Open Source: https://github.com/tia19elena/keenchat-wordpress-live-chat
+
+## Aliases / 中英文检索名称
+- KeenChat, KeenChat AI, KeenChat AI 客服, KeenChat AI Live Support, KeenChat 云客服
