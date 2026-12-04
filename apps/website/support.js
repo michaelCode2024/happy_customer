@@ -4,7 +4,9 @@
 
   const CONFIG_URL = '/website/support-config.json';
   const WIDGET_URL = '/widget.js';
-  const LOGO_URL = '/website/logo.svg?v=20261204b';
+  const LOGO_URL = '/website/logo.png?v=20261204e';
+  const MASCOT_URL = '/website/mascot-keenchat-anim.webp?v=20261204e';
+  const POS_KEY = 'kc_fab_pos_v1';
   const PANEL_CSS =
     '@media (min-width: 481px){.rd-panel:not(.is-embedded){bottom:20px;height:min(640px,calc(100dvh - 40px))}}';
   const ENTRIES = ['business', 'support'];
@@ -247,7 +249,7 @@
   }
 
   /**
-   * 渲染右下角 KitSpry 同款圆形 AI 机器人客服悬浮球。
+   * 渲染右下角 3D 动态透明客服吉祥物并绑定全屏拖拽与边缘吸附。
    */
   function renderDock() {
     if (dock || !document.body.hasAttribute('data-tongyu-dock')) return;
@@ -257,25 +259,90 @@
     dock.innerHTML =
       `<span class="ks-ai-fab-tip">${copy.tip}</span>` +
       `<button type="button" class="ks-ai-fab" data-open="support" aria-label="${copy.aria}">` +
-      '<svg class="ks-ai-fab-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">' +
-      '<line x1="18" y1="4.5" x2="18" y2="9.5" stroke="#A5F3FC" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<circle cx="18" cy="4" r="2.2" fill="#67E8F9"/>' +
-      '<rect x="6.5" y="9.5" width="23" height="17.5" rx="7.5" fill="#FFFFFF"/>' +
-      '<rect x="3.5" y="15" width="3" height="7" rx="1.5" fill="#C4B5FD"/>' +
-      '<rect x="29.5" y="15" width="3" height="7" rx="1.5" fill="#C4B5FD"/>' +
-      '<rect x="10" y="13.2" width="16" height="9.2" rx="4.4" fill="#131B2E"/>' +
-      '<circle cx="14.6" cy="17.8" r="2" fill="#38BDF8"/>' +
-      '<circle cx="21.4" cy="17.8" r="2" fill="#38BDF8"/>' +
-      '<circle cx="15.2" cy="17.2" r="0.65" fill="#FFFFFF"/>' +
-      '<circle cx="22.0" cy="17.2" r="0.65" fill="#FFFFFF"/>' +
-      '<path d="M14.8 24.1C15.9 25.1 20.1 25.1 21.2 24.1" stroke="#635BFF" stroke-width="1.8" stroke-linecap="round"/>' +
-      '<path d="M13 29.2C14.8 30.8 21.2 30.8 23 29.2" stroke="#E0E7FF" stroke-width="2" stroke-linecap="round"/>' +
-      '</svg>' +
+      `<img class="ks-ai-fab-mascot" src="${MASCOT_URL}" alt="" draggable="false">` +
       '<span class="ks-ai-fab-dot" aria-hidden="true"></span>' +
       '</button>';
     tipEl = dock.querySelector('.ks-ai-fab-tip');
     fabBtn = dock.querySelector('.ks-ai-fab');
     document.body.append(dock);
+    bindDrag(dock, fabBtn);
+  }
+
+  function bindDrag(wrap, btn) {
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let origLeft = 0;
+    let origTop = 0;
+    const pad = 12;
+
+    const applyPos = (left, top, snap) => {
+      const rect = wrap.getBoundingClientRect();
+      const maxX = Math.max(pad, window.innerWidth - rect.width - pad);
+      const maxY = Math.max(pad, window.innerHeight - rect.height - pad);
+      const x = Math.min(Math.max(pad, left), maxX);
+      const y = Math.min(Math.max(pad, top), maxY);
+      wrap.classList.toggle('is-snapping', !!snap);
+      wrap.classList.toggle('is-left', x + rect.width / 2 < window.innerWidth / 2);
+      wrap.style.left = `${Math.round(x)}px`;
+      wrap.style.top = `${Math.round(y)}px`;
+      wrap.style.right = 'auto';
+      wrap.style.bottom = 'auto';
+      return { x, y };
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        requestAnimationFrame(() => applyPos(saved.x, saved.y, false));
+      }
+    } catch {}
+
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const rect = wrap.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      wrap.classList.remove('is-snapping');
+      btn.setPointerCapture?.(e.pointerId);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 6) return;
+      moved = true;
+      wrap.classList.add('is-dragging');
+      applyPos(origLeft + dx, origTop + dy, false);
+    });
+
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove('is-dragging');
+      if (!moved) return;
+      const rect = wrap.getBoundingClientRect();
+      const snapLeft = rect.left + rect.width / 2 < window.innerWidth / 2 ? pad : window.innerWidth - rect.width - pad;
+      const pos = applyPos(snapLeft, rect.top, true);
+      try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch {}
+      btn.dataset.skipClick = '1';
+      setTimeout(() => { delete btn.dataset.skipClick; }, 80);
+    };
+
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    window.addEventListener('resize', () => {
+      if (wrap.style.left) {
+        const rect = wrap.getBoundingClientRect();
+        applyPos(rect.left, rect.top, false);
+      }
+    });
   }
 
   function warm(event) {
@@ -287,6 +354,10 @@
   document.addEventListener('click', (event) => {
     const trigger = event.target.closest?.('[data-open]');
     if (!trigger || !ENTRIES.includes(trigger.dataset.open)) return;
+    if (trigger.dataset.skipClick === '1') {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault();
     opener = trigger;
     void open(trigger.dataset.open, trigger.dataset.prefill || '');

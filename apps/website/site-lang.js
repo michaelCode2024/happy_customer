@@ -32,10 +32,6 @@
    */
   var SHELL_COPY = {
     en: {
-      telePill: 'AI Agent Engine Online (42 Languages)',
-      teleText: 'Omnichannel Web, App & Telegram · Sub-second RAG knowledge base & live translation',
-      teleMetric: 'Avg Response: ~0.6s',
-      teleStatus: 'Uptime 99.98%',
       navHome: 'Workspace Portal',
       navDownloads: 'Client Apps',
       navDocs: 'OpenAPI Docs',
@@ -43,7 +39,6 @@
       navSuite: 'Plans & Pricing',
       navConsole: 'Open Workbench',
       footerTagline: 'Commercial AI live support delivered via managed cloud or private server deployment on predictable annual plans.',
-      footerStatus: 'Global Enterprise Nodes Active (99.98%)',
       footerColWorkspace: 'KeenChat Workspaces',
       footerWsConsole: 'Agent Reception Workbench',
       footerWsDownloads: 'Android, iOS & WP Apps',
@@ -65,10 +60,6 @@
       footerContact: 'Contact Sales'
     },
     zh: {
-      telePill: 'AI 坐席引擎在线 (42 语种)',
-      teleText: '支持 Web、App 与 Telegram 全渠道接入 · 毫秒级 RAG 知识库与实时双向互译',
-      teleMetric: '平均响应: ~0.6s',
-      teleStatus: '全年可用性 99.98%',
       navHome: '工作台入口',
       navDownloads: '客户端下载',
       navDocs: '接口文档',
@@ -76,10 +67,9 @@
       navSuite: '方案与报价',
       navConsole: '进入工作台',
       footerTagline: '专注商业级 AI 客服系统的云端托管开通、客户服务器私有化部署与品牌白标合作，提供全年版本升级与 7×24 运维保障。',
-      footerStatus: '全球企业集群稳定运行中 (99.98%)',
       footerColWorkspace: 'KeenChat 工作端直达',
       footerWsConsole: '坐席接待工作台',
-      footerWsDownloads: '桌面与手机客户端下载',
+      footerWsDownloads: 'Web / PWA 与 Android 客户端下载',
       footerWsDocs: '开放接口与嵌入文档',
       footerWsHelp: '技术支持与帮助中心',
       footerColSuite: 'KitSpry 产品矩阵',
@@ -98,10 +88,6 @@
       footerContact: '联系销售'
     },
     es: {
-      telePill: 'Motor IA Activo (42 Idiomas)',
-      teleText: 'Web, App y Telegram omnicanal · Base RAG subsegundo y traducción bidireccional',
-      teleMetric: 'Respuesta: ~0.6s',
-      teleStatus: 'Disponibilidad 99.98%',
       navHome: 'Portal',
       navDownloads: 'Aplicaciones',
       navDocs: 'Documentación API',
@@ -109,7 +95,6 @@
       navSuite: 'Planes y Precios',
       navConsole: 'Abrir Consola',
       footerTagline: 'Soporte al cliente con IA en nube gestionada o despliegue privado en servidor con planes anuales transparentes.',
-      footerStatus: 'Nodos Empresariales Activos (99.98%)',
       footerColWorkspace: 'Espacios KeenChat',
       footerWsConsole: 'Consola de Agentes',
       footerWsDownloads: 'Apps Android, iOS y WP',
@@ -131,10 +116,6 @@
       footerContact: 'Contactar'
     },
     ja: {
-      telePill: 'AI 対応エンジン稼働中 (42 言語)',
-      teleText: 'Web・アプリ・Telegram 全チャネル統合 · 高速 RAG ナレッジとリアルタイム翻訳',
-      teleMetric: '平均応答: ~0.6s',
-      teleStatus: '稼働率 99.98%',
       navHome: 'ポータル',
       navDownloads: 'アプリ導入',
       navDocs: 'API 仕様',
@@ -142,7 +123,6 @@
       navSuite: '料金プラン',
       navConsole: '管理画面へ',
       footerTagline: 'クラウド版と自社サーバー私有化の両方に対応した法人向け AI カスタマーサポート基盤。',
-      footerStatus: 'グローバル拠点稼働中 (99.98%)',
       footerColWorkspace: 'KeenChat ワークスペース',
       footerWsConsole: 'オペレーター対応画面',
       footerWsDownloads: 'Android・iOS・WP 導入',
@@ -164,10 +144,6 @@
       footerContact: 'お問い合わせ'
     },
     ko: {
-      telePill: 'AI 상담 엔진 가동 중 (42개 언어)',
-      teleText: 'Web·앱·Telegram 통합 연동 · 초고속 RAG 지식 베이스 및 실시간 양방향 번역',
-      teleMetric: '평균 응답: ~0.6s',
-      teleStatus: '가동률 99.98%',
       navHome: '포털',
       navDownloads: '앱 다운로드',
       navDocs: 'API 문서',
@@ -175,7 +151,6 @@
       navSuite: '요금제',
       navConsole: '콘솔 열기',
       footerTagline: '클라우드 호스팅 및 단독 서버 구축을 지원하는 기업용 AI 고객지원 솔루션입니다.',
-      footerStatus: '글로벌 엔터프라이즈 노드 정상 (99.98%)',
       footerColWorkspace: 'KeenChat 워크스페이스',
       footerWsConsole: '상담원 응대 워크벤치',
       footerWsDownloads: '모바일 및 플러그인 다운로드',
@@ -197,10 +172,6 @@
       footerContact: '문의하기'
     },
     pt: {
-      telePill: 'Motor IA Online (42 Idiomas)',
-      teleText: 'Web, App e Telegram omnicanal · Base RAG subsegundo e tradução em tempo real',
-      teleMetric: 'Resposta: ~0.6s',
-      teleStatus: 'Disponibilidade 99.98%',
       navHome: 'Portal',
       navDownloads: 'Aplicativos',
       navDocs: 'Docs API',
@@ -208,7 +179,6 @@
       navSuite: 'Planos e Preços',
       navConsole: 'Abrir Console',
       footerTagline: 'Suporte ao cliente com IA em nuvem gerenciada ou implantação privada em servidor com planos anuais fixos.',
-      footerStatus: 'Nós Empresariais Ativos (99.98%)',
       footerColWorkspace: 'Espaços KeenChat',
       footerWsConsole: 'Bancada de Atendimento',
       footerWsDownloads: 'Apps Android, iOS e WP',
