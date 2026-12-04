@@ -1095,29 +1095,10 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                           ),
                         ] else
                           const Spacer(),
-                        if (_currentPlan.isNotEmpty &&
-                            agent?.role == 'SUPERVISOR') ...[
-                          _PlanTierBadge(
-                            plan: _currentPlan,
-                            onTap: () => setState(
-                              () => _section = WorkbenchSection.enterprise,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
+                        // 顶栏右侧极简聚焦排布：仅保留高频状态点、通知与提示音图标，
+                        // 低频套餐管理与语言切换统一收进头像下拉菜单。
                         _ConnectionBadge(workbench: _workbench),
-                        Container(
-                          width: 1,
-                          height: 16,
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
-                          color: Theme.of(context)
-                              .colorScheme
-                              .outlineVariant
-                              .withAlpha(180),
-                        ),
-                        // 顶栏工具区统一无底轻量化排布，避免多枚彩色胶囊并列堆叠。
-                        const LanguageSwitchButton(compact: true, flat: true),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 2),
                         NotificationCenter(
                           api: widget.session.api,
                           onConversation: (id) async {
@@ -1139,79 +1120,15 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                               .outlineVariant
                               .withAlpha(180),
                         ),
-                        Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => setState(
-                              () => _section = WorkbenchSection.settings,
-                            ),
-                            borderRadius: BorderRadius.circular(8),
-                            hoverColor: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withAlpha(12),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 3,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (agent?.avatarUrl.isNotEmpty == true)
-                                    ClipOval(
-                                      child: Image.network(
-                                        agent!.avatarUrl,
-                                        width: 24,
-                                        height: 24,
-                                        fit: BoxFit.cover,
-                                        gaplessPlayback: true,
-                                        errorBuilder: (_, __, ___) =>
-                                            _RailLeading(
-                                          agent: agent,
-                                          extended: false,
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    CircleAvatar(
-                                      radius: 12,
-                                      backgroundColor: RelayTheme.indigo,
-                                      child: Text(
-                                        (agent?.displayName.isNotEmpty == true)
-                                            ? agent!.displayName.characters.first
-                                            : 'A',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  if (width >= 1120 &&
-                                      (agent?.displayName.isNotEmpty ==
-                                          true)) ...[
-                                    const SizedBox(width: 7),
-                                    ConstrainedBox(
-                                      constraints:
-                                          const BoxConstraints(maxWidth: 96),
-                                      child: Text(
-                                        agent!.displayName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
+                        _AgentAccountMenu(
+                          agent: agent,
+                          plan: _currentPlan,
+                          showName: width >= 1120,
+                          onOpenEnterprise: () => setState(
+                            () => _section = WorkbenchSection.enterprise,
+                          ),
+                          onOpenSettings: () => setState(
+                            () => _section = WorkbenchSection.settings,
                           ),
                         ),
                       ])),
@@ -1585,70 +1502,352 @@ class _RailLeading extends StatelessWidget {
       };
 }
 
-/// 桌面端顶栏右侧轻量商业版本标签，点击直达企业管理套餐与续费页签。
-class _PlanTierBadge extends StatelessWidget {
-  const _PlanTierBadge({required this.plan, required this.onTap});
+/// 桌面端顶栏右侧账户下拉菜单。
+///
+/// 触发区仅展示头像、昵称与柔和下拉箭头；展开后收敛商业套餐管理、界面语言一键切换
+/// 与个人外观设置三项低频入口，使顶栏视觉保持极简聚焦。
+class _AgentAccountMenu extends StatelessWidget {
+  const _AgentAccountMenu({
+    required this.agent,
+    required this.plan,
+    required this.showName,
+    required this.onOpenEnterprise,
+    required this.onOpenSettings,
+  });
 
+  final AgentProfile? agent;
   final String plan;
-  final VoidCallback onTap;
+  final bool showName;
+  final VoidCallback onOpenEnterprise;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final showPlan = plan.isNotEmpty && agent?.role == 'SUPERVISOR';
     final normalized = plan.toUpperCase();
     final isTrial = normalized == 'TRIAL' || normalized.isEmpty;
-    final label = switch (normalized) {
-      'ENTERPRISE' => AppLocale.tr('企业版 PRO', 'Enterprise PRO'),
-      'GROWTH' => AppLocale.tr('云托管版', 'Managed Cloud'),
-      'STARTER' => AppLocale.tr('团队月付版', 'Starter'),
-      _ => AppLocale.tr('体验版 · 升级', 'Trial · Upgrade'),
-    };
-    final bg = isTrial
-        ? (dark ? const Color(0xFF3A2410) : const Color(0xFFFFF7ED))
-        : (dark ? const Color(0xFF232046) : const Color(0xFFF3F2FF));
-    final border = isTrial
-        ? (dark ? const Color(0xFF7C2D12) : const Color(0xFFFED7AA))
-        : (dark ? const Color(0xFF3E3A7A) : const Color(0xFFE0E2FF));
-    final fg = isTrial
-        ? (dark ? const Color(0xFFFDBA74) : const Color(0xFFC2410C))
-        : (dark ? const Color(0xFFA5B4FC) : const Color(0xFF5046E5));
 
-    return Tooltip(
-      message: AppLocale.tr('查看当前商业套餐与续费', 'Manage plan & billing'),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(999),
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLocale.current,
+      builder: (context, lang, _) {
+        final currentCode = AppLocale.normalize(lang);
+        final currentMeta = AppLocale.supported.firstWhere(
+          (item) => item.code == currentCode,
+          orElse: () => AppLocale.supported.first,
+        );
+        final planLabel = switch (normalized) {
+          'ENTERPRISE' => AppLocale.tr('企业版 PRO', 'Enterprise PRO'),
+          'GROWTH' => AppLocale.tr('云托管版', 'Managed Cloud'),
+          'STARTER' => AppLocale.tr('团队月付版', 'Starter'),
+          _ => AppLocale.tr('体验版 · 升级', 'Trial · Upgrade'),
+        };
+
+        return PopupMenuButton<String>(
+          tooltip: AppLocale.tr('账户、套餐与语言设置', 'Account, plan & language'),
+          offset: const Offset(0, 40),
+          elevation: 10,
+          shadowColor: const Color(0x26131B2E),
+          color: dark ? theme.colorScheme.surfaceContainerHigh : Colors.white,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: dark
+                  ? theme.colorScheme.outlineVariant
+                  : const Color(0xFFE2E7FF),
+            ),
+          ),
+          menuPadding: const EdgeInsets.all(6),
+          onSelected: (value) {
+            switch (value) {
+              case 'enterprise':
+                onOpenEnterprise();
+              case 'lang':
+                _showAccountLanguagePicker(context, currentCode);
+              case 'settings':
+                onOpenSettings();
+            }
+          },
+          itemBuilder: (context) => <PopupMenuEntry<String>>[
+            if (showPlan)
+              PopupMenuItem<String>(
+                value: 'enterprise',
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isTrial
+                        ? (dark
+                            ? const Color(0xFF3A2410)
+                            : const Color(0xFFFFF7ED))
+                        : (dark
+                            ? const Color(0xFF232046)
+                            : const Color(0xFFF5F4FF)),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Row(
+                    children: [
+                      KeenChatVectorIcon(
+                        glyph: KeenChatGlyph.crownPro,
+                        color: isTrial
+                            ? const Color(0xFFC2410C)
+                            : (dark
+                                ? const Color(0xFFA5B4FC)
+                                : const Color(0xFF5046E5)),
+                        size: 14,
+                        strokeWidth: 2,
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          planLabel,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        AppLocale.tr('管理套餐 ›', 'Billing ›'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: isTrial
+                              ? const Color(0xFFC2410C)
+                              : (dark
+                                  ? const Color(0xFFA5B4FC)
+                                  : const Color(0xFF635BFF)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            PopupMenuItem<String>(
+              value: 'lang',
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                children: [
+                  LanguageFlagBadge(code: currentCode, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      AppLocale.tr('界面语言', 'Language'),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${currentMeta.label} ▾',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            PopupMenuItem<String>(
+              value: 'settings',
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.settings_outlined,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    AppLocale.tr('个人与外观设置', 'Profile & Preferences'),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           child: Container(
-            height: 26,
-            padding: const EdgeInsets.symmetric(horizontal: 9),
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: border),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                KeenChatVectorIcon(
-                  glyph: KeenChatGlyph.crownPro,
-                  color: fg,
-                  size: 12,
-                  strokeWidth: 2,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: fg,
-                    height: 1.1,
+                if (agent?.avatarUrl.isNotEmpty == true)
+                  ClipOval(
+                    child: Image.network(
+                      agent!.avatarUrl,
+                      width: 24,
+                      height: 24,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      errorBuilder: (_, __, ___) => _RailLeading(
+                        agent: agent,
+                        extended: false,
+                      ),
+                    ),
+                  )
+                else
+                  CircleAvatar(
+                    radius: 12,
+                    backgroundColor: RelayTheme.indigo,
+                    child: Text(
+                      (agent?.displayName.isNotEmpty == true)
+                          ? agent!.displayName.characters.first
+                          : 'A',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
+                if (showName && (agent?.displayName.isNotEmpty == true)) ...[
+                  const SizedBox(width: 7),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 96),
+                    child: Text(
+                      agent!.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ],
             ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// 弹出 6 语种选择面板供坐席从账户菜单直接切换界面语言。
+  void _showAccountLanguagePicker(BuildContext context, String currentCode) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: dark ? theme.colorScheme.surfaceContainerHigh : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: dark ? theme.colorScheme.outlineVariant : const Color(0xFFE2E7FF),
+          ),
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+        contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 14),
+        title: Text(
+          AppLocale.tr('选择界面语言', 'Select Language'),
+          style: TextStyle(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        content: SizedBox(
+          width: 300,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: AppLocale.supported.map((item) {
+              final selected = item.code == currentCode;
+              final sub = AppLocale.subLabel(item.code, currentCode);
+              final activeColor = dark ? const Color(0xFFA5B4FC) : const Color(0xFF5347EE);
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Material(
+                  color: selected
+                      ? (dark ? const Color(0xFF283148) : const Color(0xFFEEF0FF))
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      AppLocale.setLang(item.code);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      child: Row(
+                        children: [
+                          LanguageFlagBadge(code: item.code, size: 20),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  item.label,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                                    color: selected ? activeColor : theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                                if (sub.isNotEmpty) ...[
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      sub,
+                                      softWrap: false,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: selected
+                                            ? activeColor.withOpacity(0.85)
+                                            : theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          if (selected)
+                            Icon(Icons.check_rounded, size: 16, color: activeColor)
+                          else
+                            const SizedBox(width: 16),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(growable: false),
           ),
         ),
       ),
@@ -1656,9 +1855,10 @@ class _PlanTierBadge extends StatelessWidget {
   }
 }
 
-/// 顶栏实时通道状态轻量化指示器。
+/// 顶栏实时通道状态极简指示器。
 ///
-/// 正常已连接时使用柔绿圆点配中性灰文字保持低干扰；连接中或离线时切换为警示色。
+/// 已连接态仅展示一枚柔绿圆点以保持顶栏克制（悬停查看详情）；
+/// 连接中或离线态自动展开为浅底提示胶囊，确保网络异常一目了然。
 class _ConnectionBadge extends StatelessWidget {
   const _ConnectionBadge({required this.workbench});
 
@@ -1667,26 +1867,30 @@ class _ConnectionBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     return ListenableBuilder(
       listenable: workbench,
       builder: (context, _) {
         final state = workbench.socketState;
         final isConnected = state == SocketState.open;
-        final (label, dotColor, textColor) = switch (state) {
+        final (label, dotColor, bgColor, textColor) = switch (state) {
           SocketState.open => (
               AppLocale.tr('已连接', 'Live'),
               const Color(0xFF10B981),
+              Colors.transparent,
               theme.colorScheme.onSurfaceVariant,
             ),
           SocketState.connecting => (
               AppLocale.tr('连接中', 'Syncing'),
               const Color(0xFFF59E0B),
-              const Color(0xFFD97706),
+              dark ? const Color(0xFF3A280E) : const Color(0xFFFFFBEB),
+              dark ? const Color(0xFFFCD34D) : const Color(0xFFB45309),
             ),
           SocketState.closed => (
               AppLocale.tr('离线', 'Offline'),
               theme.colorScheme.error,
-              theme.colorScheme.error,
+              dark ? const Color(0xFF3B121D) : const Color(0xFFFFF1F2),
+              dark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C),
             ),
         };
         return Tooltip(
@@ -1699,29 +1903,37 @@ class _ConnectionBadge extends StatelessWidget {
                   '实时通道未连接，正在自动重试；期间仍可手动刷新',
                   'Realtime disconnected, retrying automatically',
                 ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 26,
+            padding: EdgeInsets.symmetric(horizontal: isConnected ? 7 : 8),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(999),
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Container(
-                  width: 6.5,
-                  height: 6.5,
+                  width: 7,
+                  height: 7,
                   decoration: BoxDecoration(
                     color: dotColor,
                     shape: BoxShape.circle,
                   ),
                 ),
-                const SizedBox(width: 5),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: textColor,
-                    height: 1.1,
+                if (!isConnected) ...[
+                  const SizedBox(width: 5),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                      height: 1.1,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

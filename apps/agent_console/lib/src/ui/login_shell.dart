@@ -625,80 +625,6 @@ class _KitSpryLoginCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-          if (canOpenWebsite) ...[
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF635BFF), Color(0xFF5347EE), Color(0xFF7928CA)],
-                ),
-                borderRadius: BorderRadius.circular(13),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x40635BFF),
-                    blurRadius: 20,
-                    offset: Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: FilledButton(
-                onPressed: () => openGoogleSso(platform ? 'platform' : 'agent'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 24,
-                      height: 24,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: const GoogleLogoMark(size: 16),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      AppLocale.tr('使用 Google 账号一键登录', 'Continue with Google'),
-                      style: const TextStyle(
-                        fontFamily: 'SportsChinese',
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                const Expanded(child: Divider(color: Color(0xFFE2E7FF), height: 1)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    AppLocale.tr('或使用企业账号登录', 'OR WORKSPACE CREDENTIALS'),
-                    style: const TextStyle(
-                      fontFamily: 'SportsChinese',
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF8492A6),
-                    ),
-                  ),
-                ),
-                const Expanded(child: Divider(color: Color(0xFFE2E7FF), height: 1)),
-              ],
-            ),
-            const SizedBox(height: 18),
-          ],
           Theme(
             data: theme.copyWith(
               inputDecorationTheme: theme.inputDecorationTheme.copyWith(
@@ -723,6 +649,50 @@ class _KitSpryLoginCard extends StatelessWidget {
             ),
             child: AutofillGroup(child: child),
           ),
+          if (canOpenWebsite) ...[
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                const Expanded(child: Divider(color: Color(0xFFE2E7FF), height: 1)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    AppLocale.tr('其他登录方式', 'Other sign-in methods'),
+                    style: const TextStyle(
+                      fontFamily: 'SportsChinese',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF8492A6),
+                    ),
+                  ),
+                ),
+                const Expanded(child: Divider(color: Color(0xFFE2E7FF), height: 1)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Center(
+              child: Tooltip(
+                message: 'Google',
+                child: Material(
+                  color: Colors.white,
+                  shape: const CircleBorder(
+                    side: BorderSide(color: Color(0xFFE2E7FF)),
+                  ),
+                  elevation: 2,
+                  shadowColor: const Color(0x1F131B2E),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => openGoogleSso(platform ? 'platform' : 'agent'),
+                    child: const SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(child: GoogleLogoMark(size: 20)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

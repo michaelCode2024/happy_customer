@@ -86,10 +86,14 @@ class TongYuBrand extends StatelessWidget {
   }
 }
 
-/// KeenChat Logo 图形：双对话气泡，与官网使用相同的轮廓和品牌色。
+/// KeenChat 品牌 Logo 图形（3D 磨砂玻璃紫青光翼星核图标）。
+///
+/// 优先加载高分辨率透明圆角资源 `assets/brand/keenchat_logo.png`，在无资源包的测试环境下
+/// 自动回退至轻量矢量星芒方章。
 class TongYuLogoMark extends StatelessWidget {
   const TongYuLogoMark({super.key, this.size = 36});
 
+  /// 图标渲染宽高（逻辑像素）。
   final double size;
 
   @override
@@ -97,7 +101,14 @@ class TongYuLogoMark extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: _TongYuMarkPainter()),
+      child: Image.asset(
+        'assets/brand/keenchat_logo.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (_, __, ___) => CustomPaint(painter: _TongYuMarkPainter()),
+      ),
     );
   }
 }
@@ -107,35 +118,23 @@ class _TongYuMarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 36, size.height / 36);
-    final bgRect = const Rect.fromLTWH(2, 3, 25, 23);
-    final brandPaint = Paint()
+    final bgRect = const Rect.fromLTWH(2, 2, 32, 32);
+    final bgPaint = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF6E67FF), Color(0xFF4F46E5)],
+        colors: [Color(0xFFFAF8FF), Color(0xFFEEF0FF)],
       ).createShader(bgRect);
     canvas.drawRRect(
-        RRect.fromRectAndRadius(bgRect, const Radius.circular(9)),
-        brandPaint);
-    canvas.drawPath(
-        Path()
-          ..moveTo(8, 23)
-          ..lineTo(8, 31)
-          ..lineTo(17, 24)
-          ..close(),
-        brandPaint);
-    canvas.drawPath(
-        Path()
-          ..moveTo(14, 12)
-          ..lineTo(30, 12)
-          ..lineTo(30, 27)
-          ..lineTo(24, 24)
-          ..lineTo(14, 24),
-        Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5
-          ..strokeJoin = StrokeJoin.round);
+        RRect.fromRectAndRadius(bgRect, const Radius.circular(8)), bgPaint);
+    final wingPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF635BFF), Color(0xFF00D4FF)],
+      ).createShader(bgRect);
+    canvas.drawCircle(const Offset(18, 18), 9.5, wingPaint);
+    canvas.drawCircle(const Offset(18, 18), 4.0, Paint()..color = Colors.white);
     canvas.restore();
   }
 

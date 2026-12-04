@@ -3,18 +3,34 @@ export type WidgetLang = 'en' | 'zh' | 'es' | 'ja' | 'ko' | 'pt';
 export interface WidgetLangOption {
   code: WidgetLang;
   label: string;
-  tag: string;
 }
 
 /** 支持的 6 语种访客端界面配置清单。 */
 export const WIDGET_LANGS: readonly WidgetLangOption[] = [
-  { code: 'en', label: 'English', tag: 'EN' },
-  { code: 'zh', label: '简体中文', tag: 'ZH' },
-  { code: 'es', label: 'Español', tag: 'ES' },
-  { code: 'ja', label: '日本語', tag: 'JA' },
-  { code: 'ko', label: '한국어', tag: 'KO' },
-  { code: 'pt', label: 'Português', tag: 'PT' },
+  { code: 'en', label: 'English' },
+  { code: 'zh', label: '简体中文' },
+  { code: 'es', label: 'Español' },
+  { code: 'ja', label: '日本語' },
+  { code: 'ko', label: '한국어' },
+  { code: 'pt', label: 'Português' },
 ];
+
+const WIDGET_LANG_SUB_NAMES: Record<WidgetLang, Record<WidgetLang, string>> = {
+  zh: { en: '英语', zh: '', es: '西班牙语', ja: '日语', ko: '韩语', pt: '葡萄牙语' },
+  en: { en: '', zh: 'Chinese', es: 'Spanish', ja: 'Japanese', ko: 'Korean', pt: 'Portuguese' },
+  es: { en: 'Inglés', zh: 'Chino', es: '', ja: 'Japonés', ko: 'Coreano', pt: 'Portugués' },
+  ja: { en: '英語', zh: '中国語', es: 'スペイン語', ja: '', ko: '韓国語', pt: 'ポルトガル語' },
+  ko: { en: '영어', zh: '중국어', es: '스페인어', ja: '일본어', ko: '', pt: '포르투갈어' },
+  pt: { en: 'Inglês', zh: 'Chinês', es: 'Espanhol', ja: 'Japonês', ko: 'Coreano', pt: '' },
+};
+
+/**
+ * Returns the translated secondary language name in the currently selected UI language,
+ * or an empty string when the target language matches the active UI language.
+ */
+export function getWidgetLangSubLabel(targetCode: WidgetLang, uiLang: WidgetLang): string {
+  return WIDGET_LANG_SUB_NAMES[uiLang]?.[targetCode] ?? '';
+}
 
 export interface WidgetStrings {
   defaultTitle: string;

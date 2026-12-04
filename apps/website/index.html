@@ -45,13 +45,13 @@
     .ks-lang-flag { width: 20px; height: 15px; border-radius: 3px; flex-shrink: 0; display: block; box-shadow: 0 0 0 1px rgba(15, 23, 42, .12), 0 1px 2px rgba(15, 23, 42, .08); }
     .ks-lang-chev { width: 13px; height: 13px; color: #64748b; transition: transform .2s, color .2s; flex-shrink: 0; }
     .ks-lang-dd[open] .ks-lang-chev { transform: rotate(180deg); color: #635bff; }
-    .ks-lang-menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 90; min-width: 196px; padding: 6px; border-radius: 14px; background: #fff; border: 1px solid #e2e7ff; box-shadow: 0 16px 40px -8px rgba(19, 27, 46, .14), 0 4px 12px rgba(99, 91, 255, .06); display: flex; flex-direction: column; gap: 4px; }
-    .ks-lang-item { width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; padding: 8px 11px; border-radius: 10px; color: #131b2e; font-size: 13px; font-weight: 500; line-height: 1.25; box-shadow: none; transform: none; outline: none; transition: background .15s, color .15s; }
+    .ks-lang-menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 90; min-width: 240px; width: max-content; padding: 6px; border-radius: 14px; background: #fff; border: 1px solid #e2e7ff; box-shadow: 0 16px 40px -8px rgba(19, 27, 46, .14), 0 4px 12px rgba(99, 91, 255, .06); display: flex; flex-direction: column; gap: 4px; }
+    .ks-lang-item { width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; padding: 8px 11px; border-radius: 10px; color: #131b2e; font-size: 13px; font-weight: 500; line-height: 1.25; white-space: nowrap; box-shadow: none; transform: none; outline: none; transition: background .15s, color .15s; }
     .ks-lang-item:hover { background: #f4f5ff; color: #131b2e; text-decoration: none; box-shadow: none; }
     .ks-lang-item.is-active, .ks-lang-item.is-active:hover { background: #eef0ff; color: #5347ee; font-weight: 700; }
-    .ks-lang-left { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
-    .ks-lang-code { font-size: 11px; font-weight: 600; letter-spacing: .04em; color: #94a3b8; }
-    .ks-lang-item.is-active .ks-lang-code { color: #635bff; }
+    .ks-lang-left { display: inline-flex; align-items: center; gap: 9px; min-width: 0; white-space: nowrap; }
+    .ks-lang-sub { font-size: 11.5px; font-weight: 500; color: #94a3b8; white-space: nowrap; }
+    .ks-lang-item.is-active .ks-lang-sub { color: #635bff; }
     .ks-lang-check { width: 15px; height: 15px; color: #635bff; flex-shrink: 0; opacity: 0; }
     .ks-lang-item.is-active .ks-lang-check { opacity: 1; }
     main { flex: 1; padding: 40px 0 56px; }
@@ -120,7 +120,7 @@
           </div>
         </a>
 
-        <a class="entry-card" href="/downloads/">
+        <a class="entry-card" id="downloads-link" href="/downloads/">
           <div>
             <span class="role-tag" data-i18n="downloadTag">App 客户端</span>
             <h2 data-i18n="downloadTitle">桌面与安卓客户端下载</h2>
@@ -164,13 +164,21 @@
     (function () {
       var STORAGE_KEY = "tongyu.site.lang";
       var LANGS = [
-        { code: "en", label: "English", tag: "EN", htmlLang: "en" },
-        { code: "zh", label: "简体中文", tag: "ZH", htmlLang: "zh-CN" },
-        { code: "es", label: "Español", tag: "ES", htmlLang: "es" },
-        { code: "ja", label: "日本語", tag: "JA", htmlLang: "ja" },
-        { code: "ko", label: "한국어", tag: "KO", htmlLang: "ko" },
-        { code: "pt", label: "Português", tag: "PT", htmlLang: "pt-BR" }
+        { code: "en", label: "English", htmlLang: "en" },
+        { code: "zh", label: "简体中文", htmlLang: "zh-CN" },
+        { code: "es", label: "Español", htmlLang: "es" },
+        { code: "ja", label: "日本語", htmlLang: "ja" },
+        { code: "ko", label: "한국어", htmlLang: "ko" },
+        { code: "pt", label: "Português", htmlLang: "pt-BR" }
       ];
+      var LANG_SUB_NAMES = {
+        zh: { en: "英语", zh: "", es: "西班牙语", ja: "日语", ko: "韩语", pt: "葡萄牙语" },
+        en: { en: "", zh: "Chinese", es: "Spanish", ja: "Japanese", ko: "Korean", pt: "Portuguese" },
+        es: { en: "Inglés", zh: "Chino", es: "", ja: "Japonés", ko: "Coreano", pt: "Portugués" },
+        ja: { en: "英語", zh: "中国語", es: "スペイン語", ja: "", ko: "韓国語", pt: "ポルトガル語" },
+        ko: { en: "영어", zh: "중국어", es: "스페인어", ja: "일본어", ko: "", pt: "포르투갈어" },
+        pt: { en: "Inglês", zh: "Chinês", es: "Espanhol", ja: "Japonês", ko: "Coreano", pt: "" }
+      };
       var FLAGS = {
         zh: '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#DE2910"/><g fill="#FFDE00"><polygon points="5.2,2.8 5.85,4.8 7.95,4.8 6.25,6.05 6.9,8.05 5.2,6.8 3.5,8.05 4.15,6.05 2.45,4.8 4.55,4.8"/><circle cx="9.6" cy="2.6" r="0.8"/><circle cx="11.1" cy="4.3" r="0.8"/><circle cx="11.1" cy="6.6" r="0.8"/><circle cx="9.6" cy="8.3" r="0.8"/></g></svg>',
         en: '<svg class="ks-lang-flag" viewBox="0 0 24 18" aria-hidden="true"><rect width="24" height="18" rx="2.5" fill="#FFFFFF"/><g fill="#B22234"><rect y="0" width="24" height="1.5"/><rect y="2.8" width="24" height="1.4"/><rect y="5.6" width="24" height="1.4"/><rect y="8.4" width="24" height="1.4"/><rect y="11.2" width="24" height="1.4"/><rect y="14.0" width="24" height="1.4"/><rect y="16.6" width="24" height="1.4"/></g><rect width="10.8" height="9.8" rx="1.2" fill="#3C3B6E"/><g fill="#FFFFFF"><circle cx="2.2" cy="2.1" r="0.65"/><circle cx="4.6" cy="2.1" r="0.65"/><circle cx="7.0" cy="2.1" r="0.65"/><circle cx="9.2" cy="2.1" r="0.65"/><circle cx="3.4" cy="4.0" r="0.65"/><circle cx="5.8" cy="4.0" r="0.65"/><circle cx="8.1" cy="4.0" r="0.65"/><circle cx="2.2" cy="5.9" r="0.65"/><circle cx="4.6" cy="5.9" r="0.65"/><circle cx="7.0" cy="5.9" r="0.65"/><circle cx="9.2" cy="5.9" r="0.65"/><circle cx="3.4" cy="7.8" r="0.65"/><circle cx="5.8" cy="7.8" r="0.65"/><circle cx="8.1" cy="7.8" r="0.65"/></g></svg>',
@@ -351,6 +359,7 @@
       var suiteLink = document.getElementById("suite-link");
       var footSuite = document.getElementById("foot-suite");
       var consoleLink = document.getElementById("console-link");
+      var downloadsLink = document.getElementById("downloads-link");
       var demoBtn = document.getElementById("visitor-demo-btn");
       var metaDesc = document.querySelector('meta[name="description"]');
 
@@ -377,13 +386,17 @@
         return normalizeLang(navigator.language) || "en";
       }
 
-      /** 构建 6 语种彩色国旗下拉菜单项。 */
-      function renderMenu() {
+      /** 构建 6 语种双语标签彩色国旗下拉菜单项（主标签固定母语，副标签跟随当前界面语言）。 */
+      function renderMenu(activeLang) {
         if (!menu) return;
+        var subMap = LANG_SUB_NAMES[activeLang] || LANG_SUB_NAMES.en;
         menu.innerHTML = LANGS.map(function (item) {
+          var active = item.code === activeLang;
+          var sub = subMap[item.code] || "";
+          var subHtml = sub ? '<span class="ks-lang-sub">' + sub + '</span>' : "";
           return (
-            '<button type="button" class="ks-lang-item" role="menuitemradio" aria-checked="false" data-lang-opt="' + item.code + '">' +
-            '<span class="ks-lang-left">' + FLAGS[item.code] + '<span>' + item.label + '</span><span class="ks-lang-code">' + item.tag + '</span></span>' +
+            '<button type="button" class="ks-lang-item' + (active ? " is-active" : "") + '" role="menuitemradio" aria-checked="' + (active ? "true" : "false") + '" data-lang-opt="' + item.code + '">' +
+            '<span class="ks-lang-left">' + FLAGS[item.code] + '<span>' + item.label + '</span>' + subHtml + '</span>' +
             '<svg class="ks-lang-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5 8.2 14.2 15.5 6.8"/></svg>' +
             '</button>'
           );
@@ -402,15 +415,12 @@
         if (metaDesc) metaDesc.setAttribute("content", dict.metaDesc);
         if (flagWrap) flagWrap.innerHTML = FLAGS[meta.code];
         if (curLbl) curLbl.textContent = meta.label;
-        document.querySelectorAll("[data-lang-opt]").forEach(function (opt) {
-          var active = opt.getAttribute("data-lang-opt") === meta.code;
-          opt.classList.toggle("is-active", active);
-          opt.setAttribute("aria-checked", active ? "true" : "false");
-        });
+        renderMenu(meta.code);
         var langPrefix = meta.code === "en" ? "" : meta.code + "/";
         if (suiteLink) suiteLink.href = "https://kitspry.com/" + langPrefix + "keenchat/";
         if (footSuite) footSuite.href = "https://kitspry.com/" + langPrefix;
         if (consoleLink) consoleLink.href = "/console/?surface=agent&lang=" + meta.code;
+        if (downloadsLink) downloadsLink.href = "/downloads/?lang=" + meta.code;
         if (demoBtn) demoBtn.setAttribute("data-prefill", dict.visitorPrefill);
         document.querySelectorAll("[data-i18n]").forEach(function (el) {
           var key = el.getAttribute("data-i18n");
@@ -418,18 +428,19 @@
         });
       }
 
-      renderMenu();
       apply(currentLang);
 
-      document.querySelectorAll("[data-lang-opt]").forEach(function (opt) {
-        opt.addEventListener("click", function () {
+      if (menu) {
+        menu.addEventListener("click", function (ev) {
+          var opt = ev.target && ev.target.closest ? ev.target.closest("[data-lang-opt]") : null;
+          if (!opt) return;
           var nextLang = normalizeLang(opt.getAttribute("data-lang-opt"));
           if (dd) dd.removeAttribute("open");
           if (!nextLang || nextLang === currentLang) return;
           try { window.localStorage.setItem(STORAGE_KEY, nextLang); } catch (_) {}
           apply(nextLang);
         });
-      });
+      }
       document.addEventListener("click", function (ev) {
         if (dd && dd.hasAttribute("open") && !dd.contains(ev.target)) dd.removeAttribute("open");
       });

@@ -61,6 +61,7 @@ flutter:
     #   fonts:
     #     - asset: assets/fonts/NotoColorEmoji.ttf
   assets:
+    - assets/brand/keenchat_logo.png
     - assets/images/service-illustrations.png
     - assets/images/ai-assistant.png
     - assets/images/knowledge-hero.png

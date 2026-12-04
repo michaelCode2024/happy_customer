@@ -9,23 +9,25 @@
   <link rel="stylesheet" href="/website/site.css?v=20261201a">
   <link rel="stylesheet" href="/website/brand.css?v=20261201a">
   <link rel="stylesheet" href="/website/downloads.css?v=20261201a">
-  <script src="/website/downloads.js?v=20261201a" defer></script>
+  <script src="/website/site-lang.js?v=20261204a" defer></script>
+  <script src="/website/downloads.js?v=20261204a" defer></script>
 </head>
 <body class="download-page">
-  <a class="skip" href="#main">跳转到正文</a>
+  <a class="skip" href="#main" data-i18n="skip">跳转到正文</a>
   <header class="header">
     <nav class="container nav" aria-label="主导航">
       <a class="brand" href="/">
         <img src="/website/logo.svg?v=20261201a" width="36" height="36" alt="KeenChat">
         <span class="brand-text">
           <strong>KeenChat</strong>
-          <em>客户端下载</em>
+          <em data-i18n="brandSub">客户端下载</em>
         </span>
       </a>
       <div class="download-nav">
-        <a href="#platforms">设备安装</a>
-        <a href="#help">安装帮助</a>
-        <a class="button primary small" href="/console/?surface=agent">进入工作台 <span aria-hidden="true">↗</span></a>
+        <span data-site-lang-mount></span>
+        <a href="#platforms" data-i18n="navDevices">设备安装</a>
+        <a href="#help" data-i18n="navHelp">安装帮助</a>
+        <a class="button primary small" href="/console/?surface=agent" data-i18n-html="navConsole">进入工作台 <span aria-hidden="true">↗</span></a>
       </div>
     </nav>
   </header>
@@ -33,29 +35,29 @@
   <main id="main" class="container download-main">
     <section class="download-hero" aria-labelledby="download-title">
       <div class="download-intro">
-        <p class="eyebrow">KEENCHAT CLIENT · 移动坐席工作台</p>
-        <h1 id="download-title">服务随行，<br>每一条消息都有回应<span>。</span></h1>
-        <p class="download-lead">把智能客服工作台放进口袋，随时查看客户消息、协同 AI 辅助回复，与团队保持实时在线。</p>
+        <p class="eyebrow" data-i18n="heroEyebrow">KEENCHAT CLIENT · 移动坐席工作台</p>
+        <h1 id="download-title" data-i18n-html="heroTitle">服务随行，<br>每一条消息都有回应<span>。</span></h1>
+        <p class="download-lead" data-i18n="heroLead">把智能客服工作台放进口袋，随时查看客户消息、协同 AI 辅助回复，与团队保持实时在线。</p>
         <div class="download-points">
-          <span>实时客户消息</span>
-          <span>AI 接待辅助</span>
-          <span>多端无缝协同</span>
+          <span data-i18n="pt1">实时客户消息</span>
+          <span data-i18n="pt2">AI 接待辅助</span>
+          <span data-i18n="pt3">多端无缝协同</span>
         </div>
         <div class="hero-actions">
-          <a class="button primary" href="#platforms">选择你的设备 <span aria-hidden="true">↓</span></a>
-          <a class="button ghost" href="/console/?surface=agent">直接打开网页版</a>
+          <a class="button primary" href="#platforms" data-i18n-html="heroCta1">选择你的设备 <span aria-hidden="true">↓</span></a>
+          <a class="button ghost" href="/console/?surface=agent" data-i18n="heroCta2">直接打开网页版</a>
         </div>
       </div>
       <aside class="scan-panel">
         <div class="scan-brand">
           <img src="/website/logo.svg?v=20261201a" width="30" height="30" alt="">
-          <strong>KeenChat <span>AI 客服</span></strong>
+          <strong data-i18n-html="scanBrand">KeenChat <span>AI 客服</span></strong>
         </div>
         <div class="qr-frame">
-          <img src="/website/download-qr.svg" alt="扫描二维码打开 KeenChat 下载页" width="172" height="172">
+          <img src="/website/download-qr.svg" alt="QR Code" width="172" height="172">
         </div>
-        <h2>手机扫一扫，立即开始</h2>
-        <p>使用手机相机扫描二维码<br>安卓一键安装 · 苹果添加到主屏幕</p>
+        <h2 data-i18n="scanTitle">手机扫一扫，立即开始</h2>
+        <p data-i18n-html="scanDesc">使用手机相机扫描二维码<br>安卓一键安装 · 苹果添加到主屏幕</p>
         <div class="scan-caption">Android <span>·</span> iPhone <span>·</span> iPad</div>
       </aside>
     </section>
@@ -63,10 +65,10 @@
     <section id="platforms" class="platform-section" aria-labelledby="platform-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">CHOOSE YOUR DEVICE</p>
-          <h2 id="platform-title">熟悉的工作台，更轻快的打开方式。</h2>
+          <p class="eyebrow" data-i18n="platEyebrow">CHOOSE YOUR DEVICE</p>
+          <h2 id="platform-title" data-i18n="platTitle">熟悉的工作台，更轻快的打开方式。</h2>
         </div>
-        <span class="section-pill">已有企业账号？安装后直接登录</span>
+        <span class="section-pill" data-i18n="platPill">已有企业账号？安装后直接登录</span>
       </div>
 
       <div class="platform-grid">
@@ -81,23 +83,23 @@
               </svg>
             </div>
             <div>
-              <h3>Android 客户端</h3>
-              <p>安装即用，随时接上服务</p>
+              <h3 data-i18n="andTitle">Android 客户端</h3>
+              <p data-i18n="andSub">安装即用，随时接上服务</p>
             </div>
-            <span class="platform-tag android-tag">安卓</span>
+            <span class="platform-tag android-tag" data-i18n="andTag">安卓</span>
           </div>
-          <p class="platform-description">下载或直接添加 KeenChat 移动工作台，<br class="desktop-break">使用企业账号登录，在手机上随时接待与跟进客户。</p>
+          <p class="platform-description" data-i18n-html="andDesc">下载或直接添加 KeenChat 移动工作台，<br class="desktop-break">使用企业账号登录，在手机上随时接待与跟进客户。</p>
           <div class="platform-action">
             <a id="android-download" class="button primary full" href="/console/?surface=agent&amp;install=1">打开网页版 / 添加到手机桌面 ↗</a>
             <p id="android-info">正在检查版本信息…</p>
           </div>
           <div class="card-details">
             <details>
-              <summary>安装与消息提醒</summary>
-              <p>安装或添加到桌面后，登录工作台并在消息中心开启后台提醒与系统通知，值班期间即可实时收到访客消息。</p>
+              <summary data-i18n="andDet1Sum">安装与消息提醒</summary>
+              <p data-i18n="andDet1Body">安装或添加到桌面后，登录工作台并在消息中心开启后台提醒与系统通知，值班期间即可实时收到访客消息。</p>
             </details>
             <details>
-              <summary>安装包安全校验</summary>
+              <summary data-i18n="andDet2Sum">安装包安全校验</summary>
               <p id="android-status" role="status">支持浏览器一键安装 PWA 或官网发布 APK。</p>
             </details>
           </div>
@@ -112,38 +114,38 @@
               </svg>
             </div>
             <div>
-              <h3>iPhone / iPad 使用</h3>
-              <p>添加到主屏幕，下次一点就开</p>
+              <h3 data-i18n="iosTitle">iPhone / iPad 使用</h3>
+              <p data-i18n="iosSub">添加到主屏幕，下次一点就开</p>
             </div>
-            <span class="platform-tag apple-tag">苹果</span>
+            <span class="platform-tag apple-tag" data-i18n="iosTag">苹果</span>
           </div>
-          <p class="platform-description">无需下载安装包。用 Safari 打开 KeenChat，<br class="desktop-break">添加到主屏幕后，就能像原生 App 一样使用。</p>
+          <p class="platform-description" data-i18n-html="iosDesc">无需下载安装包。用 Safari 打开 KeenChat，<br class="desktop-break">添加到主屏幕后，就能像原生 App 一样使用。</p>
           <div class="apple-url-card" id="apple-url-card">
-            <div class="apple-url-label">KeenChat 工作台地址</div>
+            <div class="apple-url-label" data-i18n="iosUrlLabel">KeenChat 工作台地址</div>
             <div class="apple-url-row">
               <p class="apple-url-host" id="apple-url-host" title="">chat.kitspry.com</p>
-              <button type="button" class="apple-url-copy" id="apple-url-copy">复制</button>
+              <button type="button" class="apple-url-copy" id="apple-url-copy" data-i18n="copy">复制</button>
             </div>
-            <a id="pwa-install" class="button primary apple-url-open" href="/console/?surface=agent&amp;install=1">打开 KeenChat，添加到主屏幕 <span aria-hidden="true">↗</span></a>
+            <a id="pwa-install" class="button primary apple-url-open" href="/console/?surface=agent&amp;install=1" data-i18n-html="iosOpen">打开 KeenChat，添加到主屏幕 <span aria-hidden="true">↗</span></a>
             <p class="apple-url-full" id="apple-url-full" hidden></p>
-            <p class="apple-url-hint">复制后可粘贴到 Safari；微信等内置浏览器请先用 Safari 打开。</p>
+            <p class="apple-url-hint" data-i18n="iosHint">复制后可粘贴到 Safari；微信等内置浏览器请先用 Safari 打开。</p>
           </div>
-          <ol class="apple-quick-steps" aria-label="苹果手机使用步骤">
-            <li><b>1</b><span>在 Safari 打开上方工作台地址</span></li>
-            <li><b>2</b><span>点分享 <svg class="share-symbol" viewBox="0 0 24 24" fill="none" aria-label="方框向上箭头"><path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>，选择「添加到主屏幕」</span></li>
-            <li><b>3</b><span>点「添加」，以后从桌面打开 KeenChat</span></li>
+          <ol class="apple-quick-steps" aria-label="iOS steps">
+            <li><b>1</b><span data-i18n="iosStep1">在 Safari 打开上方工作台地址</span></li>
+            <li><b>2</b><span data-i18n-html="iosStep2">点分享 <svg class="share-symbol" viewBox="0 0 24 24" fill="none" aria-label="Share"><path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>，选择「添加到主屏幕」</span></li>
+            <li><b>3</b><span data-i18n="iosStep3">点「添加」，以后从桌面打开 KeenChat</span></li>
           </ol>
           <div class="platform-action">
-            <p>已添加过？直接点击桌面的「KeenChat」图标即可。</p>
+            <p data-i18n="iosAlready">已添加过？直接点击桌面的「KeenChat」图标即可。</p>
           </div>
           <div class="card-details">
             <details>
-              <summary>需要去 App Store 下载吗？</summary>
-              <p>不用。按上面的步骤添加到主屏幕即可，也不需要安装描述文件。</p>
+              <summary data-i18n="iosDet1Sum">需要去 App Store 下载吗？</summary>
+              <p data-i18n="iosDet1Body">不用。按上面的步骤添加到主屏幕即可，也不需要安装描述文件。</p>
             </details>
             <details>
-              <summary>以后怎么更新？</summary>
-              <p>不用重新添加图标。联网打开 KeenChat 会自动检查更新，有新版本时按提示更新即可。</p>
+              <summary data-i18n="iosDet2Sum">以后怎么更新？</summary>
+              <p data-i18n="iosDet2Body">不用重新添加图标。联网打开 KeenChat 会自动检查更新，有新版本时按提示更新即可。</p>
             </details>
           </div>
         </article>
@@ -157,20 +159,20 @@
               </svg>
             </div>
             <div>
-              <h3>WordPress / WooCommerce 插件</h3>
-              <p>v1.1.0 · 独立站一键装机接待</p>
+              <h3 data-i18n="wpTitle">WordPress / WooCommerce 插件</h3>
+              <p data-i18n="wpSub">v1.1.0 · 独立站一键装机接待</p>
             </div>
-            <span class="platform-tag android-tag">插件</span>
+            <span class="platform-tag android-tag" data-i18n="wpTag">插件</span>
           </div>
-          <p class="platform-description">支持直连 Telegram Bot 免费双语接待，或填入 KeenChat 云工作台 Inbox Key 启用 AI 知识库与坐席协同。</p>
+          <p class="platform-description" data-i18n="wpDesc">支持直连 Telegram Bot 免费双语接待，或填入 KeenChat 云工作台 Inbox Key 启用 AI 知识库与坐席协同。</p>
           <div class="platform-action">
-            <a class="button primary full" href="/website/keenchat-live-chat.zip" download="keenchat-live-chat.zip">下载 WordPress 插件包 (v1.1.0 .zip) ↓</a>
-            <p>WordPress 后台「插件 → 安装插件 → 上传插件」上传压缩包并启用。</p>
+            <a class="button primary full" href="/website/keenchat-live-chat.zip" download="keenchat-live-chat.zip" data-i18n="wpBtn">下载 WordPress 插件包 (v1.1.0 .zip) ↓</a>
+            <p data-i18n="wpNote">WordPress 后台「插件 → 安装插件 → 上传插件」上传压缩包并启用。</p>
           </div>
           <div class="card-details">
             <details>
-              <summary>3 步接入方法</summary>
-              <p>1. 上传启用 ZIP 插件包；2. 进入「设置 → KeenChat」选择 KeenChat Cloud（默认 https://chat.kitspry.com）并填入 Inbox Key；3. 保存后前台立即出现客服挂件。</p>
+              <summary data-i18n="wpDetSum">3 步接入方法</summary>
+              <p data-i18n="wpDetBody">1. 上传启用 ZIP 插件包；2. 进入「设置 → KeenChat」选择 KeenChat Cloud（默认 https://chat.kitspry.com）并填入 Inbox Key；3. 保存后前台立即出现客服挂件。</p>
             </details>
           </div>
         </article>
@@ -180,46 +182,46 @@
     <section class="apple-picture-guide" aria-labelledby="apple-picture-title">
       <div class="guide-head">
         <p class="eyebrow">IOS QUICK GUIDE</p>
-        <h2 id="apple-picture-title">苹果手机，跟着图示三步添加</h2>
-        <p>先复制或打开上方工作台地址，用 Safari 打开后，再按下面的步骤操作。</p>
+        <h2 id="apple-picture-title" data-i18n="guideTitle">苹果手机，跟着图示三步添加</h2>
+        <p data-i18n="guideLead">先复制或打开上方工作台地址，用 Safari 打开后，再按下面的步骤操作。</p>
       </div>
       <div class="apple-picture-grid">
         <figure>
-          <img src="/website/apple-guide/step-1.svg?v=2" width="360" height="520" loading="lazy" alt="步骤1：点击分享按钮">
-          <figcaption><b>1</b>点击底部或顶部分享按钮</figcaption>
+          <img src="/website/apple-guide/step-1.svg?v=2" width="360" height="520" loading="lazy" alt="Step 1">
+          <figcaption data-i18n-html="guideCap1"><b>1</b>点击底部或顶部分享按钮</figcaption>
         </figure>
         <figure>
-          <img src="/website/apple-guide/step-2.svg?v=2" width="360" height="520" loading="lazy" alt="步骤2：选择添加到主屏幕">
-          <figcaption><b>2</b>向上滑动选择「添加到主屏幕」</figcaption>
+          <img src="/website/apple-guide/step-2.svg?v=2" width="360" height="520" loading="lazy" alt="Step 2">
+          <figcaption data-i18n-html="guideCap2"><b>2</b>向上滑动选择「添加到主屏幕」</figcaption>
         </figure>
         <figure>
-          <img src="/website/apple-guide/step-3.svg?v=2" width="360" height="520" loading="lazy" alt="步骤3：点击右上角添加">
-          <figcaption><b>3</b>点击右上角「添加」完成安装</figcaption>
+          <img src="/website/apple-guide/step-3.svg?v=2" width="360" height="520" loading="lazy" alt="Step 3">
+          <figcaption data-i18n-html="guideCap3"><b>3</b>点击右上角「添加」完成安装</figcaption>
         </figure>
       </div>
-      <p class="apple-picture-note">Safari 操作示意（非实机截图）：不同系统版本的菜单位置可能略有不同。添加完成后，从桌面的「KeenChat」图标登录即可。</p>
+      <p class="apple-picture-note" data-i18n="guideNote">Safari 操作示意（非实机截图）：不同系统版本的菜单位置可能略有不同。添加完成后，从桌面的「KeenChat」图标登录即可。</p>
     </section>
 
     <section class="download-help" aria-labelledby="offline-title">
       <div class="help-heading">
         <span class="help-icon help-icon-emerald" aria-hidden="true">✓</span>
         <div>
-          <h2 id="offline-title">断网也能继续整理，联网后再确认发送。</h2>
-          <p>首次使用请先联网登录。</p>
+          <h2 id="offline-title" data-i18n="offTitle">断网也能继续整理，联网后再确认发送。</h2>
+          <p data-i18n="offSub">首次使用请先联网登录。</p>
         </div>
       </div>
       <div class="help-grid">
         <details>
-          <summary>离线能做什么？</summary>
-          <p>打开工作台，查看本账号最近查看过的会话文字，继续编辑并保存文字草稿。会话快照最多保留 24 小时，本机草稿最多保留 7 天，并有本机容量限制；没有缓存的会话和附件需要联网。</p>
+          <summary data-i18n="off1Sum">离线能做什么？</summary>
+          <p data-i18n="off1Body">打开工作台，查看本账号最近查看过的会话文字，继续编辑并保存文字草稿。会话快照最多保留 24 小时，本机草稿最多保留 7 天，并有本机容量限制；没有缓存的会话和附件需要联网。</p>
         </details>
         <details>
-          <summary>恢复网络后会怎样？</summary>
-          <p>应用重新同步最新会话。草稿保留供你确认，不会自动发送给客户。首次登录、消息发送、AI、附件上传、群聊及管理操作仍需联网。</p>
+          <summary data-i18n="off2Sum">恢复网络后会怎样？</summary>
+          <p data-i18n="off2Body">应用重新同步最新会话。草稿保留供你确认，不会自动发送给客户。首次登录、消息发送、AI、附件上传、群聊及管理操作仍需联网。</p>
         </details>
         <details>
-          <summary>数据与版本如何管理？</summary>
-          <p>缓存按企业和账号隔离，退出时清理本账号离线数据。可在“安装与离线”中清理缓存或申请保留本机数据；新版本就绪后，先保存草稿再点击更新。系统清理存储后需重新联网准备。</p>
+          <summary data-i18n="off3Sum">数据与版本如何管理？</summary>
+          <p data-i18n="off3Body">缓存按企业和账号隔离，退出时清理本账号离线数据。可在“安装与离线”中清理缓存或申请保留本机数据；新版本就绪后，先保存草稿再点击更新。系统清理存储后需重新联网准备。</p>
         </details>
       </div>
     </section>
@@ -228,35 +230,35 @@
       <div class="help-heading">
         <span class="help-icon help-icon-indigo" aria-hidden="true">?</span>
         <div>
-          <h2>准备好了？别忘了开启消息提醒。</h2>
-          <p>完成安装后，再检查这几个小设置。</p>
+          <h2 data-i18n="hlpTitle">准备好了？别忘了开启消息提醒。</h2>
+          <p data-i18n="hlpSub">完成安装后，再检查这几个小设置。</p>
         </div>
       </div>
       <div class="help-grid">
         <details>
-          <summary>如何开启声音提醒？</summary>
-          <p>点击工作台喇叭，选择“语音：播报发送者名称”，再点击“测试提示音”。首次使用请先点击页面开启声音。</p>
+          <summary data-i18n="hlp1Sum">如何开启声音提醒？</summary>
+          <p data-i18n="hlp1Body">点击工作台喇叭，选择“语音：播报发送者名称”，再点击“测试提示音”。首次使用请先点击页面开启声音。</p>
         </details>
         <details>
-          <summary>在哪里查看未读消息？</summary>
-          <p>点击铃铛打开消息中心，查看未读通知；点击通知进入对应会话，也可一键标记全部已读。</p>
+          <summary data-i18n="hlp2Sum">在哪里查看未读消息？</summary>
+          <p data-i18n="hlp2Body">点击铃铛打开消息中心，查看未读通知；点击通知进入对应会话，也可一键标记全部已读。</p>
         </details>
         <details>
-          <summary>收不到后台通知怎么办？</summary>
-          <p>先确认已登录并开启后台提醒，再检查系统通知、网络与免打扰设置。在消息中心开启后台提醒并允许通知；苹果需 iOS / iPadOS 16.4 及以上，并从主屏幕图标打开。断网不能接收新消息，提醒受系统设置影响。</p>
+          <summary data-i18n="hlp3Sum">收不到后台通知怎么办？</summary>
+          <p data-i18n="hlp3Body">先确认已登录并开启后台提醒，再检查系统通知、网络与免打扰设置。在消息中心开启后台提醒并允许通知；苹果需 iOS / iPadOS 16.4 及以上，并从主屏幕图标打开。断网不能接收新消息，提醒受系统设置影响。</p>
         </details>
       </div>
     </section>
 
     <div class="web-entry">
-      <p>正在使用电脑？无需下载，打开浏览器即可开始接待。</p>
-      <a href="/console/?surface=agent">进入网页版工作台 <span aria-hidden="true">→</span></a>
+      <p data-i18n="webLead">正在使用电脑？无需下载，打开浏览器即可开始接待。</p>
+      <a href="/console/?surface=agent" data-i18n-html="webCta">进入网页版工作台 <span aria-hidden="true">→</span></a>
     </div>
   </main>
 
   <footer class="container download-footer">
-    <span>KeenChat AI 客服 · 让每一次客户咨询，都有回应。</span>
-    <a href="https://kitspry.com/zh/keenchat/">返回 KitSpry 官网 ↗</a>
+    <span data-i18n="footBrand">KeenChat AI 客服 · 让每一次客户咨询，都有回应。</span>
+    <a href="https://kitspry.com/zh/keenchat/" data-i18n="footSuite">返回 KitSpry 官网 ↗</a>
   </footer>
 </body>
 </html>

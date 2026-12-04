@@ -8,6 +8,7 @@ import { requestMicrophone, collectRecordingChunks } from './recording.js';
 import { DEFAULTS, windowTitle, type ResolvedOptions } from './config.js';
 import {
   WIDGET_LANGS,
+  getWidgetLangSubLabel,
   isSupportedWidgetLang,
   loadSavedWidgetLang,
   saveWidgetLang,
@@ -805,10 +806,12 @@ function widgetFlagSvg(lang: WidgetLang): string {
 }
 
     const langFlag = widgetFlagSvg(this.#lang);
-    const langCodeText = WIDGET_LANGS.find((item) => item.code === this.#lang)?.tag ?? 'EN';
+    const langTriggerText = WIDGET_LANGS.find((item) => item.code === this.#lang)?.label ?? 'English';
     const langMenuItems = WIDGET_LANGS.map((item) => {
       const active = item.code === this.#lang;
-      return `<button type="button" class="rd-lang-item${active ? ' is-active' : ''}" role="menuitemradio" aria-checked="${active ? 'true' : 'false'}" data-lang-opt="${item.code}"><span class="rd-lang-left">${widgetFlagSvg(item.code)}<span>${escapeHtml(item.label)}</span><span class="rd-lang-code">${item.tag}</span></span><span class="rd-lang-check" aria-hidden="true">✓</span></button>`;
+      const sub = getWidgetLangSubLabel(item.code, this.#lang);
+      const subHtml = sub ? `<span class="rd-lang-sub">${escapeHtml(sub)}</span>` : '';
+      return `<button type="button" class="rd-lang-item${active ? ' is-active' : ''}" role="menuitemradio" aria-checked="${active ? 'true' : 'false'}" data-lang-opt="${item.code}"><span class="rd-lang-left">${widgetFlagSvg(item.code)}<span>${escapeHtml(item.label)}</span>${subHtml}</span><span class="rd-lang-check" aria-hidden="true">✓</span></button>`;
     }).join('');
     /**
      * 渲染客服面板主体结构：顶部渐变栏集成搜索与 6 语种国旗切换器，底部为双层输入卡片与悬浮表情面板。
@@ -829,7 +832,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
         <div class="rd-header-actions">
           <button type="button" class="rd-icon rd-history" title="${escapeAttr(s.history)}" aria-label="${escapeAttr(s.history)}">${ICONS.search}</button>
           <div class="rd-lang-dd">
-            <button type="button" class="rd-lang-toggle" title="${escapeAttr(s.langToggleTitle)}" aria-label="${escapeAttr(s.langToggleTitle)}" aria-haspopup="menu" aria-expanded="false">${langFlag}<span>${langCodeText}</span><span class="rd-lang-chev" aria-hidden="true">▾</span></button>
+            <button type="button" class="rd-lang-toggle" title="${escapeAttr(s.langToggleTitle)}" aria-label="${escapeAttr(s.langToggleTitle)}" aria-haspopup="menu" aria-expanded="false">${langFlag}<span>${escapeHtml(langTriggerText)}</span><span class="rd-lang-chev" aria-hidden="true">▾</span></button>
             <div class="rd-lang-menu" role="menu" hidden>${langMenuItems}</div>
           </div>
           <button type="button" class="rd-icon rd-back" title="${escapeAttr(s.backToList)}" hidden>${ICONS.back}</button>
@@ -3074,18 +3077,18 @@ ${this.#options.embedded ? `
 .rd-tool:hover span { border-color: ${accent}; }
 .rd-upload-status { padding: 4px 16px 10px; font-size: 12px; color: ${accent}; }
 .rd-lang-dd { position: relative; display: inline-flex; align-items: center; }
-.rd-lang-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 28px; min-width: 30px; padding: 0 8px 0 6px; border: 1px solid ${light ? '#e5e7eb' : '#374151'}; border-radius: 999px; background: transparent; color: ${light ? '#4b5563' : '#d1d5db'}; font: 700 11px/1 var(--rd-font); cursor: pointer; align-self: center; }
+.rd-lang-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 28px; min-width: 30px; padding: 0 8px 0 6px; border: 1px solid ${light ? '#e5e7eb' : '#374151'}; border-radius: 999px; background: transparent; color: ${light ? '#4b5563' : '#d1d5db'}; font: 700 11px/1 var(--rd-font); cursor: pointer; align-self: center; white-space: nowrap; }
 .rd-lang-toggle .ks-lang-flag, .rd-lang-item .ks-lang-flag { width: 18px; height: 13.5px; border-radius: 2.5px; flex-shrink: 0; display: block; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.14); }
 .rd-lang-chev { font-size: 10px; opacity: 0.85; line-height: 1; }
 .rd-lang-toggle:hover { border-color: ${accent}; color: ${accent}; }
-.rd-lang-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 172px; padding: 5px; border-radius: 12px; background: ${light ? '#ffffff' : '#1e2430'}; border: 1px solid ${light ? '#e2e7ff' : '#334155'}; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18); display: flex; flex-direction: column; gap: 2px; }
+.rd-lang-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 240px; width: max-content; padding: 5px; border-radius: 12px; background: ${light ? '#ffffff' : '#1e2430'}; border: 1px solid ${light ? '#e2e7ff' : '#334155'}; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18); display: flex; flex-direction: column; gap: 2px; }
 .rd-lang-menu[hidden] { display: none; }
-.rd-lang-item { width: 100%; border: 0; background: transparent; cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 9px; border-radius: 8px; color: ${light ? '#131b2e' : '#f1f5f9'}; font: 500 12.5px/1.2 var(--rd-font); transition: background 0.14s, color 0.14s; }
+.rd-lang-item { width: 100%; border: 0; background: transparent; cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 9px; border-radius: 8px; color: ${light ? '#131b2e' : '#f1f5f9'}; font: 500 12.5px/1.2 var(--rd-font); white-space: nowrap; transition: background 0.14s, color 0.14s; }
 .rd-lang-item:hover { background: ${light ? '#f4f6ff' : '#2b3344'}; }
 .rd-lang-item.is-active { background: ${light ? '#eef2ff' : '#2b3859'}; color: ${light ? '#1d4ed8' : '#93c5fd'}; font-weight: 700; }
-.rd-lang-left { display: inline-flex; align-items: center; gap: 8px; }
-.rd-lang-code { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: ${light ? '#94a3b8' : '#94a3b8'}; }
-.rd-lang-item.is-active .rd-lang-code { color: ${light ? '#3b82f6' : '#93c5fd'}; }
+.rd-lang-left { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.rd-lang-sub { font-size: 11px; font-weight: 500; color: ${light ? '#94a3b8' : '#94a3b8'}; white-space: nowrap; }
+.rd-lang-item.is-active .rd-lang-sub { color: ${light ? '#3b82f6' : '#93c5fd'}; }
 .rd-lang-check { font-size: 12px; font-weight: 700; color: ${light ? '#2563eb' : '#60a5fa'}; opacity: 0; }
 .rd-lang-item.is-active .rd-lang-check { opacity: 1; }
 .rd-powered { display: flex; justify-content: center; padding: 3px 12px 6px; background: ${light ? '#ffffff' : '#1e1f24'}; }
