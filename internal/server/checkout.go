@@ -34,13 +34,13 @@ type planCatalogItem struct {
 
 // checkoutCatalog returns the self-service plan catalog aligned with KitSpry enterprise pricing:
 // - STARTER: $399/mo monthly team entry plan
-// - GROWTH: $3,999/yr Managed Cloud annual plan (unlimited seats, equivalent to ~$333.2/mo)
-// - ENTERPRISE: $9,999/yr Private VPS annual plan (dedicated server, unlimited seats/domains)
+// - GROWTH: $799/yr Managed Cloud annual plan (unlimited seats, equivalent to ~$66.6/mo)
+// - ENTERPRISE: $2,499/yr Private VPS annual plan (dedicated server, unlimited seats/domains)
 func (a *API) checkoutCatalog() []planCatalogItem {
 	cfg := a.cfg.Checkout
 	starter := firstNonEmpty(cfg.StarterPriceUSD, "399")
-	growth := firstNonEmpty(cfg.GrowthPriceUSD, "3999")
-	ent := firstNonEmpty(cfg.EntPriceUSD, "9999")
+	growth := firstNonEmpty(cfg.GrowthPriceUSD, "799")
+	ent := firstNonEmpty(cfg.EntPriceUSD, "2499")
 	return []planCatalogItem{
 		{
 			Plan: "STARTER", TitleZh: "团队月付版 Starter", TitleEn: "Team Monthly Plan",
@@ -53,8 +53,8 @@ func (a *API) checkoutCatalog() []planCatalogItem {
 			Plan: "GROWTH", TitleZh: "云托管年付版 Cloud", TitleEn: "Managed Cloud (Annual)",
 			BillingCycle: "annual",
 			PriceUSD: growth, SeatLimit: 9999, MonthlyMessageLimit: 1000000, MonthlyAILimit: 100000,
-			HighlightsZh: []string{"不限坐席零坐席税 · 折合仅 $333.2/月", "AI 知识库全天候自动接待 + 坐席助手", "Telegram 双向秒回、多渠道引导与 3 个域名"},
-			HighlightsEn: []string{"Unlimited seats · $0 per-seat tax (~$333.2/mo)", "24/7 pgvector AI Auto-Reply & Agent Copilot", "2-Way Telegram live replies & up to 3 domains"},
+			HighlightsZh: []string{"不限坐席零坐席税 · 折合仅 $66.6/月", "AI 知识库全天候自动接待 + 坐席助手", "Telegram 双向秒回、多渠道引导与 3 个域名"},
+			HighlightsEn: []string{"Unlimited seats · $0 per-seat tax (~$66.6/mo)", "24/7 AI Knowledge Base Auto-Reply & Agent Copilot", "2-Way Telegram live replies & up to 3 domains"},
 		},
 		{
 			Plan: "ENTERPRISE", TitleZh: "私有化部署版 Private", TitleEn: "Private VPS (Annual)",

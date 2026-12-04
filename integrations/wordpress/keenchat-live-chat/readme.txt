@@ -22,7 +22,7 @@ Bilingual (EN / 中文) live chat widget for WordPress & WooCommerce. Answer vis
    * Simply **swipe/reply** to the message inside Telegram — your answer appears straight inside the visitor's browser chat box!
 
 2. **Self-Hosted KeenChat AI Server Mode (Optional Upgrade)**
-   * Connect to a self-hosted KeenChat Docker server to unlock WebSocket instant streaming, `pgvector` AI Knowledge Base auto-replies, multi-agent desktop/mobile consoles, voice notes, and file attachments.
+   * Connect to a self-hosted KeenChat Docker server to unlock WebSocket instant streaming, AI Knowledge Base auto-replies, multi-agent Web/PWA/Android consoles, voice notes, and file attachments.
 
 == External services ==
 
