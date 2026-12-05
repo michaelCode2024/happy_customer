@@ -4067,39 +4067,11 @@ class _BlockedReplyBarState extends State<_BlockedReplyBar>
                     ),
                   ),
                   if (widget.onWriteNote != null) ...[
-                    const SizedBox(width: 10),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RelayTheme.actionGradient,
-                        borderRadius: BorderRadius.circular(999),
-                        boxShadow: [
-                          BoxShadow(
-                            color: RelayTheme.indigo.withAlpha(64),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: FilledButton.icon(
-                        onPressed: widget.onWriteNote,
-                        icon: const Icon(Icons.add_rounded, size: 16),
-                        label: const Text('写内部备注'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          foregroundColor: Colors.white,
-                          shadowColor: Colors.transparent,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          minimumSize: const Size(0, 34),
-                          shape: const StadiumBorder(),
-                          textStyle: RelayTheme.uiText(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                    const SizedBox(width: 12),
+                    LuminousGradientButton(
+                      label: '写内部备注',
+                      icon: Icons.add_rounded,
+                      onPressed: widget.onWriteNote,
                     ),
                   ],
                 ],

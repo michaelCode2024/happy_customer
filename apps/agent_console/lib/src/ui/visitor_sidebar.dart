@@ -592,49 +592,69 @@ class _VisitorSidebarState extends State<VisitorSidebar> {
     );
   }
 
+  /// 渲染访客资料顶部头像、名称与客户编号，在卡片全宽内水平居中对齐。
   Widget _header(BuildContext context, VisitorProfile visitor) {
     final theme = Theme.of(context);
-    return Column(children: [
-      Container(
-          width: 54,
-          height: 54,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  RelayTheme.avatarTray(visitor.id),
-                  Color.lerp(
-                      RelayTheme.avatarTray(visitor.id), Colors.white, 0.12)!,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF12B886).withOpacity(0.18),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-              ]),
-          child: Text(initials(visitor.label),
-              style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: RelayTheme.avatarInk(visitor.id)))),
-      const SizedBox(height: 10),
-      Text(visitor.label,
-          textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
-      const SizedBox(height: 4),
-      SelectableText(
-          visitor.externalId.isEmpty
-              ? '客户编号 · ${shortId(visitor.id)}'
-              : 'ID · ${visitor.externalId}',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-      const SizedBox(height: 14),
-    ]);
+    final dark = theme.brightness == Brightness.dark;
+    return SizedBox(
+      width: double.infinity,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+              width: 56,
+              height: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      RelayTheme.avatarTray(visitor.id),
+                      Color.lerp(
+                          RelayTheme.avatarTray(visitor.id), Colors.white, 0.12)!,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF635BFF).withAlpha(28),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]),
+              child: Text(initials(visitor.label),
+                  style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: RelayTheme.avatarInk(visitor.id)))),
+          const SizedBox(height: 10),
+          Text(
+            visitor.label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          SelectableText(
+              visitor.externalId.isEmpty
+                  ? '客户编号 · ${shortId(visitor.id)}'
+                  : 'ID · ${visitor.externalId}',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 14),
+          Divider(
+            height: 1,
+            color: dark
+                ? theme.colorScheme.outlineVariant.withAlpha(110)
+                : const Color(0xFFEEF1FF),
+          ),
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
   }
 
   Widget _facts(BuildContext context, VisitorProfile visitor) {
