@@ -379,4 +379,63 @@
   if (document.readyState === 'loading')
     document.addEventListener('DOMContentLoaded', renderDock, { once: true });
   else renderDock();
+
+  /**
+   * 向 KitSpry Pulse 统一监控端上报 KeenChat 公开门户页的浏览、插件下载与咨询点击事件。
+   * 仅在非坐席后台路径（排除 /console）触发。
+   *
+   * @param {string} evName 事件类型
+   * @param {string} label 目标文案
+   * @param {string} target 目标链接或路径
+   */
+  function reportKeenchatPulse(evName, label, target) {
+    try {
+      const p = location.pathname || '/';
+      if (p.indexOf('/console') === 0 || p.indexOf('/agent') === 0) return;
+      let sid = '';
+      try {
+        sid = sessionStorage.getItem('ks_pulse_sid') || '';
+        if (!sid) {
+          sid = Math.random().toString(36).slice(2, 12);
+          sessionStorage.setItem('ks_pulse_sid', sid);
+        }
+      } catch {}
+      const qs = new URLSearchParams(location.search || '');
+      const payload = JSON.stringify({
+        site: location.hostname || 'chat.kitspry.com',
+        path: p,
+        event: evName,
+        label: String(label || '').slice(0, 120),
+        target: String(target || '').slice(0, 200),
+        referer: document.referrer || '',
+        from: (qs.get('from') || qs.get('ref') || '').trim(),
+        utmSource: (qs.get('utm_source') || '').trim(),
+        lang: document.documentElement.lang || 'en',
+        sid,
+      });
+      const url = 'https://kitspry.com/api/pulse/collect';
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob([payload], { type: 'text/plain;charset=UTF-8' }));
+      } else {
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: payload, keepalive: true, mode: 'cors' }).catch(() => {});
+      }
+    } catch {}
+  }
+
+  reportKeenchatPulse('page_view', document.title, location.href);
+  document.addEventListener('click', (ev) => {
+    const el = ev.target && ev.target.closest ? ev.target.closest('a,button,[data-open]') : null;
+    if (!el) return;
+    if (el.hasAttribute('data-open') && el.dataset.skipClick !== '1') {
+      reportKeenchatPulse('consult_open', 'KeenChat Support Widget', '#consult');
+      return;
+    }
+    const href = el.getAttribute('href') || '';
+    const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (/\.zip(\?|$)/i.test(href)) {
+      reportKeenchatPulse('plugin_download', txt || href, href);
+    } else if (/spaceiax\.com\/(pay\/|dashboard|docs)/i.test(href)) {
+      reportKeenchatPulse('checkout_click', txt || href, href);
+    }
+  });
 })();
