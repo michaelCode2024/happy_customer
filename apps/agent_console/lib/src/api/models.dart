@@ -66,6 +66,9 @@ class AgentProfile {
     this.avatarUrl = '',
     this.presence,
     this.mustChangePassword = false,
+    this.authMethod = 'PASSWORD',
+    this.hasCustomPassword = true,
+    this.createdAt,
   });
 
   factory AgentProfile.fromJson(Map<String, dynamic> json) => AgentProfile(
@@ -76,6 +79,11 @@ class AgentProfile {
         avatarUrl: asString(json['avatarUrl']),
         presence: asNullableString(json['presence']),
         mustChangePassword: asBool(json['mustChangePassword']),
+        authMethod: asNullableString(json['authMethod']) ?? 'PASSWORD',
+        hasCustomPassword: json.containsKey('hasCustomPassword')
+            ? asBool(json['hasCustomPassword'])
+            : true,
+        createdAt: asDate(json['createdAt']),
       );
 
   final String id;
@@ -94,6 +102,15 @@ class AgentProfile {
   /// 初始密码或被他人重置的密码，登录后必须先改掉才能进工作台。
   final bool mustChangePassword;
 
+  /// 登录认证方式（PASSWORD / GOOGLE）。
+  final String authMethod;
+
+  /// 是否已由用户主动设置过自定义密码；Google 自动开通账号初始为 false。
+  final bool hasCustomPassword;
+
+  /// 账号创建时间。
+  final DateTime? createdAt;
+
   bool get canManageKnowledge => role == 'SUPERVISOR';
 
   bool get canViewReports => role == 'SUPERVISOR';
@@ -106,16 +123,25 @@ class AgentProfile {
         'role': role,
         if (presence != null) 'presence': presence,
         'mustChangePassword': mustChangePassword,
+        'authMethod': authMethod,
+        'hasCustomPassword': hasCustomPassword,
+        if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
       };
 }
 
 class TenantInfo {
-  const TenantInfo({required this.id, required this.name, this.slug = ''});
+  const TenantInfo({
+    required this.id,
+    required this.name,
+    this.slug = '',
+    this.createdAt,
+  });
 
   factory TenantInfo.fromJson(Map<String, dynamic> json) => TenantInfo(
         id: asString(json['id']),
         name: asString(json['name']),
         slug: asString(json['slug']),
+        createdAt: asDate(json['createdAt']),
       );
 
   final String id;
@@ -123,8 +149,15 @@ class TenantInfo {
 
   final String slug;
 
-  Map<String, dynamic> toJson() =>
-      <String, dynamic>{'id': id, 'name': name, 'slug': slug};
+  /// 企业工作区创建时间。
+  final DateTime? createdAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'name': name,
+        'slug': slug,
+        if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
+      };
 }
 
 class InboxInfo {

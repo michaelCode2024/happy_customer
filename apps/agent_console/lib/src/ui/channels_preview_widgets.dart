@@ -1671,7 +1671,7 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
     final hasImage = imageUrl.startsWith('http://') ||
         imageUrl.startsWith('https://');
     final actionText = action == 'LINK'
-        ? AppLocale.tr('打开链接 ↗', 'Open Link ↗')
+        ? AppLocale.tr('打开链接', 'Open Link')
         : action == 'HANDOFF'
             ? AppLocale.tr('联系人工客服', 'Human Agent')
             : AppLocale.tr('查看详情', 'View Details');
@@ -1793,7 +1793,7 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
           ),
         ),
         child: Text(
-          isLink ? '$label ↗' : label,
+          label,
           style: RelayTheme.uiText(
             fontSize: 11,
             fontWeight: FontWeight.w500,

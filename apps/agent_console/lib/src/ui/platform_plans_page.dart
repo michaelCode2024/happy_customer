@@ -277,7 +277,7 @@ class _PromoStrip extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: onOpenTenant,
-                child: const Text('去开通企业 →'),
+                child: const Text('去开通企业'),
               ),
             ),
           ),

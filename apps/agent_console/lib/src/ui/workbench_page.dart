@@ -22,6 +22,7 @@ import 'package:tongyu_agent_console/src/ui/overview_page.dart';
 import 'package:tongyu_agent_console/src/ui/brand.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 
 import 'package:flutter/material.dart';
@@ -666,8 +667,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           selectedIcon: Icons.insights,
           role: 'SUPERVISOR',
         ),
-      if ((admin && (_has('integrations') || _has('channels'))) ||
-          ignoreRoleFilter)
+      if (admin || ignoreRoleFilter)
         _SectionSpec(
           id: 'integrations',
           section: WorkbenchSection.integrations,
@@ -676,10 +676,10 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           icon: Icons.send_outlined,
           selectedIcon: Icons.send_rounded,
           role: 'SUPERVISOR',
-          feature: 'integrations',
+          feature: 'channels',
         ),
-      // 与套餐 entitlements 对齐：旗舰/企业版才开放；欢迎语在「打开客服回复」。
-      if ((admin && _has('automation')) || ignoreRoleFilter)
+      // 与套餐 entitlements 对齐：旗舰/企业版才开放；体验版展示 PRO 引导。
+      if (admin || ignoreRoleFilter)
         _SectionSpec(
           id: 'automation',
           section: WorkbenchSection.automation,
@@ -703,7 +703,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       _SectionSpec(
         id: 'settings',
         section: WorkbenchSection.settings,
-        label: AppLocale.tr('设置', 'Settings'),
+        label: AppLocale.tr('我的账户', 'My Account'),
         group: prefGroup,
         icon: Icons.settings_outlined,
         selectedIcon: Icons.settings,
@@ -811,13 +811,41 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       case WorkbenchSection.channels:
         return Scaffold(
           appBar: AppBar(title: Text(AppLocale.tr('渠道与接入', 'Channels & Integrations'))),
-          body: IntegrationPage(
-            api: widget.session.api,
-            canIdentity: _has('identity'),
-            canChannels: _has('channels'),
-          ),
+          body: !_has('integrations') && !_has('channels')
+              ? _ProFeatureGate(
+                  title: AppLocale.tr('多渠道与开放接入（PRO）', 'Multi-Channel & Integrations (PRO)'),
+                  description: AppLocale.tr(
+                    '免费体验版仅包含基础网页浮件，升级套餐后解锁多渠道引导、Webhook 与开放 API。',
+                    'Free trial includes basic web widget only. Upgrade to unlock multi-channel links, webhooks, and Open API.',
+                  ),
+                  onUpgrade: () {
+                    Navigator.of(context).pop();
+                    setState(() => _section = WorkbenchSection.enterprise);
+                  },
+                )
+              : IntegrationPage(
+                  api: widget.session.api,
+                  canIdentity: _has('identity'),
+                  canChannels: _has('channels'),
+                ),
         );
       case WorkbenchSection.automation:
+        return Scaffold(
+          appBar: AppBar(title: Text(AppLocale.tr('自动回复', 'Automation'))),
+          body: !_has('automation')
+              ? _ProFeatureGate(
+                  title: AppLocale.tr('智能自动回复（PRO）', 'Automated Replies (PRO)'),
+                  description: AppLocale.tr(
+                    '关键词自动回复、无人在线兜底与自定义菜单为 PRO 套餐专属能力，升级后即可启用。',
+                    'Keyword auto-replies, offline fallback, and custom menus require a PRO plan.',
+                  ),
+                  onUpgrade: () {
+                    Navigator.of(context).pop();
+                    setState(() => _section = WorkbenchSection.enterprise);
+                  },
+                )
+              : AutomationPage(api: widget.session.api),
+        );
         return AutomationPage(api: widget.session.api);
       case WorkbenchSection.enterprise:
         return TenantAdminPage(
@@ -994,7 +1022,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                                     ? _workbench.unread
                                     : 0,
                                 badgeText:
-                                    spec.section == WorkbenchSection.enterprise
+                                    (spec.section == WorkbenchSection.enterprise ||
+                                            (spec.feature != null &&
+                                                !_has(spec.feature!)))
                                         ? 'PRO'
                                         : null,
                               ),
@@ -1193,12 +1223,32 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         );
       case WorkbenchSection.integrations:
       case WorkbenchSection.channels:
+        if (!_has('integrations') && !_has('channels')) {
+          return _ProFeatureGate(
+            title: AppLocale.tr('多渠道与开放接入（PRO）', 'Multi-Channel & Integrations (PRO)'),
+            description: AppLocale.tr(
+              '免费体验版仅包含基础网页浮件，升级套餐后解锁多渠道引导、Webhook 与开放 API。',
+              'Free trial includes basic web widget only. Upgrade to unlock multi-channel links, webhooks, and Open API.',
+            ),
+            onUpgrade: () => setState(() => _section = WorkbenchSection.enterprise),
+          );
+        }
         return IntegrationPage(
           api: widget.session.api,
           canIdentity: _has('identity'),
           canChannels: _has('channels'),
         );
       case WorkbenchSection.automation:
+        if (!_has('automation')) {
+          return _ProFeatureGate(
+            title: AppLocale.tr('智能自动回复（PRO）', 'Automated Replies (PRO)'),
+            description: AppLocale.tr(
+              '关键词自动回复、无人在线兜底与自定义菜单为 PRO 套餐专属能力，升级后即可启用。',
+              'Keyword auto-replies, offline fallback, and custom menus require a PRO plan.',
+            ),
+            onUpgrade: () => setState(() => _section = WorkbenchSection.enterprise),
+          );
+        }
         return AutomationPage(api: widget.session.api);
       case WorkbenchSection.enterprise:
         return TenantAdminPage(
@@ -2157,6 +2207,70 @@ class _ProfileScope extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 体验版点击受限 PRO 模块时展示的升级引导卡片。
+class _ProFeatureGate extends StatelessWidget {
+  const _ProFeatureGate({
+    required this.title,
+    required this.description,
+    required this.onUpgrade,
+  });
+
+  final String title;
+  final String description;
+  final VoidCallback onUpgrade;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: WorkspaceCard(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    gradient: RelayTheme.actionGradient,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.workspace_premium_rounded, color: Colors.white),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  description,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                LuminousGradientButton(
+                  label: AppLocale.tr('前往升级套餐', 'View Upgrade Plans'),
+                  icon: Icons.rocket_launch_rounded,
+                  onPressed: onUpgrade,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

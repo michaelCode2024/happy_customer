@@ -34,10 +34,12 @@ type ssoClaims struct {
 
 var ssoAvatarSchemaOnce sync.Once
 
-// ensureSSOAvatarSchema 幂等补齐坐席与平台管理员表的 Google 头像字段。
+// ensureSSOAvatarSchema 幂等补齐坐席与平台管理员表的 Google 头像及认证方式字段。
 func (a *API) ensureSSOAvatarSchema(ctx context.Context) {
 	ssoAvatarSchemaOnce.Do(func() {
 		_, _ = a.db.Exec(ctx, `alter table agent add column if not exists avatar_url text not null default ''`)
+		_, _ = a.db.Exec(ctx, `alter table agent add column if not exists auth_method varchar(32) not null default 'PASSWORD'`)
+		_, _ = a.db.Exec(ctx, `alter table agent add column if not exists has_custom_password boolean not null default true`)
 		_, _ = a.db.Exec(ctx, `alter table platform_admin add column if not exists avatar_url text not null default ''`)
 	})
 }
@@ -500,7 +502,12 @@ func (a *API) provisionTrialTenant(ctx context.Context, in trialProvisionInput) 
 		displayName = prefix
 	}
 	pwdHash := in.PasswordHash
-	if pwdHash == "" {
+	isGoogle := pwdHash == ""
+	authMethod := "PASSWORD"
+	hasCustomPassword := true
+	if isGoogle {
+		authMethod = "GOOGLE"
+		hasCustomPassword = false
 		rawToken, _, err := auth.NewOpaqueToken()
 		if err != nil {
 			return trialProvisionResult{}, err
@@ -541,14 +548,14 @@ func (a *API) provisionTrialTenant(ctx context.Context, in trialProvisionInput) 
 	}
 	if _, err := tx.Exec(ctx, `
 		insert into tenant_subscription(tenant_id, plan, status, seat_limit, monthly_message_limit, trial_ends_at, monthly_ai_limit)
-		values($1, 'TRIAL', 'ACTIVE', 1, 100, now() + interval '7 days', 20)`,
+		values($1, 'TRIAL', 'ACTIVE', 1, 50, now() + interval '7 days', 20)`,
 		tenantID); err != nil {
 		return trialProvisionResult{}, err
 	}
 	if _, err := tx.Exec(ctx, `
-		insert into agent(id, tenant_id, email, display_name, avatar_url, password_hash, role, status, max_concurrent, must_change_password)
-		values($1, $2, $3, $4, $5, $6, 'SUPERVISOR', 'ACTIVE', 0, false)`,
-		ownerID, tenantID, email, displayName, strings.TrimSpace(in.AvatarURL), pwdHash); err != nil {
+		insert into agent(id, tenant_id, email, display_name, avatar_url, password_hash, role, status, max_concurrent, must_change_password, auth_method, has_custom_password)
+		values($1, $2, $3, $4, $5, $6, 'SUPERVISOR', 'ACTIVE', 0, false, $7, $8)`,
+		ownerID, tenantID, email, displayName, strings.TrimSpace(in.AvatarURL), pwdHash, authMethod, hasCustomPassword); err != nil {
 		return trialProvisionResult{}, err
 	}
 	if _, err := tx.Exec(ctx, `

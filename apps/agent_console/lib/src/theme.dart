@@ -248,7 +248,7 @@ class RelayTheme {
       colorScheme: scheme,
     ).textTheme.apply(
           fontFamily: _fontFamily.first,
-          fontFamilyFallback: _cjkFallback,
+          fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
         );
 
     final baseTypography = Typography.material2021(colorScheme: scheme);
@@ -324,7 +324,7 @@ class RelayTheme {
         selectedColor: scheme.primaryContainer,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       ),
-      fontFamilyFallback: _cjkFallback,
+      fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
       scaffoldBackgroundColor: isDark ? const Color(0xFF0F1218) : canvasLight,
       appBarTheme: AppBarTheme(
         toolbarHeight: 54,
@@ -343,7 +343,7 @@ class RelayTheme {
           fontSize: 15,
           fontWeight: FontWeight.w600,
           fontFamily: _fontFamily.first,
-          fontFamilyFallback: _cjkFallback,
+          fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
         ),
       ),
       navigationRailTheme: NavigationRailThemeData(
@@ -394,7 +394,7 @@ class RelayTheme {
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
           fontFamily: _fontFamily.first,
-          fontFamilyFallback: _cjkFallback,
+          fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusXl),
@@ -508,7 +508,7 @@ class RelayTheme {
   /// 按钮的 textStyle 会整份替换默认字体。中文必须写在这里，不能只靠 textTheme。
   static TextStyle _buttonText(double size, FontWeight weight) => TextStyle(
         fontFamily: _fontFamily.first,
-        fontFamilyFallback: _cjkFallback,
+        fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
         fontSize: size,
         fontWeight: weight,
       );
@@ -522,7 +522,7 @@ class RelayTheme {
   }) =>
       TextStyle(
         fontFamily: _fontFamily.first,
-        fontFamilyFallback: _cjkFallback,
+        fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,

@@ -292,9 +292,9 @@ func Load() (Config, error) {
 			MerchantKey:     strings.TrimSpace(env("CHECKOUT_MERCHANT_KEY", "")),
 			MerchantSecret:  strings.TrimSpace(env("CHECKOUT_MERCHANT_SECRET", "")),
 			ProSourceURL:    strings.TrimSpace(env("CHECKOUT_PRO_SOURCE_URL", "")),
-			StarterPriceUSD: strings.TrimSpace(env("CHECKOUT_PRICE_STARTER", "399")),
-			GrowthPriceUSD:  strings.TrimSpace(env("CHECKOUT_PRICE_GROWTH", "3999")),
-			EntPriceUSD:     strings.TrimSpace(env("CHECKOUT_PRICE_ENTERPRISE", "9999")),
+			StarterPriceUSD: strings.TrimSpace(env("CHECKOUT_PRICE_STARTER", "79")),
+			GrowthPriceUSD:  strings.TrimSpace(env("CHECKOUT_PRICE_GROWTH", "799")),
+			EntPriceUSD:     strings.TrimSpace(env("CHECKOUT_PRICE_ENTERPRISE", "2499")),
 		},
 		AI: AI{
 			Provider:            env("AI_PROVIDER", ""),

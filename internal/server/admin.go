@@ -325,6 +325,14 @@ func (a *API) adminCreateInbox(w http.ResponseWriter, r *http.Request, p auth.Pr
 		fail(w, 400, "客服入口名称不能为空")
 		return
 	}
+	var currentPlan string
+	var activeInboxCount int
+	_ = a.db.QueryRow(r.Context(), `select coalesce((select plan from tenant_subscription where tenant_id=$1), 'TRIAL')`, p.TenantID).Scan(&currentPlan)
+	_ = a.db.QueryRow(r.Context(), `select count(*)::int from inbox where tenant_id=$1 and status='ACTIVE'`, p.TenantID).Scan(&activeInboxCount)
+	if currentPlan == "TRIAL" && activeInboxCount >= 1 {
+		failCode(w, 403, "PLAN_FEATURE_REQUIRED", "免费体验版仅限 1 个客服入口，请升级套餐后创建更多入口")
+		return
+	}
 	publicKey := strings.TrimSpace(in.PublicKey)
 	if publicKey == "" {
 		publicKey = "inbox_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:16]
@@ -403,8 +411,13 @@ func (a *API) adminUpdateInbox(w http.ResponseWriter, r *http.Request, p auth.Pr
 		FontFamily     *string  `json:"fontFamily"`
 		BubbleRadius   *int     `json:"bubbleRadius"`
 		CustomCSS      *string  `json:"customCss"`
+		RemoveBranding *bool    `json:"removeBranding"`
 	}
 	if !decode(w, r, &in) {
+		return
+	}
+	if in.RemoveBranding != nil && *in.RemoveBranding && !a.shouldHidePoweredBy(r.Context(), p.TenantID) {
+		failCode(w, 403, "PLAN_FEATURE_REQUIRED", "去除底部品牌标识为 PRO 套餐专属功能，请升级套餐")
 		return
 	}
 	status := strings.ToUpper(strings.TrimSpace(in.Status))
@@ -854,13 +867,18 @@ func (a *API) createTenantAgent(w http.ResponseWriter, r *http.Request, p auth.P
 	}
 	defer tx.Rollback(r.Context()) //nolint:errcheck
 	var seatLimit, usedSeats int
-	if err = tx.QueryRow(r.Context(), `select seat_limit from tenant_subscription where tenant_id=$1 for update`, p.TenantID).Scan(&seatLimit); err != nil {
+	var seatPlan string
+	if err = tx.QueryRow(r.Context(), `select seat_limit, plan from tenant_subscription where tenant_id=$1 for update`, p.TenantID).Scan(&seatLimit, &seatPlan); err != nil {
 		fail(w, 500, "读取席位失败")
 		return
 	}
 	_ = tx.QueryRow(r.Context(), `select count(*) from agent where tenant_id=$1 and status='ACTIVE' and email<>'bot@tongyu.local'`, p.TenantID).Scan(&usedSeats)
 	if usedSeats >= seatLimit {
-		failCode(w, 409, "SEAT_LIMIT_REACHED", errSeatLimit(seatLimit).Error())
+		statusCode := 409
+		if seatPlan == "TRIAL" {
+			statusCode = 403
+		}
+		failCode(w, statusCode, "SEAT_LIMIT_REACHED", errSeatLimit(seatLimit).Error())
 		return
 	}
 	if _, err := tx.Exec(r.Context(), `insert into agent(id, tenant_id, email, display_name, password_hash, role, status, max_concurrent, must_change_password)
@@ -937,7 +955,8 @@ func (a *API) adminUpdateAgent(w http.ResponseWriter, r *http.Request, p auth.Pr
 	}
 	defer tx.Rollback(r.Context())
 	var limit int
-	if err = tx.QueryRow(r.Context(), `select seat_limit from tenant_subscription where tenant_id=$1 for update`, p.TenantID).Scan(&limit); err != nil {
+	var seatPlan string
+	if err = tx.QueryRow(r.Context(), `select seat_limit, plan from tenant_subscription where tenant_id=$1 for update`, p.TenantID).Scan(&limit, &seatPlan); err != nil {
 		fail(w, 500, "读取席位失败")
 		return
 	}
@@ -961,7 +980,11 @@ func (a *API) adminUpdateAgent(w http.ResponseWriter, r *http.Request, p auth.Pr
 		var used int
 		_ = tx.QueryRow(r.Context(), `select count(*) from agent where tenant_id=$1 and status='ACTIVE' and email<>'bot@tongyu.local'`, p.TenantID).Scan(&used)
 		if used >= limit {
-			failCode(w, 409, "SEAT_LIMIT_REACHED", errSeatLimit(limit).Error())
+			statusCode := 409
+			if seatPlan == "TRIAL" {
+				statusCode = 403
+			}
+			failCode(w, statusCode, "SEAT_LIMIT_REACHED", errSeatLimit(limit).Error())
 			return
 		}
 	}

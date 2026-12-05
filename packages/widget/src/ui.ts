@@ -1448,7 +1448,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
 
   #channelItemHtml(i: ChannelItem): string {
     return i.action === 'LINK' && /^https?:\/\//i.test(i.value)
-      ? `<a class="rd-channel-chip" href="${escapeAttr(i.value)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)} ↗</a>`
+      ? `<a class="rd-channel-chip" href="${escapeAttr(i.value)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i.title)}</a>`
       : `<button type="button" class="rd-channel-chip" data-channel="${escapeAttr(i.id)}">${escapeHtml(i.title)}</button>`;
   }
 

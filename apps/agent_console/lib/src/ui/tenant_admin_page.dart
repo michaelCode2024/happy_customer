@@ -648,6 +648,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         final usedSeats = asInt(_subscription['usedSeats']);
         final seatsLeft =
             seatLimit > 0 ? (seatLimit - usedSeats).clamp(0, seatLimit) : 0;
+        final isTrial = asString(_subscription['plan']).toUpperCase() == 'TRIAL';
+        final atSeatCap = isTrial && seatLimit > 0 && usedSeats >= seatLimit;
         return ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
@@ -656,8 +658,16 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   seatLimit > 0
                       ? '集中查看团队账号、接待权限与在线状态。可在席位额度内添加成员（已用 $usedSeats / $seatLimit，剩余 $seatsLeft）。'
                       : '集中查看团队账号、接待权限与在线状态。可在席位额度内添加成员。',
-                  '添加成员',
-                  () => _member()),
+                  atSeatCap ? '添加成员 PRO' : '添加成员',
+                  atSeatCap
+                      ? () => _showProUpgradePrompt(
+                            AppLocale.tr('额外坐席（PRO）', 'Extra Seats (PRO)'),
+                            AppLocale.tr(
+                              '免费体验版仅包含 1 个坐席，升级套餐后可添加更多团队成员。',
+                              'Free trial includes 1 seat. Upgrade to add more team seats.',
+                            ),
+                          )
+                      : () => _member()),
               // 汇总当前企业的真实成员数据；搜索只筛选列表，不改变团队总览。
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
@@ -953,8 +963,61 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             ),
           ),
         ),
-        _heading('客服入口', '每个入口单独设置接待文案、允许域名，以及「自动分配 / 分配后自动接单」（点进入口编辑）。',
-            '创建入口', () => _inbox()),
+        _heading(
+          '客服入口',
+          '每个入口单独设置接待文案、允许域名，以及「自动分配 / 分配后自动接单」（点进入口编辑）。',
+          (asString(_subscription['plan']).toUpperCase() == 'TRIAL' &&
+                  _inboxes.isNotEmpty)
+              ? '创建入口 PRO'
+              : '创建入口',
+          (asString(_subscription['plan']).toUpperCase() == 'TRIAL' &&
+                  _inboxes.isNotEmpty)
+              ? () => _showProUpgradePrompt(
+                    AppLocale.tr('多客服入口（PRO）', 'Multiple Inboxes (PRO)'),
+                    AppLocale.tr(
+                      '免费体验版仅限 1 个客服入口，升级套餐后可创建更多站点与渠道入口。',
+                      'Free trial is limited to 1 inbox. Upgrade to create additional inboxes.',
+                    ),
+                  )
+              : () => _inbox(),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: WorkspaceCard(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Row(
+              children: [
+                const Icon(Icons.verified_outlined, size: 20, color: Color(0xFF635BFF)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            AppLocale.tr('去除访客端底部品牌标识', 'Remove Powered-by Branding'),
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(width: 8),
+                          _statusPill('PRO', const Color(0xFF635BFF)),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        (asString(_subscription['plan']).toUpperCase() == 'GROWTH' ||
+                                asString(_subscription['plan']).toUpperCase() == 'ENTERPRISE')
+                            ? AppLocale.tr('当前套餐已自动隐藏访客端底部 KeenChat 品牌标识', 'White-label branding removal is active on your plan')
+                            : AppLocale.tr('体验版与基础版默认展示 KeenChat 标识，升级年付或私有化版本自动去除', 'Requires Growth or Enterprise plan to hide visitor widget branding'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         for (final inbox in _inboxes)
           Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
@@ -2187,10 +2250,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     return const [
       {
         'plan': 'STARTER',
-        'titleZh': '团队月付版 Starter',
-        'titleEn': 'Team Monthly Plan',
+        'titleZh': '专业月付版 Pro',
+        'titleEn': 'Pro Monthly Plan',
         'billingCycle': 'monthly',
-        'priceUsd': '399',
+        'priceUsd': '79',
         'highlightsZh': ['按月灵活订阅 · 适合中小团队快速试跑', '网站/H5 实时聊天 + AI 知识库与开放 API', 'Telegram 新消息实时推送与双向回复'],
         'highlightsEn': ['Flexible monthly billing · fast team onboarding', 'Web/H5 live chat, AI knowledge base & Open API', 'Instant Telegram notifications & 2-way replies'],
       },
@@ -2358,6 +2421,30 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
           ),
         ),
       ]);
+
+  /// 当体验版达到坐席或入口上限时弹出 PRO 升级提示，并支持一键跳转「套餐与续费」页签。
+  void _showProUpgradePrompt(String title, String message) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(AppLocale.tr('稍后再说', 'Later')),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              setState(() => _activeTab = 0);
+            },
+            child: Text(AppLocale.tr('查看升级方案', 'View Plans')),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 List<dynamic> asList(dynamic value) => value is List ? value : [];

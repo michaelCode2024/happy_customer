@@ -690,7 +690,7 @@ func planLimits(plan string) (int, int) {
 	case "ENTERPRISE":
 		return 10, 1_000_000
 	default:
-		return 2, 1000
+		return 1, 50
 	}
 }
 

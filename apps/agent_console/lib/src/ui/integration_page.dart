@@ -1865,7 +1865,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
             TextButton.icon(
               onPressed: _openHistoryDialog,
               icon: const Icon(Icons.history_rounded, size: 16),
-              label: Text(AppLocale.tr('查看历史会话 →', 'View History →')),
+              label: Text(AppLocale.tr('查看历史会话', 'View History')),
             ),
           ],
         ),

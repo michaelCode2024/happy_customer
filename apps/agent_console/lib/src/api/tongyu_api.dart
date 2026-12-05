@@ -373,10 +373,14 @@ class TongYuApi {
     if (body['tenant'] != null) {
       currentTenant = TenantInfo.fromJson(asMap(body['tenant']));
     }
+    if (body['subscription'] != null) {
+      currentSubscription = asMap(body['subscription']);
+    }
     return AgentProfile.fromJson(body);
   }
 
   TenantInfo? currentTenant;
+  Map<String, dynamic>? currentSubscription;
 
   /// The presence call returns 200 and the console treats it as fire and forget:
   /// a dropped status update must never block the UI.

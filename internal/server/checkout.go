@@ -33,17 +33,17 @@ type planCatalogItem struct {
 }
 
 // checkoutCatalog returns the self-service plan catalog aligned with KitSpry enterprise pricing:
-// - STARTER: $399/mo monthly team entry plan
+// - STARTER: $79/mo monthly team plan
 // - GROWTH: $799/yr Managed Cloud annual plan (unlimited seats, equivalent to ~$66.6/mo)
 // - ENTERPRISE: $2,499/yr Private VPS annual plan (dedicated server, unlimited seats/domains)
 func (a *API) checkoutCatalog() []planCatalogItem {
 	cfg := a.cfg.Checkout
-	starter := firstNonEmpty(cfg.StarterPriceUSD, "399")
+	starter := firstNonEmpty(cfg.StarterPriceUSD, "79")
 	growth := firstNonEmpty(cfg.GrowthPriceUSD, "799")
 	ent := firstNonEmpty(cfg.EntPriceUSD, "2499")
 	return []planCatalogItem{
 		{
-			Plan: "STARTER", TitleZh: "团队月付版 Starter", TitleEn: "Team Monthly Plan",
+			Plan: "STARTER", TitleZh: "专业月付版 Pro", TitleEn: "Pro Monthly Plan",
 			BillingCycle: "monthly",
 			PriceUSD: starter, SeatLimit: 10, MonthlyMessageLimit: 100000, MonthlyAILimit: 10000,
 			HighlightsZh: []string{"按月灵活订阅 · 适合中小团队快速试跑", "网站/H5 实时聊天 + AI 知识库与开放 API", "Telegram 新消息实时推送与双向回复"},

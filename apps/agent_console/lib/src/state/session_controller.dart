@@ -57,7 +57,10 @@ class SessionController extends ChangeNotifier {
 
   AgentProfile? get agent => _session?.agent;
 
-  TenantInfo? get tenant => _session?.tenant;
+  TenantInfo? get tenant => _session?.tenant ?? _api?.currentTenant;
+
+  /// 当前工作区订阅与配额摘要（来自 `/api/v1/console/me`）。
+  Map<String, dynamic>? get subscription => _api?.currentSubscription;
 
   List<InboxInfo> get inboxes => _session?.inboxes ?? const <InboxInfo>[];
 
@@ -396,6 +399,9 @@ class SessionController extends ChangeNotifier {
         role: current.agent.role,
         presence: status,
         mustChangePassword: current.agent.mustChangePassword,
+        authMethod: current.agent.authMethod,
+        hasCustomPassword: current.agent.hasCustomPassword,
+        createdAt: current.agent.createdAt,
       ),
     );
     _notify();

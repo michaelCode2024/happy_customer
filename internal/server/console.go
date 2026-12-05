@@ -161,14 +161,16 @@ func (a *API) consoleLogout(w http.ResponseWriter, r *http.Request, p auth.Princ
 
 func (a *API) consoleMe(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	a.ensureSSOAvatarSchema(r.Context())
-	var displayName, avatarURL, email, role, presence string
+	var displayName, avatarURL, email, role, presence, authMethod string
 	var maxConcurrent int
-	var mustChange bool
+	var mustChange, hasCustomPassword bool
+	var createdAt time.Time
 	err := a.db.QueryRow(r.Context(), `
-		select ag.display_name, coalesce(ag.avatar_url, ''), ag.email, ag.role, ag.max_concurrent, coalesce(ap.status,'OFFLINE'), ag.must_change_password
+		select ag.display_name, coalesce(ag.avatar_url, ''), ag.email, ag.role, ag.max_concurrent, coalesce(ap.status,'OFFLINE'), ag.must_change_password,
+		       coalesce(ag.auth_method, 'PASSWORD'), coalesce(ag.has_custom_password, true), ag.created_at
 		  from agent ag left join agent_presence ap on ap.agent_id = ag.id
 		 where ag.id = $1 and ag.tenant_id = $2`, p.AgentID, p.TenantID).
-		Scan(&displayName, &avatarURL, &email, &role, &maxConcurrent, &presence, &mustChange)
+		Scan(&displayName, &avatarURL, &email, &role, &maxConcurrent, &presence, &mustChange, &authMethod, &hasCustomPassword, &createdAt)
 	if err != nil {
 		fail(w, 404, "坐席不存在")
 		return
@@ -176,14 +178,42 @@ func (a *API) consoleMe(w http.ResponseWriter, r *http.Request, p auth.Principal
 	inboxes, _ := a.agentInboxes(r.Context(), p.TenantID, p.AgentID)
 	var openConversations int
 	var tenantName, tenantSlug string
-	_ = a.db.QueryRow(r.Context(), `select name, slug from tenant where id=$1`, p.TenantID).Scan(&tenantName, &tenantSlug)
+	var tenantCreatedAt time.Time
+	_ = a.db.QueryRow(r.Context(), `select name, slug, created_at from tenant where id=$1`, p.TenantID).Scan(&tenantName, &tenantSlug, &tenantCreatedAt)
 	_ = a.db.QueryRow(r.Context(), `select count(*)::int from conversation
 		where tenant_id=$1 and assignee_id=$2 and status <> 'RESOLVED'`, p.TenantID, p.AgentID).Scan(&openConversations)
+	var usedInboxes int
+	_ = a.db.QueryRow(r.Context(), `select count(*)::int from inbox where tenant_id=$1 and status='ACTIVE'`, p.TenantID).Scan(&usedInboxes)
+	subPayload := map[string]any(nil)
+	if q, qErr := readQuota(r.Context(), a.db, p.TenantID); qErr == nil {
+		inboxLimit := map[string]int{"TRIAL": 1, "STARTER": 3, "GROWTH": 10, "ENTERPRISE": 9999}[q.Plan]
+		if inboxLimit == 0 {
+			inboxLimit = 1
+		}
+		subPayload = map[string]any{
+			"plan":                q.Plan,
+			"status":              q.Status,
+			"seatLimit":           q.SeatLimit,
+			"usedSeats":           q.UsedSeats,
+			"monthlyMessageLimit": int64(q.MessageLimit) + q.MessageBonus,
+			"usedMessages":        q.UsedMessages,
+			"monthlyAiLimit":      int64(q.AILimit) + q.AIBonus,
+			"usedAi":              q.UsedAI,
+			"inboxLimit":          inboxLimit,
+			"usedInboxes":         usedInboxes,
+			"trialEndsAt":         q.TrialEnds,
+			"serviceEndsAt":       q.Ends,
+		}
+	}
 	respond(w, 200, map[string]any{
 		"id": p.AgentID, "email": email, "displayName": displayName, "avatarUrl": avatarURL, "role": role,
 		"presence": presence, "maxConcurrent": maxConcurrent, "openConversations": openConversations,
 		"mustChangePassword": mustChange,
-		"tenant":             map[string]any{"id": p.TenantID, "name": tenantName, "slug": tenantSlug},
+		"authMethod":         authMethod,
+		"hasCustomPassword":  hasCustomPassword,
+		"createdAt":          createdAt,
+		"tenant":             map[string]any{"id": p.TenantID, "name": tenantName, "slug": tenantSlug, "createdAt": tenantCreatedAt},
+		"subscription":       subPayload,
 		"inboxes":            inboxes,
 	})
 }
@@ -208,6 +238,7 @@ func (a *API) consoleUpdateMe(w http.ResponseWriter, r *http.Request, p auth.Pri
 }
 
 func (a *API) consoleChangePassword(w http.ResponseWriter, r *http.Request, p auth.Principal) {
+	a.ensureSSOAvatarSchema(r.Context())
 	var in struct {
 		CurrentPassword string `json:"currentPassword"`
 		NewPassword     string `json:"newPassword"`
@@ -217,25 +248,32 @@ func (a *API) consoleChangePassword(w http.ResponseWriter, r *http.Request, p au
 	}
 	// 按当前登录的坐席核对，不按邮箱再搜一遍。邮箱只在企业内唯一，跨企业同名会改到别人的密码。
 	var stored, status string
-	err := a.db.QueryRow(r.Context(), `select password_hash, status from agent where id=$1 and tenant_id=$2`, p.AgentID, p.TenantID).Scan(&stored, &status)
+	var hasCustomPassword bool
+	err := a.db.QueryRow(r.Context(), `select password_hash, status, coalesce(has_custom_password, true) from agent where id=$1 and tenant_id=$2`, p.AgentID, p.TenantID).Scan(&stored, &status, &hasCustomPassword)
 	if err != nil {
 		fail(w, 500, "更新密码失败")
 		return
 	}
-	if status != "ACTIVE" || !auth.VerifyPassword(stored, in.CurrentPassword) {
-		failCode(w, 400, "PASSWORD_MISMATCH", "当前密码不正确")
+	if status != "ACTIVE" {
+		fail(w, 403, "账号状态不可用")
 		return
 	}
-	if in.NewPassword == in.CurrentPassword {
-		fail(w, 400, "新密码不能与当前密码相同")
-		return
+	if hasCustomPassword {
+		if !auth.VerifyPassword(stored, in.CurrentPassword) {
+			failCode(w, 400, "PASSWORD_MISMATCH", "当前密码不正确")
+			return
+		}
+		if in.NewPassword == in.CurrentPassword {
+			fail(w, 400, "新密码不能与当前密码相同")
+			return
+		}
 	}
 	hash, err := auth.HashPassword(in.NewPassword)
 	if err != nil {
 		fail(w, 400, err.Error())
 		return
 	}
-	if _, err := a.db.Exec(r.Context(), `update agent set password_hash=$1, must_change_password=false, updated_at=now() where id=$2 and tenant_id=$3`, hash, p.AgentID, p.TenantID); err != nil {
+	if _, err := a.db.Exec(r.Context(), `update agent set password_hash=$1, has_custom_password=true, must_change_password=false, updated_at=now() where id=$2 and tenant_id=$3`, hash, p.AgentID, p.TenantID); err != nil {
 		fail(w, 500, "更新密码失败")
 		return
 	}

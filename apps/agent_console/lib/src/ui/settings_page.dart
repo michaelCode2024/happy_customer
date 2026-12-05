@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'pwa_panel.dart';
@@ -96,7 +98,32 @@ class _SettingsPageState extends State<SettingsPage> {
     super.initState();
     _displayName.text = widget.session.agent?.displayName ?? '';
     unawaited(_loadVersionLabel());
+    unawaited(widget.session.refreshProfile());
   }
+
+  Future<void> _copyTenantSlug(String slug) async {
+    if (slug.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: slug));
+    if (mounted) {
+      _toast(AppLocale.tr('已复制企业标识：$slug', 'Copied workspace slug: $slug'));
+    }
+  }
+
+  String _formatShortDate(DateTime? dt) {
+    if (dt == null) return '—';
+    final local = dt.toLocal();
+    final m = local.month.toString().padLeft(2, '0');
+    final d = local.day.toString().padLeft(2, '0');
+    return '${local.year}-$m-$d';
+  }
+
+  String _planDisplayName(String plan) => switch (plan.toUpperCase()) {
+        'TRIAL' => AppLocale.tr('免费体验版 (7天)', 'Free Trial (7 Days)'),
+        'STARTER' => AppLocale.tr('专业月付版 Pro', 'Pro Monthly'),
+        'GROWTH' => AppLocale.tr('云托管年付版 Cloud', 'Managed Cloud'),
+        'ENTERPRISE' => AppLocale.tr('私有化部署版 Private', 'Private VPS'),
+        _ => plan.isEmpty ? '—' : plan,
+      };
 
   Future<void> _loadVersionLabel() async {
     final label = await localAppVersionLabel();
@@ -155,30 +182,37 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _savePassword() async {
+    final hasCustomPassword = widget.session.agent?.hasCustomPassword ?? true;
     final current = _currentPassword.text;
     final next = _newPassword.text;
-    if (current.isEmpty || next.isEmpty) {
-      setState(() => _passwordError = '请填写当前密码与新密码');
+    if ((hasCustomPassword && current.isEmpty) || next.isEmpty) {
+      setState(() => _passwordError = hasCustomPassword
+          ? AppLocale.tr('请填写当前密码与新密码', 'Please enter current and new password')
+          : AppLocale.tr('请填写新密码', 'Please enter new password'));
       return;
     }
     if (next.length < 8) {
       // Matches the server's own floor; failing here saves a round trip.
-      setState(() => _passwordError = '新密码至少 8 位');
+      setState(() => _passwordError = AppLocale.tr('新密码至少 8 位', 'Password must be at least 8 characters'));
       return;
     }
-    if (next == current) {
-      setState(() => _passwordError = '新密码不能与当前密码相同');
+    if (hasCustomPassword && next == current) {
+      setState(() => _passwordError = AppLocale.tr('新密码不能与当前密码相同', 'New password cannot match current password'));
       return;
     }
     if (next != _confirmPassword.text) {
-      setState(() => _passwordError = '两次输入的新密码不一致');
+      setState(() => _passwordError = AppLocale.tr('两次输入的新密码不一致', 'Passwords do not match'));
       return;
     }
     final confirmed = await _confirm(
-      title: '修改密码',
-      message: '修改后，这个账号在所有设备上的登录都会立即结束，包括当前这台。'
-          '你需要用新密码重新登录，接待状态会变为离线。',
-      confirmLabel: '确认修改',
+      title: hasCustomPassword
+          ? AppLocale.tr('修改密码', 'Change Password')
+          : AppLocale.tr('设置初始密码', 'Set Initial Password'),
+      message: AppLocale.tr(
+        '保存后，这个账号在所有设备上的登录都会立即结束，包括当前这台。你需要用企业标识、邮箱和新密码重新登录，接待状态会变为离线。',
+        'After saving, all active sessions on every device will be signed out. Sign in again using your Workspace Slug, email, and new password.',
+      ),
+      confirmLabel: AppLocale.tr('确认保存', 'Confirm'),
     );
     if (!confirmed || !mounted) return;
     setState(() {
@@ -187,7 +221,7 @@ class _SettingsPageState extends State<SettingsPage> {
     });
     try {
       await widget.session.api.changePassword(
-        currentPassword: current,
+        currentPassword: hasCustomPassword ? current : '',
         newPassword: next,
       );
       if (!mounted) {
@@ -264,8 +298,18 @@ class _SettingsPageState extends State<SettingsPage> {
           final agent = session.agent;
           final presence = agent?.presence ?? 'ONLINE';
 
+          final subscription = session.subscription;
+          final slug = session.tenant?.slug ?? '';
+          final hasCustomPassword = agent?.hasCustomPassword ?? true;
+          final authLabel = (agent?.authMethod.toUpperCase() == 'GOOGLE')
+              ? 'Google'
+              : AppLocale.tr('账号密码', 'Password');
+          final planCode = asNullableString(subscription?['plan']) ?? 'TRIAL';
+          final expiryDate = asDate(subscription?['serviceEndsAt']) ??
+              asDate(subscription?['trialEndsAt']);
+
           final profileAndSecurityCard = WorkspaceCard(
-            title: AppLocale.tr('账号资料与安全', 'Account & Security'),
+            title: AppLocale.tr('我的账户与安全', 'My Account & Security'),
             icon: Icons.person_outline_rounded,
             glyph: KeenChatGlyph.profile,
             palette: KeenChatIconPalettes.inbox,
@@ -307,9 +351,117 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 14),
                 Divider(height: 1, color: scheme.outlineVariant.withAlpha(140)),
                 const SizedBox(height: 10),
-                _InfoRow(label: '登录账号', value: agent?.email ?? '—'),
-                _InfoRow(label: '所属企业', value: session.tenant?.name ?? '—'),
-                _InfoRow(label: '当前角色', value: _roleLabel(agent?.role ?? '')),
+                _InfoRow(label: AppLocale.tr('绑定邮箱', 'Bound Email'), value: agent?.email ?? '—'),
+                _InfoRow(label: AppLocale.tr('登录方式', 'Auth Method'), value: authLabel),
+                _InfoRow(label: AppLocale.tr('注册时间', 'Created At'), value: _formatShortDate(agent?.createdAt ?? session.tenant?.createdAt)),
+                _InfoRow(label: AppLocale.tr('所属企业', 'Workspace'), value: session.tenant?.name ?? '—'),
+                _InfoRow(label: AppLocale.tr('当前角色', 'Role'), value: _roleLabel(agent?.role ?? '')),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                  decoration: BoxDecoration(
+                    color: dark ? scheme.surfaceContainerHighest.withAlpha(70) : const Color(0xFFF2F3FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF635BFF).withAlpha(60)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppLocale.tr('企业标识（Workspace Slug）', 'Workspace Slug'),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: const Color(0xFF5347EE),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                SelectableText(
+                                  slug.isEmpty ? '—' : slug,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontFamily: 'monospace',
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          FilledButton.tonalIcon(
+                            onPressed: slug.isEmpty ? null : () => _copyTenantSlug(slug),
+                            icon: const Icon(Icons.copy_rounded, size: 15),
+                            label: Text(AppLocale.tr('一键复制', 'Copy')),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        AppLocale.tr(
+                          '使用账号密码登录时，需在登录页填写此「企业标识」+ 绑定邮箱 + 密码。',
+                          'When signing in with password, enter this Workspace Slug + bound email + password.',
+                        ),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (subscription != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: dark ? scheme.surfaceContainerHighest.withAlpha(55) : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: scheme.outlineVariant.withAlpha(120)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _planDisplayName(planCode),
+                              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            Text(
+                              '${AppLocale.tr('到期', 'Expires')}: ${_formatShortDate(expiryDate)}',
+                              style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        _QuotaProgressRow(
+                          label: AppLocale.tr('坐席数量', 'Seats'),
+                          used: asInt(subscription['usedSeats']),
+                          limit: asInt(subscription['seatLimit']),
+                        ),
+                        _QuotaProgressRow(
+                          label: AppLocale.tr('本月消息额度', 'Monthly Messages'),
+                          used: asInt(subscription['usedMessages']),
+                          limit: asInt(subscription['monthlyMessageLimit']),
+                        ),
+                        _QuotaProgressRow(
+                          label: AppLocale.tr('本月 AI 回复', 'Monthly AI Replies'),
+                          used: asInt(subscription['usedAi']),
+                          limit: asInt(subscription['monthlyAiLimit']),
+                        ),
+                        _QuotaProgressRow(
+                          label: AppLocale.tr('客服入口数', 'Inboxes'),
+                          used: asInt(subscription['usedInboxes']),
+                          limit: asInt(subscription['inboxLimit']),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 Theme(
                   data: theme.copyWith(dividerColor: Colors.transparent),
@@ -430,44 +582,57 @@ class _SettingsPageState extends State<SettingsPage> {
                         radius: 8,
                         elevated: false,
                       ),
-                      title: const Text(
-                        '修改登录密码',
-                        style: TextStyle(
+                      title: Text(
+                        hasCustomPassword
+                            ? AppLocale.tr('修改登录密码', 'Change Password')
+                            : AppLocale.tr('设置初始登录密码', 'Set Initial Password'),
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       subtitle: Text(
-                        '修改后需在当前设备及所有已登录设备重新登录',
+                        hasCustomPassword
+                            ? AppLocale.tr('修改后需在当前设备及所有已登录设备重新登录', 'All devices will require re-login after change')
+                            : AppLocale.tr('Google 快捷注册账号可直接设置初始密码，无需旧密码', 'Google-registered account: set password without an old password'),
                         style: TextStyle(
                           fontSize: 11.5,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
                       children: [
-                        const _SecurityNote(
+                        _SecurityNote(
                           icon: Icons.shield_outlined,
-                          message: '修改后，这个账号在所有设备上的登录都会立即结束，包括当前这台。'
-                              '你需要用新密码重新登录，接待状态会变为离线。',
+                          message: hasCustomPassword
+                              ? AppLocale.tr(
+                                  '修改后，这个账号在所有设备上的登录都会立即结束，包括当前这台。你需要用新密码重新登录，接待状态会变为离线。',
+                                  'After changing, all sessions will be signed out and you must sign in again.',
+                                )
+                              : AppLocale.tr(
+                                  '设置初始密码后，您既可继续使用 Google 一键登录，也可在登录页填写企业标识、邮箱与新密码登录。保存后需重新登录。',
+                                  'Once set, you can sign in with Workspace Slug + email + password or continue with Google.',
+                                ),
                         ),
                         const SizedBox(height: 10),
                         AutofillGroup(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _passwordField(
-                                controller: _currentPassword,
-                                label: '当前密码',
-                                obscure: _obscureCurrent,
-                                autofillHints: const [AutofillHints.password],
-                                onToggle: () => setState(
-                                    () => _obscureCurrent = !_obscureCurrent),
-                              ),
-                              const SizedBox(height: 10),
+                              if (hasCustomPassword) ...[
+                                _passwordField(
+                                  controller: _currentPassword,
+                                  label: AppLocale.tr('当前密码', 'Current Password'),
+                                  obscure: _obscureCurrent,
+                                  autofillHints: const [AutofillHints.password],
+                                  onToggle: () => setState(
+                                      () => _obscureCurrent = !_obscureCurrent),
+                                ),
+                                const SizedBox(height: 10),
+                              ],
                               _passwordField(
                                 controller: _newPassword,
-                                label: '新密码',
-                                helperText: '至少 8 位，且不能与当前密码相同',
+                                label: AppLocale.tr('新密码', 'New Password'),
+                                helperText: AppLocale.tr('至少 8 位', 'At least 8 characters'),
                                 obscure: _obscureNew,
                                 autofillHints: const [
                                   AutofillHints.newPassword
@@ -478,7 +643,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               const SizedBox(height: 10),
                               _passwordField(
                                 controller: _confirmPassword,
-                                label: '确认新密码',
+                                label: AppLocale.tr('确认新密码', 'Confirm New Password'),
                                 obscure: _obscureConfirm,
                                 autofillHints: const [
                                   AutofillHints.newPassword
@@ -498,7 +663,11 @@ class _SettingsPageState extends State<SettingsPage> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: LuminousGradientButton(
-                            label: _savingPassword ? '正在修改…' : '修改密码并重新登录',
+                            label: _savingPassword
+                                ? AppLocale.tr('正在保存…', 'Saving…')
+                                : (hasCustomPassword
+                                    ? AppLocale.tr('修改密码并重新登录', 'Update Password')
+                                    : AppLocale.tr('设置初始密码并重新登录', 'Set Password')),
                             icon: Icons.lock_reset,
                             loading: _savingPassword,
                             compact: true,
@@ -1117,6 +1286,56 @@ class _SecurityNote extends StatelessWidget {
                     height: 1.45,
                     color: scheme.onSurface,
                   ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 单项配额进度条组件，展示已用数量、总上限与彩色进度条。
+class _QuotaProgressRow extends StatelessWidget {
+  const _QuotaProgressRow({
+    required this.label,
+    required this.used,
+    required this.limit,
+  });
+
+  final String label;
+  final int used;
+  final int limit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ratio = limit > 0 ? (used / limit).clamp(0.0, 1.0) : 0.0;
+    final tone = ratio >= 0.9
+        ? theme.colorScheme.error
+        : const Color(0xFF635BFF);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(label, style: theme.textTheme.labelSmall),
+              Text(
+                '$used / ${limit >= 9999 ? '∞' : limit}',
+                style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 5,
+              backgroundColor: theme.colorScheme.outlineVariant.withAlpha(70),
+              valueColor: AlwaysStoppedAnimation<Color>(tone),
             ),
           ),
         ],
