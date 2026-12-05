@@ -14,4 +14,16 @@ cd "$root/apps/agent_console"
 MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*" \
   flutter build web --base-href=/console/
 
+# 强制校验字库与图标清单完整性，防止中文路径下构建半途中断产出漏字空包。
+for req in \
+  "build/web/assets/FontManifest.json" \
+  "build/web/assets/AssetManifest.bin" \
+  "build/web/assets/fonts/MaterialIcons-Regular.otf" \
+  "build/web/assets/assets/fonts/NotoSansSC-Regular.otf"; do
+  if [ ! -s "$req" ]; then
+    echo "ERROR: Flutter Web 产物缺失或为空: $req（Windows 中文路径请通过纯英文 Junction 映射后构建）" >&2
+    exit 1
+  fi
+done
+
 echo "built apps/agent_console/build/web"
