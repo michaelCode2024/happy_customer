@@ -536,7 +536,7 @@ class WorkspaceTag extends StatelessWidget {
   }
 }
 
-/// 空状态：统一留白与图标层级，避免各页各写一段灰色小字。
+/// 空状态：统一采用磨砂层叠卡片插画（方案 A），替代旧版彩球图形。
 class WorkspaceEmptyState extends StatelessWidget {
   const WorkspaceEmptyState({
     super.key,
@@ -554,99 +554,151 @@ class WorkspaceEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final decoSize = compact ? 72.0 : 110.0;
+    final dark = scheme.brightness == Brightness.dark;
+    final cardW = compact ? 92.0 : 114.0;
+    final cardH = compact ? 66.0 : 80.0;
     return Center(
       child: Padding(
         padding:
-            EdgeInsets.symmetric(horizontal: 24, vertical: compact ? 16 : 36),
+            EdgeInsets.symmetric(horizontal: 24, vertical: compact ? 18 : 36),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              width: decoSize,
-              height: decoSize * 0.85,
+              width: cardW + 20,
+              height: cardH + 18,
               child: Stack(
                 alignment: Alignment.center,
+                clipBehavior: Clip.none,
                 children: [
                   Positioned(
-                    left: decoSize * 0.22,
-                    top: decoSize * 0.18,
-                    child: Container(
-                      width: decoSize * 0.52,
-                      height: decoSize * 0.52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF817BFF), Color(0xFF635BFF)],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF635BFF).withOpacity(0.28),
-                            blurRadius: 22,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: decoSize * 0.06,
-                    top: decoSize * 0.04,
-                    child: Container(
-                      width: decoSize * 0.30,
-                      height: decoSize * 0.30,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [Color(0xFFB197FC), Color(0xFF845EF7)],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: decoSize * 0.08,
-                    bottom: decoSize * 0.12,
-                    child: Container(
-                      width: decoSize * 0.24,
-                      height: decoSize * 0.24,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF63E6BE), Color(0xFF12B886)],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: decoSize * 0.14,
-                    right: decoSize * 0.14,
-                    bottom: 2,
-                    child: Transform(
-                      transform: Matrix4.skewX(-0.2),
+                    top: 2,
+                    child: Transform.rotate(
+                      angle: -0.09,
                       child: Container(
-                        height: 8,
+                        width: cardW - 8,
+                        height: cardH - 6,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0x885B8CFF),
-                              Color(0x88845EF7),
-                              Color(0x8812B886),
-                            ],
+                          color: dark
+                              ? const Color(0xFF1F273B)
+                              : const Color(0xFFEEF0FF),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: dark
+                                ? scheme.outlineVariant
+                                : const Color(0xFFD5DCFF),
                           ),
                         ),
                       ),
                     ),
                   ),
-                  Icon(icon,
-                      size: compact ? 18 : 20,
-                      color: Colors.white.withOpacity(0.92)),
+                  Container(
+                    width: cardW,
+                    height: cardH,
+                    padding: EdgeInsets.all(compact ? 10 : 12),
+                    decoration: BoxDecoration(
+                      color: dark
+                          ? const Color(0xFF182032)
+                          : Colors.white.withAlpha(245),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: dark
+                            ? scheme.outlineVariant
+                            : const Color(0xFFE2E7FF),
+                      ),
+                      boxShadow: dark
+                          ? null
+                          : const [
+                              BoxShadow(
+                                color: Color(0x16635BFF),
+                                blurRadius: 20,
+                                offset: Offset(0, 8),
+                              ),
+                            ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: compact ? 24 : 28,
+                              height: compact ? 24 : 28,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF635BFF),
+                                    Color(0xFF7928CA),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x33635BFF),
+                                    blurRadius: 8,
+                                    offset: Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              alignment: Alignment.center,
+                              child: Icon(
+                                icon,
+                                size: compact ? 13 : 15,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    height: 6,
+                                    width: compact ? 38 : 48,
+                                    decoration: BoxDecoration(
+                                      color: dark
+                                          ? const Color(0xFF334155)
+                                          : const Color(0xFFE2E7FF),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Container(
+                                    height: 5,
+                                    width: compact ? 26 : 34,
+                                    decoration: BoxDecoration(
+                                      color: dark
+                                          ? const Color(0xFF283148)
+                                          : const Color(0xFFF1F3FF),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: compact ? 9 : 11),
+                        Container(
+                          height: 5,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? const Color(0xFF283148)
+                                : const Color(0xFFF3F4FF),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-            SizedBox(height: compact ? 12 : 16),
+            SizedBox(height: compact ? 10 : 14),
             Text(title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -973,15 +1025,245 @@ KeenChatIconPalette? _paletteForTone(Color? tone) {
   return null;
 }
 
+/// 全生态统一的 4 档有颜色套餐等级勋章（FREE / PRO / CLOUD / PRIVATE）。
+///
+/// 仅用于右上角个人账户芯片与套餐专页标题，避免在侧边栏与页签重复粘贴。
+class PlanTierRankBadge extends StatelessWidget {
+  /// 根据服务端套餐标识 [plan] 渲染对应色系的等级勋章。
+  const PlanTierRankBadge({
+    super.key,
+    required this.plan,
+    this.compact = false,
+  });
+
+  final String plan;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final code = plan.trim().toUpperCase();
+    final ({
+      String label,
+      List<Color> colors,
+      Color fg,
+      Color border,
+      IconData? icon,
+      KeenChatGlyph? glyph,
+    }) spec = switch (code) {
+      'ENTERPRISE' || 'PRIVATE' => (
+          label: 'PRIVATE',
+          colors: const [Color(0xFF635BFF), Color(0xFF7928CA)],
+          fg: const Color(0xFFFDE68A),
+          border: const Color(0xFFA78BFA),
+          icon: null,
+          glyph: KeenChatGlyph.crownPro,
+        ),
+      'GROWTH' || 'CLOUD' => (
+          label: 'CLOUD',
+          colors: const [Color(0xFF2563EB), Color(0xFF0284C7)],
+          fg: const Color(0xFFE0F2FE),
+          border: const Color(0xFF7DD3FC),
+          icon: Icons.diamond_rounded,
+          glyph: null,
+        ),
+      'STARTER' || 'PRO' => (
+          label: 'PRO',
+          colors: const [Color(0xFF1E293B), Color(0xFF0F172A)],
+          fg: const Color(0xFFFDE68A),
+          border: const Color(0xFF475569),
+          icon: null,
+          glyph: KeenChatGlyph.crownPro,
+        ),
+      _ => (
+          label: 'FREE',
+          colors: const [Color(0xFF64748B), Color(0xFF475569)],
+          fg: const Color(0xFFF8FAFC),
+          border: const Color(0xFF94A3B8),
+          icon: Icons.shield_rounded,
+          glyph: null,
+        ),
+    };
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 6.5 : 8,
+        vertical: compact ? 2 : 3,
+      ),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: spec.colors,
+        ),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: spec.border.withAlpha(110), width: 0.7),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (spec.glyph != null)
+            KeenChatVectorIcon(
+              glyph: spec.glyph!,
+              color: spec.fg,
+              size: compact ? 9.5 : 11,
+              strokeWidth: 2,
+            )
+          else if (spec.icon != null)
+            Icon(spec.icon, size: compact ? 10 : 11.5, color: spec.fg),
+          const SizedBox(width: 3.5),
+          Text(
+            spec.label,
+            style: TextStyle(
+              fontSize: compact ? 9.5 : 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.45,
+              height: 1.1,
+              color: spec.fg,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 方案 B 高辨识度实心紫靛渐变小方标箭头（外链斜箭 / 下载落地箭）。
+class LuminousArrowBadge extends StatelessWidget {
+  /// 创建外链跳转斜箭小方标。
+  const LuminousArrowBadge.external({super.key, this.size = 20})
+      : isDownload = false;
+
+  /// 创建客户端下载落地箭小方标。
+  const LuminousArrowBadge.download({super.key, this.size = 20})
+      : isDownload = true;
+
+  final bool isDownload;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+        ),
+        borderRadius: BorderRadius.circular(6),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33635BFF),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        isDownload ? Icons.south_rounded : Icons.north_east_rounded,
+        size: size * 0.62,
+        color: Colors.white,
+      ),
+    );
+  }
+}
+
+/// 无边框柔滑胶囊开关，内置滑块微旋转 Loading 反馈。
+///
+/// 关闭态使用柔和浅灰轨道（无粗黑外框），开启态呈现 `#635BFF → #7928CA` 品牌紫靛渐变；
+/// [loading] 为 true 时在白色滑块内展示微旋转进度环并锁定重复点击。
+class LuminousLoadingSwitch extends StatelessWidget {
+  /// 创建一个带 Loading 反馈的无边框胶囊开关。
+  const LuminousLoadingSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.loading = false,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onChanged != null && !loading;
+    return Semantics(
+      toggled: value,
+      enabled: enabled,
+      child: MouseRegion(
+        cursor:
+            enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        child: GestureDetector(
+          onTap: enabled ? () => onChanged!(!value) : null,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 160),
+            opacity: onChanged == null ? 0.5 : 1.0,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              width: 46,
+              height: 26,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                gradient: value
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                      )
+                    : null,
+                color: value ? null : const Color(0xFFCBD5E1),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                alignment:
+                    value ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x240F172A),
+                        blurRadius: 4,
+                        offset: Offset(0, 1.5),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: loading
+                      ? const SizedBox(
+                          width: 11,
+                          height: 11,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: Color(0xFF635BFF),
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Luminous 彩色微立体图标胶囊按钮。
 ///
 /// 视觉与分段胶囊页签保持同款高度、圆角与 20px 彩色微立体小图标，
-/// 用于替代旧版单色线条 `OutlinedButton.icon`（如接口文档、刷新、新窗口预览、退出登录等）。
+/// 支持 [loading] 旋转反馈、[leadingWidget] 自定义 3D 图标与 [trailingBadge] 方案 B 实心方标箭头。
 class LuminousActionPill extends StatelessWidget {
   /// 创建一个 Luminous 彩色微立体胶囊按钮。
-  ///
-  /// [icon] 为兜底图标，[glyph] 为可选自研矢量图形，[palette] 指定微立体徽章色板；
-  /// [trailingIcon] 可选右侧轻量尾标（如外链箭头），[danger] 为 true 时采用浅玫红警示底色。
   const LuminousActionPill({
     super.key,
     required this.label,
@@ -989,7 +1271,10 @@ class LuminousActionPill extends StatelessWidget {
     required this.onPressed,
     this.glyph,
     this.palette,
+    this.leadingWidget,
     this.trailingIcon,
+    this.trailingBadge,
+    this.loading = false,
     this.danger = false,
     this.compact = false,
   });
@@ -999,7 +1284,10 @@ class LuminousActionPill extends StatelessWidget {
   final VoidCallback? onPressed;
   final KeenChatGlyph? glyph;
   final KeenChatIconPalette? palette;
+  final Widget? leadingWidget;
   final IconData? trailingIcon;
+  final Widget? trailingBadge;
+  final bool loading;
   final bool danger;
   final bool compact;
 
@@ -1007,7 +1295,7 @@ class LuminousActionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    final enabled = onPressed != null;
+    final enabled = onPressed != null && !loading;
     final resolvedPalette = palette ??
         (danger ? KeenChatIconPalettes.enterprise : _paletteForIcon(icon));
     final bgColor = danger
@@ -1021,13 +1309,26 @@ class LuminousActionPill extends StatelessWidget {
     final textColor = danger
         ? (dark ? const Color(0xFFFDA4AF) : const Color(0xFFE11D48))
         : (dark ? scheme.onSurface : const Color(0xFF334155));
+    final badgeSize = compact ? 18.0 : 20.0;
+    final Widget? resolvedTrailing = trailingBadge ??
+        (trailingIcon == Icons.open_in_new_rounded
+            ? LuminousArrowBadge.external(size: badgeSize)
+            : trailingIcon == Icons.download_rounded
+                ? LuminousArrowBadge.download(size: badgeSize)
+                : trailingIcon != null
+                    ? Icon(
+                        trailingIcon,
+                        size: 13,
+                        color: textColor.withAlpha(160),
+                      )
+                    : null);
 
     return Opacity(
-      opacity: enabled ? 1.0 : 0.55,
+      opacity: enabled || loading ? 1.0 : 0.55,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onPressed,
+          onTap: enabled ? onPressed : null,
           borderRadius: BorderRadius.circular(12),
           splashFactory: NoSplash.splashFactory,
           splashColor: Colors.transparent,
@@ -1061,15 +1362,30 @@ class LuminousActionPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                KeenChatColorBadge(
-                  icon: icon,
-                  glyph: glyph,
-                  palette: resolvedPalette,
-                  size: compact ? 18 : 20,
-                  iconSize: compact ? 11 : 12,
-                  radius: 6,
-                  elevated: false,
-                ),
+                if (loading)
+                  SizedBox(
+                    width: badgeSize,
+                    height: badgeSize,
+                    child: const Padding(
+                      padding: EdgeInsets.all(2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Color(0xFF635BFF),
+                      ),
+                    ),
+                  )
+                else if (leadingWidget != null)
+                  leadingWidget!
+                else
+                  KeenChatColorBadge(
+                    icon: icon,
+                    glyph: glyph,
+                    palette: resolvedPalette,
+                    size: badgeSize,
+                    iconSize: compact ? 11 : 12,
+                    radius: 6,
+                    elevated: false,
+                  ),
                 const SizedBox(width: 7),
                 Text(
                   label,
@@ -1079,13 +1395,9 @@ class LuminousActionPill extends StatelessWidget {
                     color: textColor,
                   ),
                 ),
-                if (trailingIcon != null) ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    trailingIcon,
-                    size: 13,
-                    color: textColor.withAlpha(160),
-                  ),
+                if (resolvedTrailing != null) ...[
+                  const SizedBox(width: 6),
+                  resolvedTrailing,
                 ],
               ],
             ),

@@ -3,6 +3,8 @@ import 'dart:html' as html;
 import 'dart:js_interop';
 
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/util/message_sound_card.dart';
 import 'package:tongyu_agent_console/src/util/push_bridge_web.dart';
@@ -439,6 +441,7 @@ class _AlertSettings extends StatefulWidget {
 class _AlertSettingsState extends State<_AlertSettings> {
   String? _status;
   String? _soundStatus;
+  bool _togglingDesktop = false;
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
       valueListenable: _soundEnabled,
@@ -472,56 +475,14 @@ class _AlertSettingsState extends State<_AlertSettings> {
             ),
             const SizedBox(height: 12),
             Builder(builder: (context) {
-              final scheme = Theme.of(context).colorScheme;
+              final theme = Theme.of(context);
+              final scheme = theme.colorScheme;
               final desktopEnabled =
                   html.window.localStorage['tongyu.desktopAlerts'] == 'on' &&
                       html.Notification.permission == 'granted';
-              final tile = Material(
-                color: Colors.transparent,
-                child: SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 2),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    title: const Text('桌面通知'),
-                    subtitle: Text(
-                        _status ?? '离开当前页面时提醒。允许后会同时打开浏览器推送，关掉标签也能收到'),
-                    value: desktopEnabled,
-                    onChanged: (v) async {
-                      if (!v) {
-                        setState(() => html
-                            .window.localStorage['tongyu.desktopAlerts'] = 'off');
-                        _publishDeskAlerts();
-                        final api = widget.api;
-                        if (api == null) return;
-                        final message = await disableBackgroundPush(api);
-                        if (!mounted) return;
-                        if (message != '后台消息提醒已关闭') {
-                          html.window.localStorage['tongyu.desktopAlerts'] =
-                              'on';
-                          _publishDeskAlerts();
-                        }
-                        setState(() => _status = message);
-                        notifyPushStateChanged();
-                        return;
-                      }
-                      if (!html.Notification.supported) {
-                        setState(() => _status = '当前浏览器不支持桌面通知');
-                        return;
-                      }
-                      final api = widget.api;
-                      if (api == null) return;
-                      final opening = enableBackgroundPush(api);
-                      setState(() => _status = '请在 Chrome 弹窗中允许通知');
-                      final message = await opening;
-                      if (!mounted) return;
-                      rememberDeskAlerts();
-                      if (!mounted) return;
-                      setState(() => _status = message);
-                      notifyPushStateChanged();
-                    }),
-              );
               return Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: widget.frameless
                       ? scheme.surfaceContainerHighest.withAlpha(45)
@@ -531,8 +492,95 @@ class _AlertSettingsState extends State<_AlertSettings> {
                       color: scheme.outlineVariant
                           .withAlpha(widget.frameless ? 120 : 255)),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: tile,
+                child: Row(
+                  children: [
+                    const KeenChatColorBadge(
+                      icon: Icons.desktop_windows_outlined,
+                      glyph: KeenChatGlyph.bellInbox,
+                      palette: KeenChatIconPalettes.overview,
+                      size: 32,
+                      iconSize: 16,
+                      radius: 9,
+                      elevated: false,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '桌面通知',
+                            style: theme.textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _status ??
+                                '离开当前页面时提醒。允许后会同时打开浏览器推送，关掉标签也能收到',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    LuminousLoadingSwitch(
+                      value: desktopEnabled,
+                      loading: _togglingDesktop,
+                      onChanged: (v) async {
+                        if (_togglingDesktop) return;
+                        if (!v) {
+                          setState(() {
+                            _togglingDesktop = true;
+                            html.window.localStorage['tongyu.desktopAlerts'] =
+                                'off';
+                          });
+                          _publishDeskAlerts();
+                          final api = widget.api;
+                          if (api == null) {
+                            if (mounted) {
+                              setState(() => _togglingDesktop = false);
+                            }
+                            return;
+                          }
+                          final message = await disableBackgroundPush(api);
+                          if (!mounted) return;
+                          if (message != '后台消息提醒已关闭') {
+                            html.window.localStorage['tongyu.desktopAlerts'] =
+                                'on';
+                            _publishDeskAlerts();
+                          }
+                          setState(() {
+                            _status = message;
+                            _togglingDesktop = false;
+                          });
+                          notifyPushStateChanged();
+                          return;
+                        }
+                        if (!html.Notification.supported) {
+                          setState(() => _status = '当前浏览器不支持桌面通知');
+                          return;
+                        }
+                        final api = widget.api;
+                        if (api == null) return;
+                        setState(() {
+                          _togglingDesktop = true;
+                          _status = '请在浏览器弹窗中允许通知';
+                        });
+                        final message = await enableBackgroundPush(api);
+                        if (!mounted) return;
+                        rememberDeskAlerts();
+                        if (!mounted) return;
+                        setState(() {
+                          _status = message;
+                          _togglingDesktop = false;
+                        });
+                        notifyPushStateChanged();
+                      },
+                    ),
+                  ],
+                ),
               );
             }),
           ]));

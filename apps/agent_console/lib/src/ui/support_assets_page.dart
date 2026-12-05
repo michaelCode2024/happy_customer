@@ -1112,13 +1112,15 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                   selectedIndex: _activeTab,
                   onSelected: (i) => setState(() => _activeTab = i),
                 ),
-                LuminousActionPill(
-                  label: '刷新素材',
-                  icon: Icons.refresh_rounded,
-                  palette: KeenChatIconPalettes.overview,
-                  compact: true,
-                  onPressed: _load,
-                ),
+                if (!widget.embedded)
+                  LuminousActionPill(
+                    label: '刷新素材',
+                    icon: Icons.refresh_rounded,
+                    palette: KeenChatIconPalettes.overview,
+                    loading: _loading,
+                    compact: true,
+                    onPressed: _load,
+                  ),
               ],
             ),
           ),

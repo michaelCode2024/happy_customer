@@ -683,33 +683,16 @@ class _SettingsPageState extends State<SettingsPage> {
           );
 
           final languageAndAlertCard = WorkspaceCard(
-            title: AppLocale.tr('界面语言与消息提醒', 'Language & Notifications'),
-            icon: Icons.tune_rounded,
-            glyph: KeenChatGlyph.settings,
+            title: AppLocale.tr('消息提醒与通知', 'Notifications & Alerts'),
+            icon: Icons.notifications_active_outlined,
+            glyph: KeenChatGlyph.bellInbox,
             palette: KeenChatIconPalettes.overview,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  AppLocale.tr('界面语言', 'Interface Language'),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const LanguageInlineSelector(),
-                const SizedBox(height: 14),
-                Divider(height: 1, color: scheme.outlineVariant.withAlpha(140)),
-                const SizedBox(height: 14),
-                messageAlertSettings(
-                  api: widget.session.api,
-                  onTestInAppPush: widget.workbench == null
-                      ? null
-                      : () => widget.workbench!.previewInAppPush(),
-                  frameless: true,
-                ),
-              ],
+            child: messageAlertSettings(
+              api: widget.session.api,
+              onTestInAppPush: widget.workbench == null
+                  ? null
+                  : () => widget.workbench!.previewInAppPush(),
+              frameless: true,
             ),
           );
 
@@ -807,7 +790,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     LuminousActionPill(
                       label: '帮助文档',
                       icon: Icons.menu_book_outlined,
-                      trailingIcon: Icons.open_in_new_rounded,
+                      trailingBadge: const LuminousArrowBadge.external(size: 18),
                       compact: true,
                       onPressed: () async {
                         final origin = resolveSupportOrigin(session.api.server);
@@ -821,7 +804,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     LuminousActionPill(
                       label: '下载客户端',
                       icon: Icons.download_outlined,
-                      trailingIcon: Icons.open_in_new_rounded,
+                      leadingWidget: const KeenChat3dMobileDownloadBadge(size: 18),
+                      trailingBadge: const LuminousArrowBadge.download(size: 18),
                       compact: true,
                       onPressed: () async {
                         if (canOpenWebsite) {
@@ -896,12 +880,59 @@ class _SettingsPageState extends State<SettingsPage> {
                               ),
                               const SizedBox(width: 4),
                             ],
-                            const KeenChatColorBadge(
-                              icon: Icons.settings_outlined,
-                              glyph: KeenChatGlyph.settings,
-                              palette: KeenChatIconPalettes.settings,
-                              size: 40,
-                            ),
+                            if (agent?.avatarUrl.isNotEmpty == true)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(13),
+                                child: Image.network(
+                                  agent!.avatarUrl,
+                                  width: 42,
+                                  height: 42,
+                                  fit: BoxFit.cover,
+                                  gaplessPlayback: true,
+                                  errorBuilder: (_, __, ___) =>
+                                      const KeenChatColorBadge(
+                                    icon: Icons.person_outline_rounded,
+                                    glyph: KeenChatGlyph.profile,
+                                    palette: KeenChatIconPalettes.settings,
+                                    size: 42,
+                                  ),
+                                ),
+                              )
+                            else
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Color(0xFF635BFF),
+                                      Color(0xFF7928CA),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(13),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x38635BFF),
+                                      blurRadius: 12,
+                                      offset: Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  (agent?.displayName.isNotEmpty == true)
+                                      ? agent!.displayName.characters.first
+                                          .toUpperCase()
+                                      : 'A',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
                             const SizedBox(width: 12),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -940,6 +971,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                               : const Color(0xFF4F46E5),
                                         ),
                                       ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    PlanTierRankBadge(
+                                      plan: planCode,
+                                      compact: true,
                                     ),
                                   ],
                                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 
 /// 顶栏声音状态单图标按钮。
@@ -117,6 +118,7 @@ class MessageSoundCard extends StatelessWidget {
     this.onTestInAppPush,
     this.status,
     this.frameless = false,
+    this.loading = false,
   });
   final bool enabled;
   final String choice;
@@ -130,6 +132,9 @@ class MessageSoundCard extends StatelessWidget {
 
   /// 是否省略外层卡片边框与白底容器。
   final bool frameless;
+
+  /// 开关异步保存期间展示滑块内部微旋转 Loading。
+  final bool loading;
 
   static const options = [
     ('sender', '播报发送者', '张先生给你发来了新消息', Icons.record_voice_over_outlined),
@@ -147,13 +152,15 @@ class MessageSoundCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(children: [
-            Container(
-                padding: EdgeInsets.all(frameless ? 8 : 10),
-                decoration: BoxDecoration(
-                    color: colors.primary.withOpacity(.09),
-                    borderRadius: BorderRadius.circular(10)),
-                child: Icon(Icons.notifications_active_outlined,
-                    size: frameless ? 18 : 22, color: colors.primary)),
+            KeenChatColorBadge(
+              icon: Icons.notifications_active_outlined,
+              glyph: KeenChatGlyph.soundOn,
+              palette: KeenChatIconPalettes.inbox,
+              size: frameless ? 32 : 36,
+              iconSize: frameless ? 16 : 18,
+              radius: 9,
+              elevated: false,
+            ),
             const SizedBox(width: 12),
             Expanded(
                 child: Column(
@@ -169,7 +176,11 @@ class MessageSoundCard extends StatelessWidget {
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: colors.onSurfaceVariant)),
                 ])),
-            Switch(value: enabled, onChanged: onEnabled),
+            LuminousLoadingSwitch(
+              value: enabled,
+              loading: loading,
+              onChanged: onEnabled,
+            ),
           ]),
           SizedBox(height: frameless ? 14 : 20),
           Text('提醒方式', style: theme.textTheme.labelLarge),

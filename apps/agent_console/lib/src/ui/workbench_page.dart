@@ -967,31 +967,6 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
               (s) => s.section == _section,
               orElse: () => sections.first,
             );
-            final footerActions = <Widget>[
-              if (agent?.role == 'SUPERVISOR')
-                IconButton(
-                  tooltip: AppLocale.tr('配置侧栏菜单', 'Configure menu'),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _showMenuConfigDialog,
-                  icon: KeenChatVectorIcon(
-                    glyph: KeenChatGlyph.menuTune,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    size: 17,
-                  ),
-                ),
-              if (canOpenWebsite)
-                IconButton(
-                  tooltip: AppLocale.tr('手机客户端下载', 'Mobile apps'),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: openDownloads,
-                  icon: KeenChatVectorIcon(
-                    glyph: KeenChatGlyph.mobileApp,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    size: 17,
-                  ),
-                ),
-            ];
-
             return Scaffold(
               body: _withPushOverlay(Row(children: [
                 ListenableBuilder(
@@ -1021,25 +996,8 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                                         WorkbenchSection.conversations
                                     ? _workbench.unread
                                     : 0,
-                                badgeText:
-                                    (spec.section == WorkbenchSection.enterprise ||
-                                            (spec.feature != null &&
-                                                !_has(spec.feature!)))
-                                        ? 'PRO'
-                                        : null,
                               ),
                           ],
-                          footer: footerActions.isEmpty
-                              ? null
-                              : (effectiveCollapsed
-                                  ? Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: footerActions,
-                                    )
-                                  : Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: footerActions,
-                                    )),
                         )),
                 Expanded(
                     child: Column(children: [
@@ -1091,10 +1049,11 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                           ),
                         ] else
                           const Spacer(),
-                        // 顶栏右侧极简聚焦排布：仅保留高频状态点、通知与提示音图标，
-                        // 低频套餐管理与语言切换统一收进头像下拉菜单。
+                        // 顶栏右侧统一收口：连接点 → 官网同款 6 语种 Select → 高对比 3D 铃铛/声音 → 账户芯片与等级勋章。
                         _ConnectionBadge(workbench: _workbench),
-                        const SizedBox(width: 2),
+                        const SizedBox(width: 6),
+                        const LanguageSwitchButton(compact: true),
+                        const SizedBox(width: 6),
                         NotificationCenter(
                           api: widget.session.api,
                           onConversation: (id) async {
@@ -1103,7 +1062,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                             await _workbench.select(id);
                           },
                         ),
-                        const SizedBox(width: 2),
+                        const SizedBox(width: 6),
                         messageSoundButton(
                             api: widget.session.api,
                             onTestInAppPush: _workbench.previewInAppPush),
@@ -1126,6 +1085,10 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                           onOpenSettings: () => setState(
                             () => _section = WorkbenchSection.settings,
                           ),
+                          onConfigureMenu: agent?.role == 'SUPERVISOR'
+                              ? _showMenuConfigDialog
+                              : null,
+                          onOpenDownloads: canOpenWebsite ? openDownloads : null,
                           onSignOut: _confirmSignOut,
                         ),
                       ])),
@@ -1538,8 +1501,8 @@ class _RailLeading extends StatelessWidget {
 
 /// 桌面端顶栏右侧账户下拉菜单。
 ///
-/// 触发区仅展示头像、昵称与柔和下拉箭头；展开后收敛商业套餐管理、界面语言一键切换、
-/// 个人外观设置以及醒目的退出登录入口。
+/// 触发区展示头像、昵称与有颜色的套餐等级勋章；展开后收敛商业套餐管理、
+/// 个人账户设置、侧栏菜单配置、手机客户端下载与退出登录入口。
 class _AgentAccountMenu extends StatelessWidget {
   const _AgentAccountMenu({
     required this.agent,
@@ -1548,6 +1511,8 @@ class _AgentAccountMenu extends StatelessWidget {
     required this.onOpenEnterprise,
     required this.onOpenSettings,
     required this.onSignOut,
+    this.onConfigureMenu,
+    this.onOpenDownloads,
   });
 
   final AgentProfile? agent;
@@ -1556,6 +1521,8 @@ class _AgentAccountMenu extends StatelessWidget {
   final VoidCallback onOpenEnterprise;
   final VoidCallback onOpenSettings;
   final VoidCallback onSignOut;
+  final VoidCallback? onConfigureMenu;
+  final VoidCallback? onOpenDownloads;
 
   @override
   Widget build(BuildContext context) {
@@ -1567,21 +1534,16 @@ class _AgentAccountMenu extends StatelessWidget {
 
     return ValueListenableBuilder<String>(
       valueListenable: AppLocale.current,
-      builder: (context, lang, _) {
-        final currentCode = AppLocale.normalize(lang);
-        final currentMeta = AppLocale.supported.firstWhere(
-          (item) => item.code == currentCode,
-          orElse: () => AppLocale.supported.first,
-        );
+      builder: (context, _, __) {
         final planLabel = switch (normalized) {
-          'ENTERPRISE' => AppLocale.tr('企业版 PRO', 'Enterprise PRO'),
-          'GROWTH' => AppLocale.tr('云托管版', 'Managed Cloud'),
-          'STARTER' => AppLocale.tr('团队月付版', 'Starter'),
-          _ => AppLocale.tr('体验版 · 升级', 'Trial · Upgrade'),
+          'ENTERPRISE' => AppLocale.tr('私有化部署版 Private', 'Private VPS'),
+          'GROWTH' => AppLocale.tr('云托管年付版 Cloud', 'Managed Cloud'),
+          'STARTER' => AppLocale.tr('专业月付版 Pro', 'Pro Monthly'),
+          _ => AppLocale.tr('免费体验版 · 升级', 'Free Trial · Upgrade'),
         };
 
         return PopupMenuButton<String>(
-          tooltip: AppLocale.tr('账户、套餐与语言设置', 'Account, plan & language'),
+          tooltip: AppLocale.tr('账户与套餐管理', 'Account & plan'),
           offset: const Offset(0, 40),
           elevation: 10,
           shadowColor: const Color(0x26131B2E),
@@ -1600,10 +1562,12 @@ class _AgentAccountMenu extends StatelessWidget {
             switch (value) {
               case 'enterprise':
                 onOpenEnterprise();
-              case 'lang':
-                _showAccountLanguagePicker(context, currentCode);
               case 'settings':
                 onOpenSettings();
+              case 'menu':
+                onConfigureMenu?.call();
+              case 'downloads':
+                onOpenDownloads?.call();
               case 'signout':
                 onSignOut();
             }
@@ -1631,29 +1595,23 @@ class _AgentAccountMenu extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      KeenChatVectorIcon(
-                        glyph: KeenChatGlyph.crownPro,
-                        color: isTrial
-                            ? const Color(0xFFC2410C)
-                            : (dark
-                                ? const Color(0xFFA5B4FC)
-                                : const Color(0xFF5046E5)),
-                        size: 14,
-                        strokeWidth: 2,
-                      ),
-                      const SizedBox(width: 7),
+                      PlanTierRankBadge(plan: normalized, compact: true),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           planLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: theme.colorScheme.onSurface,
                           ),
                         ),
                       ),
+                      const SizedBox(width: 6),
                       Text(
-                        AppLocale.tr('管理套餐 ›', 'Billing ›'),
+                        AppLocale.tr('管理 ›', 'Manage ›'),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -1669,47 +1627,23 @@ class _AgentAccountMenu extends StatelessWidget {
                 ),
               ),
             PopupMenuItem<String>(
-              value: 'lang',
-              height: 38,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                children: [
-                  LanguageFlagBadge(code: currentCode, size: 16),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      AppLocale.tr('界面语言', 'Language'),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${currentMeta.label} ▾',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            PopupMenuItem<String>(
               value: 'settings',
               height: 38,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.settings_outlined,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
+                  const KeenChatColorBadge(
+                    icon: Icons.person_outline_rounded,
+                    glyph: KeenChatGlyph.profile,
+                    palette: KeenChatIconPalettes.settings,
+                    size: 20,
+                    iconSize: 11,
+                    radius: 6,
+                    elevated: false,
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    AppLocale.tr('个人与外观设置', 'Profile & Preferences'),
+                    AppLocale.tr('我的账户与提醒', 'My Account & Alerts'),
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
@@ -1719,6 +1653,57 @@ class _AgentAccountMenu extends StatelessWidget {
                 ],
               ),
             ),
+            if (onConfigureMenu != null)
+              PopupMenuItem<String>(
+                value: 'menu',
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  children: [
+                    const KeenChatColorBadge(
+                      icon: Icons.tune_rounded,
+                      glyph: KeenChatGlyph.menuTune,
+                      palette: KeenChatIconPalettes.overview,
+                      size: 20,
+                      iconSize: 11,
+                      radius: 6,
+                      elevated: false,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      AppLocale.tr('配置侧栏菜单', 'Configure Menu'),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (onOpenDownloads != null)
+              PopupMenuItem<String>(
+                value: 'downloads',
+                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(
+                  children: [
+                    const KeenChat3dMobileDownloadBadge(size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        AppLocale.tr('下载客户端', 'Mobile Apps'),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    const LuminousArrowBadge.download(size: 18),
+                  ],
+                ),
+              ),
             const PopupMenuDivider(height: 9),
             PopupMenuItem<String>(
               value: 'signout',
@@ -1749,10 +1734,18 @@ class _AgentAccountMenu extends StatelessWidget {
             ),
           ],
           child: Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
+              color: dark
+                  ? theme.colorScheme.surfaceContainerHigh
+                  : const Color(0xFFF8F9FF),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: dark
+                    ? theme.colorScheme.outlineVariant
+                    : const Color(0xFFE2E7FF),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1761,8 +1754,8 @@ class _AgentAccountMenu extends StatelessWidget {
                   ClipOval(
                     child: Image.network(
                       agent!.avatarUrl,
-                      width: 24,
-                      height: 24,
+                      width: 22,
+                      height: 22,
                       fit: BoxFit.cover,
                       gaplessPlayback: true,
                       errorBuilder: (_, __, ___) => _RailLeading(
@@ -1773,7 +1766,7 @@ class _AgentAccountMenu extends StatelessWidget {
                   )
                 else
                   CircleAvatar(
-                    radius: 12,
+                    radius: 11,
                     backgroundColor: RelayTheme.indigo,
                     child: Text(
                       (agent?.displayName.isNotEmpty == true)
@@ -1802,6 +1795,10 @@ class _AgentAccountMenu extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (plan.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  PlanTierRankBadge(plan: normalized, compact: true),
+                ],
                 const SizedBox(width: 2),
                 Icon(
                   Icons.keyboard_arrow_down_rounded,
@@ -1813,110 +1810,6 @@ class _AgentAccountMenu extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  /// 弹出 6 语种选择面板供坐席从账户菜单直接切换界面语言。
-  void _showAccountLanguagePicker(BuildContext context, String currentCode) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: dark ? theme.colorScheme.surfaceContainerHigh : Colors.white,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: dark ? theme.colorScheme.outlineVariant : const Color(0xFFE2E7FF),
-          ),
-        ),
-        titlePadding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-        contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 14),
-        title: Text(
-          AppLocale.tr('选择界面语言', 'Select Language'),
-          style: TextStyle(
-            fontSize: 15.5,
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        content: SizedBox(
-          width: 300,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: AppLocale.supported.map((item) {
-              final selected = item.code == currentCode;
-              final sub = AppLocale.subLabel(item.code, currentCode);
-              final activeColor = dark ? const Color(0xFFA5B4FC) : const Color(0xFF5347EE);
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Material(
-                  color: selected
-                      ? (dark ? const Color(0xFF283148) : const Color(0xFFEEF0FF))
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () {
-                      Navigator.of(ctx).pop();
-                      AppLocale.setLang(item.code);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                      child: Row(
-                        children: [
-                          LanguageFlagBadge(code: item.code, size: 20),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  item.label,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                                    color: selected ? activeColor : theme.colorScheme.onSurface,
-                                  ),
-                                ),
-                                if (sub.isNotEmpty) ...[
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      sub,
-                                      softWrap: false,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w500,
-                                        color: selected
-                                            ? activeColor.withOpacity(0.85)
-                                            : theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          if (selected)
-                            Icon(Icons.check_rounded, size: 16, color: activeColor)
-                          else
-                            const SizedBox(width: 16),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }).toList(growable: false),
-          ),
-        ),
-      ),
     );
   }
 }

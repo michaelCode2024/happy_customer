@@ -244,14 +244,14 @@ abstract final class KeenChatIconPalettes {
     softBackground: Color(0xFFFFF1F2),
   );
 
-  /// 个人设置（石板蓝紫渐变）。
+  /// 个人账户与设置（亮紫靛渐变，避免旧版暗灰滑块发闷）。
   static const settings = KeenChatIconPalette(
-    gradientStart: Color(0xFF64748B),
-    gradientEnd: Color(0xFF475569),
+    gradientStart: Color(0xFF818CF8),
+    gradientEnd: Color(0xFF4F46E5),
     iconColor: Colors.white,
-    borderColor: Color(0xFFCBD5E1),
-    glowColor: Color(0x2E475569),
-    softBackground: Color(0xFFF1F5F9),
+    borderColor: Color(0xFFC7D2FE),
+    glowColor: Color(0x384F46E5),
+    softBackground: Color(0xFFEEF2FF),
   );
 
   /// 警示 / 锁定提示（暖金琥珀色）。
@@ -323,7 +323,7 @@ abstract final class KeenChatIconPalettes {
       case 'billing':
         return KeenChatGlyph.enterprise;
       case 'settings':
-        return KeenChatGlyph.settings;
+        return KeenChatGlyph.profile;
       default:
         return null;
     }
@@ -1329,7 +1329,7 @@ class KeenChat3dGlassIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = (size * 0.26).clamp(6.0, 12.0);
+    final radius = (size * 0.28).clamp(7.0, 12.0);
     return Opacity(
       opacity: opacity,
       child: AnimatedContainer(
@@ -1337,43 +1337,149 @@ class KeenChat3dGlassIcon extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              asset.palette.gradientStart,
+              asset.palette.gradientEnd,
+            ],
+          ),
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(
             color: active
-                ? asset.palette.gradientEnd.withAlpha(185)
-                : const Color(0xFFE2E7FF),
-            width: active ? 1.4 : 0.9,
+                ? Colors.white.withAlpha(230)
+                : asset.palette.borderColor.withAlpha(175),
+            width: active ? 1.4 : 1.0,
           ),
           boxShadow: [
             BoxShadow(
               color: active
-                  ? asset.palette.glowColor
-                  : const Color(0x14131B2E),
-              blurRadius: active ? 10 : 6,
-              offset: const Offset(0, 2),
+                  ? asset.palette.glowColor.withAlpha(120)
+                  : asset.palette.glowColor.withAlpha(72),
+              blurRadius: active ? 12 : 8,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius - 0.5),
-          child: Image.asset(
-            asset.assetPath,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.high,
-            errorBuilder: (_, __, ___) => ColoredBox(
-              color: asset.palette.resolvedSoftBg,
-              child: Center(
-                child: KeenChatVectorIcon(
-                  glyph: asset.fallbackGlyph,
-                  color: asset.palette.foregroundOnSoft,
-                  size: size * 0.54,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: size * 0.48,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withAlpha(96),
+                        Colors.white.withAlpha(0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all((size * 0.08).clamp(2.0, 4.0)),
+                child: Image.asset(
+                  asset.assetPath,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (_, __, ___) => Center(
+                    child: KeenChatVectorIcon(
+                      glyph: asset.fallbackGlyph,
+                      color: Colors.white,
+                      size: size * 0.54,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 高对比度 3D 水晶手机客户端下载圆角方章图标。
+///
+/// 采用深饱和靛蓝至晴空蓝渐变托盘配合半透明水晶机身与顶部玻璃高光，
+/// 在白底与浅紫底上均保持清晰轮廓。
+class KeenChat3dMobileDownloadBadge extends StatelessWidget {
+  /// 创建一个 3D 水晶手机下载图标，[size] 默认为 22px。
+  const KeenChat3dMobileDownloadBadge({
+    super.key,
+    this.size = 22,
+  });
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = (size * 0.28).clamp(6.0, 11.0);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF4F46E5), Color(0xFF0EA5E9)],
+        ),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: const Color(0xFFBAE6FD).withAlpha(180),
+          width: 0.9,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x3D4F46E5),
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: size * 0.46,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(radius),
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withAlpha(92),
+                    Colors.white.withAlpha(0),
+                  ],
                 ),
               ),
             ),
           ),
-        ),
+          KeenChatVectorIcon(
+            glyph: KeenChatGlyph.mobileApp,
+            color: Colors.white,
+            size: size * 0.62,
+            strokeWidth: 1.9,
+            duotoneOpacity: 0.34,
+          ),
+        ],
       ),
     );
   }

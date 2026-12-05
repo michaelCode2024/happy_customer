@@ -65,6 +65,9 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   /// 当前激活的企业管理页签索引（0=套餐与续费, 1=团队成员, 2=客服入口, 3=操作记录, 4=团队素材）。
   late int _activeTab;
 
+  /// 同步触发嵌入式团队素材子页刷新的递增计数器。
+  int _assetsRefreshTick = 0;
+
   @override
   void initState() {
     super.initState();
@@ -121,6 +124,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     setState(() {
       _loading = true;
       _error = null;
+      _assetsRefreshTick++;
     });
     try {
       final results = await Future.wait([
@@ -300,7 +304,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     }
   }
 
-  /// 构造企业管理页的磨砂顶栏控制条（珊瑚玫红微立体盾牌图标 + PRO 标识 + 刷新）。
+  /// 构造企业管理页的磨砂顶栏控制条（珊瑚玫红微立体盾牌图标 + 带 Loading 的唯一刷新按钮）。
   Widget _buildEnterpriseHeader() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -335,36 +339,13 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        AppLocale.tr('企业管理', 'Organization'),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: const Text(
-                          'PRO',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFFFCD34D),
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    AppLocale.tr('企业管理', 'Organization'),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -383,6 +364,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             label: AppLocale.tr('刷新', 'Refresh'),
             icon: Icons.refresh_rounded,
             palette: KeenChatIconPalettes.overview,
+            loading: _loading,
             onPressed: _loading ? null : _load,
           ),
         ],
@@ -406,7 +388,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         glyph: KeenChatGlyph.crownPro,
         palette: KeenChatIconPalettes.enterprise,
         badge: null,
-        pro: true,
+        pro: false,
       ),
       (
         label: AppLocale.tr('团队成员', 'Team'),
@@ -593,7 +575,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                               _inboxList(),
                               _auditList(),
                               SupportAssetsPage(
-                                  api: widget.api, embedded: true),
+                                api: widget.api,
+                                embedded: true,
+                                refreshTick: _assetsRefreshTick,
+                              ),
                             ],
                           ),
               ),
@@ -1168,25 +1153,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                           _localizedBillingStatus(status, isEn),
                           statusColor,
                         ),
-                        if (currentPlan == 'ENTERPRISE' ||
-                            currentPlan == 'GROWTH')
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF131B2E),
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Text(
-                              currentPlan == 'ENTERPRISE' ? 'PRO' : 'CLOUD',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFFFDE68A),
-                                letterSpacing: 0.6,
-                              ),
-                            ),
-                          ),
+                        PlanTierRankBadge(plan: currentPlan),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -1201,7 +1168,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   ],
                 ),
               ),
-              if (asString(_subscription['proSourceUrl']).isNotEmpty) ...[
+              if (asString(_subscription['proSourceUrl']).isNotEmpty)
                 OutlinedButton.icon(
                   onPressed: () => launchUrl(
                     Uri.parse(asString(_subscription['proSourceUrl'])),
@@ -1211,13 +1178,6 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   label: Text(
                       AppLocale.tr('私有化源码包', 'Self-Hosted Kit')),
                 ),
-                const SizedBox(width: 8),
-              ],
-              OutlinedButton.icon(
-                onPressed: _loading ? null : _load,
-                icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: Text(AppLocale.tr('刷新状态', 'Refresh')),
-              ),
             ],
           ),
           const SizedBox(height: 18),
@@ -1434,7 +1394,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                     Uri.parse(url),
                     mode: LaunchMode.externalApplication,
                   ),
-                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  icon: const Icon(Icons.north_east_rounded, size: 16),
                   label: Text(AppLocale.tr('打开 PayKit 收银台', 'Open PayKit Checkout')),
                 ),
               if (url.isNotEmpty)
@@ -2235,7 +2195,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 Uri.parse(url),
                 mode: LaunchMode.externalApplication,
               ),
-              icon: const Icon(Icons.open_in_new_rounded, size: 16),
+              icon: const Icon(Icons.north_east_rounded, size: 16),
               label: Text(AppLocale.tr('前往收银台支付', 'Open Checkout')),
             ),
         ],

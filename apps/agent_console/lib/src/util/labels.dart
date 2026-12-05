@@ -1,8 +1,9 @@
-String planLabel(String value) => switch (value) {
-      'TRIAL' => '体验版',
-      'STARTER' => '专业版',
-      'GROWTH' => '旗舰版',
-      'ENTERPRISE' => '企业版',
+/// 将套餐代码统一映射为全站一致的中文套餐名称。
+String planLabel(String value) => switch (value.toUpperCase()) {
+      'TRIAL' => '免费体验版',
+      'STARTER' => '专业月付版 Pro',
+      'GROWTH' => '云托管年付版 Cloud',
+      'ENTERPRISE' => '私有化部署版 Private',
       _ => value,
     };
 

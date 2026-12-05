@@ -237,8 +237,13 @@ class RelayTheme {
     'SportsChinese',
   ];
 
-  // ChatEmoji 由 web_emoji_font.dart 首屏后注册；封掉 gstatic 后气泡 emoji 靠它。
-  static const List<String> _cjkFallback = <String>['ChatEmoji'];
+  // ChatEmoji 由 web_emoji_font.dart 首屏后注册；KeenChatJP / KeenChatKR 补齐日韩增补字形。
+  static const List<String> _cjkFallback = <String>[
+    'SportsChinese',
+    'KeenChatJP',
+    'KeenChatKR',
+    'ChatEmoji',
+  ];
 
   static ThemeData _base(ColorScheme scheme) {
     final isDark = scheme.brightness == Brightness.dark;
@@ -248,7 +253,7 @@ class RelayTheme {
       colorScheme: scheme,
     ).textTheme.apply(
           fontFamily: _fontFamily.first,
-          fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
+          fontFamilyFallback: _cjkFallback,
         );
 
     final baseTypography = Typography.material2021(colorScheme: scheme);
@@ -314,6 +319,18 @@ class RelayTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         side: BorderSide(color: scheme.outlineVariant, width: 1.5),
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll<Color>(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return seed;
+          }
+          return isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+        }),
+        trackOutlineColor:
+            const WidgetStatePropertyAll<Color>(Colors.transparent),
+        trackOutlineWidth: const WidgetStatePropertyAll<double>(0),
+      ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radiusMd)),
@@ -324,7 +341,7 @@ class RelayTheme {
         selectedColor: scheme.primaryContainer,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       ),
-      fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
+      fontFamilyFallback: _cjkFallback,
       scaffoldBackgroundColor: isDark ? const Color(0xFF0F1218) : canvasLight,
       appBarTheme: AppBarTheme(
         toolbarHeight: 54,
@@ -343,7 +360,7 @@ class RelayTheme {
           fontSize: 15,
           fontWeight: FontWeight.w600,
           fontFamily: _fontFamily.first,
-          fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
+          fontFamilyFallback: _cjkFallback,
         ),
       ),
       navigationRailTheme: NavigationRailThemeData(
@@ -394,7 +411,7 @@ class RelayTheme {
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
           fontFamily: _fontFamily.first,
-          fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
+          fontFamilyFallback: _cjkFallback,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusXl),
@@ -508,7 +525,7 @@ class RelayTheme {
   /// 按钮的 textStyle 会整份替换默认字体。中文必须写在这里，不能只靠 textTheme。
   static TextStyle _buttonText(double size, FontWeight weight) => TextStyle(
         fontFamily: _fontFamily.first,
-        fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
+        fontFamilyFallback: _cjkFallback,
         fontSize: size,
         fontWeight: weight,
       );
@@ -522,7 +539,7 @@ class RelayTheme {
   }) =>
       TextStyle(
         fontFamily: _fontFamily.first,
-        fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
+        fontFamilyFallback: _cjkFallback,
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,
@@ -537,7 +554,7 @@ class RelayTheme {
   }) =>
       TextStyle(
         fontFamily: 'monospace',
-        fontFamilyFallback: const <String>['SportsChinese', 'ChatEmoji'],
+        fontFamilyFallback: _cjkFallback,
         fontSize: fontSize,
         height: height,
         color: color,
