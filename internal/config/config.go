@@ -176,10 +176,14 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	// 0 表示不按体积拒绝。正数仍是 MiB 上限，留给显式配置 UPLOAD_MAX_MB 的实例。
-	maxUploadMB, err := integer("UPLOAD_MAX_MB", 0)
+	// 默认限制单文件 25 MiB；未配置或配置为 0 时回退到该安全上限，显式正数按配置生效。
+	const defaultUploadMaxMB = 25
+	maxUploadMB, err := integer("UPLOAD_MAX_MB", defaultUploadMaxMB)
 	if err != nil {
 		return Config{}, err
+	}
+	if maxUploadMB == 0 {
+		maxUploadMB = defaultUploadMaxMB
 	}
 	temperature, err := float("AI_TEMPERATURE", 0.2)
 	if err != nil {

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
@@ -308,10 +309,12 @@ func (a *API) pushLoop(ctx context.Context) {
 	}
 }
 
-// pushJob 是一次待发送的推送：通知、订阅、会话与渲染锁屏所需的字段。
+const pushDeliveryWorkers = 10
+
+// pushJob 是一次待发送的推送：通知、订阅、租户、会话与渲染锁屏所需的字段。
 type pushJob struct {
 	n, s, c                                         uuid.UUID
-	agent                                           uuid.UUID
+	tenant, agent                                   uuid.UUID
 	kind, storedTitle, messageType, content, sender string
 	deleted                                         bool
 	attempts                                        int
@@ -319,6 +322,62 @@ type pushJob struct {
 	unread                                          int
 }
 
+type agentUnreadKey struct {
+	tenantID uuid.UUID
+	agentID  uuid.UUID
+}
+
+// loadBatchAgentUnread fetches the total unread conversation count for each
+// distinct (tenant_id, agent_id) pair in a single aggregated query.
+func (a *API) loadBatchAgentUnread(ctx context.Context, jobs []pushJob) map[agentUnreadKey]int {
+	result := make(map[agentUnreadKey]int, len(jobs))
+	seen := make(map[agentUnreadKey]struct{}, len(jobs))
+	tenantIDs := make([]uuid.UUID, 0, len(jobs))
+	agentIDs := make([]uuid.UUID, 0, len(jobs))
+	for _, j := range jobs {
+		k := agentUnreadKey{tenantID: j.tenant, agentID: j.agent}
+		if _, ok := seen[k]; ok {
+			continue
+		}
+		seen[k] = struct{}{}
+		tenantIDs = append(tenantIDs, j.tenant)
+		agentIDs = append(agentIDs, j.agent)
+	}
+	if len(tenantIDs) == 0 {
+		return result
+	}
+	rows, err := a.db.Query(ctx, `
+		with targets(tenant_id, agent_id) as (
+			select * from unnest($1::uuid[], $2::uuid[])
+		)
+		select t.tenant_id, t.agent_id, coalesce(sum(c.agent_unread), 0)::int
+		  from targets t
+		  join agent_inbox ai on ai.agent_id = t.agent_id
+		  join conversation c on c.tenant_id = t.tenant_id
+		                     and c.inbox_id = ai.inbox_id
+		                     and c.status <> 'RESOLVED'
+		                     and (c.assignee_id = t.agent_id or c.assignee_id is null)
+		 group by t.tenant_id, t.agent_id`, tenantIDs, agentIDs)
+	if err != nil {
+		a.logger.Warn("load batch agent unread failed", "error", err)
+		return result
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var tid, aid uuid.UUID
+		var count int
+		if err := rows.Scan(&tid, &aid, &count); err != nil {
+			a.logger.Warn("scan batch agent unread failed", "error", err)
+			return result
+		}
+		result[agentUnreadKey{tenantID: tid, agentID: aid}] = count
+	}
+	return result
+}
+
+// deliverPushBatch claims due push notifications with row-level locking, loads
+// agent unread totals in one aggregated query, and dispatches deliveries
+// concurrently across a bounded worker pool.
 func (a *API) deliverPushBatch(ctx context.Context) {
 	// 事务锁领取批次，多实例不会同时推送同一条；到期重试，进程退出后可恢复。
 	tx, err := a.db.Begin(ctx)
@@ -327,14 +386,10 @@ func (a *API) deliverPushBatch(ctx context.Context) {
 	}
 	defer tx.Rollback(ctx)
 	// 消息正文和访客称呼在投递时再读：撤回、改名要反映到锁屏，不能用入队时的占位句。
-	rows, err := tx.Query(ctx, `select d.notification_id,d.subscription_id,n.conversation_id,n.kind,n.title,
+	rows, err := tx.Query(ctx, `select d.notification_id,d.subscription_id,n.conversation_id,n.tenant_id,n.kind,n.title,
  coalesce(msg.message_type,''),coalesce(msg.content,''),coalesce(msg.deleted_at is not null,false),
  coalesce(nullif(vs.display_name,''),''),
- s.endpoint,s.p256dh,s.auth,s.agent_id,
- (select coalesce(sum(c.agent_unread),0)::int from conversation c
-   where c.tenant_id=n.tenant_id and c.status<>'RESOLVED'
-   and exists (select 1 from agent_inbox ai where ai.inbox_id=c.inbox_id and ai.agent_id=s.agent_id)
-   and (c.assignee_id=s.agent_id or (c.assignee_id is null and exists (select 1 from agent_inbox ai2 where ai2.inbox_id=c.inbox_id and ai2.agent_id=s.agent_id)))) as agent_unread
+ s.endpoint,s.p256dh,s.auth,s.agent_id
  from push_delivery d join agent_notification n on n.id=d.notification_id join push_subscription s on s.id=d.subscription_id
  join agent_session ss on ss.id=s.session_id and ss.expires_at>now()
  join agent ag on ag.id=s.agent_id and ag.status='ACTIVE'
@@ -354,7 +409,7 @@ func (a *API) deliverPushBatch(ctx context.Context) {
 	jobs := []pushJob{}
 	for rows.Next() {
 		var j pushJob
-		if err := rows.Scan(&j.n, &j.s, &j.c, &j.kind, &j.storedTitle, &j.messageType, &j.content, &j.deleted, &j.sender, &j.endpoint, &j.key, &j.secret, &j.agent, &j.unread); err != nil {
+		if err := rows.Scan(&j.n, &j.s, &j.c, &j.tenant, &j.kind, &j.storedTitle, &j.messageType, &j.content, &j.deleted, &j.sender, &j.endpoint, &j.key, &j.secret, &j.agent); err != nil {
 			a.logger.Warn("read push job failed", "error", err)
 			rows.Close()
 			return
@@ -381,38 +436,67 @@ func (a *API) deliverPushBatch(ctx context.Context) {
 	if len(jobs) == 0 {
 		return
 	}
+	unreadByAgent := a.loadBatchAgentUnread(ctx, jobs)
+	for i := range jobs {
+		jobs[i].unread = unreadByAgent[agentUnreadKey{tenantID: jobs[i].tenant, agentID: jobs[i].agent}]
+	}
 	private, public, err := a.vapidKeys(ctx)
 	if err != nil {
 		a.logger.Error("load vapid keys failed", "error", err)
 		return
 	}
 	client := &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}
+
+	workers := pushDeliveryWorkers
+	if workers > len(jobs) {
+		workers = len(jobs)
+	}
+	jobCh := make(chan pushJob, len(jobs))
 	for _, j := range jobs {
-		if !validPushEndpoint(j.endpoint) {
-			a.logger.Warn("skip push to disallowed endpoint", "notification", j.n, "subscription", j.s)
-			continue
-		}
-		title, body := pushNotice(j.kind, j.storedTitle, j.sender, j.messageType, j.content, j.deleted)
-		payload, _ := json.Marshal(map[string]any{"title": title, "body": body, "url": "/console/?surface=agent&conversation=" + j.c.String(), "tag": "tongyu-" + j.c.String(), "unread": j.unread})
-		resp, err := webpush.SendNotificationWithContext(ctx, payload, &webpush.Subscription{Endpoint: j.endpoint, Keys: webpush.Keys{P256dh: j.key, Auth: j.secret}}, &webpush.Options{Subscriber: a.cfg.PublicBaseURL, VAPIDPublicKey: public, VAPIDPrivateKey: private, TTL: 300, HTTPClient: client})
-		if err != nil {
-			a.pushAttemptFailed(ctx, j, err)
-			continue
-		}
-		resp.Body.Close()
-		switch {
-		case resp.StatusCode == 404 || resp.StatusCode == 410:
-			// 端点已失效：删除订阅，后续会话不再重复尝试。
-			if _, err := a.db.Exec(ctx, `delete from push_subscription where id=$1`, j.s); err != nil {
-				a.logger.Warn("drop stale push subscription failed", "error", err, "subscription", j.s, "status", resp.StatusCode)
+		jobCh <- j
+	}
+	close(jobCh)
+
+	var wg sync.WaitGroup
+	wg.Add(workers)
+	for i := 0; i < workers; i++ {
+		go func() {
+			defer wg.Done()
+			for j := range jobCh {
+				a.deliverPushJob(ctx, client, private, public, j)
 			}
-		case resp.StatusCode >= 200 && resp.StatusCode < 300:
-			if _, err := a.db.Exec(ctx, `update push_delivery set completed_at=now() where notification_id=$1 and subscription_id=$2`, j.n, j.s); err != nil {
-				a.logger.Warn("mark push delivered failed", "error", err, "notification", j.n, "subscription", j.s)
-			}
-		default:
-			a.pushAttemptFailed(ctx, j, fmt.Errorf("push service status %d", resp.StatusCode))
+		}()
+	}
+	wg.Wait()
+}
+
+// deliverPushJob sends one web-push notification and updates delivery or
+// subscription state based on the push service response.
+func (a *API) deliverPushJob(ctx context.Context, client *http.Client, private, public string, j pushJob) {
+	if !validPushEndpoint(j.endpoint) {
+		a.logger.Warn("skip push to disallowed endpoint", "notification", j.n, "subscription", j.s)
+		return
+	}
+	title, body := pushNotice(j.kind, j.storedTitle, j.sender, j.messageType, j.content, j.deleted)
+	payload, _ := json.Marshal(map[string]any{"title": title, "body": body, "url": "/console/?surface=agent&conversation=" + j.c.String(), "tag": "tongyu-" + j.c.String(), "unread": j.unread})
+	resp, err := webpush.SendNotificationWithContext(ctx, payload, &webpush.Subscription{Endpoint: j.endpoint, Keys: webpush.Keys{P256dh: j.key, Auth: j.secret}}, &webpush.Options{Subscriber: a.cfg.PublicBaseURL, VAPIDPublicKey: public, VAPIDPrivateKey: private, TTL: 300, HTTPClient: client})
+	if err != nil {
+		a.pushAttemptFailed(ctx, j, err)
+		return
+	}
+	resp.Body.Close()
+	switch {
+	case resp.StatusCode == 404 || resp.StatusCode == 410:
+		// 端点已失效：删除订阅，后续会话不再重复尝试。
+		if _, err := a.db.Exec(ctx, `delete from push_subscription where id=$1`, j.s); err != nil {
+			a.logger.Warn("drop stale push subscription failed", "error", err, "subscription", j.s, "status", resp.StatusCode)
 		}
+	case resp.StatusCode >= 200 && resp.StatusCode < 300:
+		if _, err := a.db.Exec(ctx, `update push_delivery set completed_at=now() where notification_id=$1 and subscription_id=$2`, j.n, j.s); err != nil {
+			a.logger.Warn("mark push delivered failed", "error", err, "notification", j.n, "subscription", j.s)
+		}
+	default:
+		a.pushAttemptFailed(ctx, j, fmt.Errorf("push service status %d", resp.StatusCode))
 	}
 }
 

@@ -131,6 +131,7 @@ func (a *API) Run(ctx context.Context) {
 	go a.retentionLoop(ctx)
 	go a.receptionLoop(ctx)
 	go a.idleCloseLoop(ctx)
+	go a.StartGroupRoomCleanup(ctx)
 }
 
 func (a *API) Handler() http.Handler {

@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tongyu/tongyu/internal/auth"
 	"github.com/tongyu/tongyu/internal/realtime"
 )
@@ -46,6 +49,9 @@ func (a *API) agentCanHandle(ctx context.Context, p auth.Principal, id uuid.UUID
 	}
 	var allowed bool
 	err := a.db.QueryRow(ctx, `select exists(select 1 from conversation c where c.id=$1 and c.tenant_id=$2 and `+conversationDuty("c", "$3", false)+`)`, id, p.TenantID, p.AgentID).Scan(&allowed)
+	if err == nil && !allowed {
+		globalConvAccessCache.invalidateAgent(a.db, p.TenantID, id, p.AgentID)
+	}
 	return err == nil && allowed
 }
 
@@ -68,11 +74,119 @@ func (a *API) agentVisitorAccess(w http.ResponseWriter, r *http.Request, p auth.
 	return true
 }
 
-// Recheck ownership at delivery time, not just when a socket subscribes.
-// 读权限比接待范围宽：转接后的原客服仍能收到消息，用来刷新已经打开的记录。
-// alert 只在当前接待人或待接待时为真，坐席端据此决定要不要出声。
+const (
+	convAccessCacheTTL        = 20 * time.Second
+	convAccessCacheMaxEntries = 8192
+)
+
+type convAccessKey struct {
+	db             *pgxpool.Pool
+	tenantID       uuid.UUID
+	conversationID uuid.UUID
+	agentID        uuid.UUID
+	supervisor     bool
+}
+
+type convAccessEntry struct {
+	visible   bool
+	assignee  *string
+	inboxName string
+	duty      bool
+	expiresAt time.Time
+}
+
+// conversationAccessCache caches per-agent conversation visibility and duty
+// snapshots for a short TTL so filterConsoleEvent does not query PostgreSQL on
+// every realtime frame.
+type conversationAccessCache struct {
+	mu      sync.RWMutex
+	entries map[convAccessKey]convAccessEntry
+	nowFunc func() time.Time
+}
+
+var globalConvAccessCache = newConversationAccessCache()
+
+func newConversationAccessCache() *conversationAccessCache {
+	return &conversationAccessCache{
+		entries: make(map[convAccessKey]convAccessEntry),
+		nowFunc: time.Now,
+	}
+}
+
+func (c *conversationAccessCache) now() time.Time {
+	if c.nowFunc != nil {
+		return c.nowFunc()
+	}
+	return time.Now()
+}
+
+func (c *conversationAccessCache) get(key convAccessKey) (convAccessEntry, bool) {
+	c.mu.RLock()
+	entry, ok := c.entries[key]
+	c.mu.RUnlock()
+	if !ok || c.now().After(entry.expiresAt) {
+		return convAccessEntry{}, false
+	}
+	return entry, true
+}
+
+func (c *conversationAccessCache) set(key convAccessKey, entry convAccessEntry) {
+	now := c.now()
+	entry.expiresAt = now.Add(convAccessCacheTTL)
+	c.mu.Lock()
+	if len(c.entries) >= convAccessCacheMaxEntries {
+		for k, v := range c.entries {
+			if now.After(v.expiresAt) {
+				delete(c.entries, k)
+			}
+		}
+		if len(c.entries) >= convAccessCacheMaxEntries {
+			c.entries = make(map[convAccessKey]convAccessEntry)
+		}
+	}
+	c.entries[key] = entry
+	c.mu.Unlock()
+}
+
+func (c *conversationAccessCache) invalidateConversation(db *pgxpool.Pool, tenantID, conversationID uuid.UUID) {
+	c.mu.Lock()
+	for k := range c.entries {
+		if k.db == db && k.tenantID == tenantID && k.conversationID == conversationID {
+			delete(c.entries, k)
+		}
+	}
+	c.mu.Unlock()
+}
+
+func (c *conversationAccessCache) invalidateAgent(db *pgxpool.Pool, tenantID, conversationID, agentID uuid.UUID) {
+	c.mu.Lock()
+	delete(c.entries, convAccessKey{db: db, tenantID: tenantID, conversationID: conversationID, agentID: agentID, supervisor: false})
+	delete(c.entries, convAccessKey{db: db, tenantID: tenantID, conversationID: conversationID, agentID: agentID, supervisor: true})
+	c.mu.Unlock()
+}
+
+// isConversationOwnershipEvent reports whether an event type indicates that
+// conversation assignment or scope may have changed.
+func isConversationOwnershipEvent(eventType string) bool {
+	switch eventType {
+	case "conversation.assigned",
+		"conversation.transferred",
+		"conversation.updated",
+		"conversation.closed",
+		"conversation.handoff",
+		"conversation.scope.changed":
+		return true
+	default:
+		return false
+	}
+}
+
+// filterConsoleEvent enforces per-agent conversation visibility at write time
+// and attaches message alert metadata. It uses payload metadata when sufficient
+// and backs ownership lookups with a short-lived in-memory TTL cache to avoid
+// per-frame database queries.
 func (a *API) filterConsoleEvent(ctx context.Context, p auth.Principal, payload []byte) []byte {
-	// Data 保持原始字节。重新按结构体编一遍会把序号等字段转成另一种 JSON 写法。
+	// Keep Data as json.RawMessage so numeric fields retain their original encoding.
 	var event struct {
 		Type           string          `json:"type"`
 		TenantID       string          `json:"tenantId,omitempty"`
@@ -91,16 +205,83 @@ func (a *API) filterConsoleEvent(ctx context.Context, p auth.Principal, payload 
 	if err != nil {
 		return nil
 	}
+	if isConversationOwnershipEvent(event.Type) {
+		globalConvAccessCache.invalidateConversation(a.db, p.TenantID, id)
+	}
 	supervisor := auth.CanViewReports(p.Role)
-	var assignee *string
-	var inboxName string
-	var duty bool
-	err = a.db.QueryRow(ctx, `select c.assignee_id::text, coalesce(i.name,''), `+conversationDuty("c", "$3", supervisor)+`
-		from conversation c
-		left join inbox i on i.id = c.inbox_id
-		where c.id=$1 and c.tenant_id=$2 and `+conversationVisibility("c", "$3", supervisor),
-		id, p.TenantID, p.AgentID).Scan(&assignee, &inboxName, &duty)
-	if err != nil {
+	sameTenant := event.TenantID != "" && event.TenantID == p.TenantID.String()
+	// Fast path for supervisors on same-tenant events: avoid DB queries when
+	// visibility is guaranteed by tenant match and metadata is not needed or
+	// already provided in the event payload.
+	if supervisor && sameTenant {
+		if event.Type != "message.created" {
+			return payload
+		}
+		if event.Meta != nil {
+			if rawAssignee, hasAssignee := event.Meta["assigneeId"]; hasAssignee {
+				if rawInbox, hasInbox := event.Meta["inboxName"]; hasInbox {
+					var assigneeStr string
+					if s, ok := rawAssignee.(string); ok {
+						assigneeStr = s
+					}
+					var inboxStr string
+					if s, ok := rawInbox.(string); ok {
+						inboxStr = s
+					}
+					sameOwner := false
+					var owner any
+					if assigneeStr != "" {
+						owner = assigneeStr
+						if parsed, parseErr := uuid.Parse(assigneeStr); parseErr == nil {
+							sameOwner = parsed == p.AgentID
+						}
+					}
+					event.Meta["assigneeId"] = owner
+					event.Meta["inboxName"] = strings.TrimSpace(inboxStr)
+					event.Meta["alert"] = assigneeStr == "" || sameOwner
+					out, marshalErr := json.Marshal(event)
+					if marshalErr != nil {
+						return nil
+					}
+					return out
+				}
+			}
+		}
+	}
+
+	key := convAccessKey{
+		db:             a.db,
+		tenantID:       p.TenantID,
+		conversationID: id,
+		agentID:        p.AgentID,
+		supervisor:     supervisor,
+	}
+	entry, hit := globalConvAccessCache.get(key)
+	if !hit {
+		if a.db == nil {
+			return realtime.Encode(realtime.Event{Type: "conversation.scope.changed"})
+		}
+		var assignee *string
+		var inboxName string
+		var duty bool
+		err = a.db.QueryRow(ctx, `select c.assignee_id::text, coalesce(i.name,''), `+conversationDuty("c", "$3", supervisor)+`
+			from conversation c
+			left join inbox i on i.id = c.inbox_id
+			where c.id=$1 and c.tenant_id=$2 and `+conversationVisibility("c", "$3", supervisor),
+			id, p.TenantID, p.AgentID).Scan(&assignee, &inboxName, &duty)
+		if err != nil {
+			entry = convAccessEntry{visible: false}
+		} else {
+			entry = convAccessEntry{
+				visible:   true,
+				assignee:  assignee,
+				inboxName: inboxName,
+				duty:      duty,
+			}
+		}
+		globalConvAccessCache.set(key, entry)
+	}
+	if !entry.visible {
 		return realtime.Encode(realtime.Event{Type: "conversation.scope.changed"})
 	}
 	if event.Type != "message.created" {
@@ -111,15 +292,15 @@ func (a *API) filterConsoleEvent(ctx context.Context, p auth.Principal, payload 
 	}
 	var owner any
 	sameOwner := false
-	if assignee != nil && *assignee != "" {
-		owner = *assignee
-		if parsed, parseErr := uuid.Parse(*assignee); parseErr == nil {
+	if entry.assignee != nil && *entry.assignee != "" {
+		owner = *entry.assignee
+		if parsed, parseErr := uuid.Parse(*entry.assignee); parseErr == nil {
 			sameOwner = parsed == p.AgentID
 		}
 	}
 	event.Meta["assigneeId"] = owner
-	event.Meta["inboxName"] = strings.TrimSpace(inboxName)
-	event.Meta["alert"] = duty && (assignee == nil || sameOwner)
+	event.Meta["inboxName"] = strings.TrimSpace(entry.inboxName)
+	event.Meta["alert"] = entry.duty && (entry.assignee == nil || sameOwner)
 	out, err := json.Marshal(event)
 	if err != nil {
 		return nil

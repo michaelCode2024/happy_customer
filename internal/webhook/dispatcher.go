@@ -11,10 +11,21 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const (
+	defaultWorkers     = 10
+	defaultBatchSize   = 20
+	defaultHTTPTimeout = 10 * time.Second
+	// claimLeaseInterval exceeds the worst-case concurrent batch duration
+	// (20 items / 10 workers * 10s timeout = 20s) with ample margin so another
+	// instance cannot re-claim an in-flight delivery.
+	claimLeaseInterval = "180 seconds"
 )
 
 // Dispatcher delivers tenant webhook events with signature, retry and backoff.
@@ -24,17 +35,21 @@ type Dispatcher struct {
 	pool        *pgxpool.Pool
 	client      *http.Client
 	maxAttempts int
+	workers     int
 	logger      *slog.Logger
 }
 
+// NewDispatcher creates a Dispatcher configured with SSRF-safe HTTP transport,
+// redirect blocking, and a bounded concurrent worker pool.
 func NewDispatcher(pool *pgxpool.Pool, maxAttempts int, logger *slog.Logger) *Dispatcher {
 	if maxAttempts < 1 {
 		maxAttempts = 6
 	}
 	return &Dispatcher{
 		pool:        pool,
-		client:      &http.Client{Timeout: 10 * time.Second},
+		client:      newSafeHTTPClient(defaultHTTPTimeout),
 		maxAttempts: maxAttempts,
+		workers:     defaultWorkers,
 		logger:      logger,
 	}
 }
@@ -131,18 +146,48 @@ func (d *Dispatcher) drain(ctx context.Context) error {
 	for _, item := range pending {
 		ids = append(ids, item.id)
 	}
-	// Push the next attempt far enough out that another instance cannot pick the
-	// same row while this one is on the network.
-	if _, err := tx.Exec(ctx, `update webhook_delivery set attempts = attempts + 1, next_attempt_at = now() + interval '60 seconds' where id = any($1)`, ids); err != nil {
+	// Push next_attempt_at well beyond the worst-case concurrent batch timeout
+	// so peer instances cannot pick up the same row while this instance delivers it.
+	if _, err := tx.Exec(ctx, `update webhook_delivery set attempts = attempts + 1, next_attempt_at = now() + $2::interval where id = any($1)`, ids, claimLeaseInterval); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	for _, item := range pending {
-		d.attempt(ctx, item)
-	}
+	d.deliverBatch(ctx, pending, d.attempt)
 	return nil
+}
+
+// deliverBatch executes delivery work concurrently across a bounded worker pool
+// so slow or unresponsive tenant endpoints do not head-of-line block healthy ones.
+func (d *Dispatcher) deliverBatch(ctx context.Context, items []delivery, fn func(context.Context, delivery)) {
+	if len(items) == 0 {
+		return
+	}
+	workers := d.workers
+	if workers < 1 {
+		workers = defaultWorkers
+	}
+	if workers > len(items) {
+		workers = len(items)
+	}
+	jobs := make(chan delivery, len(items))
+	for _, item := range items {
+		jobs <- item
+	}
+	close(jobs)
+
+	var wg sync.WaitGroup
+	wg.Add(workers)
+	for i := 0; i < workers; i++ {
+		go func() {
+			defer wg.Done()
+			for item := range jobs {
+				fn(ctx, item)
+			}
+		}()
+	}
+	wg.Wait()
 }
 
 func (d *Dispatcher) attempt(ctx context.Context, item delivery) {

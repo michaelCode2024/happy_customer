@@ -134,11 +134,8 @@ func (a *API) appendMessage(ctx context.Context, tenantID, conversationID uuid.U
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	if !in.Private && messageType != "EVENT" && messageType != "SYSTEM" && messageType != "RATING" {
-		if _, err = tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1,0))`, tenantID.String()); err != nil {
-			return messageView{}, err
-		}
 		if in.ClientMessageID != "" {
-			if existing, e := a.findByClientMessageID(ctx, conversationID, in.ClientMessageID); e == nil {
+			if existing, e := a.findByClientMessageIDWith(ctx, tx, conversationID, in.ClientMessageID); e == nil {
 				if !sameMessageRetry(existing, in) {
 					return messageView{}, serviceError{"MESSAGE_ID_CONFLICT", "消息标识已被其他发送者或消息用途使用"}
 				}
@@ -147,7 +144,7 @@ func (a *API) appendMessage(ctx context.Context, tenantID, conversationID uuid.U
 		}
 		// 访客端新留言不受套餐到期或月消息额度拦截，确保商机客资完整入库；坐席与机器人回复继续执行套餐与额度校验。
 		if in.SenderType != "VISITOR" {
-			if err = a.checkMessageQuota(ctx, tx, tenantID); err != nil {
+			if err = a.checkAndBumpMonthlyQuota(ctx, tx, tenantID); err != nil {
 				return messageView{}, err
 			}
 		}
@@ -211,7 +208,7 @@ func (a *API) appendMessage(ctx context.Context, tenantID, conversationID uuid.U
 						return messageView{}, serviceError{"MESSAGE_ID_CONFLICT", "消息标识已被其他发送者或消息用途使用"}
 					}
 					if existing.DeletedAt == nil {
-						existing.Attachments = a.messageAttachments(ctx, existing.ID)
+						existing.Attachments = a.messageAttachmentsWith(ctx, tx, existing.ID)
 					}
 					return existing, nil
 				}
@@ -301,8 +298,11 @@ func (a *API) appendMessage(ctx context.Context, tenantID, conversationID uuid.U
 		view.Sequence, view.MessageType, view.Content, encoded, view.Private, in.ReplyToID,
 		in.ForwardedFromID, view.CreatedAt); err != nil {
 		// A concurrent retry with the same clientMessageId hits the unique index.
+		// Roll back tx before querying a.db so the aborted transaction does not
+		// return SQLSTATE 25P02 and its pool connection is released immediately.
 		if in.ClientMessageID != "" && isUniqueViolation(err) {
-			if existing, lookupErr := a.findByClientMessageID(ctx, conversationID, in.ClientMessageID); lookupErr == nil {
+			_ = tx.Rollback(ctx)
+			if existing, lookupErr := a.findByClientMessageIDWith(ctx, a.db, conversationID, in.ClientMessageID); lookupErr == nil {
 				if !sameMessageRetry(existing, in) {
 					return messageView{}, serviceError{"MESSAGE_ID_CONFLICT", "消息标识已被其他发送者或消息用途使用"}
 				}
@@ -487,20 +487,8 @@ func (a *API) afterMessageCommitted(ctx context.Context, tenantID, conversationI
 	}
 	if senderType == "VISITOR" {
 		a.enqueueTelegramVisitorNotice(ctx, tenantID, conversationID, view)
-		// AI 不能堵在访客发送热路径上：模型网关可能拖到几十秒，会直接抬高 POST /messages 延迟。
-		// 用 WithoutCancel 保留租户/会话上下文，超时单独封顶，避免请求取消把回复掐掉。
-		aiAsyncStartedTotal.Add(1)
-		go func() {
-			timeout := time.Duration(a.cfg.AI.TimeoutSeconds+5) * time.Second
-			if timeout < 30*time.Second {
-				timeout = 30 * time.Second
-			}
-			aiCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
-			defer cancel()
-			if !a.maybeAutomationReply(aiCtx, tenantID, conversationID, view) {
-				a.maybeAIReply(aiCtx, tenantID, conversationID, view)
-			}
-		}()
+		// 异步 AI/自动回复交由有界工作池调度，避免高并发访客消息导致协程无界增长。
+		a.enqueueAIAsyncReply(ctx, tenantID, conversationID, view)
 	}
 }
 
@@ -866,13 +854,28 @@ func (a *API) setAssignee(ctx context.Context, tx pgx.Tx, tenantID, conversation
 	return err
 }
 
+// dbQueryable abstracts pgxpool.Pool and pgx.Tx so read helpers can execute on
+// an active transaction without acquiring a second connection from the pool.
+type dbQueryable interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// findByClientMessageID looks up an existing message by its client-supplied
+// idempotency key using the API connection pool.
 func (a *API) findByClientMessageID(ctx context.Context, conversationID uuid.UUID, clientMessageID string) (messageView, error) {
-	view, err := scanMessageRow(a.db.QueryRow(ctx, "select "+messageColumns+messageJoins+" where m.conversation_id=$1 and m.client_message_id=$2", conversationID, clientMessageID))
+	return a.findByClientMessageIDWith(ctx, a.db, conversationID, clientMessageID)
+}
+
+// findByClientMessageIDWith looks up an existing message and its non-deleted
+// attachments by clientMessageID using q (either a pool or an active pgx.Tx).
+func (a *API) findByClientMessageIDWith(ctx context.Context, q dbQueryable, conversationID uuid.UUID, clientMessageID string) (messageView, error) {
+	view, err := scanMessageRow(q.QueryRow(ctx, "select "+messageColumns+messageJoins+" where m.conversation_id=$1 and m.client_message_id=$2", conversationID, clientMessageID))
 	if err != nil {
 		return messageView{}, err
 	}
 	if view.DeletedAt == nil {
-		view.Attachments = a.messageAttachments(ctx, view.ID)
+		view.Attachments = a.messageAttachmentsWith(ctx, q, view.ID)
 	}
 	return view, nil
 }
@@ -1166,16 +1169,30 @@ func (a *API) senderName(ctx context.Context, senderType string, senderID *uuid.
 	return name
 }
 
+// messageAttachments loads all attachments for a single message using the API pool.
 func (a *API) messageAttachments(ctx context.Context, messageID uuid.UUID) []attachmentView {
-	grouped, err := a.attachmentsForMessages(ctx, []uuid.UUID{messageID})
+	return a.messageAttachmentsWith(ctx, a.db, messageID)
+}
+
+// messageAttachmentsWith loads all attachments for a single message using q
+// (either a pool or an active pgx.Tx).
+func (a *API) messageAttachmentsWith(ctx context.Context, q dbQueryable, messageID uuid.UUID) []attachmentView {
+	grouped, err := a.attachmentsForMessagesWith(ctx, q, []uuid.UUID{messageID})
 	if err != nil {
 		return nil
 	}
 	return grouped[messageID]
 }
 
+// attachmentsForMessages loads attachments for a batch of messages using the API pool.
 func (a *API) attachmentsForMessages(ctx context.Context, messageIDs []uuid.UUID) (map[uuid.UUID][]attachmentView, error) {
-	rows, err := a.db.Query(ctx, `
+	return a.attachmentsForMessagesWith(ctx, a.db, messageIDs)
+}
+
+// attachmentsForMessagesWith loads attachments for a batch of non-deleted
+// messages using q (either a pool or an active pgx.Tx).
+func (a *API) attachmentsForMessagesWith(ctx context.Context, q dbQueryable, messageIDs []uuid.UUID) (map[uuid.UUID][]attachmentView, error) {
+	rows, err := q.Query(ctx, `
 		select a.id, a.message_id, a.file_name, a.content_type, a.size_bytes
 		  from attachment a
 		  join message m on m.id = a.message_id

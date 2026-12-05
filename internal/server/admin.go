@@ -13,6 +13,7 @@ import (
 
 	"github.com/tongyu/tongyu/internal/ai"
 	"github.com/tongyu/tongyu/internal/auth"
+	"github.com/tongyu/tongyu/internal/webhook"
 )
 
 // registerAdmin is the tenant administration API. Everything here is reachable
@@ -1305,9 +1306,9 @@ func (a *API) adminCreateWebhook(w http.ResponseWriter, r *http.Request, p auth.
 	if !decode(w, r, &in) {
 		return
 	}
-	url := strings.TrimSpace(in.URL)
-	if !strings.HasPrefix(url, "https://") && !strings.HasPrefix(url, "http://") {
-		fail(w, 400, "回调地址必须以 http:// 或 https:// 开头")
+	targetURL := strings.TrimSpace(in.URL)
+	if err := webhook.ValidateEndpointURL(r.Context(), targetURL); err != nil {
+		fail(w, 400, "回调地址不合法，仅允许公网 http:// 或 https:// 地址")
 		return
 	}
 	events := validWebhookEvents(in.Events)
@@ -1326,12 +1327,12 @@ func (a *API) adminCreateWebhook(w http.ResponseWriter, r *http.Request, p auth.
 	}
 	id := uuid.New()
 	if _, err := a.db.Exec(r.Context(), `insert into webhook_endpoint(id, tenant_id, url, secret, events, status)
-		values($1,$2,$3,$4,$5,'ACTIVE')`, id, p.TenantID, url, secret, events); err != nil {
+		values($1,$2,$3,$4,$5,'ACTIVE')`, id, p.TenantID, targetURL, secret, events); err != nil {
 		fail(w, 500, "创建回调地址失败")
 		return
 	}
-	a.recordAudit(r.Context(), p.TenantID, "AGENT", p.AgentID, "webhook.create", "webhook", id, map[string]any{"url": url})
-	respond(w, 201, map[string]any{"id": id, "url": url, "secret": secret, "events": events})
+	a.recordAudit(r.Context(), p.TenantID, "AGENT", p.AgentID, "webhook.create", "webhook", id, map[string]any{"url": targetURL})
+	respond(w, 201, map[string]any{"id": id, "url": targetURL, "secret": secret, "events": events})
 }
 
 func (a *API) adminUpdateWebhook(w http.ResponseWriter, r *http.Request, p auth.Principal) {
@@ -1354,9 +1355,12 @@ func (a *API) adminUpdateWebhook(w http.ResponseWriter, r *http.Request, p auth.
 		fail(w, 400, "status 只能是 ACTIVE 或 DISABLED")
 		return
 	}
-	if in.URL != "" && !strings.HasPrefix(in.URL, "http") {
-		fail(w, 400, "回调地址必须以 http:// 或 https:// 开头")
-		return
+	targetURL := strings.TrimSpace(in.URL)
+	if targetURL != "" {
+		if err := webhook.ValidateEndpointURL(r.Context(), targetURL); err != nil {
+			fail(w, 400, "回调地址不合法，仅允许公网 http:// 或 https:// 地址")
+			return
+		}
 	}
 	events := validWebhookEvents(in.Events)
 	var newSecret string
@@ -1373,7 +1377,7 @@ func (a *API) adminUpdateWebhook(w http.ResponseWriter, r *http.Request, p auth.
 		    status = coalesce(nullif($4,''), status),
 		    events = case when $5::text[] is null then events else $5 end,
 		    secret = coalesce(nullif($6,''), secret)
-		where id=$1 and tenant_id=$2`, id, p.TenantID, in.URL, status, nullableEvents(events), newSecret)
+		where id=$1 and tenant_id=$2`, id, p.TenantID, targetURL, status, nullableEvents(events), newSecret)
 	if err != nil || tag.RowsAffected() == 0 {
 		fail(w, 404, "回调地址不存在")
 		return

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -12,14 +13,17 @@ import (
 
 // Hub keeps every locally connected socket and fans events out to the channels
 // each socket subscribed to. Channels are opaque strings so the same hub serves
-// visitor sockets ("visitor:<uuid>"), agent sockets ("agent:<uuid>") and shared
-// tenant streams ("tenant:<uuid>").
+// visitor sockets ("visitor:<uuid>"), agent sockets ("agent:<uuid>"), group
+// streams ("group:<uuid>") and shared tenant streams ("tenant:<uuid>").
 type Hub struct {
-	mu       sync.RWMutex
-	channels map[string]map[*Subscriber]struct{}
-	logger   *slog.Logger
+	mu        sync.RWMutex
+	channels  map[string]map[*Subscriber]struct{}
+	active    atomic.Int64
+	observers []func(channels []string, payload []byte)
+	logger    *slog.Logger
 }
 
+// NewHub constructs an empty Hub ready to register subscribers and deliver events.
 func NewHub(logger *slog.Logger) *Hub {
 	return &Hub{channels: make(map[string]map[*Subscriber]struct{}), logger: logger}
 }
@@ -27,28 +31,34 @@ func NewHub(logger *slog.Logger) *Hub {
 // Subscriber wraps one websocket with a bounded send queue so a slow consumer
 // can never block the publisher or another connection.
 type Subscriber struct {
-	conn      *websocket.Conn
-	send      chan []byte
-	done      chan struct{}
-	closeOnce sync.Once
-	logger    *slog.Logger
-	filter    func([]byte) []byte
+	conn         *websocket.Conn
+	send         chan []byte
+	done         chan struct{}
+	closeOnce    sync.Once
+	logger       *slog.Logger
+	filter       func([]byte) []byte
+	channels     map[string]struct{}
+	unsubscribed bool
 }
 
 const subscriberQueue = 64
 
+// Subscribe registers conn on the given channels without a per-frame filter.
 func (h *Hub) Subscribe(conn *websocket.Conn, channels []string) *Subscriber {
 	return h.SubscribeFiltered(conn, channels, nil)
 }
 
-// Filter runs at write time so queued frames cannot bypass a changed scope.
+// SubscribeFiltered registers conn on the given channels with an optional write-time
+// filter so queued frames cannot bypass a changed scope.
 func (h *Hub) SubscribeFiltered(conn *websocket.Conn, channels []string, filter func([]byte) []byte) *Subscriber {
+	chSet := make(map[string]struct{}, len(channels))
 	s := &Subscriber{
-		filter: filter,
-		conn:   conn,
-		send:   make(chan []byte, subscriberQueue),
-		done:   make(chan struct{}),
-		logger: h.logger,
+		filter:   filter,
+		conn:     conn,
+		send:     make(chan []byte, subscriberQueue),
+		done:     make(chan struct{}),
+		logger:   h.logger,
+		channels: chSet,
 	}
 	h.mu.Lock()
 	for _, channel := range channels {
@@ -56,59 +66,96 @@ func (h *Hub) SubscribeFiltered(conn *websocket.Conn, channels []string, filter 
 			h.channels[channel] = make(map[*Subscriber]struct{})
 		}
 		h.channels[channel][s] = struct{}{}
+		s.channels[channel] = struct{}{}
 	}
+	h.active.Add(1)
 	h.mu.Unlock()
-	go s.writeLoop()
+	if s.conn != nil {
+		go s.writeLoop()
+	}
 	return s
 }
 
-// AddChannels lets an already connected socket widen its subscription, used when
-// an agent claims a conversation mid-session.
+// AddChannels widens an active subscriber's channel set, used when an agent
+// claims a conversation or joins a group mid-session.
 func (h *Hub) AddChannels(s *Subscriber, channels ...string) {
 	if s == nil {
 		return
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if s.unsubscribed {
+		return
+	}
 	for _, channel := range channels {
 		if h.channels[channel] == nil {
 			h.channels[channel] = make(map[*Subscriber]struct{})
 		}
 		h.channels[channel][s] = struct{}{}
+		s.channels[channel] = struct{}{}
 	}
 }
 
+// RemoveChannels detaches an active subscriber from the specified channels and
+// prunes any channel buckets that become empty.
 func (h *Hub) RemoveChannels(s *Subscriber, channels ...string) {
 	if s == nil {
 		return
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if s.unsubscribed {
+		return
+	}
 	for _, channel := range channels {
-		delete(h.channels[channel], s)
-		if len(h.channels[channel]) == 0 {
-			delete(h.channels, channel)
+		delete(s.channels, channel)
+		if subs := h.channels[channel]; subs != nil {
+			delete(subs, s)
+			if len(subs) == 0 {
+				delete(h.channels, channel)
+			}
 		}
 	}
 }
 
+// Unsubscribe removes a subscriber from all of its registered channels in O(k)
+// time (where k is the subscriber's own channel count), decrements the active
+// counter once, and closes the subscriber.
 func (h *Hub) Unsubscribe(s *Subscriber) {
 	if s == nil {
 		return
 	}
 	h.mu.Lock()
-	for channel, subscribers := range h.channels {
-		if _, ok := subscribers[s]; ok {
-			delete(subscribers, s)
-			if len(subscribers) == 0 {
-				delete(h.channels, channel)
+	if !s.unsubscribed {
+		s.unsubscribed = true
+		for channel := range s.channels {
+			if subs := h.channels[channel]; subs != nil {
+				delete(subs, s)
+				if len(subs) == 0 {
+					delete(h.channels, channel)
+				}
 			}
 		}
+		s.channels = nil
+		h.active.Add(-1)
 	}
 	h.mu.Unlock()
 	s.Close()
 }
 
+// AddDeliveryObserver registers a callback invoked whenever Deliver fans out a
+// payload on the hub, enabling event-driven side effects such as socket revocation.
+func (h *Hub) AddDeliveryObserver(fn func(channels []string, payload []byte)) {
+	if fn == nil {
+		return
+	}
+	h.mu.Lock()
+	h.observers = append(h.observers, fn)
+	h.mu.Unlock()
+}
+
+// Deliver enqueues payload once for every unique subscriber present on any of
+// the target channels and notifies registered delivery observers.
 func (h *Hub) Deliver(channels []string, payload []byte) {
 	h.mu.RLock()
 	targets := make(map[*Subscriber]struct{})
@@ -117,22 +164,21 @@ func (h *Hub) Deliver(channels []string, payload []byte) {
 			targets[subscriber] = struct{}{}
 		}
 	}
+	observers := make([]func([]string, []byte), len(h.observers))
+	copy(observers, h.observers)
 	h.mu.RUnlock()
 	for subscriber := range targets {
 		subscriber.Enqueue(payload)
 	}
+	for _, observe := range observers {
+		observe(channels, payload)
+	}
 }
 
+// Count returns the current number of active subscribers in O(1) time without
+// acquiring locks or allocating maps.
 func (h *Hub) Count() int {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-	seen := make(map[*Subscriber]struct{})
-	for _, subscribers := range h.channels {
-		for subscriber := range subscribers {
-			seen[subscriber] = struct{}{}
-		}
-	}
-	return len(seen)
+	return int(h.active.Load())
 }
 
 func (s *Subscriber) Enqueue(payload []byte) {
@@ -145,7 +191,9 @@ func (s *Subscriber) Enqueue(payload []byte) {
 	case s.send <- payload:
 	default:
 		// Consumer is too slow: drop this client instead of stalling the hub.
-		s.logger.Warn("realtime client too slow, closing")
+		if s.logger != nil {
+			s.logger.Warn("realtime client too slow, closing")
+		}
 		s.Close()
 	}
 }
@@ -224,3 +272,7 @@ const PlatformChannel = "platform:ops"
 // InboxChannel is the queue-level stream an agent watches for new conversations
 // in the inboxes they serve.
 func InboxChannel(id string) string { return "inbox:" + id }
+
+// GroupChannel is the shared stream for a chat group so group updates fan out
+// without enumerating every member channel on publish.
+func GroupChannel(id string) string { return "group:" + id }

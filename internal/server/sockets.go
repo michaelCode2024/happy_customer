@@ -25,6 +25,7 @@ var errWSCapacity = errors.New("websocket capacity reached")
 type inbound struct {
 	Type           string `json:"type"`
 	ConversationID string `json:"conversationId"`
+	GroupID        string `json:"groupId"`
 	Sequence       int64  `json:"sequence"`
 }
 
@@ -56,6 +57,7 @@ func (a *API) widgetSocket(w http.ResponseWriter, r *http.Request) {
 		channels = append(channels, realtime.InboxChannel(principal.InboxID.String()))
 	}
 	channels = append(channels, a.openConversationChannels(r.Context(), principal.VisitorID)...)
+	channels = append(channels, a.memberGroupChannels(r.Context(), auth.KindWidget, principal.VisitorID)...)
 	subscriber := a.hub.Subscribe(conn, channels)
 	defer a.hub.Unsubscribe(subscriber)
 	a.guardSocket(r.Context(), subscriber, principal)
@@ -73,6 +75,14 @@ func (a *API) widgetSocket(w http.ResponseWriter, r *http.Request) {
 		case "unsubscribe":
 			if id, err := uuid.Parse(frame.ConversationID); err == nil {
 				a.hub.RemoveChannels(subscriber, realtime.ConversationChannel(id.String()))
+			}
+		case "subscribe_group":
+			if id, err := uuid.Parse(frame.GroupID); err == nil && a.actorInGroup(r.Context(), auth.KindWidget, principal.VisitorID, id) {
+				a.hub.AddChannels(subscriber, realtime.GroupChannel(id.String()))
+			}
+		case "unsubscribe_group":
+			if id, err := uuid.Parse(frame.GroupID); err == nil {
+				a.hub.RemoveChannels(subscriber, realtime.GroupChannel(id.String()))
 			}
 		case "typing":
 			if id, err := uuid.Parse(frame.ConversationID); err == nil && a.visitorOwnsConversation(r, principal, id) {
@@ -127,16 +137,12 @@ func (a *API) consoleSocket(w http.ResponseWriter, r *http.Request) {
 	} else {
 		channels = append(channels, a.inboxChannels(r.Context(), principal.TenantID, principal.AgentID)...)
 	}
-	streamPrincipal := principal
-	// Daily reception streams stay personal even for a supervisor. Team watching
-	// requires an explicit scope and the supervisor role.
-	if !(auth.CanViewReports(principal.Role) && r.URL.Query().Get("scope") == "team") {
-		streamPrincipal.Role = auth.RoleAgent
-	}
+	channels = append(channels, a.memberGroupChannels(r.Context(), auth.KindAgent, principal.AgentID)...)
+	streamPrincipal := resolveConsoleStreamPrincipal(principal, r.URL.Query().Get("scope"))
 	subscriber := a.hub.SubscribeFiltered(conn, channels, func(payload []byte) []byte {
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 		defer cancel()
-		return a.filterConsoleEvent(ctx, principal, payload)
+		return a.filterConsoleEvent(ctx, streamPrincipal, payload)
 	})
 	defer a.hub.Unsubscribe(subscriber)
 	a.guardSocket(r.Context(), subscriber, principal)
@@ -165,6 +171,14 @@ func (a *API) consoleSocket(w http.ResponseWriter, r *http.Request) {
 		case "unsubscribe":
 			if id, err := uuid.Parse(frame.ConversationID); err == nil {
 				a.hub.RemoveChannels(subscriber, realtime.ConversationChannel(id.String()))
+			}
+		case "subscribe_group":
+			if id, err := uuid.Parse(frame.GroupID); err == nil && a.actorInGroup(r.Context(), auth.KindAgent, principal.AgentID, id) {
+				a.hub.AddChannels(subscriber, realtime.GroupChannel(id.String()))
+			}
+		case "unsubscribe_group":
+			if id, err := uuid.Parse(frame.GroupID); err == nil {
+				a.hub.RemoveChannels(subscriber, realtime.GroupChannel(id.String()))
 			}
 		case "typing":
 			if id, err := uuid.Parse(frame.ConversationID); err == nil && a.agentCanSee(r, principal, id) {
@@ -201,8 +215,8 @@ func (a *API) platformSocket(w http.ResponseWriter, r *http.Request) {
 	}
 	subscriber := a.hub.Subscribe(conn, []string{realtime.PlatformChannel})
 	defer a.hub.Unsubscribe(subscriber)
-	a.guardSocket(r.Context(), subscriber, principal)
-	// 已打开的实时连接也必须跟随账号退出、密码变更与到期撤销。
+	// Platform principals have TenantID == uuid.Nil and rely on platformSessionValid
+	// rather than tenant-scoped guardSocket checks.
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	go func() {
@@ -315,6 +329,55 @@ func (a *API) openConversationChannels(ctx context.Context, visitorID uuid.UUID)
 		}
 	}
 	return channels
+}
+
+// resolveConsoleStreamPrincipal narrows a console socket's event-filtering role
+// to RoleAgent for daily personal reception, retaining supervisor visibility
+// only when the caller holds report privileges and explicitly requests scope=team.
+func resolveConsoleStreamPrincipal(principal auth.Principal, scope string) auth.Principal {
+	streamPrincipal := principal
+	if !(auth.CanViewReports(principal.Role) && scope == "team") {
+		streamPrincipal.Role = auth.RoleAgent
+	}
+	return streamPrincipal
+}
+
+// memberGroupChannels returns the group:<id> realtime channels for every active
+// chat group the given actor belongs to, capped to avoid unbounded subscriptions.
+func (a *API) memberGroupChannels(ctx context.Context, actorKind string, actorID uuid.UUID) []string {
+	if a.db == nil || actorID == uuid.Nil {
+		return nil
+	}
+	rows, err := a.db.Query(ctx, `select m.group_id from chat_group_member m
+		join chat_group g on g.id = m.group_id
+		where m.actor_kind = $1 and m.actor_id = $2 and g.dissolved_at is null
+		order by g.updated_at desc limit 200`, actorKind, actorID)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	channels := make([]string, 0, 8)
+	for rows.Next() {
+		var id uuid.UUID
+		if rows.Scan(&id) == nil {
+			channels = append(channels, realtime.GroupChannel(id.String()))
+		}
+	}
+	return channels
+}
+
+// actorInGroup reports whether the specified agent or visitor is currently a
+// member of the non-dissolved chat group.
+func (a *API) actorInGroup(ctx context.Context, actorKind string, actorID, groupID uuid.UUID) bool {
+	if a.db == nil || actorID == uuid.Nil || groupID == uuid.Nil {
+		return false
+	}
+	var exists bool
+	err := a.db.QueryRow(ctx, `select exists(select 1 from chat_group_member m
+		join chat_group g on g.id = m.group_id
+		where m.group_id = $1 and m.actor_kind = $2 and m.actor_id = $3 and g.dissolved_at is null)`,
+		groupID, actorKind, actorID).Scan(&exists)
+	return err == nil && exists
 }
 
 // publishAgentPresence 同步给企业频道与坐席所属入口，组件才能即时刷新 agentsOnline。

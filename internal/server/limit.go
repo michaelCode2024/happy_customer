@@ -1,18 +1,16 @@
 package server
 
 import (
-	"encoding/hex"
 	"net"
 	"net/http"
 	"strings"
 
-	"github.com/tongyu/tongyu/internal/auth"
 	"github.com/tongyu/tongyu/internal/ratelimit"
 )
 
-// limit wraps a public handler with a per-caller token bucket. Callers are
-// identified by their token when present and by IP otherwise, so a single
-// abusive browser cannot exhaust a shared office NAT.
+// limit wraps a public handler with a per-IP token bucket. Callers are keyed
+// strictly by their verified client IP so unauthenticated callers cannot bypass
+// limits or flood memory with arbitrary header/query token strings.
 func (a *API) limit(limiter *ratelimit.Limiter, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if limiter == nil || limiter.Allow(rateKey(r)) {
@@ -24,34 +22,29 @@ func (a *API) limit(limiter *ratelimit.Limiter, next http.HandlerFunc) http.Hand
 	}
 }
 
+// rateKey derives the rate-limit bucket key strictly from the client IP address.
+// Unverified bearer tokens, query tokens, and marketplace API keys are excluded
+// so callers cannot fabricate unbounded keys.
 func rateKey(r *http.Request) string {
-	if key := r.Header.Get("X-TongYu-Marketplace-Key"); key != "" {
-		return "marketplace:" + hex.EncodeToString(auth.HashToken(key))
-	}
-	if token := bearer(r); token != "" {
-		return "t:" + token
-	}
-	if token := r.URL.Query().Get("token"); token != "" {
-		return "t:" + token
-	}
 	return "ip:" + clientIP(r)
 }
 
-// clientIP trusts the left-most X-Forwarded-For entry because TongYu is
-// expected to run behind a reverse proxy or platform load balancer.
+// clientIP extracts the client IP address for rate limiting. It prefers a valid
+// CF-Connecting-IP header when present and otherwise falls back to the socket
+// RemoteAddr, ignoring spoofable X-Forwarded-For and X-Real-IP headers.
 func clientIP(r *http.Request) string {
-	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
-		if index := strings.Index(forwarded, ","); index > 0 {
-			return strings.TrimSpace(forwarded[:index])
+	if cfIP := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cfIP != "" {
+		if ip := net.ParseIP(cfIP); ip != nil {
+			return ip.String()
 		}
-		return strings.TrimSpace(forwarded)
 	}
-	if real := r.Header.Get("X-Real-IP"); real != "" {
-		return strings.TrimSpace(real)
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	remote := strings.TrimSpace(r.RemoteAddr)
+	host, _, err := net.SplitHostPort(remote)
 	if err != nil {
-		return r.RemoteAddr
+		host = remote
+	}
+	if ip := net.ParseIP(strings.TrimSpace(host)); ip != nil {
+		return ip.String()
 	}
 	return host
 }

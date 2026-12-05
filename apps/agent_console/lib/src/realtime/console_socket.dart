@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -16,10 +17,12 @@ enum SocketState { connecting, open, closed }
 /// reconnect callback tells the workbench to resync rather than trying to replay
 /// whatever was missed frame by frame.
 class ConsoleSocket {
-  ConsoleSocket({required this.uriProvider});
+  ConsoleSocket({required this.uriProvider, Random? random})
+      : _random = random ?? Random();
 
   /// Built fresh per attempt, so a re-login mid-session uses the new token.
   final Uri Function() uriProvider;
+  final Random _random;
 
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _subscription;
@@ -38,7 +41,7 @@ class ConsoleSocket {
 
   static const Duration _heartbeatInterval = Duration(seconds: 15);
   static const List<Duration> _backoff = <Duration>[
-    Duration.zero,
+    Duration(seconds: 1),
     Duration(seconds: 2),
     Duration(seconds: 5),
     Duration(seconds: 10),
@@ -199,13 +202,22 @@ class ConsoleSocket {
     }
   }
 
+  /// Computes the reconnect delay for [attempt] using exponential backoff with
+  /// random +/-25% jitter to avoid reconnect thundering herds.
+  Duration nextBackoffDelay(int attempt) {
+    final index = attempt < _backoff.length ? attempt : _backoff.length - 1;
+    final baseMs = _backoff[index].inMilliseconds;
+    final jitterFactor = 0.75 + _random.nextDouble() * 0.5;
+    return Duration(milliseconds: (baseMs * jitterFactor).round());
+  }
+
   void _scheduleRetry() {
     if (_stopped || _retry != null) {
       return;
     }
-    final index = _attempt < _backoff.length ? _attempt : _backoff.length - 1;
+    final delay = nextBackoffDelay(_attempt);
     _attempt += 1;
-    _retry = Timer(_backoff[index], () {
+    _retry = Timer(delay, () {
       _retry = null;
       if (!_stopped) {
         _open();

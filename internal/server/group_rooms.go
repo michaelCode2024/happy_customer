@@ -3,74 +3,60 @@ package server
 import (
 	"context"
 	"encoding/json"
-	"github.com/jackc/pgx/v5"
 	"net/http"
 	"os"
 	"strconv"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tongyu/tongyu/internal/auth"
 )
 
-// All room mutations lock the group first, matching membership and dissolve.
-// SDP is only returned to its addressed, currently joined browser session.
+const groupRoomCleanupInterval = 20 * time.Second
+
+// groupRooms handles GET /api/v1/groups/{id}/rooms as a strictly read-only
+// query. It returns the active room, live participants (seen within 45s), and
+// recent WebRTC signals addressed to the caller's joined browser session
+// without acquiring row locks or executing write statements.
 func (a *API) groupRooms(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	gid, ok := a.groupAllowed(r, p, false)
 	if !ok {
 		fail(w, 404, "你不是群成员")
 		return
 	}
-	tx, e := a.db.Begin(r.Context())
-	if e != nil {
-		fail(w, 500, "读取通话失败")
-		return
-	}
-	defer tx.Rollback(r.Context())
-	var closed bool
-	if e = tx.QueryRow(r.Context(), `select archived or dissolved_at is not null from chat_group where id=$1 for update`, gid).Scan(&closed); e != nil {
-		fail(w, 500, "读取通话失败")
-		return
-	}
-	var stillMember bool
-	if e = tx.QueryRow(r.Context(), `select exists(select 1 from chat_group_member where group_id=$1 and actor_kind=$2 and actor_id=$3)`, gid, p.Kind, groupActor(p)).Scan(&stillMember); e != nil || !stillMember {
-		fail(w, 404, "你已离开群聊")
-		return
-	}
-	_, e = tx.Exec(r.Context(), `delete from chat_group_room_member m using chat_group_room c where c.id=m.room_id and c.group_id=$1 and (m.seen_at<now()-interval '45 seconds' or not exists(select 1 from chat_group_member g where g.group_id=$1 and g.actor_kind=m.actor_kind and g.actor_id=m.actor_id))`, gid)
-	if e != nil {
-		fail(w, 500, "读取成员失败")
-		return
-	}
-	_, e = tx.Exec(r.Context(), `update chat_group_room c set state='ENDED' where group_id=$1 and state='ACTIVE' and ($2 or not exists(select 1 from chat_group_room_member m where m.room_id=c.id))`, gid, closed)
-	if e != nil {
-		fail(w, 500, "读取通话失败")
-		return
-	}
-	_, e = tx.Exec(r.Context(), `delete from chat_group_room_signal s using chat_group_room c where c.id=s.room_id and c.group_id=$1 and (c.state='ENDED' or s.created_at<now()-interval '2 minutes')`, gid)
-	if e != nil {
-		fail(w, 500, "读取通话失败")
-		return
-	}
-	var rid, creator uuid.UUID
-	var kind, ck string
-	e = tx.QueryRow(r.Context(), `select id,media_kind,creator_kind,creator_id from chat_group_room where group_id=$1 and state='ACTIVE'`, gid).Scan(&rid, &kind, &ck, &creator)
 	ice := []any{}
 	if raw := os.Getenv("TONGYU_RTC_ICE_SERVERS"); raw != "" {
 		json.Unmarshal([]byte(raw), &ice)
 	}
+	var rid, creator uuid.UUID
+	var kind, ck string
+	e := a.db.QueryRow(r.Context(), `
+		select r.id, r.media_kind, r.creator_kind, r.creator_id
+		  from chat_group_room r
+		  join chat_group g on g.id = r.group_id
+		 where r.group_id = $1
+		   and r.state = 'ACTIVE'
+		   and not g.archived
+		   and g.dissolved_at is null`, gid).Scan(&rid, &kind, &ck, &creator)
 	if e != nil {
 		if e != pgx.ErrNoRows {
-			fail(w, 500, "读取通话失败")
-			return
-		}
-		if tx.Commit(r.Context()) != nil {
 			fail(w, 500, "读取通话失败")
 			return
 		}
 		respond(w, 200, map[string]any{"room": nil, "iceServers": ice})
 		return
 	}
-	rows, e := tx.Query(r.Context(), `select m.actor_kind,m.actor_id,m.session_id,g.name,m.muted,m.camera from chat_group_room_member m join chat_group_member g on g.group_id=$2 and g.actor_kind=m.actor_kind and g.actor_id=m.actor_id where m.room_id=$1 order by m.session_id`, rid, gid)
+	rows, e := a.db.Query(r.Context(), `
+		select m.actor_kind, m.actor_id, m.session_id, g.name, m.muted, m.camera
+		  from chat_group_room_member m
+		  join chat_group_member g
+		    on g.group_id = $2
+		   and g.actor_kind = m.actor_kind
+		   and g.actor_id = m.actor_id
+		 where m.room_id = $1
+		   and m.seen_at >= now() - interval '45 seconds'
+		 order by m.session_id`, rid, gid)
 	if e != nil {
 		fail(w, 500, "读取成员失败")
 		return
@@ -96,11 +82,30 @@ func (a *API) groupRooms(w http.ResponseWriter, r *http.Request, p auth.Principa
 		fail(w, 500, "读取成员失败")
 		return
 	}
+	if len(members) == 0 {
+		respond(w, 200, map[string]any{"room": nil, "iceServers": ice})
+		return
+	}
 	signals := []map[string]any{}
 	after, _ := strconv.ParseInt(r.URL.Query().Get("after"), 10, 64)
 	// Require the caller's current browser session, not merely actor identity.
 	if mySession != uuid.Nil && r.URL.Query().Get("session") == mySession.String() {
-		rows, e = tx.Query(r.Context(), `select s.id,s.sender_session,s.payload from chat_group_room_signal s where s.room_id=$1 and s.recipient_session=$2 and s.id>$3 and exists(select 1 from chat_group_room_member m where m.room_id=$1 and m.session_id=s.sender_session) order by s.id limit 100`, rid, mySession, after)
+		rows, e = a.db.Query(r.Context(), `
+			select s.id, s.sender_session, s.payload
+			  from chat_group_room_signal s
+			 where s.room_id = $1
+			   and s.recipient_session = $2
+			   and s.id > $3
+			   and s.created_at >= now() - interval '2 minutes'
+			   and exists (
+			       select 1
+			         from chat_group_room_member m
+			        where m.room_id = $1
+			          and m.session_id = s.sender_session
+			          and m.seen_at >= now() - interval '45 seconds'
+			   )
+			 order by s.id
+			 limit 100`, rid, mySession, after)
 		if e != nil {
 			fail(w, 500, "读取协商失败")
 			return
@@ -122,11 +127,77 @@ func (a *API) groupRooms(w http.ResponseWriter, r *http.Request, p auth.Principa
 			return
 		}
 	}
-	if tx.Commit(r.Context()) != nil {
-		fail(w, 500, "读取通话失败")
-		return
-	}
 	respond(w, 200, map[string]any{"room": map[string]any{"id": rid, "mediaKind": kind, "creatorKind": ck, "creatorId": creator, "members": members}, "signals": signals, "iceServers": ice, "maxParticipants": 6})
+}
+
+// StartGroupRoomCleanup runs a periodic background worker that removes expired
+// group call room participants, ends empty or closed rooms, and purges stale
+// WebRTC signals. It stops when ctx is cancelled.
+func (a *API) StartGroupRoomCleanup(ctx context.Context) {
+	ticker := time.NewTicker(groupRoomCleanupInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := a.cleanupExpiredGroupRooms(ctx); err != nil && ctx.Err() == nil && a.logger != nil {
+				a.logger.Warn("group room cleanup failed", "error", err)
+			}
+		}
+	}
+}
+
+// cleanupExpiredGroupRooms executes a single sweep to evict timed-out or
+// departed room participants, mark empty/closed active rooms as ENDED, and
+// delete signals belonging to ended rooms or older than two minutes.
+func (a *API) cleanupExpiredGroupRooms(ctx context.Context) error {
+	if a.db == nil {
+		return nil
+	}
+	runCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if _, err := a.db.Exec(runCtx, `
+		delete from chat_group_room_member m
+		 using chat_group_room c
+		 where c.id = m.room_id
+		   and (
+		       m.seen_at < now() - interval '45 seconds'
+		       or not exists (
+		           select 1
+		             from chat_group_member g
+		            where g.group_id = c.group_id
+		              and g.actor_kind = m.actor_kind
+		              and g.actor_id = m.actor_id
+		       )
+		   )`); err != nil {
+		return err
+	}
+	if _, err := a.db.Exec(runCtx, `
+		update chat_group_room c
+		   set state = 'ENDED'
+		 where c.state = 'ACTIVE'
+		   and (
+		       exists (
+		           select 1
+		             from chat_group g
+		            where g.id = c.group_id
+		              and (g.archived or g.dissolved_at is not null)
+		       )
+		       or not exists (
+		           select 1
+		             from chat_group_room_member m
+		            where m.room_id = c.id
+		       )
+		   )`); err != nil {
+		return err
+	}
+	_, err := a.db.Exec(runCtx, `
+		delete from chat_group_room_signal s
+		 using chat_group_room c
+		 where c.id = s.room_id
+		   and (c.state = 'ENDED' or s.created_at < now() - interval '2 minutes')`)
+	return err
 }
 
 func (a *API) groupRoomAction(w http.ResponseWriter, r *http.Request, p auth.Principal) {

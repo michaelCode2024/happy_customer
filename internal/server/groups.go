@@ -11,6 +11,7 @@ import (
 	"github.com/tongyu/tongyu/internal/realtime"
 	"net/http"
 	"strings"
+	"time"
 )
 
 func groupActor(p auth.Principal) uuid.UUID {
@@ -96,8 +97,42 @@ func (a *API) groupAllowed(r *http.Request, p auth.Principal, owner bool) (uuid.
 	e = a.db.QueryRow(r.Context(), `select exists(select 1 from chat_group g join chat_group_member m on m.group_id=g.id where g.id=$1 and g.tenant_id=$2 and (g.inbox_id is null or exists(select 1 from inbox i where i.id=g.inbox_id and i.status='ACTIVE')) and m.actor_kind=$3 and m.actor_id=$4 and (not $5 or g.owner_id=$4 and g.owner_kind=$3))`, id, p.TenantID, p.Kind, groupActor(p), owner).Scan(&ok)
 	return id, e == nil && ok
 }
+// groupList returns up to 100 groups that the authenticated principal belongs
+// to, ordered by most recent activity. Unread message counts and member counts
+// are computed via set-based CTEs instead of per-group correlated subqueries.
 func (a *API) groupList(w http.ResponseWriter, r *http.Request, p auth.Principal) {
-	rows, e := a.db.Query(r.Context(), `select g.id,g.name,g.kind,g.archived,g.dissolved_at is not null,g.announcement,g.sequence,(select count(*) from chat_group_message gm where gm.group_id=g.id and gm.sequence>m.last_read and (gm.actor_kind<>m.actor_kind or gm.actor_id<>m.actor_id)),g.owner_id,g.owner_kind,(select count(*) from chat_group_member mm where mm.group_id=g.id) from chat_group g join chat_group_member m on m.group_id=g.id where g.tenant_id=$1 and m.actor_kind=$2 and m.actor_id=$3 order by g.updated_at desc limit 100`, p.TenantID, p.Kind, groupActor(p))
+	rows, e := a.db.Query(r.Context(), `
+		with my_groups as (
+			select g.id, g.name, g.kind, g.archived, (g.dissolved_at is not null) as dissolved,
+			       g.announcement, g.sequence, g.owner_id, g.owner_kind, g.updated_at,
+			       m.actor_kind, m.actor_id, m.last_read
+			  from chat_group g
+			  join chat_group_member m on m.group_id = g.id
+			 where g.tenant_id = $1 and m.actor_kind = $2 and m.actor_id = $3
+			 order by g.updated_at desc
+			 limit 100
+		),
+		unread_counts as (
+			select mg.id as group_id, count(*) as unread
+			  from my_groups mg
+			  join chat_group_message gm
+			    on gm.group_id = mg.id
+			   and gm.sequence > mg.last_read
+			   and (gm.actor_kind <> mg.actor_kind or gm.actor_id <> mg.actor_id)
+			 group by mg.id
+		),
+		member_counts as (
+			select mm.group_id, count(*) as member_count
+			  from chat_group_member mm
+			 where mm.group_id in (select id from my_groups)
+			 group by mm.group_id
+		)
+		select mg.id, mg.name, mg.kind, mg.archived, mg.dissolved, mg.announcement, mg.sequence,
+		       coalesce(uc.unread, 0), mg.owner_id, mg.owner_kind, coalesce(mc.member_count, 0)
+		  from my_groups mg
+		  left join unread_counts uc on uc.group_id = mg.id
+		  left join member_counts mc on mc.group_id = mg.id
+		 order by mg.updated_at desc`, p.TenantID, p.Kind, groupActor(p))
 	if e != nil {
 		fail(w, 500, "读取群列表失败")
 		return
@@ -172,7 +207,11 @@ func (a *API) groupCreate(w http.ResponseWriter, r *http.Request, p auth.Princip
 		fail(w, 500, "建群失败")
 		return
 	}
-	a.groupPublish(r.Context(), id)
+	extra := make([]string, 0, len(ids))
+	for _, actor := range ids {
+		extra = append(extra, realtime.AgentChannel(actor.String()))
+	}
+	a.groupPublishEvent(r.Context(), id, nil, extra...)
 	respond(w, 201, map[string]any{"id": id})
 }
 func (a *API) groupDetail(w http.ResponseWriter, r *http.Request, p auth.Principal) {
@@ -310,6 +349,9 @@ func (a *API) groupMessages(w http.ResponseWriter, r *http.Request, p auth.Princ
 func (a *API) groupSend(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	a.groupSendWithCommerce(w, r, p, false)
 }
+// groupSendWithCommerce validates, enforces monthly tenant quota atomically,
+// persists a group message with per-group sequence locking, and broadcasts a
+// compact message summary over the group realtime channel.
 func (a *API) groupSendWithCommerce(w http.ResponseWriter, r *http.Request, p auth.Principal, trusted bool) {
 	id, ok := a.groupAllowed(r, p, false)
 	if !ok {
@@ -353,10 +395,6 @@ func (a *API) groupSendWithCommerce(w http.ResponseWriter, r *http.Request, p au
 		return
 	}
 	defer tx.Rollback(r.Context())
-	if _, e = tx.Exec(r.Context(), `select pg_advisory_xact_lock(hashtextextended($1,0))`, p.TenantID.String()); e != nil {
-		fail(w, 500, "发送失败")
-		return
-	}
 	var seq int64
 	var archived bool
 	var speakingMode string
@@ -379,7 +417,7 @@ func (a *API) groupSendWithCommerce(w http.ResponseWriter, r *http.Request, p au
 		failCode(w, 403, "GROUP_MANAGERS_ONLY", "当前群仅群主和管理员可发言")
 		return
 	}
-	if e = a.checkMessageQuota(r.Context(), tx, p.TenantID); e != nil {
+	if e = a.checkAndBumpMonthlyQuota(r.Context(), tx, p.TenantID); e != nil {
 		if !failServiceError(w, e) {
 			fail(w, 500, "无法读取消息额度")
 		}
@@ -387,7 +425,8 @@ func (a *API) groupSendWithCommerce(w http.ResponseWriter, r *http.Request, p au
 	}
 	msg := uuid.New()
 	seq++
-	if _, e = tx.Exec(r.Context(), `insert into chat_group_message(id,group_id,sequence,actor_kind,actor_id,name,content,client_id,message_type,metadata) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, msg, id, seq, p.Kind, groupActor(p), name, in.Content, in.ClientID, in.MessageType, metadata); e != nil {
+	var createdAt time.Time
+	if e = tx.QueryRow(r.Context(), `insert into chat_group_message(id,group_id,sequence,actor_kind,actor_id,name,content,client_id,message_type,metadata) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning created_at`, msg, id, seq, p.Kind, groupActor(p), name, in.Content, in.ClientID, in.MessageType, metadata).Scan(&createdAt); e != nil {
 		fail(w, 500, "发送失败")
 		return
 	}
@@ -399,7 +438,8 @@ func (a *API) groupSendWithCommerce(w http.ResponseWriter, r *http.Request, p au
 		fail(w, 500, "发送失败")
 		return
 	}
-	a.groupPublish(r.Context(), id)
+	summary := buildGroupMessageSummary(msg, seq, p.Kind, groupActor(p), name, in.Content, in.MessageType, metadata, createdAt)
+	a.groupPublishMessage(r.Context(), id, &summary)
 	respond(w, 201, map[string]any{"id": msg, "sequence": seq})
 }
 func (a *API) groupRead(w http.ResponseWriter, r *http.Request, p auth.Principal) {
@@ -470,7 +510,7 @@ func (a *API) groupAdd(w http.ResponseWriter, r *http.Request, p auth.Principal)
 		fail(w, 500, "添加成员失败")
 		return
 	}
-	a.groupPublish(r.Context(), id)
+	a.groupPublishEvent(r.Context(), id, nil, realtime.AgentChannel(in.AgentID.String()))
 	respond(w, 200, map[string]any{"ok": true})
 }
 func (a *API) groupRemove(w http.ResponseWriter, r *http.Request, p auth.Principal) {
@@ -670,7 +710,7 @@ func (a *API) groupJoin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if status == 201 {
-		a.groupPublish(r.Context(), id)
+		a.groupPublishEvent(r.Context(), id, nil, realtime.VisitorChannel(visitor.String()))
 	}
 	respond(w, status, map[string]any{"token": token, "groupId": id, "visitorId": visitor})
 }
@@ -753,43 +793,90 @@ func (a *API) groupSession(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	respond(w, 200, map[string]any{"token": token, "groupId": gid, "visitorId": visitor})
 }
-func (a *API) groupPublish(ctx context.Context, id uuid.UUID) {
-	rows, e := a.db.Query(ctx, `select actor_kind,actor_id from chat_group_member where group_id=$1`, id)
-	if e != nil {
-		return
-	}
-	defer rows.Close()
-	channels := []string{}
-	for rows.Next() {
-		var kind string
-		var actor uuid.UUID
-		if rows.Scan(&kind, &actor) == nil {
-			if kind == auth.KindAgent {
-				channels = append(channels, realtime.AgentChannel(actor.String()))
-			} else {
-				channels = append(channels, realtime.VisitorChannel(actor.String()))
-			}
-		}
-	}
-	if rows.Err() != nil {
-		rows.Close()
-		return
-	}
-	rows.Close()
-	// 买家跨店铺统一消息入口同步接收群变更，不发送未授权群正文。
-	marketRows, err := a.db.Query(ctx, `select distinct s.marketplace_id,v.external_id from chat_group_member m join visitor v on v.id=m.actor_id and m.actor_kind='widget' join marketplace_shop s on s.inbox_id=v.inbox_id where m.group_id=$1 and v.external_id is not null`, id)
-	if err == nil {
-		for marketRows.Next() {
-			var mid uuid.UUID
-			var external string
-			if marketRows.Scan(&mid, &external) == nil {
-				channels = append(channels, marketplaceBuyerChannel(mid, external))
-			}
-		}
-		marketRows.Close()
-	}
-	a.publish(ctx, channels, realtime.Event{Type: "group.updated", Data: map[string]any{"groupId": id}})
+const (
+	groupSummaryMaxRunes    = 512
+	groupSummaryMaxMetadata = 1024
+)
+
+// groupMessageSummary carries a compact representation of a newly sent group
+// message embedded in group.updated realtime events so online clients can
+// render updates without immediately polling GET /api/v1/groups/{id}/messages.
+type groupMessageSummary struct {
+	ID          uuid.UUID       `json:"id"`
+	Sequence    int64           `json:"sequence"`
+	Kind        string          `json:"kind"`
+	ActorID     uuid.UUID       `json:"actorId"`
+	Name        string          `json:"name"`
+	Content     string          `json:"content"`
+	Truncated   bool            `json:"truncated,omitempty"`
+	MessageType string          `json:"messageType"`
+	Metadata    json.RawMessage `json:"metadata,omitempty"`
+	CreatedAt   time.Time       `json:"createdAt"`
 }
+
+// buildGroupMessageSummary constructs a bounded-size message summary for
+// realtime group.updated delivery, truncating long text beyond 512 runes and
+// omitting oversized metadata payloads to stay within event bus limits.
+func buildGroupMessageSummary(id uuid.UUID, seq int64, kind string, actorID uuid.UUID, name, content, messageType string, metadata []byte, createdAt time.Time) groupMessageSummary {
+	runes := []rune(content)
+	truncated := false
+	if len(runes) > groupSummaryMaxRunes {
+		content = string(runes[:groupSummaryMaxRunes])
+		truncated = true
+	}
+	var compactMeta json.RawMessage
+	if len(metadata) > 0 && len(metadata) <= groupSummaryMaxMetadata && string(metadata) != "{}" {
+		compactMeta = json.RawMessage(metadata)
+	}
+	return groupMessageSummary{
+		ID:          id,
+		Sequence:    seq,
+		Kind:        kind,
+		ActorID:     actorID,
+		Name:        name,
+		Content:     content,
+		Truncated:   truncated,
+		MessageType: messageType,
+		Metadata:    compactMeta,
+		CreatedAt:   createdAt,
+	}
+}
+
+// buildGroupUpdatedEvent creates the realtime.Event payload for a group update,
+// embedding the compact message summary when provided.
+func buildGroupUpdatedEvent(id uuid.UUID, summary *groupMessageSummary) realtime.Event {
+	data := map[string]any{"groupId": id}
+	if summary != nil {
+		data["sequence"] = summary.Sequence
+		data["message"] = summary
+	}
+	return realtime.Event{Type: "group.updated", Data: data}
+}
+
+// groupPublish broadcasts a lightweight group.updated notification to the
+// group:<id> channel without scanning chat_group_member or marketplace_shop.
+func (a *API) groupPublish(ctx context.Context, id uuid.UUID) {
+	a.groupPublishEvent(ctx, id, nil)
+}
+
+// groupPublishMessage broadcasts a group.updated event carrying a compact
+// message summary to the group:<id> channel.
+func (a *API) groupPublishMessage(ctx context.Context, id uuid.UUID, summary *groupMessageSummary) {
+	a.groupPublishEvent(ctx, id, summary)
+}
+
+// groupPublishEvent publishes a group.updated event to the group:<id> channel
+// plus any caller-supplied extra channels (such as newly added members).
+func (a *API) groupPublishEvent(ctx context.Context, id uuid.UUID, summary *groupMessageSummary, extraChannels ...string) {
+	channels := make([]string, 0, 1+len(extraChannels))
+	channels = append(channels, realtime.GroupChannel(id.String()))
+	channels = append(channels, extraChannels...)
+	a.publish(ctx, channels, buildGroupUpdatedEvent(id, summary))
+}
+
+// groupSocket upgrades GET /ws/groups and subscribes the authenticated agent
+// or widget visitor to their personal channel and all joined group:<id>
+// channels.
 func (a *API) groupSocket(w http.ResponseWriter, r *http.Request) {
 	p, e := a.tokens.Verify(r.URL.Query().Get("token"))
 	if e != nil || (p.Kind != auth.KindAgent && p.Kind != auth.KindWidget) || !a.tenantActive(r.Context(), p.TenantID) {
@@ -821,7 +908,8 @@ func (a *API) groupSocket(w http.ResponseWriter, r *http.Request) {
 	if p.Kind == auth.KindAgent {
 		channel = realtime.AgentChannel(p.AgentID.String())
 	}
-	sub := a.hub.Subscribe(conn, []string{channel})
+	channels := append([]string{channel}, a.memberGroupChannels(r.Context(), p.Kind, groupActor(p))...)
+	sub := a.hub.Subscribe(conn, channels)
 	defer a.hub.Unsubscribe(sub)
 	a.guardSocket(r.Context(), sub, p)
 	a.socketHello(sub, map[string]any{"kind": "groups"})
