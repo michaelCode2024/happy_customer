@@ -490,7 +490,7 @@ class _AutomationPageState extends State<AutomationPage> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Switch(
+                  LuminousLoadingSwitch(
                     value: respectAgent,
                     onChanged: (v) => _change('respectAgent', v),
                   ),
@@ -812,7 +812,7 @@ class _AutomationPageState extends State<AutomationPage> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Switch(
+                      LuminousLoadingSwitch(
                         value: rule['enabled'] == true,
                         onChanged: (v) {
                           rule['enabled'] = v;
@@ -1826,7 +1826,7 @@ class _AutomationPageState extends State<AutomationPage> {
                 ),
               ),
               const SizedBox(width: 6),
-              Switch(
+              LuminousLoadingSwitch(
                 value: enabled,
                 onChanged: (v) => _change('enabled', v),
               ),

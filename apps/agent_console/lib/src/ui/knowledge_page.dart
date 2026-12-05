@@ -1055,7 +1055,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                                           ),
                                           const SizedBox(width: 8),
                                           if (canEdit)
-                                            Switch(
+                                            LuminousLoadingSwitch(
                                               value: active,
                                               onChanged: (_) =>
                                                   _toggleEntry(entry),

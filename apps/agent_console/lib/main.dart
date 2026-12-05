@@ -426,37 +426,68 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
   }
 }
 
+/// 启动鉴权阶段的无缝品牌加载页，复用与首屏 HTML 相同的 3D 品牌图标与浅紫画布，
+/// 避免首屏与 Flutter 挂载之间出现双加载页或旧图标闪烁。
 class _Splash extends StatelessWidget {
   const _Splash();
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
+      backgroundColor: dark ? const Color(0xFF141824) : const Color(0xFFFAF8FF),
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                borderRadius: BorderRadius.circular(14),
+        child: Transform.translate(
+          offset: const Offset(0, -20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 108,
+                height: 108,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Transform.rotate(
+                      angle: -0.157,
+                      child: Container(
+                        width: 94,
+                        height: 94,
+                        decoration: BoxDecoration(
+                          color: dark
+                              ? const Color(0xFF202632)
+                              : const Color(0xFFF2F3FF),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                    ),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.asset(
+                        'assets/brand/keenchat_logo.png',
+                        width: 76,
+                        height: 76,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.high,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: const Icon(Icons.forum_rounded,
-                  color: Colors.white, size: 26),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
-                color: scheme.primary,
+              const SizedBox(height: 28),
+              SizedBox(
+                width: 70,
+                height: 3,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: const LinearProgressIndicator(
+                    backgroundColor: Color(0xFFE2E7FF),
+                    color: Color(0xFF635BFF),
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

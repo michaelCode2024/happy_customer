@@ -1307,7 +1307,8 @@ enum KeenChat3dAsset {
 
 /// 3D 彩色磨砂玻璃圆角方章图标组件。
 ///
-/// 优先渲染高分辨率透明圆角方章 PNG，在无资源包的测试环境下自动回退为双色调矢量图标；
+/// 采用深饱和彩色渐变托盘、顶部半透明玻璃高光与白色双色调矢量图形，
+/// 与侧栏和页头图标保持完全一致的视觉规范，并在白底与浅紫底上维持高清晰度；
 /// [active] 为 true 时叠加主色微光边框，方便识别选中或展开状态。
 class KeenChat3dGlassIcon extends StatelessWidget {
   /// 构造一枚 3D 彩色磨砂玻璃圆角方章图标。
@@ -1329,7 +1330,7 @@ class KeenChat3dGlassIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = (size * 0.28).clamp(7.0, 12.0);
+    final radius = (size * 0.28).clamp(6.0, 12.0);
     return Opacity(
       opacity: opacity,
       child: AnimatedContainer(
@@ -1348,22 +1349,22 @@ class KeenChat3dGlassIcon extends StatelessWidget {
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(
             color: active
-                ? Colors.white.withAlpha(230)
-                : asset.palette.borderColor.withAlpha(175),
+                ? Colors.white.withAlpha(235)
+                : asset.palette.borderColor.withAlpha(185),
             width: active ? 1.4 : 1.0,
           ),
           boxShadow: [
             BoxShadow(
               color: active
-                  ? asset.palette.glowColor.withAlpha(120)
-                  : asset.palette.glowColor.withAlpha(72),
+                  ? asset.palette.glowColor.withAlpha(135)
+                  : asset.palette.glowColor.withAlpha(82),
               blurRadius: active ? 12 : 8,
               offset: const Offset(0, 3),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius - 0.5),
+          borderRadius: BorderRadius.circular((radius - 0.5).clamp(5.0, 11.5)),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -1385,21 +1386,13 @@ class KeenChat3dGlassIcon extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
-                padding: EdgeInsets.all((size * 0.08).clamp(2.0, 4.0)),
-                child: Image.asset(
-                  asset.assetPath,
-                  width: size,
-                  height: size,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
-                  errorBuilder: (_, __, ___) => Center(
-                    child: KeenChatVectorIcon(
-                      glyph: asset.fallbackGlyph,
-                      color: Colors.white,
-                      size: size * 0.54,
-                    ),
-                  ),
+              Center(
+                child: KeenChatVectorIcon(
+                  glyph: asset.fallbackGlyph,
+                  color: Colors.white,
+                  size: (size * 0.56).clamp(11.0, 22.0),
+                  strokeWidth: size >= 28 ? 1.9 : 1.7,
+                  duotoneOpacity: 0.26,
                 ),
               ),
             ],

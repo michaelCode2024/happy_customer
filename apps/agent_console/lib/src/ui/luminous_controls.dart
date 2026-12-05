@@ -745,12 +745,15 @@ class LuminousCompactDropdown<T> extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (current != null) ...[
-                Icon(
-                  current.icon,
-                  size: 14,
-                  color: current.palette.foregroundOnSoft,
+                KeenChatColorBadge(
+                  icon: current.icon,
+                  palette: current.palette,
+                  size: 20,
+                  iconSize: 12,
+                  radius: 6,
+                  elevated: false,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 7),
               ],
               Flexible(
                 child: Text(

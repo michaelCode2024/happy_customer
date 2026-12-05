@@ -1333,7 +1333,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
                   ],
                 ),
               ),
-              Switch(
+              LuminousLoadingSwitch(
                 value: _tgEnabled,
                 onChanged: (v) => setState(() => _tgEnabled = v),
               ),

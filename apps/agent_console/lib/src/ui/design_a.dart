@@ -7,10 +7,13 @@ class TongYuArtwork extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) => Image.asset(
-        'assets/images/${ai ? 'ai-assistant' : 'knowledge-hero'}.png',
+        ai
+            ? 'assets/images/mascot-keenchat-anim.webp'
+            : 'assets/images/knowledge-hero.png',
         width: size,
         height: size,
         fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
         excludeFromSemantics: true,
         errorBuilder: (_, __, ___) => SizedBox(
             width: size,
