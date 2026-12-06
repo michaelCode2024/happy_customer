@@ -53,12 +53,17 @@ type Turnstile struct {
 	Hostnames []string
 }
 
+// Telegram 保存全局客服机器人及统一运维通知渠道配置。
 type Telegram struct {
-	BotToken      string
-	ChatID        string
-	WebhookSecret string
-	UseWebhook    bool
-	ForumTopics   bool
+	BotToken        string
+	ChatID          string
+	WebhookSecret   string
+	UseWebhook      bool
+	ForumTopics     bool
+	OpsBridgeURL    string
+	OpsBridgeSecret string
+	OpsTGBotToken   string
+	OpsTGChatID     string
 }
 
 type Checkout struct {
@@ -285,11 +290,15 @@ func Load() (Config, error) {
 		Storage:               storage,
 		Webhook:               Webhook{MaxAttempts: maxAttempts, Timeout: 10 * time.Second},
 		Telegram: Telegram{
-			BotToken:      strings.TrimSpace(env("TELEGRAM_BOT_TOKEN", "")),
-			ChatID:        strings.TrimSpace(env("TELEGRAM_CHAT_ID", "")),
-			WebhookSecret: strings.TrimSpace(env("TELEGRAM_WEBHOOK_SECRET", "")),
-			UseWebhook:    tgUseWebhook,
-			ForumTopics:   tgForumTopics,
+			BotToken:        strings.TrimSpace(env("TELEGRAM_BOT_TOKEN", "")),
+			ChatID:          strings.TrimSpace(env("TELEGRAM_CHAT_ID", "")),
+			WebhookSecret:   strings.TrimSpace(env("TELEGRAM_WEBHOOK_SECRET", "")),
+			UseWebhook:      tgUseWebhook,
+			ForumTopics:     tgForumTopics,
+			OpsBridgeURL:    strings.TrimRight(strings.TrimSpace(env("OPS_BRIDGE_URL", "")), "/"),
+			OpsBridgeSecret: strings.TrimSpace(env("OPS_BRIDGE_SECRET", "")),
+			OpsTGBotToken:   strings.TrimSpace(env("OPS_TG_BOT_TOKEN", "")),
+			OpsTGChatID:     strings.TrimSpace(env("OPS_TG_CHAT_ID", "")),
 		},
 		Checkout: Checkout{
 			BaseURL:         strings.TrimRight(strings.TrimSpace(env("CHECKOUT_BASE_URL", "")), "/"),

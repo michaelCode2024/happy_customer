@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"math"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	"github.com/tongyu/tongyu/internal/auth"
 	"github.com/tongyu/tongyu/internal/checkout"
 	"github.com/tongyu/tongyu/internal/realtime"
+	"github.com/tongyu/tongyu/internal/telegram"
 )
 
 type planCatalogItem struct {
@@ -185,6 +187,7 @@ func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth
 	a.recordAudit(r.Context(), p.TenantID, "AGENT", p.AgentID, "checkout.created", "subscription", p.TenantID, map[string]any{
 		"orderNo": created.OrderNo, "mchOrderNo": mchOrderNo, "plan": matched.Plan, "months": months, "amountUsd": amountStr,
 	})
+	a.notifyCheckoutCreatedOps(p.TenantID, matched.Plan, matched.TitleZh, months, amountStr, created.OrderNo, mchOrderNo)
 	respond(w, 200, map[string]any{
 		"orderNo":     created.OrderNo,
 		"mchOrderNo":  mchOrderNo,
@@ -338,6 +341,7 @@ func (a *API) fulfillCheckoutOrder(ctx context.Context, mchOrderNo, orderNo, coi
 
 	detailBytes, _ := json.Marshal(map[string]any{
 		"orderNo": orderNo, "mchOrderNo": mchOrderNo, "plan": matched.Plan, "months": months, "extraDays": extraDays, "txHash": txHash,
+		"coin": cleanCoin, "actualAmount": cleanActual,
 	})
 	if _, err := tx.Exec(ctx, `
 		insert into audit_log(id, tenant_id, actor_type, action, target_type, target_id, detail)
@@ -353,6 +357,7 @@ func (a *API) fulfillCheckoutOrder(ctx context.Context, mchOrderNo, orderNo, coi
 	a.publish(ctx, []string{realtime.TenantChannel(tenantID.String()), realtime.PlatformChannel}, realtime.Event{
 		Type: "subscription.updated", TenantID: tenantID.String(), Data: map[string]any{"plan": matched.Plan, "status": "ACTIVE"},
 	})
+	a.notifyCheckoutPaidOps(tenantID, matched.Plan, matched.TitleZh, months, extraDays, cleanCoin, cleanActual, orderNo, mchOrderNo, txHash)
 	return http.StatusOK, nil
 }
 
@@ -546,4 +551,87 @@ func normalizeCheckoutLang(raw string) string {
 	default:
 		return "zh"
 	}
+}
+
+// notifyCheckoutCreatedOps 在商户下单后异步推送待支付套餐订单提醒。
+func (a *API) notifyCheckoutCreatedOps(tenantID uuid.UUID, plan, titleZh string, months int, amountUSD, orderNo, mchOrderNo string) {
+	if a == nil || a.ops == nil || !a.ops.Enabled() {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		tenantLabel := tenantID.String()
+		if a.db != nil {
+			var name, slug string
+			if a.db.QueryRow(ctx, `select name, slug from tenant where id = $1`, tenantID).Scan(&name, &slug) == nil {
+				tenantLabel = fmt.Sprintf("%s（%s）", name, slug)
+			}
+		}
+		_, _ = a.ops.Notify(ctx, telegram.OpsAlert{
+			Title:  "🧾 【KeenChat｜套餐订单已创建】",
+			Banner: fmt.Sprintf("待支付 %s USD（%s · %d 个月）", amountUSD, titleZh, months),
+			Lines: []string{
+				"• <b>所属系统：</b>KeenChat AI 客服（<code>chat.kitspry.com</code>）",
+				fmt.Sprintf("• <b>企业租户：</b>%s", html.EscapeString(tenantLabel)),
+				"",
+				fmt.Sprintf("• <b>订阅套餐：</b>%s（<code>%s</code> · %d 个月）", html.EscapeString(titleZh), html.EscapeString(plan), months),
+				fmt.Sprintf("• <b>应付金额：</b><code>%s USD</code>", html.EscapeString(amountUSD)),
+				fmt.Sprintf("• <b>订单编号：</b><code>%s</code>", html.EscapeString(mchOrderNo)),
+				fmt.Sprintf("• <b>网关单号：</b><code>%s</code>", html.EscapeString(firstNonEmpty(orderNo, "-"))),
+				fmt.Sprintf("• <b>下单时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
+			},
+			ButtonText:      "🔎 打开平台台查看",
+			ButtonURL:       a.cfg.PublicBaseURL + "/console/?surface=platform",
+			AlertKey:        "keenchat:checkout:created:" + mchOrderNo,
+			CooldownSeconds: 3600,
+		})
+	}()
+}
+
+// notifyCheckoutPaidOps 在链上确认并提交订阅升级事务后异步推送到账开通通知。
+func (a *API) notifyCheckoutPaidOps(tenantID uuid.UUID, plan, titleZh string, months, extraDays int, coin, actualAmount, orderNo, mchOrderNo, txHash string) {
+	if a == nil || a.ops == nil || !a.ops.Enabled() {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		tenantLabel := tenantID.String()
+		if a.db != nil {
+			var name, slug string
+			if a.db.QueryRow(ctx, `select name, slug from tenant where id = $1`, tenantID).Scan(&name, &slug) == nil {
+				tenantLabel = fmt.Sprintf("%s（%s）", name, slug)
+			}
+		}
+		durationDesc := fmt.Sprintf("%d 个月", months)
+		if extraDays > 0 {
+			durationDesc += fmt.Sprintf(" + 多付顺延 %d 天", extraDays)
+		}
+		lines := []string{
+			"• <b>所属系统：</b>KeenChat AI 客服（<code>chat.kitspry.com</code>）",
+			fmt.Sprintf("• <b>企业租户：</b>%s", html.EscapeString(tenantLabel)),
+			"",
+			fmt.Sprintf("• <b>升级套餐：</b>%s（<code>%s</code> · %s）", html.EscapeString(titleZh), html.EscapeString(plan), html.EscapeString(durationDesc)),
+			fmt.Sprintf("• <b>实付金额：</b><code>%s %s</code>", html.EscapeString(actualAmount), html.EscapeString(coin)),
+			fmt.Sprintf("• <b>订单编号：</b><code>%s</code>", html.EscapeString(mchOrderNo)),
+		}
+		if strings.TrimSpace(orderNo) != "" {
+			lines = append(lines, fmt.Sprintf("• <b>网关单号：</b><code>%s</code>", html.EscapeString(orderNo)))
+		}
+		if strings.TrimSpace(txHash) != "" {
+			lines = append(lines, fmt.Sprintf("• <b>链上哈希：</b><code>%s</code>", html.EscapeString(telegram.MaskHash(txHash))))
+		}
+		lines = append(lines, fmt.Sprintf("• <b>到账时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()))
+
+		_, _ = a.ops.Notify(ctx, telegram.OpsAlert{
+			Title:           "💰 【KeenChat｜套餐升级支付到账】",
+			Banner:          fmt.Sprintf("实收 %s %s（%s）", actualAmount, coin, titleZh),
+			Lines:           lines,
+			ButtonText:      "🔎 打开平台台查看",
+			ButtonURL:       a.cfg.PublicBaseURL + "/console/?surface=platform",
+			AlertKey:        "keenchat:checkout:paid:" + mchOrderNo,
+			CooldownSeconds: 86400,
+		})
+	}()
 }

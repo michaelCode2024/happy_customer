@@ -8,6 +8,7 @@ import 'package:tongyu_agent_console/src/ui/assist_feedback_actions.dart';
 import 'package:tongyu_agent_console/src/ui/design_a.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/visitor_sidebar.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 
 /// 右侧上下文与当前会话绑定；隐藏的标签页保留结果，切换会话时销毁旧草稿。
 class ConversationContextPanel extends StatefulWidget {
@@ -569,13 +570,14 @@ class _AiReceptionPanelState extends State<AiReceptionPanel> {
                 style: const TextStyle(
                     fontSize: 13.5, fontWeight: FontWeight.w700))),
         if (task == 'SUMMARIZE')
-          IconButton(
+          KsRefreshIconButton(
               tooltip: '更新摘要',
-              visualDensity: VisualDensity.compact,
+              size: 32,
+              iconSize: 15,
+              loading: _busy.contains(task),
               onPressed: _busy.contains(task) || _question.isEmpty
                   ? null
-                  : () => _run(task),
-              icon: const Icon(Icons.refresh_rounded, size: 17)),
+                  : () => _run(task)),
       ]);
 
   Widget _content(String task, String empty) =>

@@ -177,7 +177,20 @@ func (a *API) widgetBootstrap(w http.ResponseWriter, r *http.Request) {
 		failCode(w, 401, "IDENTITY_TOKEN_REQUIRED", "接入登录用户须由业务服务端签发 identityToken；匿名咨询请勿传 externalId")
 		return
 	}
-	attributes, _ := json.Marshal(orEmpty(in.Attributes))
+	attrMap := orEmpty(in.Attributes)
+	if existingRef, _ := attrMap["referrer"].(string); strings.TrimSpace(existingRef) == "" {
+		ref := strings.TrimSpace(in.Referrer)
+		if ref == "" {
+			ref = strings.TrimSpace(r.Header.Get("Referer"))
+		}
+		if ref == "" {
+			ref = strings.TrimSpace(r.Header.Get("Origin"))
+		}
+		if ref != "" {
+			attrMap["referrer"] = ref
+		}
+	}
+	attributes, _ := json.Marshal(attrMap)
 	var visitorID uuid.UUID
 	var created bool
 	displayName := nullable(in.DisplayName)

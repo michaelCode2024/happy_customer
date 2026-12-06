@@ -417,7 +417,11 @@ func (a *API) groupSendWithCommerce(w http.ResponseWriter, r *http.Request, p au
 		failCode(w, 403, "GROUP_MANAGERS_ONLY", "当前群仅群主和管理员可发言")
 		return
 	}
-	if e = a.checkAndBumpMonthlyQuota(r.Context(), tx, p.TenantID); e != nil {
+	var pendingQuotaAlert *quotaAlertPending
+	pendingQuotaAlert, e = a.checkAndBumpMonthlyQuotaWithAlert(r.Context(), tx, p.TenantID)
+	if e != nil {
+		_ = tx.Rollback(r.Context())
+		a.dispatchQuotaOpsAlert(pendingQuotaAlert)
 		if !failServiceError(w, e) {
 			fail(w, 500, "无法读取消息额度")
 		}
@@ -438,6 +442,7 @@ func (a *API) groupSendWithCommerce(w http.ResponseWriter, r *http.Request, p au
 		fail(w, 500, "发送失败")
 		return
 	}
+	a.dispatchQuotaOpsAlert(pendingQuotaAlert)
 	summary := buildGroupMessageSummary(msg, seq, p.Kind, groupActor(p), name, in.Content, in.MessageType, metadata, createdAt)
 	a.groupPublishMessage(r.Context(), id, &summary)
 	respond(w, 201, map[string]any{"id": msg, "sequence": seq})

@@ -35,6 +35,8 @@ class _MobileConversationListViewState
   final _scroll = ScrollController();
   Timer? _searchDebounce;
   int _receptionQueueRequest = 0;
+  bool _refreshingQueue = false;
+  double _refreshTurns = 0;
 
   @override
   void initState() {
@@ -209,7 +211,9 @@ class _MobileConversationListViewState
                 label: '刷新队列',
                 icon: Icons.refresh_rounded,
                 palette: KeenChatIconPalettes.groups,
-                onTap: () => workbench.refreshConversations(),
+                turns: _refreshTurns,
+                busy: _refreshingQueue,
+                onTap: () => _handleQueueRefresh(workbench),
               ),
             ],
           ),
@@ -252,22 +256,48 @@ class _MobileConversationListViewState
     );
   }
 
+  /// 触发移动端队列刷新并提供至少 280ms 的旋转加载视觉反馈。
+  Future<void> _handleQueueRefresh(WorkbenchController workbench) async {
+    if (_refreshingQueue) return;
+    setState(() {
+      _refreshingQueue = true;
+      _refreshTurns += 1;
+    });
+    final startedAt = DateTime.now();
+    try {
+      await workbench.refreshConversations();
+    } finally {
+      final elapsed = DateTime.now().difference(startedAt);
+      const minSpin = Duration(milliseconds: 280);
+      if (elapsed < minSpin) {
+        await Future<void>.delayed(minSpin - elapsed);
+      }
+      if (mounted) {
+        setState(() => _refreshingQueue = false);
+      }
+    }
+  }
+
   /// 构建移动端顶部单手彩色快捷入口按钮。
   Widget _buildQuickAction({
     required String label,
     required IconData icon,
     required KeenChatIconPalette palette,
     String? badge,
+    double turns = 0,
+    bool busy = false,
     required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     return Expanded(
       child: InkWell(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onTap();
-        },
+        onTap: busy
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                onTap();
+              },
         borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
@@ -288,13 +318,18 @@ class _MobileConversationListViewState
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  KeenChatColorBadge(
-                    icon: icon,
-                    palette: palette,
-                    size: 32,
-                    iconSize: 16,
-                    radius: 10,
-                    elevated: false,
+                  AnimatedRotation(
+                    turns: turns,
+                    duration: const Duration(milliseconds: 720),
+                    curve: Curves.linear,
+                    child: KeenChatColorBadge(
+                      icon: icon,
+                      palette: palette,
+                      size: 32,
+                      iconSize: 16,
+                      radius: 10,
+                      elevated: false,
+                    ),
                   ),
                   if (badge != null)
                     Positioned(

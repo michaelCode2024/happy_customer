@@ -1,7 +1,10 @@
 package server
 
 import (
+	"context"
 	"errors"
+	"fmt"
+	"html"
 	"net/http"
 	"strings"
 	"time"
@@ -11,6 +14,7 @@ import (
 
 	"github.com/tongyu/tongyu/internal/auth"
 	"github.com/tongyu/tongyu/internal/realtime"
+	"github.com/tongyu/tongyu/internal/telegram"
 )
 
 // registerPlatform is the TongYu operations API. It is the only API that may
@@ -299,6 +303,7 @@ func (a *API) platformCreateTenant(w http.ResponseWriter, r *http.Request, _ aut
 	}
 	a.recordAudit(r.Context(), tenantID, "PLATFORM", uuid.Nil, "tenant.create", "tenant", tenantID,
 		map[string]any{"plan": plan, "slug": slug})
+	a.notifyTenantSignupOps(tenantID, name, slug, email, plan, trialDays, "平台超管开通")
 
 	response := map[string]any{
 		"tenantId": tenantID, "slug": slug, "plan": plan,
@@ -744,4 +749,106 @@ func (a *API) platformCreateAgent(w http.ResponseWriter, r *http.Request, p auth
 	}
 	p.TenantID = id
 	a.createTenantAgent(w, r, p)
+}
+
+// notifyTenantSignupOps 向统一私密运营频道推送新租户开通或 7 天试用激活通知，按租户 ID 去重。
+func (a *API) notifyTenantSignupOps(tenantID uuid.UUID, name, slug, ownerEmail, plan string, trialDays int, sourceLabel string) {
+	if a == nil || a.ops == nil || !a.ops.Enabled() {
+		return
+	}
+	planText := strings.TrimSpace(plan)
+	if planText == "" {
+		planText = "TRIAL"
+	}
+	banner := fmt.Sprintf("新租户已开通（%s）", planText)
+	if planText == "TRIAL" && trialDays > 0 {
+		banner = fmt.Sprintf("%d 天免费体验已自动激活", trialDays)
+	}
+	maskedOwner := telegram.MaskEmail(ownerEmail)
+	if maskedOwner == "" {
+		maskedOwner = "未提供"
+	}
+	a.notifyOpsAsync(telegram.OpsAlert{
+		Title:  "🎉 【KeenChat｜新租户注册开通】",
+		Banner: banner,
+		Lines: []string{
+			"• <b>所属系统：</b>KeenChat AI 客服（<code>chat.kitspry.com</code>）",
+			fmt.Sprintf("• <b>企业名称：</b>%s（<code>%s</code>）", html.EscapeString(strings.TrimSpace(name)), html.EscapeString(strings.TrimSpace(slug))),
+			"",
+			fmt.Sprintf("• <b>开通方式：</b>%s", html.EscapeString(sourceLabel)),
+			fmt.Sprintf("• <b>管理员账号：</b><code>%s</code>", html.EscapeString(maskedOwner)),
+			fmt.Sprintf("• <b>开通时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
+		},
+		ButtonText:      "🔎 打开平台总控台",
+		ButtonURL:       a.cfg.PublicBaseURL + "/console/?surface=platform",
+		AlertKey:        "keenchat:signup:" + tenantID.String(),
+		CooldownSeconds: 86400,
+	})
+}
+
+// opsWatcherLoop 后台轮询自助注册审计事件并定期扫描即将到期的试用租户。
+func (a *API) opsWatcherLoop(ctx context.Context) {
+	if a == nil || a.db == nil || a.ops == nil || !a.ops.Enabled() {
+		return
+	}
+	since := time.Now().UTC().Add(-30 * time.Second)
+	signupTicker := time.NewTicker(15 * time.Second)
+	trialTicker := time.NewTicker(1 * time.Hour)
+	defer signupTicker.Stop()
+	defer trialTicker.Stop()
+
+	// 启动后稍作延迟执行一次试用期扫描，避免冷启动抢占连接池。
+	initTimer := time.NewTimer(15 * time.Second)
+	defer initTimer.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-initTimer.C:
+			a.checkExpiringTrialsOps(ctx)
+		case <-signupTicker.C:
+			since = a.pollRecentSignupsOps(ctx, since)
+		case <-trialTicker.C:
+			a.checkExpiringTrialsOps(ctx)
+		}
+	}
+}
+
+// pollRecentSignupsOps 扫描自助注册与 Google SSO 自动开通审计记录并补推运营通知。
+func (a *API) pollRecentSignupsOps(ctx context.Context, since time.Time) time.Time {
+	qCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	rows, err := a.db.Query(qCtx, `
+		select a.tenant_id, a.action, coalesce(a.detail->>'email', a.detail->>'googleEmail', ''),
+		       t.name, t.slug, a.created_at
+		  from audit_log a
+		  join tenant t on t.id = a.tenant_id
+		 where a.action in ('tenant.self_signup', 'agent.sso_signup')
+		   and a.created_at >= $1
+		 order by a.created_at asc
+		 limit 50`, since)
+	if err != nil {
+		return since
+	}
+	defer rows.Close()
+
+	nextSince := since
+	for rows.Next() {
+		var tenantID uuid.UUID
+		var action, email, name, slug string
+		var createdAt time.Time
+		if rows.Scan(&tenantID, &action, &email, &name, &slug, &createdAt) != nil {
+			continue
+		}
+		if createdAt.After(nextSince) {
+			nextSince = createdAt
+		}
+		sourceLabel := "邮箱自助注册（7 天试用）"
+		if action == "agent.sso_signup" {
+			sourceLabel = "Google 一键注册（7 天试用）"
+		}
+		a.notifyTenantSignupOps(tenantID, name, slug, email, "TRIAL", 7, sourceLabel)
+	}
+	return nextSince
 }

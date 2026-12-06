@@ -16,6 +16,7 @@ import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -360,10 +361,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               ),
             ],
           ),
-          LuminousActionPill(
-            label: AppLocale.tr('刷新', 'Refresh'),
-            icon: Icons.refresh_rounded,
-            palette: KeenChatIconPalettes.overview,
+          KsRefreshIconButton(
+            tooltip: AppLocale.tr('刷新', 'Refresh'),
             loading: _loading,
             onPressed: _loading ? null : _load,
           ),

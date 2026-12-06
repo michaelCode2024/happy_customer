@@ -381,27 +381,112 @@
   else renderDock();
 
   /**
-   * 向 KitSpry Pulse 统一监控端上报 KeenChat 公开门户页的浏览、插件下载与咨询点击事件。
-   * 仅在非坐席后台路径（排除 /console）触发。
+   * 读取并脱敏当前浏览器已登录坐席或租户标识，仅上报掩码后的匿名统计字段。
+   * @returns {{uid: string, account: string}} 脱敏后的访客账户摘要
+   */
+  function resolvePulseIdentity() {
+    const out = { uid: '', account: '' };
+    try {
+      const parseStoredJson = (key) => {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        let val = JSON.parse(raw);
+        if (typeof val === 'string') val = JSON.parse(val);
+        return val && typeof val === 'object' ? val : null;
+      };
+      const maskEmailOrId = (val) => {
+        const s = String(val || '').trim();
+        if (!s) return '';
+        const at = s.indexOf('@');
+        if (at > 0 && at < s.length - 1) {
+          const local = s.slice(0, at);
+          const domain = s.slice(at);
+          if (local.length <= 1) return '*' + domain;
+          if (local.length <= 3) return local.slice(0, 1) + '***' + domain;
+          return local.slice(0, 3) + '***' + domain;
+        }
+        if (/^1[3-9]\d{9}$/.test(s)) {
+          return s.slice(0, 3) + '****' + s.slice(7);
+        }
+        if (s.length <= 2) return s[0] + '*';
+        if (s.length <= 5) return s[0] + '***' + s[s.length - 1];
+        return s.slice(0, 2) + '***' + s.slice(-2);
+      };
+      const agent = parseStoredJson('flutter.tongyu.agent');
+      const tenant = parseStoredJson('flutter.tongyu.tenant');
+      const rawUid = (tenant && tenant.id) || (agent && agent.id) || '';
+      const rawAcc = (agent && (agent.email || agent.displayName)) || (tenant && tenant.slug) || '';
+      if (rawUid) out.uid = String(rawUid).trim().slice(0, 64);
+      if (rawAcc) out.account = maskEmailOrId(rawAcc).slice(0, 64);
+    } catch {}
+    return out;
+  }
+
+  /**
+   * 获取或生成跨标签页复用的访客会话标识（10–32 位）。
+   * @returns {string} 会话标识
+   */
+  function resolvePulseSid() {
+    let sid = '';
+    try {
+      sid = localStorage.getItem('ks_pulse_sid') || sessionStorage.getItem('ks_pulse_sid') || '';
+      if (!sid || sid.length < 10 || sid.length > 32) {
+        sid = (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 16);
+      }
+      localStorage.setItem('ks_pulse_sid', sid);
+      sessionStorage.setItem('ks_pulse_sid', sid);
+    } catch {}
+    return sid;
+  }
+
+  let pulseMaxScrollPct = 0;
+  let pulseVisibleMs = 0;
+  let pulseVisibleStart = document.visibilityState === 'hidden' ? 0 : Date.now();
+  let pulseLeaveSent = false;
+
+  /**
+   * 刷新当前页面最大滚动百分比（0–100）。
+   * @returns {number} 滚动深度百分比
+   */
+  function updateScrollDepth() {
+    try {
+      const doc = document.documentElement;
+      const body = document.body;
+      const scrollTop = window.scrollY || doc.scrollTop || (body && body.scrollTop) || 0;
+      const winH = window.innerHeight || doc.clientHeight || 0;
+      const totalH = Math.max(doc.scrollHeight || 0, (body && body.scrollHeight) || 0, 1);
+      const pct = Math.min(100, Math.max(0, Math.round(((scrollTop + winH) / totalH) * 100)));
+      if (pct > pulseMaxScrollPct) pulseMaxScrollPct = pct;
+    } catch {}
+    return pulseMaxScrollPct;
+  }
+
+  /**
+   * 计算页面累计可见停留秒数。
+   * @returns {number} 停留秒数
+   */
+  function currentDwellSec() {
+    const activeMs = pulseVisibleStart > 0 ? Math.max(0, Date.now() - pulseVisibleStart) : 0;
+    return Math.max(0, Math.round((pulseVisibleMs + activeMs) / 1000));
+  }
+
+  /**
+   * 向 KitSpry Pulse 统一监控端上报 KeenChat 公开门户页的浏览、停留心跳、滚动深度与 CTA 点击事件。
+   * 仅在非坐席后台路径（排除 /console 与 /agent）触发。
    *
    * @param {string} evName 事件类型
    * @param {string} label 目标文案
    * @param {string} target 目标链接或路径
+   * @param {object} [meta] 可选附加业务元数据
    */
-  function reportKeenchatPulse(evName, label, target) {
+  function reportKeenchatPulse(evName, label, target, meta) {
     try {
       const p = location.pathname || '/';
       if (p.indexOf('/console') === 0 || p.indexOf('/agent') === 0) return;
-      let sid = '';
-      try {
-        sid = sessionStorage.getItem('ks_pulse_sid') || '';
-        if (!sid) {
-          sid = Math.random().toString(36).slice(2, 12);
-          sessionStorage.setItem('ks_pulse_sid', sid);
-        }
-      } catch {}
+      const sid = resolvePulseSid();
+      const identity = resolvePulseIdentity();
       const qs = new URLSearchParams(location.search || '');
-      const payload = JSON.stringify({
+      const body = {
         site: location.hostname || 'chat.kitspry.com',
         path: p,
         event: evName,
@@ -410,9 +495,15 @@
         referer: document.referrer || '',
         from: (qs.get('from') || qs.get('ref') || '').trim(),
         utmSource: (qs.get('utm_source') || '').trim(),
-        lang: document.documentElement.lang || 'en',
+        lang: activeLang(),
         sid,
-      });
+        dwellSec: currentDwellSec(),
+        scrollPct: updateScrollDepth(),
+      };
+      if (identity.uid) body.uid = identity.uid;
+      if (identity.account) body.account = identity.account;
+      if (meta && typeof meta === 'object') body.meta = meta;
+      const payload = JSON.stringify(body);
       const url = 'https://kitspry.com/api/pulse/collect';
       if (navigator.sendBeacon) {
         navigator.sendBeacon(url, new Blob([payload], { type: 'text/plain;charset=UTF-8' }));
@@ -422,9 +513,43 @@
     } catch {}
   }
 
+  updateScrollDepth();
   reportKeenchatPulse('page_view', document.title, location.href);
+
+  window.addEventListener('scroll', updateScrollDepth, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (pulseVisibleStart > 0) {
+        pulseVisibleMs += Math.max(0, Date.now() - pulseVisibleStart);
+        pulseVisibleStart = 0;
+      }
+      if (!pulseLeaveSent) {
+        pulseLeaveSent = true;
+        reportKeenchatPulse('page_leave', document.title, location.href);
+      }
+    } else {
+      pulseVisibleStart = Date.now();
+      pulseLeaveSent = false;
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (pulseVisibleStart > 0) {
+      pulseVisibleMs += Math.max(0, Date.now() - pulseVisibleStart);
+      pulseVisibleStart = 0;
+    }
+    if (!pulseLeaveSent) {
+      pulseLeaveSent = true;
+      reportKeenchatPulse('page_leave', document.title, location.href);
+    }
+  });
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      reportKeenchatPulse('heartbeat', document.title, location.href);
+    }
+  }, 20000);
+
   document.addEventListener('click', (ev) => {
-    const el = ev.target && ev.target.closest ? ev.target.closest('a,button,[data-open]') : null;
+    const el = ev.target && ev.target.closest ? ev.target.closest('a,button,[data-open],[data-cta]') : null;
     if (!el) return;
     if (el.hasAttribute('data-open') && el.dataset.skipClick !== '1') {
       reportKeenchatPulse('consult_open', 'KeenChat Support Widget', '#consult');
@@ -436,6 +561,15 @@
       reportKeenchatPulse('plugin_download', txt || href, href);
     } else if (/spaceiax\.com\/(pay\/|dashboard|docs)/i.test(href)) {
       reportKeenchatPulse('checkout_click', txt || href, href);
+    } else if (
+      el.hasAttribute('data-cta') ||
+      el.classList.contains('entry-card') ||
+      el.classList.contains('btn') ||
+      el.classList.contains('button') ||
+      /\/(console|downloads|docs|help)|#pricing|kitspry\.com/i.test(href)
+    ) {
+      const target = href || el.getAttribute('data-cta') || txt || '#cta';
+      reportKeenchatPulse('cta_click', txt || target, target);
     }
   });
 })();

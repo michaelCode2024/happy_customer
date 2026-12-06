@@ -3,15 +3,23 @@ package server
 import (
 	"bytes"
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/tongyu/tongyu/internal/auth"
+	"fmt"
+	"html"
 	"net/http"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/tongyu/tongyu/internal/auth"
+	"github.com/tongyu/tongyu/internal/telegram"
 )
 
 type quotaReader interface {
@@ -346,4 +354,224 @@ func (a *API) reserveAIQuota(ctx context.Context, id uuid.UUID) (func(bool), err
 			}
 		}
 	}, nil
+}
+
+// checkExpiringTrialsOps 扫描 24 小时内即将到期或刚到期的试用租户并推送 12 小时冷却提醒。
+func (a *API) checkExpiringTrialsOps(ctx context.Context) {
+	if a == nil || a.db == nil || a.ops == nil || !a.ops.Enabled() {
+		return
+	}
+	qCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	rows, err := a.db.Query(qCtx, `
+		select t.id, t.name, t.slug, s.trial_ends_at
+		  from tenant_subscription s
+		  join tenant t on t.id = s.tenant_id
+		 where t.status = 'ACTIVE'
+		   and s.plan = 'TRIAL'
+		   and s.status = 'ACTIVE'
+		   and s.trial_ends_at is not null
+		   and s.trial_ends_at <= now() + interval '24 hours'
+		   and s.trial_ends_at >= now() - interval '72 hours'
+		 order by s.trial_ends_at asc
+		 limit 20`)
+	if err != nil {
+		return
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var tenantID uuid.UUID
+		var name, slug string
+		var trialEnds time.Time
+		if rows.Scan(&tenantID, &name, &slug, &trialEnds) != nil {
+			continue
+		}
+		expired := !trialEnds.After(time.Now().UTC())
+		bjEnd := trialEnds.UTC().Add(8 * time.Hour).Format("2006-01-02 15:04:05")
+		title := "⏳ 【KeenChat｜免费试用即将到期】"
+		banner := "试用期将在 24 小时内结束，可跟进转化付费套餐"
+		if expired {
+			title = "⏰ 【KeenChat｜免费试用已到期】"
+			banner = "试用期已届满，当前租户坐席发送已锁定等待续费"
+		}
+		a.notifyOpsAsync(telegram.OpsAlert{
+			Title:  title,
+			Banner: banner,
+			Lines: []string{
+				"• <b>所属系统：</b>KeenChat AI 客服（<code>chat.kitspry.com</code>）",
+				fmt.Sprintf("• <b>企业租户：</b>%s（<code>%s</code>）", html.EscapeString(name), html.EscapeString(slug)),
+				"",
+				fmt.Sprintf("• <b>到期时间：</b><code>%s</code>（北京时间）", bjEnd),
+				fmt.Sprintf("• <b>告警时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
+			},
+			ButtonText:      "🔎 打开平台台查看",
+			ButtonURL:       a.cfg.PublicBaseURL + "/console/?surface=platform",
+			AlertKey:        "keenchat:trial:" + tenantID.String(),
+			CooldownSeconds: 43200,
+		})
+	}
+}
+
+// opsSummaryPayload 定义向 Pulse 21:00 晚报暴露的 KeenChat 每日运营统计结构。
+type opsSummaryPayload struct {
+	OK                bool           `json:"ok"`
+	Project           string         `json:"project"`
+	Day               string         `json:"day"`
+	NewUsersToday     int            `json:"newUsersToday"`
+	PaidOrdersToday   int            `json:"paidOrdersToday"`
+	PaidAmountSummary string         `json:"paidAmountSummary"`
+	PendingCount      int            `json:"pendingCount"`
+	Extra             map[string]any `json:"extra,omitempty"`
+}
+
+// internalOpsSummary 提供给 kitspry-pulse 21:00 全矩阵晚报汇总使用的只读统计接口。
+// 通过 x-ops-bridge-key 请求头与 OPS_BRIDGE_SECRET 做常量时间校验鉴权。
+func (a *API) internalOpsSummary(w http.ResponseWriter, r *http.Request) {
+	expected := strings.TrimSpace(a.cfg.Telegram.OpsBridgeSecret)
+	provided := strings.TrimSpace(r.Header.Get("x-ops-bridge-key"))
+	if expected == "" || subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) != 1 {
+		failCode(w, http.StatusUnauthorized, "OPS_UNAUTHORIZED", "无权访问内部运营汇总接口")
+		return
+	}
+
+	bjLoc := time.FixedZone("CST", 8*3600)
+	nowBJ := time.Now().In(bjLoc)
+	dayStr := strings.TrimSpace(r.URL.Query().Get("day"))
+	var targetBJ time.Time
+	if dayStr == "" {
+		targetBJ = time.Date(nowBJ.Year(), nowBJ.Month(), nowBJ.Day(), 0, 0, 0, 0, bjLoc)
+		dayStr = targetBJ.Format("2006-01-02")
+	} else {
+		parsed, err := time.ParseInLocation("2006-01-02", dayStr, bjLoc)
+		if err != nil {
+			fail(w, http.StatusBadRequest, "day 参数格式必须为 YYYY-MM-DD")
+			return
+		}
+		targetBJ = parsed
+	}
+	dayStartUTC := targetBJ.UTC()
+	dayEndUTC := targetBJ.Add(24 * time.Hour).UTC()
+
+	summary := opsSummaryPayload{
+		OK:                true,
+		Project:           "keenchat",
+		Day:               dayStr,
+		PaidAmountSummary: "$0.00",
+		Extra:             map[string]any{},
+	}
+	if a.db == nil {
+		respond(w, http.StatusOK, summary)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
+	defer cancel()
+
+	_ = a.db.QueryRow(ctx, `
+		select count(*)::int from tenant
+		 where created_at >= $1 and created_at < $2`,
+		dayStartUTC, dayEndUTC).Scan(&summary.NewUsersToday)
+
+	var activeTenants, conversationsToday, messagesToday, openConversations, trialExpiringCount int
+	_ = a.db.QueryRow(ctx, `select count(*)::int from tenant where status = 'ACTIVE'`).Scan(&activeTenants)
+	_ = a.db.QueryRow(ctx, `
+		select count(*)::int from conversation
+		 where created_at >= $1 and created_at < $2`,
+		dayStartUTC, dayEndUTC).Scan(&conversationsToday)
+	_ = a.db.QueryRow(ctx, `
+		select count(*)::int from message
+		 where created_at >= $1 and created_at < $2 and not is_private`,
+		dayStartUTC, dayEndUTC).Scan(&messagesToday)
+	_ = a.db.QueryRow(ctx, `select count(*)::int from conversation where status <> 'RESOLVED'`).Scan(&openConversations)
+	_ = a.db.QueryRow(ctx, `
+		select count(*)::int from tenant_subscription
+		 where plan = 'TRIAL' and status = 'ACTIVE'
+		   and trial_ends_at is not null and trial_ends_at <= now() + interval '24 hours'`).Scan(&trialExpiringCount)
+
+	// 统计当日已支付升级订单与各币种实付金额。
+	coinTotals := make(map[string]float64)
+	catalogPrices := make(map[string]float64)
+	for _, item := range a.checkoutCatalog() {
+		if p, err := strconv.ParseFloat(item.PriceUSD, 64); err == nil {
+			catalogPrices[item.Plan] = p
+		}
+	}
+	paidRows, err := a.db.Query(ctx, `
+		select detail from audit_log
+		 where action = 'checkout.paid'
+		   and created_at >= $1 and created_at < $2`,
+		dayStartUTC, dayEndUTC)
+	if err == nil {
+		defer paidRows.Close()
+		for paidRows.Next() {
+			var raw []byte
+			if paidRows.Scan(&raw) != nil {
+				continue
+			}
+			var d struct {
+				Plan         string `json:"plan"`
+				Months       int    `json:"months"`
+				Coin         string `json:"coin"`
+				ActualAmount string `json:"actualAmount"`
+			}
+			if json.Unmarshal(raw, &d) != nil {
+				continue
+			}
+			summary.PaidOrdersToday++
+			coin := strings.ToUpper(strings.TrimSpace(d.Coin))
+			if coin == "" {
+				coin = "USD"
+			}
+			amt, parseErr := strconv.ParseFloat(strings.TrimSpace(d.ActualAmount), 64)
+			if parseErr != nil || amt <= 0 {
+				if unit, ok := catalogPrices[strings.ToUpper(strings.TrimSpace(d.Plan))]; ok {
+					m := d.Months
+					if m <= 0 {
+						m = 1
+					}
+					if strings.ToUpper(strings.TrimSpace(d.Plan)) == "STARTER" {
+						amt = unit * float64(m)
+					} else {
+						amt = unit * float64((m+11)/12)
+					}
+				}
+			}
+			if amt > 0 {
+				coinTotals[coin] += amt
+			}
+		}
+	}
+	if len(coinTotals) > 0 {
+		coins := make([]string, 0, len(coinTotals))
+		for c := range coinTotals {
+			coins = append(coins, c)
+		}
+		sort.Strings(coins)
+		parts := make([]string, 0, len(coins))
+		for _, c := range coins {
+			parts = append(parts, fmt.Sprintf("%.2f %s", coinTotals[c], c))
+		}
+		summary.PaidAmountSummary = strings.Join(parts, " + ")
+	}
+
+	_ = a.db.QueryRow(ctx, `
+		select count(distinct detail->>'mchOrderNo')::int
+		  from audit_log c
+		 where c.action = 'checkout.created'
+		   and c.created_at >= now() - interval '48 hours'
+		   and coalesce(c.detail->>'mchOrderNo', '') <> ''
+		   and not exists (
+		       select 1 from audit_log p
+		        where p.action = 'checkout.paid'
+		          and p.detail->>'mchOrderNo' = c.detail->>'mchOrderNo'
+		   )`).Scan(&summary.PendingCount)
+
+	summary.Extra = map[string]any{
+		"activeTenants":      activeTenants,
+		"conversationsToday": conversationsToday,
+		"messagesToday":      messagesToday,
+		"openConversations":  openConversations,
+		"trialExpiringCount": trialExpiringCount,
+	}
+	respond(w, http.StatusOK, summary)
 }

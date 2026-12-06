@@ -5,6 +5,7 @@ import 'package:tongyu_agent_console/src/ui/channels_preview_widgets.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 import 'package:flutter/services.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
@@ -1634,10 +1635,9 @@ class _AutomationPageState extends State<AutomationPage> {
           Expanded(
               child: _description(
                   '当前入口最近的 100 个会话，包括已结束会话。点击会话查看历史，接待与回复请进入消息工作台。')),
-          IconButton(
+          KsRefreshIconButton(
               tooltip: '刷新会话',
-              onPressed: _loadMessages,
-              icon: const Icon(Icons.refresh))
+              onPressed: _loadMessages)
         ]),
         if (_messages.isEmpty)
           const Padding(padding: EdgeInsets.all(32), child: Text('此渠道还没有访客会话')),
@@ -1831,11 +1831,9 @@ class _AutomationPageState extends State<AutomationPage> {
                 onChanged: (v) => _change('enabled', v),
               ),
               const SizedBox(width: 8),
-              LuminousActionPill(
-                label: '刷新',
-                icon: Icons.refresh_rounded,
-                palette: KeenChatIconPalettes.ai,
-                compact: true,
+              KsRefreshIconButton(
+                tooltip: '刷新配置',
+                loading: _loading,
                 onPressed: _loading || _saving || _inbox == null
                     ? null
                     : () => _load(_inbox!),
@@ -2066,12 +2064,12 @@ class _AutomationPageState extends State<AutomationPage> {
                           : _dirty
                               ? '保存修改'
                               : '已保存')),
-                  IconButton(
+                  KsRefreshIconButton(
                       tooltip: '刷新配置',
+                      loading: _loading,
                       onPressed: _loading || _saving || _inbox == null
                           ? null
-                          : () => _load(_inbox!),
-                      icon: const Icon(Icons.refresh))
+                          : () => _load(_inbox!))
                 ]),
             body: _loading
                 ? const Center(child: CircularProgressIndicator())

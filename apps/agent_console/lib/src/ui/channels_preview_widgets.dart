@@ -3,6 +3,7 @@ import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 
 /// 访客预览舞台当前展示的终端形态。
@@ -2112,10 +2113,10 @@ class _ChannelHistoryDialogState extends State<ChannelHistoryDialog> {
               ),
             ),
           ),
-          IconButton(
+          KsRefreshIconButton(
             tooltip: AppLocale.tr('刷新', 'Refresh'),
+            loading: _loading,
             onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded, size: 18),
           ),
         ],
       ),

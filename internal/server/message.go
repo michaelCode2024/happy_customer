@@ -133,6 +133,7 @@ func (a *API) appendMessage(ctx context.Context, tenantID, conversationID uuid.U
 		return messageView{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	var pendingQuotaAlert *quotaAlertPending
 	if !in.Private && messageType != "EVENT" && messageType != "SYSTEM" && messageType != "RATING" {
 		if in.ClientMessageID != "" {
 			if existing, e := a.findByClientMessageIDWith(ctx, tx, conversationID, in.ClientMessageID); e == nil {
@@ -144,7 +145,10 @@ func (a *API) appendMessage(ctx context.Context, tenantID, conversationID uuid.U
 		}
 		// 访客端新留言不受套餐到期或月消息额度拦截，确保商机客资完整入库；坐席与机器人回复继续执行套餐与额度校验。
 		if in.SenderType != "VISITOR" {
-			if err = a.checkAndBumpMonthlyQuota(ctx, tx, tenantID); err != nil {
+			pendingQuotaAlert, err = a.checkAndBumpMonthlyQuotaWithAlert(ctx, tx, tenantID)
+			if err != nil {
+				_ = tx.Rollback(ctx)
+				a.dispatchQuotaOpsAlert(pendingQuotaAlert)
 				return messageView{}, err
 			}
 		}
@@ -360,6 +364,7 @@ func (a *API) appendMessage(ctx context.Context, tenantID, conversationID uuid.U
 	if err := tx.Commit(ctx); err != nil {
 		return messageView{}, err
 	}
+	a.dispatchQuotaOpsAlert(pendingQuotaAlert)
 	// Attachments are linked inside the transaction but read back after it, so
 	// the response and the realtime event both carry the download URLs. Without
 	// this the sender of an image would receive a message with no picture.

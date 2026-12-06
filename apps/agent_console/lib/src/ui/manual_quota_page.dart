@@ -5,6 +5,7 @@ import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 import '../platform/platform_controller.dart';
 import '../api/api_exception.dart';
 import '../util/labels.dart';
@@ -162,10 +163,10 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
           Text(widget.history ? '追溯额度调整前后、操作者与原因' : '企业服务与额度统一管理',
               style: theme.textTheme.bodySmall)
         ])),
-        IconButton(
+        KsRefreshIconButton(
             tooltip: '刷新额度',
-            onPressed: _loading ? null : () => _load(),
-            icon: const Icon(Icons.refresh))
+            loading: _loading,
+            onPressed: _loading ? null : () => _load())
       ]),
       const SizedBox(height: 12),
       if (!widget.history) ...[

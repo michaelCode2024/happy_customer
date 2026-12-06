@@ -3,6 +3,7 @@ import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 
 import 'package:tongyu_agent_console/src/platform/platform_models.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
@@ -109,10 +110,9 @@ class _TenantTableState extends State<TenantTable> {
                 ),
               ),
               const SizedBox(width: 8),
-              IconButton(
+              KsRefreshIconButton(
                 tooltip: '刷新',
                 onPressed: widget.onRefresh,
-                icon: const Icon(Icons.refresh),
               ),
             ],
           ),

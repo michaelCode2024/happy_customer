@@ -6,7 +6,7 @@ import (
 )
 
 // TestCheckoutCatalogDefaults verifies that the default self-service checkout catalog
-// exposes Starter ($399/mo), Growth ($3,999/yr), and Enterprise ($9,999/yr) tiers aligned with KitSpry.
+// exposes Starter ($79/mo), Growth ($799/yr), and Enterprise ($2,499/yr) tiers aligned with KitSpry.
 func TestCheckoutCatalogDefaults(t *testing.T) {
 	a := &API{}
 	catalog := a.checkoutCatalog()
@@ -14,9 +14,9 @@ func TestCheckoutCatalogDefaults(t *testing.T) {
 		t.Fatalf("expected 3 catalog items, got %d", len(catalog))
 	}
 	wantPrice := map[string]string{
-		"STARTER":    "399",
-		"GROWTH":     "3999",
-		"ENTERPRISE": "9999",
+		"STARTER":    "79",
+		"GROWTH":     "799",
+		"ENTERPRISE": "2499",
 	}
 	wantCycle := map[string]string{
 		"STARTER":    "monthly",
@@ -32,14 +32,14 @@ func TestCheckoutCatalogDefaults(t *testing.T) {
 		}
 	}
 
-	if m, total, err := calculateCheckoutAmount(catalog[0], 1); err != nil || m != 1 || total != 399 {
-		t.Fatalf("starter 1m = (%d, %v, %v), want (1, 399, nil)", m, total, err)
+	if m, total, err := calculateCheckoutAmount(catalog[0], 1); err != nil || m != 1 || total != 79 {
+		t.Fatalf("starter 1m = (%d, %v, %v), want (1, 79, nil)", m, total, err)
 	}
-	if m, total, err := calculateCheckoutAmount(catalog[1], 1); err != nil || m != 12 || total != 3999 {
-		t.Fatalf("growth annual normalization = (%d, %v, %v), want (12, 3999, nil)", m, total, err)
+	if m, total, err := calculateCheckoutAmount(catalog[1], 1); err != nil || m != 12 || total != 799 {
+		t.Fatalf("growth annual normalization = (%d, %v, %v), want (12, 799, nil)", m, total, err)
 	}
-	if m, total, err := calculateCheckoutAmount(catalog[2], 12); err != nil || m != 12 || total != 9999 {
-		t.Fatalf("enterprise 1y = (%d, %v, %v), want (12, 9999, nil)", m, total, err)
+	if m, total, err := calculateCheckoutAmount(catalog[2], 12); err != nil || m != 12 || total != 2499 {
+		t.Fatalf("enterprise 1y = (%d, %v, %v), want (12, 2499, nil)", m, total, err)
 	}
 }
 

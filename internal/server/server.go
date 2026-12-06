@@ -35,6 +35,7 @@ type API struct {
 	store      storage.Store
 	webhooks   *webhook.Dispatcher
 	telegram   *telegram.Bridge
+	ops        *telegram.OpsClient
 	checkout   *checkout.Client
 	widgetRate *ratelimit.Limiter
 	loginRate  *ratelimit.Limiter
@@ -109,6 +110,12 @@ func New(cfg config.Config, db *pgxpool.Pool, logger *slog.Logger) (*API, error)
 		ForumTopics:   cfg.Telegram.ForumTopics,
 		Bidirectional: cfg.Edition != "lite",
 	}, api.handleTelegramReply, logger)
+	api.ops = telegram.NewOpsClient(telegram.OpsConfig{
+		BridgeURL:    cfg.Telegram.OpsBridgeURL,
+		BridgeSecret: cfg.Telegram.OpsBridgeSecret,
+		BotToken:     cfg.Telegram.OpsTGBotToken,
+		ChatID:       cfg.Telegram.OpsTGChatID,
+	}, logger)
 	api.checkout = checkout.NewClient(checkout.Config{
 		BaseURL:         cfg.Checkout.BaseURL,
 		MerchantKey:     cfg.Checkout.MerchantKey,
@@ -132,6 +139,7 @@ func (a *API) Run(ctx context.Context) {
 	go a.receptionLoop(ctx)
 	go a.idleCloseLoop(ctx)
 	go a.StartGroupRoomCleanup(ctx)
+	go a.opsWatcherLoop(ctx)
 }
 
 func (a *API) Handler() http.Handler {
@@ -184,6 +192,7 @@ func (a *API) registerSystem(mux *http.ServeMux) {
 	mux.HandleFunc("GET /ready", a.ready)
 	mux.HandleFunc("GET /api/v1/meta", a.meta)
 	mux.HandleFunc("GET /api/v1/checkout/plans", a.publicCheckoutPlans)
+	mux.HandleFunc("GET /api/v1/internal/ops-summary", a.internalOpsSummary)
 	mux.HandleFunc("POST /api/v1/webhooks/checkout", a.checkoutWebhook)
 	mux.HandleFunc("POST /api/v1/integrations/telegram/webhook", a.telegramGlobalWebhook)
 	mux.HandleFunc("POST /api/v1/integrations/telegram/webhook/{tenantId}", a.telegramTenantWebhook)
@@ -250,3 +259,17 @@ func init() {
 
 // newID is a small helper that keeps handler code readable.
 func newID() uuid.UUID { return uuid.New() }
+
+// notifyOpsAsync 异步投递统一私密运营 Telegram 卡片，不阻塞主请求与数据库事务生命周期。
+func (a *API) notifyOpsAsync(alert telegram.OpsAlert) {
+	if a == nil || a.ops == nil || !a.ops.Enabled() {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if _, err := a.ops.Notify(ctx, alert); err != nil && a.logger != nil {
+			a.logger.Warn("ops telegram notify failed", "title", alert.Title, "error", err)
+		}
+	}()
+}

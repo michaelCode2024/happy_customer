@@ -6,6 +6,7 @@ import 'package:tongyu_agent_console/src/util/labels.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 
 /// 共用素材在企业内管理，消息编辑器使用同一份常用回复与标签数据。
 ///
@@ -1113,13 +1114,10 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                   onSelected: (i) => setState(() => _activeTab = i),
                 ),
                 if (!widget.embedded)
-                  LuminousActionPill(
-                    label: '刷新素材',
-                    icon: Icons.refresh_rounded,
-                    palette: KeenChatIconPalettes.overview,
+                  KsRefreshIconButton(
+                    tooltip: '刷新素材',
                     loading: _loading,
-                    compact: true,
-                    onPressed: _load,
+                    onPressed: _loading ? null : _load,
                   ),
               ],
             ),

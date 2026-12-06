@@ -9,6 +9,7 @@ import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/platform_account_page.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/platform/tenant_detail.dart';
@@ -1106,10 +1107,9 @@ class _PlatformSessionFooter extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
+        KsRefreshIconButton(
           tooltip: server.isEmpty ? '刷新当前页' : '刷新当前页\n$server',
           onPressed: onRefresh,
-          icon: const Icon(Icons.refresh, size: 20),
         ),
         IconButton(
           tooltip: '切换到客服登录',
@@ -1261,11 +1261,9 @@ class _PlatformTopBar extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
-              LuminousActionPill(
-                label: AppLocale.tr('刷新', 'Refresh'),
-                icon: Icons.refresh_rounded,
-                palette: palettes[section] ?? KeenChatIconPalettes.overview,
-                compact: true,
+              KsRefreshIconButton(
+                tooltip: AppLocale.tr('刷新', 'Refresh'),
+                loading: busy,
                 onPressed: busy ? null : onRefresh,
               ),
               if (onCreateTenant != null)

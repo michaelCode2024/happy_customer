@@ -13,6 +13,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 
 class GroupsPage extends StatefulWidget {
   const GroupsPage({super.key, required this.session});
@@ -580,12 +581,11 @@ class _GroupsPageState extends State<GroupsPage> {
               const SizedBox(width: 8),
               if (groups.isNotEmpty) WorkspaceTag(text: '${groups.length}'),
               const Spacer(),
-              IconButton(
+              KsRefreshIconButton(
                   tooltip: '刷新群聊',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: refresh,
-                  icon: const Icon(Icons.refresh_rounded, size: 18)),
-              const SizedBox(width: 4),
+                  size: 34,
+                  onPressed: refresh),
+              const SizedBox(width: 6),
               LuminousGradientButton(
                 label: '建群',
                 icon: Icons.add_rounded,

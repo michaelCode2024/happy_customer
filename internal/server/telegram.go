@@ -5,6 +5,8 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"html"
 	"net/http"
 	"os"
 	"strings"
@@ -78,7 +80,7 @@ func (a *API) tenantTelegramOnline(ctx context.Context, tenantID uuid.UUID) bool
 }
 
 func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conversationID uuid.UUID, view messageView) {
-	if a.telegram == nil || view.Private {
+	if view.Private {
 		return
 	}
 	content := strings.TrimSpace(view.Content)
@@ -88,30 +90,54 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 	if content == "" {
 		return
 	}
+	hasOps := a.ops != nil && a.ops.Enabled()
+	if a.telegram == nil && !hasOps {
+		return
+	}
 	bgCtx := context.WithoutCancel(ctx)
 	go func() {
 		notifyCtx, cancel := context.WithTimeout(bgCtx, 15*time.Second)
 		defer cancel()
 
-		creds := a.loadTenantTelegramCreds(notifyCtx, tenantID)
-		if !creds.Active() && !a.isGlobalTelegramFallbackTenant(notifyCtx, tenantID) {
+		var creds telegram.BotCredentials
+		bridgeActive := false
+		if a.telegram != nil {
+			creds = a.loadTenantTelegramCreds(notifyCtx, tenantID)
+			bridgeActive = creds.Active() || a.isGlobalTelegramFallbackTenant(notifyCtx, tenantID)
+		}
+		if !bridgeActive && !hasOps {
 			return
 		}
 
-		var inboxName, visitorName, visitorEmail, source, referrer string
+		var tenantSlug, tenantName, inboxPublicKey, inboxName, visitorName, visitorEmail, visitorExtID, source, referrer string
+		var visitorID uuid.UUID
 		err := a.db.QueryRow(notifyCtx, `
-			select coalesce(i.name, ''),
+			select lower(coalesce(t.slug, '')),
+			       coalesce(t.name, ''),
+			       lower(coalesce(i.public_key, '')),
+			       coalesce(i.name, ''),
+			       v.id,
 			       coalesce(v.display_name, ''),
 			       coalesce(v.email, ''),
+			       coalesce(v.external_id, ''),
 			       coalesce(c.source, 'WEB'),
 			       coalesce(v.custom_attributes ->> 'referrer', '')
 			  from conversation c
+			  join tenant t on t.id = c.tenant_id
 			  join inbox i on i.id = c.inbox_id
 			  join visitor v on v.id = c.visitor_id
 			 where c.id = $1 and c.tenant_id = $2`, conversationID, tenantID).
-			Scan(&inboxName, &visitorName, &visitorEmail, &source, &referrer)
+			Scan(&tenantSlug, &tenantName, &inboxPublicKey, &inboxName, &visitorID, &visitorName, &visitorEmail, &visitorExtID, &source, &referrer)
 		if err != nil {
 			a.logger.Warn("telegram context lookup failed", "error", err)
+			return
+		}
+
+		if hasOps && isLHCTenantOrSite(tenantSlug, tenantName, inboxPublicKey, inboxName, referrer) {
+			a.notifyLHCVisitorOps(conversationID, visitorID, inboxName, visitorName, visitorEmail, visitorExtID, source, referrer, content)
+		}
+
+		if !bridgeActive || a.telegram == nil {
 			return
 		}
 		a.telegram.NotifyVisitor(notifyCtx, creds, telegram.VisitorNotice{
@@ -126,6 +152,80 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 			ConsoleURL:     a.cfg.PublicBaseURL + "/console/?surface=agent",
 		})
 	}()
+}
+
+// isLHCTenantOrSite 判断访客会话是否属于皇冠六合（maxlhc / maxlhc.com）租户或站点。
+func isLHCTenantOrSite(tenantSlug, tenantName, inboxPublicKey, inboxName, referrer string) bool {
+	fields := []string{
+		strings.ToLower(strings.TrimSpace(tenantSlug)),
+		strings.ToLower(strings.TrimSpace(tenantName)),
+		strings.ToLower(strings.TrimSpace(inboxPublicKey)),
+		strings.ToLower(strings.TrimSpace(inboxName)),
+		strings.ToLower(strings.TrimSpace(referrer)),
+	}
+	for _, f := range fields {
+		if strings.Contains(f, "maxlhc") || strings.Contains(f, "lhc") || strings.Contains(f, "六合") {
+			return true
+		}
+	}
+	return false
+}
+
+// notifyLHCVisitorOps 将 maxlhc 访客在线客服新消息推送至统一私密运营频道，并按会话执行 120 秒冷却防刷屏。
+func (a *API) notifyLHCVisitorOps(conversationID, visitorID uuid.UUID, inboxName, visitorName, visitorEmail, visitorExtID, source, referrer, content string) {
+	if a.ops == nil || !a.ops.Enabled() {
+		return
+	}
+	displayVisitor := strings.TrimSpace(visitorName)
+	if displayVisitor == "" || strings.HasPrefix(strings.ToLower(displayVisitor), "visitor") {
+		displayVisitor = "访客 #" + conversationID.String()[:6]
+	} else {
+		displayVisitor = telegram.MaskAccount(displayVisitor)
+	}
+	if maskedExt := telegram.MaskAccount(visitorExtID); maskedExt != "" {
+		displayVisitor += "（" + maskedExt + "）"
+	} else if maskedEmail := telegram.MaskEmail(visitorEmail); maskedEmail != "" {
+		displayVisitor += "（" + maskedEmail + "）"
+	}
+
+	channelLabel := strings.ToUpper(strings.TrimSpace(source))
+	if channelLabel == "" {
+		channelLabel = "WEB"
+	}
+	if strings.TrimSpace(inboxName) != "" {
+		channelLabel += " · " + strings.TrimSpace(inboxName)
+	}
+
+	cooldownKey := "lhc:cs:" + conversationID.String()
+	if visitorID != uuid.Nil {
+		cooldownKey = "lhc:cs:" + conversationID.String() + ":" + visitorID.String()
+	}
+
+	summary := telegram.SanitizeOpsText(content, 120)
+	if summary == "" {
+		summary = "（多媒体消息）"
+	}
+	lines := []string{
+		"• <b>所属系统：</b>LHC 在线客服（<code>maxlhc.com</code>）",
+		fmt.Sprintf("• <b>访客标识：</b>%s", html.EscapeString(displayVisitor)),
+		"",
+		fmt.Sprintf("• <b>接入通道：</b><code>%s</code>", html.EscapeString(channelLabel)),
+		fmt.Sprintf("• <b>消息摘要：</b>%s", html.EscapeString(summary)),
+		fmt.Sprintf("• <b>咨询时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
+	}
+	if ref := strings.TrimSpace(referrer); ref != "" {
+		lines = append(lines[:3], append([]string{fmt.Sprintf("• <b>来源页面：</b><code>%s</code>", html.EscapeString(telegram.SanitizeOpsText(ref, 100)))}, lines[3:]...)...)
+	}
+
+	a.notifyOpsAsync(telegram.OpsAlert{
+		Title:           "💬 【LHC｜在线客服新消息】",
+		Banner:          "maxlhc.com 访客发来在线客服咨询",
+		Lines:           lines,
+		ButtonText:      "🎧 打开客服工作台",
+		ButtonURL:       a.cfg.PublicBaseURL + "/console/?surface=agent",
+		AlertKey:        cooldownKey,
+		CooldownSeconds: 120,
+	})
 }
 
 func (a *API) handleTelegramReply(ctx context.Context, conversationID uuid.UUID, senderName, content string, isPrivate bool, resolve bool) error {

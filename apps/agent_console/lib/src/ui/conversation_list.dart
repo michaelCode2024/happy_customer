@@ -9,6 +9,7 @@ import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
 
@@ -162,15 +163,12 @@ class _ConversationListPanelState extends State<ConversationListPanel> {
                           child: _CountPill(count: workbench.unread),
                         ),
                       ),
-                    IconButton(
+                    const SizedBox(width: 4),
+                    KsRefreshIconButton(
                       tooltip: '刷新',
-                      iconSize: 17,
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints:
-                          const BoxConstraints(minWidth: 28, minHeight: 28),
+                      size: 32,
+                      iconSize: 15,
                       onPressed: () => workbench.refreshConversations(),
-                      icon: const Icon(Icons.refresh_rounded),
                     ),
                   ],
                 ),

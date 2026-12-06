@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
@@ -157,11 +158,10 @@ class _StatsPageState extends State<StatsPage> {
                 ),
                 const SizedBox(width: 10),
               ],
-              LuminousActionPill(
-                label: '刷新',
-                icon: Icons.refresh_rounded,
-                palette: KeenChatIconPalettes.analytics,
-                onPressed: _load,
+              KsRefreshIconButton(
+                tooltip: '刷新统计',
+                loading: _loading,
+                onPressed: _loading ? null : _load,
               ),
             ],
           ),

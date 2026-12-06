@@ -5,6 +5,7 @@ import 'package:tongyu_agent_console/src/util/labels.dart';
 import 'package:tongyu_agent_console/src/ui/support_assets_page.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
@@ -374,10 +375,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              LuminousActionPill(
-                label: '刷新',
-                icon: Icons.refresh_rounded,
-                palette: KeenChatIconPalettes.knowledge,
+              KsRefreshIconButton(
+                tooltip: '刷新',
+                loading: _tab == 0 && _loading,
                 onPressed: _tab == 0
                     ? (_loading ? null : _load)
                     : () => setState(() => _assetsRefreshTick++),
