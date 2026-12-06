@@ -10,6 +10,9 @@ enum LoginHeroKind { agent, platform }
 
 /// KitSpry (https://kitspry.com/) Luminous Light 统一登录门面：
 /// 清透淡紫白画布 (#FAF8FF) + 极光柔和径向光晕 + 磨砂玻璃顶栏 + 20px 纯白弥散阴影卡片。
+///
+/// [showGoogleSignInFooter] 控制是否在卡片底部追加「其他登录方式」与 Google 快捷图标；
+/// 平台运营台已收口为纯 Google 登录时可传 false，避免与主按钮重复展示。
 class LoginShell extends StatefulWidget {
   const LoginShell({
     super.key,
@@ -21,6 +24,7 @@ class LoginShell extends StatefulWidget {
     this.heroKind = LoginHeroKind.agent,
     this.onSurfaceSwitch,
     this.supportOrigin,
+    this.showGoogleSignInFooter = true,
   });
 
   final IconData icon;
@@ -31,6 +35,9 @@ class LoginShell extends StatefulWidget {
   final LoginHeroKind heroKind;
   final VoidCallback? onSurfaceSwitch;
   final String Function()? supportOrigin;
+
+  /// 是否在卡片底部展示第三方登录入口区块。
+  final bool showGoogleSignInFooter;
 
   @override
   State<LoginShell> createState() => _LoginShellState();
@@ -153,6 +160,8 @@ class _LoginShellState extends State<LoginShell> {
                                     subtitle: widget.subtitle,
                                     onSurfaceSwitch: widget.onSurfaceSwitch,
                                     supportOrigin: widget.supportOrigin,
+                                    showGoogleSignInFooter:
+                                        widget.showGoogleSignInFooter,
                                     child: widget.child,
                                   ),
                                   const SizedBox(height: 20),
@@ -193,6 +202,7 @@ class _KitSpryLoginCard extends StatelessWidget {
     required this.onSurfaceSwitch,
     required this.child,
     this.supportOrigin,
+    this.showGoogleSignInFooter = true,
   });
 
   final ThemeData theme;
@@ -202,6 +212,7 @@ class _KitSpryLoginCard extends StatelessWidget {
   final VoidCallback? onSurfaceSwitch;
   final Widget child;
   final String Function()? supportOrigin;
+  final bool showGoogleSignInFooter;
 
   @override
   Widget build(BuildContext context) {
@@ -315,27 +326,32 @@ class _KitSpryLoginCard extends StatelessWidget {
             ),
             child: AutofillGroup(child: child),
           ),
-          if (canOpenWebsite) ...[
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                const Expanded(child: Divider(color: Color(0xFFE2E7FF), height: 1)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    AppLocale.tr('其他登录方式', 'Other sign-in methods'),
-                    style: const TextStyle(
-                      fontFamily: 'SportsChinese',
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF8492A6),
+          if (canOpenWebsite && showGoogleSignInFooter) ...[
+            if (!platform) ...[
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  const Expanded(
+                      child: Divider(color: Color(0xFFE2E7FF), height: 1)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      AppLocale.tr('其他登录方式', 'Other sign-in methods'),
+                      style: const TextStyle(
+                        fontFamily: 'SportsChinese',
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF8492A6),
+                      ),
                     ),
                   ),
-                ),
-                const Expanded(child: Divider(color: Color(0xFFE2E7FF), height: 1)),
-              ],
-            ),
-            const SizedBox(height: 14),
+                  const Expanded(
+                      child: Divider(color: Color(0xFFE2E7FF), height: 1)),
+                ],
+              ),
+              const SizedBox(height: 14),
+            ] else
+              const SizedBox(height: 20),
             Center(
               child: Tooltip(
                 message: 'Google',
