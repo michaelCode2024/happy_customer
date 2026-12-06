@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -8,6 +9,8 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/url"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -358,6 +361,7 @@ func (a *API) fulfillCheckoutOrder(ctx context.Context, mchOrderNo, orderNo, coi
 		Type: "subscription.updated", TenantID: tenantID.String(), Data: map[string]any{"plan": matched.Plan, "status": "ACTIVE"},
 	})
 	a.notifyCheckoutPaidOps(tenantID, matched.Plan, matched.TitleZh, months, extraDays, cleanCoin, cleanActual, orderNo, mchOrderNo, txHash)
+	a.reportCheckoutConversionPulse(tenantID, matched.Plan, matched.TitleZh, months, cleanCoin, actualAmt, orderNo, mchOrderNo)
 	return http.StatusOK, nil
 }
 
@@ -633,5 +637,102 @@ func (a *API) notifyCheckoutPaidOps(tenantID uuid.UUID, plan, titleZh string, mo
 			AlertKey:        "keenchat:checkout:paid:" + mchOrderNo,
 			CooldownSeconds: 86400,
 		})
+	}()
+}
+
+const defaultPulseConversionURL = "https://kitspry.com/api/pulse/conversion"
+
+// reportCheckoutConversionPulse 在订单事务提交后启动后台异步协程（HTTP 超时不超过 3 秒），
+// 向 kitspry-pulse 服务端转化接口回传已确认到账的真实订阅成单数据；任何网络或配置异常均仅记日志而不阻塞履约。
+func (a *API) reportCheckoutConversionPulse(tenantID uuid.UUID, plan, titleZh string, months int, coin string, actualAmount float64, orderNo, mchOrderNo string) {
+	if a == nil {
+		return
+	}
+	pulseKey := strings.TrimSpace(os.Getenv("PULSE_API_KEY"))
+	bridgeSecret := firstNonEmpty(strings.TrimSpace(a.cfg.Telegram.OpsBridgeSecret), strings.TrimSpace(os.Getenv("OPS_BRIDGE_SECRET")))
+	if pulseKey == "" && bridgeSecret == "" {
+		return
+	}
+	endpoint := firstNonEmpty(strings.TrimSpace(os.Getenv("PULSE_CONVERSION_URL")), defaultPulseConversionURL)
+
+	site := "chat.kitspry.com"
+	if parsed, err := url.Parse(strings.TrimSpace(a.cfg.PublicBaseURL)); err == nil {
+		host := strings.ToLower(parsed.Hostname())
+		if host != "" && host != "localhost" && host != "127.0.0.1" {
+			site = host
+		}
+	}
+	canonicalOrderNo := firstNonEmpty(strings.TrimSpace(mchOrderNo), strings.TrimSpace(orderNo))
+	title := fmt.Sprintf("%s（%d 个月）", strings.TrimSpace(titleZh), months)
+	if strings.TrimSpace(titleZh) == "" {
+		title = fmt.Sprintf("%s (%d mo)", plan, months)
+	}
+	currency := strings.ToUpper(strings.TrimSpace(coin))
+	if currency == "" {
+		currency = "USDT"
+	}
+
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+
+		account := ""
+		if a.db != nil {
+			var ownerEmail string
+			if a.db.QueryRow(ctx, `select email from agent where tenant_id = $1 and role = 'SUPERVISOR' and email <> 'bot@tongyu.local' order by created_at asc limit 1`, tenantID).Scan(&ownerEmail) == nil {
+				account = strings.TrimSpace(ownerEmail)
+			}
+			if account == "" {
+				var slug string
+				if a.db.QueryRow(ctx, `select slug from tenant where id = $1`, tenantID).Scan(&slug) == nil {
+					account = strings.TrimSpace(slug)
+				}
+			}
+		}
+
+		payload := map[string]any{
+			"site":      site,
+			"orderNo":   canonicalOrderNo,
+			"plan":      plan,
+			"title":     title,
+			"amount":    actualAmount,
+			"amountUsd": actualAmount,
+			"amountCny": 0,
+			"currency":  currency,
+			"uid":       tenantID.String(),
+			"account":   account,
+			"lang":      "zh",
+			"isSandbox": false,
+		}
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			return
+		}
+
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(raw))
+		if err != nil {
+			return
+		}
+		req.Header.Set("Content-Type", "application/json")
+		if pulseKey != "" {
+			req.Header.Set("x-pulse-key", pulseKey)
+		}
+		if bridgeSecret != "" {
+			req.Header.Set("x-ops-bridge-key", bridgeSecret)
+		}
+
+		client := &http.Client{Timeout: 3 * time.Second}
+		resp, err := client.Do(req)
+		if err != nil {
+			if a.logger != nil {
+				a.logger.Warn("pulse conversion report failed", "orderNo", canonicalOrderNo, "error", err)
+			}
+			return
+		}
+		defer resp.Body.Close()
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		if resp.StatusCode >= 300 && a.logger != nil {
+			a.logger.Warn("pulse conversion report rejected", "orderNo", canonicalOrderNo, "status", resp.StatusCode)
+		}
 	}()
 }

@@ -15,6 +15,7 @@ var openAPIPage = template.Must(template.New("openapi").Parse(`<!doctype html>
 <link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261204b">
 <link rel="icon" type="image/svg+xml" href="/website/logo.svg?v=20261204b">
 <link rel="shortcut icon" href="/favicon.ico?v=20261204b">
+<script src="https://kitspry.com/api/pulse/sdk.js" defer></script>
 <style>
 :root{
   --bg:#FAF8FF; --panel:#FFFFFF; --ink:#131B2E; --ink2:#2E364D; --muted:#4A5568;
@@ -319,6 +320,7 @@ footer a{color:var(--muted)}
 <footer>
   <span>KeenChat · 开放接口文档{{if .Version}} {{.Version}}{{end}}{{if .Updated}} · 更新于 {{.Updated}}{{end}}</span>
   <span>本页随服务端二进制发布 · <a href="{{.Markdown}}">Markdown</a> · <a href="{{.Spec}}">OpenAPI 3.1</a></span>
+  <span style="flex-basis:100%;font-size:11.5px;color:#64748B;">隐私与统计说明：本公开文档页仅采集匿名访问指标与前端错误诊断以保障服务稳定性，绝不在控制台、登录或收银页启用录屏；详情见 <a href="https://kitspry.com/zh/privacy-policy/" target="_blank" rel="noopener">隐私政策</a>。</span>
 </footer>
 
 <button id="to-top" type="button" aria-label="回到顶部"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>

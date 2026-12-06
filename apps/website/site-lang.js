@@ -57,7 +57,8 @@
       footerAbout: 'About',
       footerPrivacy: 'Privacy Policy',
       footerTerms: 'Terms of Service',
-      footerContact: 'Contact Sales'
+      footerContact: 'Contact Sales',
+      footerPrivacyNotice: 'Privacy & Analytics Notice: This public site collects anonymized traffic metrics and error diagnostics only to maintain service reliability. Session replay is never enabled on sign-in, checkout, or console pages.'
     },
     zh: {
       navHome: '工作台入口',
@@ -85,7 +86,8 @@
       footerAbout: '关于我们',
       footerPrivacy: '隐私政策',
       footerTerms: '服务条款',
-      footerContact: '联系销售'
+      footerContact: '联系销售',
+      footerPrivacyNotice: '隐私与统计说明：本公开站点仅采集匿名访问指标与前端错误诊断以保障服务稳定性，绝不在控制台、登录或收银页启用录屏；使用即表示已知悉我们的隐私政策。'
     },
     es: {
       navHome: 'Portal',
@@ -113,7 +115,8 @@
       footerAbout: 'Nosotros',
       footerPrivacy: 'Privacidad',
       footerTerms: 'Términos',
-      footerContact: 'Contactar'
+      footerContact: 'Contactar',
+      footerPrivacyNotice: 'Aviso de privacidad y analítica: Este sitio público solo recopila métricas anónimas de tráfico y diagnóstico de errores para garantizar la estabilidad del servicio. Nunca se activa grabación en páginas de acceso, pago o consola.'
     },
     ja: {
       navHome: 'ポータル',
@@ -141,7 +144,8 @@
       footerAbout: '会社概要',
       footerPrivacy: 'プライバシー',
       footerTerms: '利用規約',
-      footerContact: 'お問い合わせ'
+      footerContact: 'お問い合わせ',
+      footerPrivacyNotice: 'プライバシーと計測について：本公開サイトではサービス品質維持のため匿名のアクセス指標およびエラー診断のみを取得します。ログイン・決済・管理画面では録画を一切行いません。'
     },
     ko: {
       navHome: '포털',
@@ -169,7 +173,8 @@
       footerAbout: '소개',
       footerPrivacy: '개인정보처리방침',
       footerTerms: '이용약관',
-      footerContact: '문의하기'
+      footerContact: '문의하기',
+      footerPrivacyNotice: '개인정보 및 통계 안내: 본 공개 사이트는 서비스 안정성 유지를 위해 익명화된 방문 지표 및 오류 진단만 수집합니다. 로그인, 결제, 콘솔 화면에서는 세션 녹화를 절대 사용하지 않습니다.'
     },
     pt: {
       navHome: 'Portal',
@@ -197,7 +202,8 @@
       footerAbout: 'Sobre',
       footerPrivacy: 'Privacidade',
       footerTerms: 'Termos de Uso',
-      footerContact: 'Falar com Vendas'
+      footerContact: 'Falar com Vendas',
+      footerPrivacyNotice: 'Aviso de Privacidade e Análise: Este site público coleta apenas métricas anônimas de tráfego e diagnóstico de erros para manter a estabilidade do serviço. A gravação de sessão nunca é ativada em login, checkout ou console.'
     }
   };
 

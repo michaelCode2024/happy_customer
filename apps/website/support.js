@@ -423,56 +423,24 @@
   }
 
   /**
-   * 获取或生成跨标签页复用的访客会话标识（10–32 位）。
-   * @returns {string} 会话标识
+   * 同步已脱敏的坐席或租户标识至统一 Pulse SDK，严禁在坐席控制台与嵌入式 H5 路径下调用。
    */
-  function resolvePulseSid() {
-    let sid = '';
+  function syncPulseIdentity() {
     try {
-      sid = localStorage.getItem('ks_pulse_sid') || sessionStorage.getItem('ks_pulse_sid') || '';
-      if (!sid || sid.length < 10 || sid.length > 32) {
-        sid = (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 16);
+      const p = location.pathname || '/';
+      if (p.indexOf('/console') === 0 || p.indexOf('/agent') === 0 || p.indexOf('/h5') === 0) return;
+      const pulse = window.KitSpryPulse;
+      if (!pulse || typeof pulse.setIdentity !== 'function') return;
+      const identity = resolvePulseIdentity();
+      if (identity.uid || identity.account) {
+        pulse.setIdentity(identity.uid, identity.account);
       }
-      localStorage.setItem('ks_pulse_sid', sid);
-      sessionStorage.setItem('ks_pulse_sid', sid);
     } catch {}
-    return sid;
-  }
-
-  let pulseMaxScrollPct = 0;
-  let pulseVisibleMs = 0;
-  let pulseVisibleStart = document.visibilityState === 'hidden' ? 0 : Date.now();
-  let pulseLeaveSent = false;
-
-  /**
-   * 刷新当前页面最大滚动百分比（0–100）。
-   * @returns {number} 滚动深度百分比
-   */
-  function updateScrollDepth() {
-    try {
-      const doc = document.documentElement;
-      const body = document.body;
-      const scrollTop = window.scrollY || doc.scrollTop || (body && body.scrollTop) || 0;
-      const winH = window.innerHeight || doc.clientHeight || 0;
-      const totalH = Math.max(doc.scrollHeight || 0, (body && body.scrollHeight) || 0, 1);
-      const pct = Math.min(100, Math.max(0, Math.round(((scrollTop + winH) / totalH) * 100)));
-      if (pct > pulseMaxScrollPct) pulseMaxScrollPct = pct;
-    } catch {}
-    return pulseMaxScrollPct;
   }
 
   /**
-   * 计算页面累计可见停留秒数。
-   * @returns {number} 停留秒数
-   */
-  function currentDwellSec() {
-    const activeMs = pulseVisibleStart > 0 ? Math.max(0, Date.now() - pulseVisibleStart) : 0;
-    return Math.max(0, Math.round((pulseVisibleMs + activeMs) / 1000));
-  }
-
-  /**
-   * 向 KitSpry Pulse 统一监控端上报 KeenChat 公开门户页的浏览、停留心跳、滚动深度与 CTA 点击事件。
-   * 仅在非坐席后台路径（排除 /console 与 /agent）触发。
+   * 通过统一 KitSpryPulse SDK 上报 KeenChat 公开门户页的语义转化与 CTA 点击事件。
+   * 生命周期浏览（page_view）、停留心跳（heartbeat）与离站事件统一由 sdk.js 管理，避免重复采集。
    *
    * @param {string} evName 事件类型
    * @param {string} label 目标文案
@@ -482,71 +450,20 @@
   function reportKeenchatPulse(evName, label, target, meta) {
     try {
       const p = location.pathname || '/';
-      if (p.indexOf('/console') === 0 || p.indexOf('/agent') === 0) return;
-      const sid = resolvePulseSid();
-      const identity = resolvePulseIdentity();
-      const qs = new URLSearchParams(location.search || '');
-      const body = {
-        site: location.hostname || 'chat.kitspry.com',
-        path: p,
-        event: evName,
-        label: String(label || '').slice(0, 120),
-        target: String(target || '').slice(0, 200),
-        referer: document.referrer || '',
-        from: (qs.get('from') || qs.get('ref') || '').trim(),
-        utmSource: (qs.get('utm_source') || '').trim(),
-        lang: activeLang(),
-        sid,
-        dwellSec: currentDwellSec(),
-        scrollPct: updateScrollDepth(),
-      };
-      if (identity.uid) body.uid = identity.uid;
-      if (identity.account) body.account = identity.account;
-      if (meta && typeof meta === 'object') body.meta = meta;
-      const payload = JSON.stringify(body);
-      const url = 'https://kitspry.com/api/pulse/collect';
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(url, new Blob([payload], { type: 'text/plain;charset=UTF-8' }));
-      } else {
-        fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: payload, keepalive: true, mode: 'cors' }).catch(() => {});
-      }
+      if (p.indexOf('/console') === 0 || p.indexOf('/agent') === 0 || p.indexOf('/h5') === 0) return;
+      const pulse = window.KitSpryPulse;
+      if (!pulse || typeof pulse.track !== 'function') return;
+      const mergedMeta = Object.assign({ lang: activeLang() }, meta && typeof meta === 'object' ? meta : {});
+      pulse.track(
+        evName,
+        String(label || '').slice(0, 120),
+        String(target || '').slice(0, 200),
+        mergedMeta
+      );
     } catch {}
   }
 
-  updateScrollDepth();
-  reportKeenchatPulse('page_view', document.title, location.href);
-
-  window.addEventListener('scroll', updateScrollDepth, { passive: true });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      if (pulseVisibleStart > 0) {
-        pulseVisibleMs += Math.max(0, Date.now() - pulseVisibleStart);
-        pulseVisibleStart = 0;
-      }
-      if (!pulseLeaveSent) {
-        pulseLeaveSent = true;
-        reportKeenchatPulse('page_leave', document.title, location.href);
-      }
-    } else {
-      pulseVisibleStart = Date.now();
-      pulseLeaveSent = false;
-    }
-  });
-  window.addEventListener('pagehide', () => {
-    if (pulseVisibleStart > 0) {
-      pulseVisibleMs += Math.max(0, Date.now() - pulseVisibleStart);
-      pulseVisibleStart = 0;
-    }
-    if (!pulseLeaveSent) {
-      pulseLeaveSent = true;
-      reportKeenchatPulse('page_leave', document.title, location.href);
-    }
-  });
-  setInterval(() => {
-    if (document.visibilityState === 'visible') {
-      reportKeenchatPulse('heartbeat', document.title, location.href);
-    }
-  }, 20000);
+  syncPulseIdentity();
 
   document.addEventListener('click', (ev) => {
     const el = ev.target && ev.target.closest ? ev.target.closest('a,button,[data-open],[data-cta]') : null;
