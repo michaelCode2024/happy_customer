@@ -95,16 +95,16 @@ func TestInternalOpsSummaryAuthAndContract(t *testing.T) {
 	}
 }
 
-// TestLHCTenantDetectionAndVisitorOpsAlert 验证 maxlhc 租户识别、敏感字段脱敏及 120 秒会话冷却控制。
+// TestLHCTenantDetectionAndVisitorOpsAlert 验证全部自营客服识别、敏感字段脱敏及每条消息即时推送。
 func TestLHCTenantDetectionAndVisitorOpsAlert(t *testing.T) {
-	if !isLHCTenantOrSite("maxlhc", "皇冠六合", "web", "在线客服", "") {
+	if !isSelfOperatedSupportSession("maxlhc", "皇冠六合", "maxlhc-vip-support", "在线客服", "") {
 		t.Fatal("expected maxlhc slug to match")
 	}
-	if !isLHCTenantOrSite("default", "Demo", "default-web", "Support", "https://maxlhc.com/app") {
-		t.Fatal("expected maxlhc.com referrer to match")
+	if !isSelfOperatedSupportSession("default", "Demo", "tongyu-official-support", "Support", "https://sports.kitspry.com/") {
+		t.Fatal("expected tongyu-official-support to match")
 	}
-	if isLHCTenantOrSite("kitspry", "KitSpry", "kitspry-web", "KitSpry Support", "https://kitspry.com/keenchat/") {
-		t.Fatal("did not expect kitspry to match LHC")
+	if isSelfOperatedSupportSession("external-acme", "Acme Corp", "acme-web-inbox", "Acme Support", "https://acme.example.com/") {
+		t.Fatal("did not expect external tenant to match self-operated support")
 	}
 
 	srv, alerts, mu := newTestOpsBridgeServer(t)
@@ -117,16 +117,17 @@ func TestLHCTenantDetectionAndVisitorOpsAlert(t *testing.T) {
 	}
 
 	convID := uuid.New()
-	visitorID := uuid.New()
-	api.notifyLHCVisitorOps(convID, visitorID, "LHC 客服", "alice", "alice@example.com", "u_987654", "H5", "https://maxlhc.com/home", "充值未到账请联系 alice@example.com")
-	api.notifyLHCVisitorOps(convID, visitorID, "LHC 客服", "alice", "alice@example.com", "u_987654", "H5", "https://maxlhc.com/home", "第二条追问")
+	msg1 := uuid.New()
+	msg2 := uuid.New()
+	api.notifySelfOperatedVisitorOps(msg1, convID, "maxlhc-vip-support", "LHC 客服", "alice", "alice@gmail.com", "u_987654", "H5", "https://maxlhc.com/home", "充值未到账请联系 alice@gmail.com", nil)
+	api.notifySelfOperatedVisitorOps(msg2, convID, "maxlhc-vip-support", "LHC 客服", "alice", "alice@gmail.com", "u_987654", "H5", "https://maxlhc.com/home", "第二条追问", nil)
 
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
 		mu.Lock()
 		n := len(*alerts)
 		mu.Unlock()
-		if n >= 1 {
+		if n >= 2 {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
@@ -135,16 +136,16 @@ func TestLHCTenantDetectionAndVisitorOpsAlert(t *testing.T) {
 
 	mu.Lock()
 	defer mu.Unlock()
-	if len(*alerts) != 1 {
-		t.Fatalf("expected exactly 1 LHC ops alert within 120s cooldown, got %d", len(*alerts))
+	if len(*alerts) != 2 {
+		t.Fatalf("expected 2 alerts for 2 visitor messages, got %d", len(*alerts))
 	}
 	got := (*alerts)[0]
-	if !strings.Contains(got.Title, "【LHC｜在线客服新消息】") || got.CooldownSeconds != 120 {
-		t.Fatalf("unexpected LHC alert metadata: %+v", got)
+	if !strings.Contains(got.Title, "【皇冠六合｜在线客服新消息】") {
+		t.Fatalf("unexpected alert title: %+v", got)
 	}
 	joined := strings.Join(got.Lines, "\n")
-	if strings.Contains(joined, "alice@example.com") {
-		t.Fatalf("expected email masked in LHC ops alert, got:\n%s", joined)
+	if strings.Contains(joined, "alice@gmail.com") {
+		t.Fatalf("expected email masked in ops alert, got:\n%s", joined)
 	}
 }
 
@@ -160,7 +161,7 @@ func TestQuotaAndLifecycleOpsHooks(t *testing.T) {
 	}
 
 	tenantID := uuid.New()
-	api.notifyTenantSignupOps(tenantID, "Acme Demo", "acme-demo", "owner@acme.io", "TRIAL", 7, "邮箱自助注册（7 天试用）")
+	api.notifyTenantSignupOps(tenantID, "Acme Demo", "acme-demo", "owner@acme.io", "TRIAL", 7, "邮箱自助注册（7 天试用）", nil)
 	api.notifyCheckoutCreatedOps(tenantID, "GROWTH", "云托管年付版 Cloud", 12, "799", "PK-100", "TY_GROWTH_12M_demo_1")
 	api.notifyCheckoutPaidOps(tenantID, "GROWTH", "云托管年付版 Cloud", 12, 0, "USDT", "799.00", "PK-100", "TY_GROWTH_12M_demo_1", "0x1234567890abcdef1234567890abcdef12345678")
 

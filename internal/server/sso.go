@@ -75,6 +75,7 @@ func resolveRequestPublicOrigin(r *http.Request, fallback string) string {
 	return "https://chat.kitspry.com"
 }
 
+// verifyKitsprySSOAssertion 校验 auth.kitspry.com 签发的短期 SSO 断言签名、签发者、邮箱验证状态、过期时间及目标源站。
 func verifyKitsprySSOAssertion(ssoToken, expectedOrigin string) (*ssoClaims, bool) {
 	shared := strings.TrimSpace(os.Getenv("SSO_SHARED_SECRET"))
 	if shared == "" || ssoToken == "" {
@@ -105,7 +106,7 @@ func verifyKitsprySSOAssertion(ssoToken, expectedOrigin string) (*ssoClaims, boo
 	if claims.Iss != "auth.kitspry.com" || !claims.EmailVerified || strings.TrimSpace(claims.Email) == "" {
 		return nil, false
 	}
-	if claims.Exp < time.Now().Unix() {
+	if claims.Exp <= time.Now().Unix() {
 		return nil, false
 	}
 	if expectedOrigin != "" && strings.TrimRight(claims.Aud, "/") != strings.TrimRight(expectedOrigin, "/") {
@@ -125,12 +126,19 @@ func isClaimAdmin(claims *ssoClaims) bool {
 	return isAdminAllowedEmail(claims.Email)
 }
 
+// isAdminAllowedEmail 校验规范化邮箱是否命中非空环境变量 ADMIN_ALLOWED_EMAILS 白名单（支持逗号、分号及换行分隔）。
 func isAdminAllowedEmail(email string) bool {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if email == "" {
 		return false
 	}
-	for _, part := range strings.Split(os.Getenv("ADMIN_ALLOWED_EMAILS"), ",") {
+	raw := strings.TrimSpace(os.Getenv("ADMIN_ALLOWED_EMAILS"))
+	if raw == "" {
+		return false
+	}
+	for _, part := range strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || r == ';' || r == '\n' || r == '\r'
+	}) {
 		if strings.ToLower(strings.TrimSpace(part)) == email {
 			return true
 		}
@@ -315,7 +323,7 @@ func (a *API) consoleSSOLogin(w http.ResponseWriter, r *http.Request) {
 		_, _ = a.db.Exec(r.Context(), `insert into agent_presence(agent_id, status, last_seen_at)
 			values($1,'ONLINE', now())
 			on conflict (agent_id) do update set status='ONLINE', last_seen_at = now()`, agentID)
-		a.recordAudit(r.Context(), tenantID, "AGENT", agentID, "agent.sso_signup", "tenant", tenantID, map[string]any{"googleEmail": claims.Email})
+		a.recordAudit(r.Context(), tenantID, "AGENT", agentID, "agent.sso_signup", "tenant", tenantID, buildSignupAuditDetail(r, map[string]any{"googleEmail": claims.Email}))
 		inboxes, _ := a.agentInboxes(r.Context(), tenantID, agentID)
 		respond(w, 200, map[string]any{
 			"token":            token,
@@ -384,8 +392,78 @@ func (a *API) consoleSSOLogin(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// platformAdminRecord 描述平台超管账号的基础身份信息。
+type platformAdminRecord struct {
+	ID        uuid.UUID
+	Email     string
+	Name      string
+	AvatarURL string
+}
+
+// platformAdminStore 抽象平台超管查询与会话持久化逻辑，供生产库与无库单测共用。
+type platformAdminStore interface {
+	EnsureAvatarSchema(ctx context.Context)
+	LookupActiveAdmin(ctx context.Context, email string) (platformAdminRecord, error)
+	CreateSessionAndTouch(ctx context.Context, adminID, sessionID uuid.UUID, expiresAt time.Time, googleName, googlePicture string) error
+}
+
+type pgPlatformAdminStore struct {
+	api *API
+}
+
+// EnsureAvatarSchema 幂等补齐平台管理员表头像字段。
+func (s pgPlatformAdminStore) EnsureAvatarSchema(ctx context.Context) {
+	s.api.ensureSSOAvatarSchema(ctx)
+}
+
+// LookupActiveAdmin 按白名单验证后的邮箱查询启用的平台超管记录，未单独建行时回落至默认启用的 SUPER_ADMIN。
+func (s pgPlatformAdminStore) LookupActiveAdmin(ctx context.Context, email string) (platformAdminRecord, error) {
+	var rec platformAdminRecord
+	err := s.api.db.QueryRow(ctx, `
+		select id, email, display_name, coalesce(avatar_url, '') from platform_admin
+		where lower(email) = $1 and status = 'ACTIVE'
+		limit 1
+	`, email).Scan(&rec.ID, &rec.Email, &rec.Name, &rec.AvatarURL)
+	if err != nil {
+		err = s.api.db.QueryRow(ctx, `
+			select id, email, display_name, coalesce(avatar_url, '') from platform_admin
+			where status = 'ACTIVE'
+			order by (case when role = 'SUPER_ADMIN' then 0 else 1 end), created_at asc
+			limit 1
+		`).Scan(&rec.ID, &rec.Email, &rec.Name, &rec.AvatarURL)
+	}
+	return rec, err
+}
+
+// CreateSessionAndTouch 在单事务内写入平台超管会话记录并刷新最近登录资料。
+func (s pgPlatformAdminStore) CreateSessionAndTouch(ctx context.Context, adminID, sessionID uuid.UUID, expiresAt time.Time, googleName, googlePicture string) error {
+	tx, err := s.api.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, err := tx.Exec(ctx, `insert into platform_session(id,admin_id,expires_at) values($1,$2,$3)`, sessionID, adminID, expiresAt); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+		update platform_admin
+		set display_name = case when $2 <> '' then $2 else display_name end,
+		    avatar_url = case when $3 <> '' then $3 else avatar_url end,
+		    last_login_at = now()
+		where id = $1
+	`, adminID, googleName, googlePicture); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// platformSSOLogin 处理平台超管的 Google SSO 登录交换请求。
 func (a *API) platformSSOLogin(w http.ResponseWriter, r *http.Request) {
-	a.ensureSSOAvatarSchema(r.Context())
+	a.handlePlatformSSOLogin(w, r, pgPlatformAdminStore{api: a})
+}
+
+// handlePlatformSSOLogin 先校验短期 SSO 断言与非空 ADMIN_ALLOWED_EMAILS 白名单，再查询并签发平台超管会话。
+func (a *API) handlePlatformSSOLogin(w http.ResponseWriter, r *http.Request, store platformAdminStore) {
 	var in struct {
 		SSOToken string `json:"ssoToken"`
 	}
@@ -395,33 +473,26 @@ func (a *API) platformSSOLogin(w http.ResponseWriter, r *http.Request) {
 	origin := resolveRequestPublicOrigin(r, a.cfg.PublicBaseURL)
 	claims, ok := verifyKitsprySSOAssertion(strings.TrimSpace(in.SSOToken), origin)
 	if !ok {
-		failCode(w, 401, "SSO_INVALID", "Google 登录凭证无效或已过期，请重新点击登录")
+		failCode(w, http.StatusUnauthorized, "SSO_INVALID", "Google 登录凭证无效或已过期，请重新点击登录")
+		return
+	}
+	// 白名单校验必须在任何 platform_admin 数据库查询之前执行，防止库内历史有效行绕过管理员白名单。
+	if !claims.EmailVerified || !isAdminAllowedEmail(claims.Email) {
+		failCode(w, http.StatusForbidden, "SSO_FORBIDDEN", "当前账号暂无访问权限")
 		return
 	}
 
-	var id uuid.UUID
-	var email, name, avatarURL string
-	err := a.db.QueryRow(r.Context(), `
-		select id, email, display_name, coalesce(avatar_url, '') from platform_admin
-		where lower(email) = $1 and status = 'ACTIVE'
-		limit 1
-	`, claims.Email).Scan(&id, &email, &name, &avatarURL)
-
-	if err != nil && isClaimAdmin(claims) {
-		err = a.db.QueryRow(r.Context(), `
-			select id, email, display_name, coalesce(avatar_url, '') from platform_admin
-			where status = 'ACTIVE'
-			order by (case when role = 'SUPER_ADMIN' then 0 else 1 end), created_at asc
-			limit 1
-		`).Scan(&id, &email, &name, &avatarURL)
-	}
+	store.EnsureAvatarSchema(r.Context())
+	rec, err := store.LookupActiveAdmin(r.Context(), claims.Email)
 	if err != nil {
-		failCode(w, 403, "SSO_FORBIDDEN", "当前 Google 账号无平台超管访问权限")
+		failCode(w, http.StatusForbidden, "SSO_FORBIDDEN", "当前账号暂无访问权限")
 		return
 	}
 
 	googleName := strings.TrimSpace(claims.Name)
 	googlePicture := strings.TrimSpace(claims.Picture)
+	name := rec.Name
+	avatarURL := rec.AvatarURL
 	if googleName != "" {
 		name = googleName
 	}
@@ -430,35 +501,19 @@ func (a *API) platformSSOLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sid := uuid.New()
-	token, err := a.tokens.IssuePlatformSession(id, sid, name)
+	token, err := a.tokens.IssuePlatformSession(rec.ID, sid, name)
 	if err != nil {
-		fail(w, 500, "登录失败")
+		fail(w, http.StatusInternalServerError, "登录失败")
 		return
 	}
-	tx, err := a.db.Begin(r.Context())
-	if err != nil {
-		fail(w, 500, "登录失败")
+	if err := store.CreateSessionAndTouch(r.Context(), rec.ID, sid, time.Now().Add(8*time.Hour), googleName, googlePicture); err != nil {
+		fail(w, http.StatusInternalServerError, "登录失败")
 		return
 	}
-	defer tx.Rollback(r.Context())
-	_, err = tx.Exec(r.Context(), `insert into platform_session(id,admin_id,expires_at) values($1,$2,$3)`, sid, id, time.Now().Add(8*time.Hour))
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `
-			update platform_admin
-			set display_name = case when $2 <> '' then $2 else display_name end,
-			    avatar_url = case when $3 <> '' then $3 else avatar_url end,
-			    last_login_at = now()
-			where id = $1
-		`, id, googleName, googlePicture)
-	}
-	if err != nil || tx.Commit(r.Context()) != nil {
-		fail(w, 500, "登录失败")
-		return
-	}
-	respond(w, 200, map[string]any{
+	respond(w, http.StatusOK, map[string]any{
 		"token":     token,
 		"expiresIn": 28800,
-		"admin":     map[string]any{"id": id, "email": email, "displayName": name, "avatarUrl": avatarURL},
+		"admin":     map[string]any{"id": rec.ID, "email": rec.Email, "displayName": name, "avatarUrl": avatarURL},
 	})
 }
 
@@ -663,7 +718,7 @@ func (a *API) consoleSignup(w http.ResponseWriter, r *http.Request) {
 	_, _ = a.db.Exec(r.Context(), `insert into agent_presence(agent_id, status, last_seen_at)
 		values($1,'ONLINE', now())
 		on conflict (agent_id) do update set status='ONLINE', last_seen_at = now()`, res.AgentID)
-	a.recordAudit(r.Context(), res.TenantID, "AGENT", res.AgentID, "tenant.self_signup", "tenant", res.TenantID, map[string]any{"email": res.Email, "slug": res.TenantSlug})
+	a.recordAudit(r.Context(), res.TenantID, "AGENT", res.AgentID, "tenant.self_signup", "tenant", res.TenantID, buildSignupAuditDetail(r, map[string]any{"email": res.Email, "slug": res.TenantSlug}))
 
 	inboxes, _ := a.agentInboxes(r.Context(), res.TenantID, res.AgentID)
 	respond(w, 201, map[string]any{

@@ -115,6 +115,55 @@ func (a *API) publish(ctx handlerContext, channels []string, event realtime.Even
 	a.bus.Publish(ctx, channels, event)
 }
 
+// extractClientIP 从 Cloudflare 或反向代理请求头中提取真实访客 IP。
+func extractClientIP(r *http.Request) string {
+	if r == nil {
+		return ""
+	}
+	if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" {
+		return cf
+	}
+	if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+		if idx := strings.Index(xff, ","); idx > 0 {
+			return strings.TrimSpace(xff[:idx])
+		}
+		return xff
+	}
+	host := strings.TrimSpace(r.RemoteAddr)
+	if idx := strings.LastIndex(host, ":"); idx > 0 {
+		return strings.Trim(host[:idx], "[]")
+	}
+	return host
+}
+
+// buildSignupAuditDetail 构建包含访客请求与归因上下文的审计详情，供运营推送离线解析地区与引流来源。
+func buildSignupAuditDetail(r *http.Request, extra map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range extra {
+		out[k] = v
+	}
+	if r == nil {
+		return out
+	}
+	if ip := extractClientIP(r); ip != "" {
+		out["clientIp"] = ip
+	}
+	if cc := strings.TrimSpace(r.Header.Get("CF-IPCountry")); cc != "" {
+		out["cfCountry"] = strings.ToUpper(cc)
+	}
+	if ua := strings.TrimSpace(r.Header.Get("User-Agent")); ua != "" {
+		out["userAgent"] = ua
+	}
+	if al := strings.TrimSpace(r.Header.Get("Accept-Language")); al != "" {
+		out["acceptLang"] = al
+	}
+	if ref := strings.TrimSpace(r.Header.Get("Referer")); ref != "" {
+		out["referer"] = ref
+	}
+	out["entryUrl"] = r.URL.Path
+	return out
+}
+
 func (a *API) notifyWebhook(ctx handlerContext, tenantID uuid.UUID, eventType string, payload any) {
 	if a.webhooks == nil || !a.tenantHasFeature(ctx, tenantID, "integrations") {
 		return

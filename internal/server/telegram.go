@@ -109,7 +109,7 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 			return
 		}
 
-		var tenantSlug, tenantName, inboxPublicKey, inboxName, visitorName, visitorEmail, visitorExtID, source, referrer string
+		var tenantSlug, tenantName, inboxPublicKey, inboxName, visitorName, visitorEmail, visitorExtID, source, referrer, pageURL, lastIP, cfCountry, userAgent, acceptLang, firstRef string
 		var visitorID uuid.UUID
 		err := a.db.QueryRow(notifyCtx, `
 			select lower(coalesce(t.slug, '')),
@@ -121,20 +121,34 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 			       coalesce(v.email, ''),
 			       coalesce(v.external_id, ''),
 			       coalesce(c.source, 'WEB'),
-			       coalesce(v.custom_attributes ->> 'referrer', '')
+			       coalesce(v.custom_attributes ->> 'referrer', ''),
+			       coalesce(nullif(v.custom_attributes ->> 'pageUrl', ''), v.custom_attributes ->> 'referrer', ''),
+			       coalesce(v.custom_attributes ->> 'lastIp', ''),
+			       coalesce(v.custom_attributes ->> 'cfCountry', v.country, ''),
+			       coalesce(v.custom_attributes ->> 'userAgent', ''),
+			       coalesce(v.custom_attributes ->> 'acceptLang', v.locale, ''),
+			       coalesce(v.custom_attributes ->> 'firstRef', '')
 			  from conversation c
 			  join tenant t on t.id = c.tenant_id
 			  join inbox i on i.id = c.inbox_id
 			  join visitor v on v.id = c.visitor_id
 			 where c.id = $1 and c.tenant_id = $2`, conversationID, tenantID).
-			Scan(&tenantSlug, &tenantName, &inboxPublicKey, &inboxName, &visitorID, &visitorName, &visitorEmail, &visitorExtID, &source, &referrer)
+			Scan(&tenantSlug, &tenantName, &inboxPublicKey, &inboxName, &visitorID, &visitorName, &visitorEmail, &visitorExtID, &source, &referrer, &pageURL, &lastIP, &cfCountry, &userAgent, &acceptLang, &firstRef)
 		if err != nil {
 			a.logger.Warn("telegram context lookup failed", "error", err)
 			return
 		}
 
-		if hasOps && isLHCTenantOrSite(tenantSlug, tenantName, inboxPublicKey, inboxName, referrer) {
-			a.notifyLHCVisitorOps(conversationID, visitorID, inboxName, visitorName, visitorEmail, visitorExtID, source, referrer, content)
+		if hasOps && isSelfOperatedSupportSession(tenantSlug, tenantName, inboxPublicKey, inboxName, pageURL) {
+			a.notifySelfOperatedVisitorOps(view.ID, conversationID, inboxPublicKey, inboxName, visitorName, visitorEmail, visitorExtID, source, pageURL, content, &telegram.OpsVisitorContext{
+				ClientIP:       lastIP,
+				CFCountry:      cfCountry,
+				UserAgent:      userAgent,
+				AcceptLanguage: acceptLang,
+				Referer:        referrer,
+				FirstRef:       firstRef,
+				EntryURL:       pageURL,
+			})
 		}
 
 		if !bridgeActive || a.telegram == nil {
@@ -154,14 +168,17 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 	}()
 }
 
-// isLHCTenantOrSite 判断访客会话是否属于皇冠六合（maxlhc / maxlhc.com）租户或站点。
-func isLHCTenantOrSite(tenantSlug, tenantName, inboxPublicKey, inboxName, referrer string) bool {
+// isSelfOperatedSupportSession 判断访客会话是否属于全部自营商业系统或皇冠六合在线客服（严格排除外部商业租户与 TY）。
+func isSelfOperatedSupportSession(tenantSlug, tenantName, inboxPublicKey, inboxName, pageURL string) bool {
+	if inboxPublicKey == "tongyu-official-support" || inboxPublicKey == "maxlhc-vip-support" {
+		return true
+	}
 	fields := []string{
 		strings.ToLower(strings.TrimSpace(tenantSlug)),
 		strings.ToLower(strings.TrimSpace(tenantName)),
 		strings.ToLower(strings.TrimSpace(inboxPublicKey)),
 		strings.ToLower(strings.TrimSpace(inboxName)),
-		strings.ToLower(strings.TrimSpace(referrer)),
+		strings.ToLower(strings.TrimSpace(pageURL)),
 	}
 	for _, f := range fields {
 		if strings.Contains(f, "maxlhc") || strings.Contains(f, "lhc") || strings.Contains(f, "六合") {
@@ -171,9 +188,43 @@ func isLHCTenantOrSite(tenantSlug, tenantName, inboxPublicKey, inboxName, referr
 	return false
 }
 
-// notifyLHCVisitorOps 将 maxlhc 访客在线客服新消息推送至统一私密运营频道，并按会话执行 120 秒冷却防刷屏。
-func (a *API) notifyLHCVisitorOps(conversationID, visitorID uuid.UUID, inboxName, visitorName, visitorEmail, visitorExtID, source, referrer, content string) {
+// resolveSelfOperatedSiteMeta 根据访客当前页面地址与客服入口公钥精确识别所属自营系统名称与电报卡片标题。
+func resolveSelfOperatedSiteMeta(inboxPublicKey, pageURL string) (title, siteLabel string) {
+	u := strings.ToLower(strings.TrimSpace(pageURL))
+	if inboxPublicKey == "maxlhc-vip-support" || strings.Contains(u, "maxlhc") || strings.Contains(u, "lhc") {
+		return "💬👑 【皇冠六合｜在线客服新消息】", "皇冠六合（maxlhc.com）"
+	}
+	if strings.Contains(u, "sports.kitspry.com") || strings.Contains(u, "lookfunny.xyz") {
+		return "💬⚽ 【天问体育｜在线客服新消息】", "天问体育 AI（sports.kitspry.com）"
+	}
+	if strings.Contains(u, "spaceiax.com") {
+		return "💬💳 【星汇收银｜在线客服新消息】", "星汇多链收银（spaceiax.com）"
+	}
+	if strings.Contains(u, "xai-hk.com") {
+		return "💬🎬 【星爱短剧｜在线客服新消息】", "星爱 AI 短剧（xai-hk.com）"
+	}
+	if strings.Contains(u, "czfxaw.com") || strings.Contains(u, "chengxuan") {
+		return "💬🛒 【橙选商城｜在线客服新消息】", "橙选五金商城（czfxaw.com）"
+	}
+	if strings.Contains(u, "studio.kitspry.com") {
+		return "💬🎨 【灵感画坊｜在线客服新消息】", "灵感画坊 Studio（studio.kitspry.com）"
+	}
+	if strings.Contains(u, "chat.kitspry.com") {
+		return "💬🎧 【KeenChat｜在线客服新消息】", "KeenChat AI 客服（chat.kitspry.com）"
+	}
+	return "💬🌐 【KitSpry 官网｜在线客服新消息】", "KitSpry 总官网（kitspry.com）"
+}
+
+// notifySelfOperatedVisitorOps 将全部自营系统访客发送的每条在线客服消息实时推送至内部运营频道，按消息 ID 幂等去重。
+func (a *API) notifySelfOperatedVisitorOps(
+	messageID, conversationID uuid.UUID,
+	inboxPublicKey, inboxName, visitorName, visitorEmail, visitorExtID, source, pageURL, content string,
+	vctx *telegram.OpsVisitorContext,
+) {
 	if a.ops == nil || !a.ops.Enabled() {
+		return
+	}
+	if telegram.IsTestProbeEmail(visitorEmail) || telegram.IsWhitelistedOpsEmail(visitorEmail) {
 		return
 	}
 	displayVisitor := strings.TrimSpace(visitorName)
@@ -196,35 +247,28 @@ func (a *API) notifyLHCVisitorOps(conversationID, visitorID uuid.UUID, inboxName
 		channelLabel += " · " + strings.TrimSpace(inboxName)
 	}
 
-	cooldownKey := "lhc:cs:" + conversationID.String()
-	if visitorID != uuid.Nil {
-		cooldownKey = "lhc:cs:" + conversationID.String() + ":" + visitorID.String()
-	}
-
-	summary := telegram.SanitizeOpsText(content, 120)
+	title, siteLabel := resolveSelfOperatedSiteMeta(inboxPublicKey, pageURL)
+	summary := telegram.SanitizeOpsText(content, 500)
 	if summary == "" {
 		summary = "（多媒体消息）"
 	}
 	lines := []string{
-		"• <b>所属系统：</b>LHC 在线客服（<code>maxlhc.com</code>）",
+		fmt.Sprintf("• <b>所属系统：</b>%s", html.EscapeString(siteLabel)),
 		fmt.Sprintf("• <b>访客标识：</b>%s", html.EscapeString(displayVisitor)),
-		"",
 		fmt.Sprintf("• <b>接入通道：</b><code>%s</code>", html.EscapeString(channelLabel)),
-		fmt.Sprintf("• <b>消息摘要：</b>%s", html.EscapeString(summary)),
+		fmt.Sprintf("• <b>消息内容：</b>%s", html.EscapeString(summary)),
 		fmt.Sprintf("• <b>咨询时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
-	}
-	if ref := strings.TrimSpace(referrer); ref != "" {
-		lines = append(lines[:3], append([]string{fmt.Sprintf("• <b>来源页面：</b><code>%s</code>", html.EscapeString(telegram.SanitizeOpsText(ref, 100)))}, lines[3:]...)...)
 	}
 
 	a.notifyOpsAsync(telegram.OpsAlert{
-		Title:           "💬 【LHC｜在线客服新消息】",
-		Banner:          "maxlhc.com 访客发来在线客服咨询",
+		Title:           title,
+		Banner:          fmt.Sprintf("%s 访客发来新消息", siteLabel),
 		Lines:           lines,
-		ButtonText:      "🎧 打开客服工作台",
-		ButtonURL:       a.cfg.PublicBaseURL + "/console/?surface=agent",
-		AlertKey:        cooldownKey,
-		CooldownSeconds: 120,
+		ButtonText:      "🎧 一键打开客服台回复",
+		ButtonURL:       a.cfg.PublicBaseURL + "/console/?surface=agent&conversationId=" + conversationID.String(),
+		AlertKey:        "keenchat:cs:msg:" + messageID.String(),
+		CooldownSeconds: 3600,
+		VisitorContext:  vctx,
 	})
 }
 

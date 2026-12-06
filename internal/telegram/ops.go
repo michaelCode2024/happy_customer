@@ -35,15 +35,30 @@ type OpsConfig struct {
 	ChatID       string
 }
 
+// OpsVisitorContext 封装访客请求来源与前端首次落地上下文，供中央桥接端纯离线解析地区与终端画像。
+type OpsVisitorContext struct {
+	ClientIP       string `json:"clientIp,omitempty"`
+	CFCountry      string `json:"cfCountry,omitempty"`
+	UserAgent      string `json:"userAgent,omitempty"`
+	AcceptLanguage string `json:"acceptLanguage,omitempty"`
+	Referer        string `json:"referer,omitempty"`
+	FirstRef       string `json:"firstRef,omitempty"`
+	LandingURL     string `json:"landingUrl,omitempty"`
+	EntryURL       string `json:"entryUrl,omitempty"`
+	UTMSource      string `json:"utmSource,omitempty"`
+	FromParam      string `json:"fromParam,omitempty"`
+}
+
 // OpsAlert 定义统一留白卡片通知载荷，字段对齐中央运维桥接契约。
 type OpsAlert struct {
-	Title           string   `json:"title"`
-	Banner          string   `json:"banner,omitempty"`
-	Lines           []string `json:"lines"`
-	ButtonText      string   `json:"buttonText,omitempty"`
-	ButtonURL       string   `json:"buttonUrl,omitempty"`
-	AlertKey        string   `json:"alertKey,omitempty"`
-	CooldownSeconds int      `json:"cooldownSeconds,omitempty"`
+	Title           string             `json:"title"`
+	Banner          string             `json:"banner,omitempty"`
+	Lines           []string           `json:"lines"`
+	ButtonText      string             `json:"buttonText,omitempty"`
+	ButtonURL       string             `json:"buttonUrl,omitempty"`
+	AlertKey        string             `json:"alertKey,omitempty"`
+	CooldownSeconds int                `json:"cooldownSeconds,omitempty"`
+	VisitorContext  *OpsVisitorContext `json:"visitorContext,omitempty"`
 }
 
 // OpsClient 负责向私密运营频道发送结构化 HTML 通知卡片，并内置有界冷却去重与脱敏能力。
@@ -346,7 +361,7 @@ func IsTestProbeEmail(raw string) bool {
 	case "example.com", "example.org", "example.net", "example.edu",
 		"test.local", "qa.local", "smoke.local", "e2e.local", "probe.local",
 		"dev.local", "mock.local", "fake.local", "demo.local",
-		"localhost", "invalid", "test", "mailinator.com":
+		"localhost", "invalid", "test":
 		return true
 	}
 	for _, suffix := range []string{".example", ".example.com", ".example.org", ".example.net", ".test", ".invalid", ".localhost", ".local"} {
@@ -355,12 +370,27 @@ func IsTestProbeEmail(raw string) bool {
 		}
 	}
 	switch domain {
-	case "kitspry.com", "spaceiax.com", "xai-hk.com", "czfxaw.com", "lookfunny.xyz":
+	case "kitspry.com", "spaceiax.com", "xai-hk.com", "czfxaw.com", "lookfunny.xyz", "maxlhc.com":
 		for _, prefix := range []string{"qa.", "qa_", "qa-", "qa+", "smoke.", "smoke_", "smoke-", "smoke+", "probe.", "probe_", "probe-", "probe+", "e2e.", "e2e_", "e2e-", "e2e+", "autotest.", "autotest_", "autotest-", "autotest+"} {
 			if strings.HasPrefix(local, prefix) {
 				return true
 			}
 		}
+	}
+	return false
+}
+
+// IsDisposableEmail 判断邮箱是否属于常见一次性临时邮箱域名（仅用于运营通知标注，不作静默拦截）。
+func IsDisposableEmail(raw string) bool {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	idx := strings.LastIndex(s, "@")
+	if idx <= 0 || idx >= len(s)-1 {
+		return false
+	}
+	domain := strings.TrimRight(s[idx+1:], ".")
+	switch domain {
+	case "mailinator.com", "guerrillamail.com", "yopmail.com", "tempmail.com", "10minutemail.com", "sharklasers.com", "trashmail.com":
+		return true
 	}
 	return false
 }

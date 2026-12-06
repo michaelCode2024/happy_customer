@@ -17,20 +17,19 @@ import (
 	"github.com/tongyu/tongyu/internal/telegram"
 )
 
-// registerPlatform is the TongYu operations API. It is the only API that may
-// cross tenant boundaries: creating tenants, changing plans, suspending abuse
-// and platform-wide reporting. Platform accounts use revocable password sessions.
+// registerPlatform 注册平台运营管理接口（租户开通、套餐额度管理与全局统计）。
+// 平台超管登录统一收口为 Google SSO 白名单认证，已停用账号密码登录与密码修改接口。
 func (a *API) registerPlatform(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/platform/login", a.limit(a.loginRate, a.platformLogin))
 	mux.HandleFunc("POST /api/v1/platform/token", func(w http.ResponseWriter, r *http.Request) {
-		failCode(w, 410, "PASSWORD_LOGIN_REQUIRED", "平台已改为账号密码登录，请使用 /api/v1/platform/login")
+		failCode(w, http.StatusGone, "SSO_ONLY", "平台运营台已收口为 Google 授权登录，已停用令牌口令登录")
 	})
 
 	platform := a.requirePlatform
 	super := a.requireSuperAdmin
 	mux.HandleFunc("GET /api/v1/platform/me", platform(a.platformMe))
 	mux.HandleFunc("POST /api/v1/platform/logout", platform(a.platformLogout))
-	mux.HandleFunc("POST /api/v1/platform/me/password", platform(a.platformPassword))
+	mux.HandleFunc("POST /api/v1/platform/me/password", a.limit(a.loginRate, a.platformPassword))
 	mux.HandleFunc("GET /api/v1/platform/overview", platform(a.platformOverview))
 	mux.HandleFunc("GET /api/v1/platform/tenants", platform(a.platformTenants))
 	mux.HandleFunc("POST /api/v1/platform/tenants", super(a.platformCreateTenant))
@@ -303,7 +302,7 @@ func (a *API) platformCreateTenant(w http.ResponseWriter, r *http.Request, _ aut
 	}
 	a.recordAudit(r.Context(), tenantID, "PLATFORM", uuid.Nil, "tenant.create", "tenant", tenantID,
 		map[string]any{"plan": plan, "slug": slug})
-	a.notifyTenantSignupOps(tenantID, name, slug, email, plan, trialDays, "平台超管开通")
+	a.notifyTenantSignupOps(tenantID, name, slug, email, plan, trialDays, "平台超管开通", nil)
 
 	response := map[string]any{
 		"tenantId": tenantID, "slug": slug, "plan": plan,
@@ -753,7 +752,7 @@ func (a *API) platformCreateAgent(w http.ResponseWriter, r *http.Request, p auth
 
 // notifyTenantSignupOps 向统一私密运营频道推送新租户开通或 7 天试用激活通知，按租户 ID 去重。
 // 命中测试专用邮箱时静默跳过，避免巡检或自动化验收产生误导性开通播报。
-func (a *API) notifyTenantSignupOps(tenantID uuid.UUID, name, slug, ownerEmail, plan string, trialDays int, sourceLabel string) {
+func (a *API) notifyTenantSignupOps(tenantID uuid.UUID, name, slug, ownerEmail, plan string, trialDays int, sourceLabel string, vctx *telegram.OpsVisitorContext) {
 	if a == nil || a.ops == nil || !a.ops.Enabled() {
 		return
 	}
@@ -771,6 +770,8 @@ func (a *API) notifyTenantSignupOps(tenantID uuid.UUID, name, slug, ownerEmail, 
 	maskedOwner := telegram.MaskEmail(ownerEmail)
 	if maskedOwner == "" {
 		maskedOwner = "未提供"
+	} else if telegram.IsDisposableEmail(ownerEmail) {
+		maskedOwner += "（一次性临时邮箱）"
 	}
 	a.notifyOpsAsync(telegram.OpsAlert{
 		Title:  "🎉 【KeenChat｜新租户注册开通】",
@@ -787,6 +788,7 @@ func (a *API) notifyTenantSignupOps(tenantID uuid.UUID, name, slug, ownerEmail, 
 		ButtonURL:       a.cfg.PublicBaseURL + "/console/?surface=platform",
 		AlertKey:        "keenchat:signup:" + tenantID.String(),
 		CooldownSeconds: 86400,
+		VisitorContext:  vctx,
 	})
 }
 
@@ -825,7 +827,13 @@ func (a *API) pollRecentSignupsOps(ctx context.Context, since time.Time) time.Ti
 	defer cancel()
 	rows, err := a.db.Query(qCtx, `
 		select a.tenant_id, a.action, coalesce(a.detail->>'email', a.detail->>'googleEmail', ''),
-		       t.name, t.slug, a.created_at
+		       t.name, t.slug, a.created_at,
+		       coalesce(a.detail->>'clientIp', ''),
+		       coalesce(a.detail->>'cfCountry', ''),
+		       coalesce(a.detail->>'userAgent', ''),
+		       coalesce(a.detail->>'acceptLang', ''),
+		       coalesce(a.detail->>'referer', ''),
+		       coalesce(a.detail->>'entryUrl', '')
 		  from audit_log a
 		  join tenant t on t.id = a.tenant_id
 		 where a.action in ('tenant.self_signup', 'agent.sso_signup')
@@ -840,9 +848,9 @@ func (a *API) pollRecentSignupsOps(ctx context.Context, since time.Time) time.Ti
 	nextSince := since
 	for rows.Next() {
 		var tenantID uuid.UUID
-		var action, email, name, slug string
+		var action, email, name, slug, clientIP, cfCountry, userAgent, acceptLang, referer, entryURL string
 		var createdAt time.Time
-		if rows.Scan(&tenantID, &action, &email, &name, &slug, &createdAt) != nil {
+		if rows.Scan(&tenantID, &action, &email, &name, &slug, &createdAt, &clientIP, &cfCountry, &userAgent, &acceptLang, &referer, &entryURL) != nil {
 			continue
 		}
 		if createdAt.After(nextSince) {
@@ -852,7 +860,18 @@ func (a *API) pollRecentSignupsOps(ctx context.Context, since time.Time) time.Ti
 		if action == "agent.sso_signup" {
 			sourceLabel = "Google 一键注册（7 天试用）"
 		}
-		a.notifyTenantSignupOps(tenantID, name, slug, email, "TRIAL", 7, sourceLabel)
+		var vctx *telegram.OpsVisitorContext
+		if clientIP != "" || cfCountry != "" || userAgent != "" || referer != "" {
+			vctx = &telegram.OpsVisitorContext{
+				ClientIP:       clientIP,
+				CFCountry:      cfCountry,
+				UserAgent:      userAgent,
+				AcceptLanguage: acceptLang,
+				Referer:        referer,
+				EntryURL:       entryURL,
+			}
+		}
+		a.notifyTenantSignupOps(tenantID, name, slug, email, "TRIAL", 7, sourceLabel, vctx)
 	}
 	return nextSince
 }

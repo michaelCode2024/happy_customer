@@ -178,17 +178,30 @@ func (a *API) widgetBootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	attrMap := orEmpty(in.Attributes)
-	if existingRef, _ := attrMap["referrer"].(string); strings.TrimSpace(existingRef) == "" {
-		ref := strings.TrimSpace(in.Referrer)
-		if ref == "" {
-			ref = strings.TrimSpace(r.Header.Get("Referer"))
-		}
-		if ref == "" {
-			ref = strings.TrimSpace(r.Header.Get("Origin"))
-		}
-		if ref != "" {
-			attrMap["referrer"] = ref
-		}
+	ref := strings.TrimSpace(in.Referrer)
+	if ref == "" {
+		ref = strings.TrimSpace(r.Header.Get("Referer"))
+	}
+	if ref == "" {
+		ref = strings.TrimSpace(r.Header.Get("Origin"))
+	}
+	if existingRef, _ := attrMap["referrer"].(string); strings.TrimSpace(existingRef) == "" && ref != "" {
+		attrMap["referrer"] = ref
+	}
+	if ref != "" {
+		attrMap["pageUrl"] = ref
+	}
+	if clientIP := extractClientIP(r); clientIP != "" {
+		attrMap["lastIp"] = clientIP
+	}
+	if cfCountry := strings.TrimSpace(r.Header.Get("CF-IPCountry")); cfCountry != "" {
+		attrMap["cfCountry"] = strings.ToUpper(cfCountry)
+	}
+	if ua := strings.TrimSpace(r.Header.Get("User-Agent")); ua != "" {
+		attrMap["userAgent"] = ua
+	}
+	if lang := strings.TrimSpace(r.Header.Get("Accept-Language")); lang != "" {
+		attrMap["acceptLang"] = lang
 	}
 	attributes, _ := json.Marshal(attrMap)
 	var visitorID uuid.UUID
@@ -526,6 +539,29 @@ func (a *API) postMessage(w http.ResponseWriter, r *http.Request, p auth.Princip
 		}
 		fail(w, 500, "发送消息失败")
 		return
+	}
+	if p.VisitorID != uuid.Nil {
+		patch := map[string]any{}
+		if clientIP := extractClientIP(r); clientIP != "" {
+			patch["lastIp"] = clientIP
+		}
+		if cfCountry := strings.TrimSpace(r.Header.Get("CF-IPCountry")); cfCountry != "" {
+			patch["cfCountry"] = strings.ToUpper(cfCountry)
+		}
+		if ua := strings.TrimSpace(r.Header.Get("User-Agent")); ua != "" {
+			patch["userAgent"] = ua
+		}
+		if lang := strings.TrimSpace(r.Header.Get("Accept-Language")); lang != "" {
+			patch["acceptLang"] = lang
+		}
+		if ref := strings.TrimSpace(r.Header.Get("Referer")); ref != "" {
+			patch["pageUrl"] = ref
+		}
+		if len(patch) > 0 {
+			if patchJSON, mErr := json.Marshal(patch); mErr == nil {
+				_, _ = a.db.Exec(r.Context(), `update visitor set custom_attributes = coalesce(custom_attributes, '{}'::jsonb) || $2::jsonb, last_seen_at = now() where id = $1`, p.VisitorID, patchJSON)
+			}
+		}
 	}
 	respond(w, 201, view)
 }
