@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -190,6 +191,7 @@ func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth
 	a.recordAudit(r.Context(), p.TenantID, "AGENT", p.AgentID, "checkout.created", "subscription", p.TenantID, map[string]any{
 		"orderNo": created.OrderNo, "mchOrderNo": mchOrderNo, "plan": matched.Plan, "months": months, "amountUsd": amountStr,
 	})
+	cacheCheckoutPulseAttribution(mchOrderNo, created.OrderNo, extractPulseAttributionFromRequest(r))
 	a.notifyCheckoutCreatedOps(p.TenantID, matched.Plan, matched.TitleZh, months, amountStr, created.OrderNo, mchOrderNo)
 	respond(w, 200, map[string]any{
 		"orderNo":     created.OrderNo,
@@ -642,6 +644,98 @@ func (a *API) notifyCheckoutPaidOps(tenantID uuid.UUID, plan, titleZh string, mo
 
 const defaultPulseConversionURL = "https://kitspry.com/api/pulse/conversion"
 
+type pulseAttribution struct {
+	SID         string
+	UTMSource   string
+	UTMMedium   string
+	UTMCampaign string
+	Referer     string
+	From        string
+}
+
+var (
+	checkoutAttrMu    sync.RWMutex
+	checkoutAttrCache = map[string]pulseAttribution{}
+)
+
+// extractPulseAttributionFromRequest 从下单请求的 Cookie 中提取 ks_pulse_sid 与 ks_ft/nv_ft 归因信息。
+func extractPulseAttributionFromRequest(r *http.Request) pulseAttribution {
+	var attr pulseAttribution
+	if r == nil {
+		return attr
+	}
+	if ck, err := r.Cookie("ks_pulse_sid"); err == nil {
+		if v, err2 := url.QueryUnescape(strings.TrimSpace(ck.Value)); err2 == nil {
+			attr.SID = strings.TrimSpace(v)
+		} else {
+			attr.SID = strings.TrimSpace(ck.Value)
+		}
+	}
+	ftRaw := ""
+	if ck, err := r.Cookie("ks_ft"); err == nil && strings.TrimSpace(ck.Value) != "" {
+		ftRaw = ck.Value
+	} else if ck, err := r.Cookie("nv_ft"); err == nil && strings.TrimSpace(ck.Value) != "" {
+		ftRaw = ck.Value
+	}
+	if ftRaw != "" {
+		if decoded, err := url.QueryUnescape(ftRaw); err == nil {
+			ftRaw = decoded
+		}
+		var m map[string]any
+		if json.Unmarshal([]byte(ftRaw), &m) == nil && m != nil {
+			str := func(keys ...string) string {
+				for _, k := range keys {
+					if v, ok := m[k]; ok {
+						if s, ok2 := v.(string); ok2 && strings.TrimSpace(s) != "" {
+							return strings.TrimSpace(s)
+						}
+					}
+				}
+				return ""
+			}
+			attr.UTMSource = str("utmSource", "utm_source")
+			attr.UTMMedium = str("utmMedium", "utm_medium")
+			attr.UTMCampaign = str("utmCampaign", "utm_campaign")
+			attr.Referer = str("referer", "refHost")
+			attr.From = str("from")
+		}
+	}
+	return attr
+}
+
+func cacheCheckoutPulseAttribution(mchOrderNo, orderNo string, attr pulseAttribution) {
+	if attr.SID == "" && attr.UTMSource == "" && attr.From == "" && attr.Referer == "" {
+		return
+	}
+	checkoutAttrMu.Lock()
+	defer checkoutAttrMu.Unlock()
+	if len(checkoutAttrCache) >= 2000 {
+		checkoutAttrCache = map[string]pulseAttribution{}
+	}
+	if s := strings.TrimSpace(mchOrderNo); s != "" {
+		checkoutAttrCache[s] = attr
+	}
+	if s := strings.TrimSpace(orderNo); s != "" {
+		checkoutAttrCache[s] = attr
+	}
+}
+
+func lookupCheckoutPulseAttribution(mchOrderNo, orderNo string) pulseAttribution {
+	checkoutAttrMu.RLock()
+	defer checkoutAttrMu.RUnlock()
+	if s := strings.TrimSpace(mchOrderNo); s != "" {
+		if v, ok := checkoutAttrCache[s]; ok {
+			return v
+		}
+	}
+	if s := strings.TrimSpace(orderNo); s != "" {
+		if v, ok := checkoutAttrCache[s]; ok {
+			return v
+		}
+	}
+	return pulseAttribution{}
+}
+
 // reportCheckoutConversionPulse 在订单事务提交后启动后台异步协程（HTTP 超时不超过 3 秒），
 // 向 kitspry-pulse 服务端转化接口回传已确认到账的真实订阅成单数据；任何网络或配置异常均仅记日志而不阻塞履约。
 func (a *API) reportCheckoutConversionPulse(tenantID uuid.UUID, plan, titleZh string, months int, coin string, actualAmount float64, orderNo, mchOrderNo string) {
@@ -690,19 +784,26 @@ func (a *API) reportCheckoutConversionPulse(tenantID uuid.UUID, plan, titleZh st
 			}
 		}
 
+		attr := lookupCheckoutPulseAttribution(mchOrderNo, orderNo)
 		payload := map[string]any{
-			"site":      site,
-			"orderNo":   canonicalOrderNo,
-			"plan":      plan,
-			"title":     title,
-			"amount":    actualAmount,
-			"amountUsd": actualAmount,
-			"amountCny": 0,
-			"currency":  currency,
-			"uid":       tenantID.String(),
-			"account":   account,
-			"lang":      "zh",
-			"isSandbox": false,
+			"site":        site,
+			"orderNo":     canonicalOrderNo,
+			"plan":        plan,
+			"title":       title,
+			"amount":      actualAmount,
+			"amountUsd":   actualAmount,
+			"amountCny":   0,
+			"currency":    currency,
+			"uid":         tenantID.String(),
+			"account":     account,
+			"sid":         attr.SID,
+			"utmSource":   attr.UTMSource,
+			"utmMedium":   attr.UTMMedium,
+			"utmCampaign": attr.UTMCampaign,
+			"referer":     attr.Referer,
+			"from":        attr.From,
+			"lang":        "zh",
+			"isSandbox":   false,
 		}
 		raw, err := json.Marshal(payload)
 		if err != nil {

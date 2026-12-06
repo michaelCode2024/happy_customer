@@ -41,6 +41,13 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 	}
 	// 官网与控制台各有入口；精确匹配根路径，避免吞掉未知 API 和资源的 404。
 	website := filepath.Join(a.cfg.StaticDir, "website")
+	// 兼容旧版文档与外链引用的静态 HTML 路径，统一 301 重定向至规范地址以防 404。
+	mux.HandleFunc("GET /downloads.html", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/downloads/", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("GET /help.html", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/website/help.html", http.StatusMovedPermanently)
+	})
 	mux.HandleFunc("GET /downloads/{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, filepath.Join(website, "downloads.html"))

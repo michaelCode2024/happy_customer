@@ -12,6 +12,7 @@ var openAPIPage = template.Must(template.New("openapi").Parse(`<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>{{.Title}}</title>
+<link rel="canonical" href="https://chat.kitspry.com/docs">
 <link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261204b">
 <link rel="icon" type="image/svg+xml" href="/website/logo.svg?v=20261204b">
 <link rel="shortcut icon" href="/favicon.ico?v=20261204b">
