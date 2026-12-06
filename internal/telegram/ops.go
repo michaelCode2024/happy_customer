@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -326,6 +327,63 @@ func FormatOpsHTMLCard(alert OpsAlert, now time.Time) string {
 	}
 	parts = append(parts, timeFooter)
 	return strings.Join(parts, "\n\n")
+}
+
+// IsTestProbeEmail 判断邮箱是否属于测试或自动化巡检专用邮箱。
+// 命中 RFC 2606 保留测试域、本地测试后缀或自有业务域下的巡检前缀时返回 true，用于抑制测试注册推送。
+func IsTestProbeEmail(raw string) bool {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	idx := strings.LastIndex(s, "@")
+	if idx <= 0 || idx >= len(s)-1 {
+		return false
+	}
+	local := s[:idx]
+	domain := strings.TrimRight(s[idx+1:], ".")
+	if domain == "" {
+		return false
+	}
+	switch domain {
+	case "example.com", "example.org", "example.net", "example.edu",
+		"test.local", "qa.local", "smoke.local", "e2e.local", "probe.local",
+		"dev.local", "mock.local", "fake.local", "demo.local",
+		"localhost", "invalid", "test", "mailinator.com":
+		return true
+	}
+	for _, suffix := range []string{".example", ".example.com", ".example.org", ".example.net", ".test", ".invalid", ".localhost", ".local"} {
+		if strings.HasSuffix(domain, suffix) {
+			return true
+		}
+	}
+	switch domain {
+	case "kitspry.com", "spaceiax.com", "xai-hk.com", "czfxaw.com", "lookfunny.xyz":
+		for _, prefix := range []string{"qa.", "qa_", "qa-", "qa+", "smoke.", "smoke_", "smoke-", "smoke+", "probe.", "probe_", "probe-", "probe+", "e2e.", "e2e_", "e2e-", "e2e+", "autotest.", "autotest_", "autotest-", "autotest+"} {
+			if strings.HasPrefix(local, prefix) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// IsWhitelistedOpsEmail 判断邮箱是否命中环境变量中配置的内部白名单用户，用于抑制白名单用户的常规操作播报。
+func IsWhitelistedOpsEmail(raw string) bool {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	if s == "" || !strings.Contains(s, "@") {
+		return false
+	}
+	rawList := strings.Join([]string{
+		os.Getenv("OPS_SUPPRESS_EMAILS"),
+		os.Getenv("ADMIN_ALLOWED_EMAILS"),
+		os.Getenv("PLATFORM_ADMIN_EMAIL"),
+	}, ",")
+	for _, part := range strings.FieldsFunc(rawList, func(r rune) bool {
+		return r == ',' || r == ';' || r == ' ' || r == '\t' || r == '\n'
+	}) {
+		if strings.ToLower(strings.TrimSpace(part)) == s {
+			return true
+		}
+	}
+	return false
 }
 
 // MaskEmail 对邮箱地址执行部分脱敏，仅保留前 1 至 3 位前缀与完整域名。

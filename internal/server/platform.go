@@ -752,8 +752,12 @@ func (a *API) platformCreateAgent(w http.ResponseWriter, r *http.Request, p auth
 }
 
 // notifyTenantSignupOps 向统一私密运营频道推送新租户开通或 7 天试用激活通知，按租户 ID 去重。
+// 命中测试专用邮箱时静默跳过，避免巡检或自动化验收产生误导性开通播报。
 func (a *API) notifyTenantSignupOps(tenantID uuid.UUID, name, slug, ownerEmail, plan string, trialDays int, sourceLabel string) {
 	if a == nil || a.ops == nil || !a.ops.Enabled() {
+		return
+	}
+	if telegram.IsTestProbeEmail(ownerEmail) || telegram.IsWhitelistedOpsEmail(ownerEmail) {
 		return
 	}
 	planText := strings.TrimSpace(plan)
