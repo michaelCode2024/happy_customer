@@ -24,6 +24,53 @@
   <script src="https://kitspry.com/api/pulse/sdk.js" defer></script>
   <script src="/website/support.js?v=20261204f" defer></script>
   <style>
+    /* 顶部限时拉新免费体验横幅样式（Luminous 紫靛浅色体系） */
+    .kc-promo-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 13px 20px;
+      border-radius: 18px;
+      background: linear-gradient(125deg, #F3F0FF 0%, #FFFFFF 56%, #EEF2FF 100%);
+      border: 1px solid #E2E7FF;
+      box-shadow: 0 12px 28px -18px rgba(99, 91, 255, 0.34);
+    }
+    .kc-promo-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .kc-promo-badge {
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #635BFF 0%, #7928CA 100%);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .kc-promo-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: #131B2E;
+    }
+    .kc-promo-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #635BFF 0%, #7928CA 100%);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 8px 18px -6px rgba(99, 91, 255, 0.45);
+    }
+
     .portal-main {
       padding-top: 38px;
       padding-bottom: 56px;
@@ -197,6 +244,10 @@
     }
 
     @media (max-width: 640px) {
+      .kc-promo-strip {
+        padding: 12px 14px;
+      }
+
       .portal-main {
         padding-top: 20px;
       }
@@ -250,6 +301,15 @@
 
   <main id="main" class="ks-mesh-hero">
     <div class="ks-wrap portal-main">
+      <!-- 限时拉新免费体验横幅 -->
+      <div class="kc-promo-strip" role="region" aria-label="New User Trial Offer">
+        <div class="kc-promo-left">
+          <span class="kc-promo-badge" data-i18n="promoBadge">限时拉新</span>
+          <span class="kc-promo-text" data-i18n="promoText">新用户注册立享 3 天免费全功能深度体验</span>
+        </div>
+        <a class="kc-promo-cta" href="/console/?surface=agent" data-i18n="promoCta">立即免费试用 ›</a>
+      </div>
+
       <section class="portal-head-card">
         <h1 data-i18n-html="heading">请选择你要进入的<span class="ks-text-gradient">具体工作端</span></h1>
         <p class="portal-sub" data-i18n="sub">产品功能详情与商业版订阅报价请访问 KitSpry 总官网，本页提供各工作端快捷直达入口。</p>
@@ -387,6 +447,9 @@
       var PORTAL_COPY = {
         en: {
           docTitle: 'KeenChat AI Support · Workspace Portal',
+          promoBadge: 'New User Offer',
+          promoText: 'Sign up now for a 3-day full-feature free trial',
+          promoCta: 'Start Free Trial ›',
           skip: 'Skip to content',
           badge: 'Online Service Ready',
           heading: 'Select <span class="ks-text-gradient">Workspace Destination</span>',
@@ -410,6 +473,9 @@
         },
         zh: {
           docTitle: 'KeenChat AI 客服 · 工作台入口',
+          promoBadge: '限时拉新',
+          promoText: '新用户注册立享 3 天免费全功能深度体验',
+          promoCta: '立即免费试用 ›',
           skip: '跳转到正文',
           heading: '请选择你要进入的<span class="ks-text-gradient">具体工作端</span>',
           sub: '产品功能详情与商业版订阅报价请访问 KitSpry 总官网，本页提供各工作端快捷直达入口。',
@@ -432,6 +498,9 @@
         },
         es: {
           docTitle: 'KeenChat AI · Portal de Espacios de Trabajo',
+          promoBadge: 'Oferta Nuevo Usuario',
+          promoText: 'Regístrate ahora y obtén 3 días gratis con todas las funciones',
+          promoCta: 'Probar Gratis ›',
           skip: 'Ir al contenido',
           badge: 'Servicio en Línea Listo',
           heading: 'Selecciona tu <span class="ks-text-gradient">Espacio de Trabajo</span>',
@@ -455,6 +524,9 @@
         },
         ja: {
           docTitle: 'KeenChat AI サポート · ワークスペース入口',
+          promoBadge: '新規登録特典',
+          promoText: '新規登録で全機能を 3 日間無料で体験できます',
+          promoCta: '無料体験を始める ›',
           skip: '本文へスキップ',
           badge: 'オンライン稼働中',
           heading: '利用する<span class="ks-text-gradient">ワークスペースを選択</span>',
@@ -478,6 +550,9 @@
         },
         ko: {
           docTitle: 'KeenChat AI 고객지원 · 워크스페이스 포털',
+          promoBadge: '신규 가입 혜택',
+          promoText: '신규 가입 시 3일간 전체 기능 무료 체험을 제공합니다',
+          promoCta: '무료 체험 시작 ›',
           skip: '본문으로 건너뛰기',
           badge: '온라인 서비스 준비 완료',
           heading: '이동할 <span class="ks-text-gradient">워크스페이스를 선택하세요</span>',
@@ -501,6 +576,9 @@
         },
         pt: {
           docTitle: 'KeenChat AI · Portal de Trabalho',
+          promoBadge: 'Oferta Novo Usuário',
+          promoText: 'Cadastre-se agora e ganhe 3 dias grátis com todos os recursos',
+          promoCta: 'Testar Grátis ›',
           skip: 'Ir para o conteúdo',
           badge: 'Serviço Online Pronto',
           heading: 'Selecione seu <span class="ks-text-gradient">Ambiente de Trabalho</span>',

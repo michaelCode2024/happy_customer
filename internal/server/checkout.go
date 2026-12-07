@@ -98,18 +98,35 @@ func calculateCheckoutAmount(item planCatalogItem, requestedMonths int) (int, fl
 	return months, total, nil
 }
 
-// publicCheckoutPlans exposes self-service plan metadata to the website and console.
+// unifiedPayChains returns the unified 7-chain order shared across all KitSpry self-operated checkouts.
+func unifiedPayChains() []map[string]string {
+	return []map[string]string{
+		{"key": "tron", "label": "TRON (TRC-20)", "badgeZh": "最常用", "badgeEn": "Most Popular"},
+		{"key": "arb", "label": "Arbitrum One", "badgeZh": "最省手续费 <$0.05", "badgeEn": "Lowest Fee"},
+		{"key": "bsc", "label": "BSC (BEP-20)", "badgeZh": "低费", "badgeEn": "Low Fee"},
+		{"key": "base", "label": "Base", "badgeZh": "极速", "badgeEn": "Fast"},
+		{"key": "polygon", "label": "Polygon", "badgeZh": "低费", "badgeEn": "Low Fee"},
+		{"key": "solana", "label": "Solana (SPL)", "badgeZh": "秒级确认", "badgeEn": "<1s"},
+		{"key": "eth", "label": "Ethereum (ERC-20)", "badgeZh": "主网", "badgeEn": "Mainnet"},
+	}
+}
+
+// publicCheckoutPlans exposes self-service plan metadata and unified 7-chain config to the website and console.
 func (a *API) publicCheckoutPlans(w http.ResponseWriter, r *http.Request) {
 	respond(w, 200, map[string]any{
 		"enabled":      a.checkout != nil && a.checkout.Enabled(),
 		"checkoutBase": a.cfg.Checkout.BaseURL,
 		"proSourceUrl": a.cfg.Checkout.ProSourceURL,
 		"edition":      a.cfg.Edition,
+		"defaultChain": "tron",
+		"defaultCoin":  "USDT",
+		"coins":        []string{"USDT", "USDC"},
+		"chains":       unifiedPayChains(),
 		"plans":        a.checkoutCatalog(),
 	})
 }
 
-// adminCreateCheckout creates a multi-chain USDC/USDT checkout session on your own NexaVault gateway.
+// adminCreateCheckout creates a multi-chain USDT/USDC checkout session on NexaVault and returns pure-address QR fields.
 func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	if a.checkout == nil || !a.checkout.Enabled() {
 		failCode(w, 503, "CHECKOUT_NOT_CONFIGURED", "尚未配置自有收银台参数（CHECKOUT_BASE_URL / CHECKOUT_MERCHANT_KEY）")
@@ -118,6 +135,8 @@ func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth
 	var in struct {
 		Plan      string `json:"plan"`
 		Months    int    `json:"months"`
+		ChainKey  string `json:"chainKey"`
+		Coin      string `json:"coin"`
 		Lang      string `json:"lang"`
 		ReturnURL string `json:"returnUrl"`
 	}
@@ -173,9 +192,13 @@ func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth
 		notifyURL = a.cfg.PublicBaseURL + "/api/v1/webhooks/checkout"
 	}
 
+	chainKey := checkout.NormalizeChainKey(in.ChainKey)
+	coin := checkout.NormalizeCoin(in.Coin)
 	created, err := a.checkout.CreateDeposit(r.Context(), checkout.CreateOrderInput{
 		MchOrderNo: mchOrderNo,
 		UserID:     p.TenantID.String(),
+		ChainKey:   chainKey,
+		Coin:       coin,
 		AmountUSD:  amountStr,
 		Title:      title,
 		NotifyURL:  notifyURL,
@@ -189,17 +212,26 @@ func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth
 	}
 
 	a.recordAudit(r.Context(), p.TenantID, "AGENT", p.AgentID, "checkout.created", "subscription", p.TenantID, map[string]any{
-		"orderNo": created.OrderNo, "mchOrderNo": mchOrderNo, "plan": matched.Plan, "months": months, "amountUsd": amountStr,
+		"orderNo": created.OrderNo, "mchOrderNo": mchOrderNo, "plan": matched.Plan, "months": months, "amountUsd": amountStr, "chainKey": chainKey, "coin": coin,
 	})
 	cacheCheckoutPulseAttribution(mchOrderNo, created.OrderNo, extractPulseAttributionFromRequest(r))
 	a.notifyCheckoutCreatedOps(p.TenantID, matched.Plan, matched.TitleZh, months, amountStr, created.OrderNo, mchOrderNo)
+	expectedAmount := firstNonEmpty(created.Amount, amountStr)
+	orderStatus := firstNonEmpty(created.Status, "PENDING")
 	respond(w, 200, map[string]any{
-		"orderNo":     created.OrderNo,
-		"mchOrderNo":  mchOrderNo,
-		"checkoutUrl": created.CheckoutURL,
-		"amountUsd":   amountStr,
-		"plan":        matched.Plan,
-		"months":      months,
+		"orderNo":        created.OrderNo,
+		"mchOrderNo":     mchOrderNo,
+		"checkoutUrl":    created.CheckoutURL,
+		"payAddress":     created.PayAddress,
+		"deepLink":       created.DeepLink,
+		"expectedAmount": expectedAmount,
+		"actualAmount":   firstNonEmpty(created.ActualAmount, "0"),
+		"status":         orderStatus,
+		"chainKey":       firstNonEmpty(created.ChainKey, chainKey),
+		"coin":           firstNonEmpty(created.Coin, coin),
+		"amountUsd":      amountStr,
+		"plan":           matched.Plan,
+		"months":         months,
 	})
 }
 
@@ -397,9 +429,19 @@ func (a *API) adminCheckoutStatus(w http.ResponseWriter, r *http.Request, p auth
 	}
 
 	status := "PENDING"
+	actualAmount := "0"
+	expectedAmount := ""
+	chainKey := ""
+	coin := ""
 	if a.checkout != nil && a.checkout.Enabled() {
 		queried, qErr := a.checkout.QueryDeposit(r.Context(), mchOrderNo)
 		if qErr == nil {
+			expectedAmount = strings.TrimSpace(queried.ExpectedAmount)
+			if v := strings.TrimSpace(queried.ActualAmount); v != "" {
+				actualAmount = v
+			}
+			chainKey = strings.TrimSpace(queried.ChainKey)
+			coin = strings.TrimSpace(queried.Coin)
 			remoteStatus := strings.ToUpper(strings.TrimSpace(queried.Status))
 			if remoteStatus == "PAID" {
 				actual := strings.TrimSpace(queried.ActualAmount)
@@ -415,7 +457,14 @@ func (a *API) adminCheckoutStatus(w http.ResponseWriter, r *http.Request, p auth
 		}
 	}
 
-	respond(w, 200, map[string]any{"mchOrderNo": mchOrderNo, "status": status})
+	respond(w, 200, map[string]any{
+		"mchOrderNo":     mchOrderNo,
+		"status":         status,
+		"actualAmount":   actualAmount,
+		"expectedAmount": expectedAmount,
+		"chainKey":       chainKey,
+		"coin":           coin,
+	})
 }
 
 // checkoutOrderItem represents a tenant subscription checkout record merged from audit_log events.

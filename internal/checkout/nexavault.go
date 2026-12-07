@@ -53,22 +53,62 @@ func (c *Client) Config() Config {
 	return c.cfg
 }
 
+// CreateOrderInput carries the parameters required to create a NexaVault deposit order.
 type CreateOrderInput struct {
-	MchOrderNo  string
-	UserID      string
-	AmountUSD   string
-	Title       string
-	NotifyURL   string
-	ReturnURL   string
-	Lang        string // "zh" or "en"
+	MchOrderNo string
+	UserID     string
+	ChainKey   string // tron | arb | bsc | base | polygon | solana | eth (default: tron)
+	Coin       string // USDT (default) | USDC
+	AmountUSD  string
+	Title      string
+	NotifyURL  string
+	ReturnURL  string
+	Lang       string // "zh" or "en"
 }
 
+// CreatedOrder represents the order fields returned by NexaVault deposit creation.
 type CreatedOrder struct {
-	OrderNo     string `json:"orderNo"`
-	MchOrderNo  string `json:"mchOrderNo"`
-	CheckoutURL string `json:"checkoutUrl"`
-	Amount      string `json:"expectedAmount"`
-	Status      string `json:"status"`
+	OrderNo      string `json:"orderNo"`
+	MchOrderNo   string `json:"mchOrderNo"`
+	CheckoutURL  string `json:"checkoutUrl"`
+	PayAddress   string `json:"payAddress"`
+	DeepLink     string `json:"deepLink"`
+	QRContent    string `json:"qrContent"`
+	ChainKey     string `json:"chainKey"`
+	Coin         string `json:"coin"`
+	Amount       string `json:"expectedAmount"`
+	ActualAmount string `json:"actualAmount"`
+	Status       string `json:"status"`
+}
+
+// NormalizeChainKey maps raw chain identifiers to one of the 7 unified keys, defaulting to "tron".
+func NormalizeChainKey(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "tron", "trc20", "trc-20":
+		return "tron"
+	case "arb", "arbitrum", "arbitrum one":
+		return "arb"
+	case "bsc", "bep20", "bep-20":
+		return "bsc"
+	case "base":
+		return "base"
+	case "polygon", "matic":
+		return "polygon"
+	case "solana", "sol", "spl":
+		return "solana"
+	case "eth", "erc20", "erc-20", "ethereum":
+		return "eth"
+	default:
+		return "tron"
+	}
+}
+
+// NormalizeCoin normalizes settlement stablecoin selection to USDT (default) or USDC.
+func NormalizeCoin(raw string) string {
+	if strings.EqualFold(strings.TrimSpace(raw), "USDC") {
+		return "USDC"
+	}
+	return "USDT"
 }
 
 // CreateDeposit creates an order on NexaVault Merchant Gateway (`/api/v1/merchant/deposit/create`).
@@ -82,11 +122,13 @@ func (c *Client) CreateDeposit(ctx context.Context, in CreateOrderInput) (Create
 	_, _ = rand.Read(nonceBytes)
 	nonce := hex.EncodeToString(nonceBytes)
 
+	chainKey := NormalizeChainKey(in.ChainKey)
+	coin := NormalizeCoin(in.Coin)
 	bodyMap := map[string]any{
 		"mchOrderNo":       in.MchOrderNo,
 		"userId":           in.UserID,
-		"chainKey":         "auto",
-		"coin":             "USDC",
+		"chainKey":         chainKey,
+		"coin":             coin,
 		"amount":           in.AmountUSD,
 		"title":            in.Title,
 		"allowChainSwitch": true,
