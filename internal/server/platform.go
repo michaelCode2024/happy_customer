@@ -756,25 +756,48 @@ func (a *API) notifyTenantSignupOps(tenantID uuid.UUID, name, slug, ownerEmail, 
 	if a == nil || a.ops == nil || !a.ops.Enabled() {
 		return
 	}
-	if telegram.IsTestProbeEmail(ownerEmail) || telegram.IsWhitelistedOpsEmail(ownerEmail) {
+	if telegram.IsInternalSmokeEmail(ownerEmail) || telegram.IsWhitelistedOpsEmail(ownerEmail) {
 		return
 	}
 	planText := strings.TrimSpace(plan)
 	if planText == "" {
 		planText = "TRIAL"
 	}
+	isTestEmail := telegram.IsTestProbeEmail(ownerEmail)
+	isDisposable := telegram.IsDisposableEmail(ownerEmail)
 	banner := fmt.Sprintf("新租户已开通（%s）", planText)
 	if planText == "TRIAL" && trialDays > 0 {
 		banner = fmt.Sprintf("%d 天免费体验已自动激活", trialDays)
 	}
+	title := "🔵 🌱 ✦ KeenChat · 新租户注册开通 ✦"
+	if isTestEmail || isDisposable {
+		title = "🟡 🧪 ✦ KeenChat · 新租户注册（疑似测试/临时邮箱）✦"
+		if isTestEmail {
+			banner = "疑似测试号注册（保留测试域邮箱）"
+		} else {
+			banner = "疑似测试号（一次性临时邮箱）"
+		}
+	}
 	maskedOwner := telegram.MaskEmail(ownerEmail)
 	if maskedOwner == "" {
 		maskedOwner = "未提供"
-	} else if telegram.IsDisposableEmail(ownerEmail) {
-		maskedOwner += "（一次性临时邮箱）"
+	} else {
+		var tags []string
+		if isTestEmail {
+			tags = append(tags, "🧪 疑似测试号")
+		}
+		if isDisposable {
+			tags = append(tags, "🧪 一次性临时邮箱")
+		}
+		if len(tags) == 0 && strings.Contains(maskedOwner, "@") {
+			tags = append(tags, "✅ 常规可用邮箱")
+		}
+		if len(tags) > 0 {
+			maskedOwner += "（" + strings.Join(tags, " · ") + "）"
+		}
 	}
 	a.notifyOpsAsync(telegram.OpsAlert{
-		Title:  "🎉 【KeenChat｜新租户注册开通】",
+		Title:  title,
 		Banner: banner,
 		Lines: []string{
 			"• <b>所属系统：</b>KeenChat AI 客服（<code>chat.kitspry.com</code>）",

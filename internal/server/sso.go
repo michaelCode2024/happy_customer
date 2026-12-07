@@ -8,6 +8,9 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"html"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -17,6 +20,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tongyu/tongyu/internal/auth"
+	"github.com/tongyu/tongyu/internal/telegram"
 )
 
 // ssoClaims 描述 auth.kitspry.com 签发的短期 SSO 断言与会话载荷。
@@ -649,6 +653,49 @@ func (a *API) provisionTrialTenant(ctx context.Context, in trialProvisionInput) 
 	}, nil
 }
 
+var (
+	signupRateMu      sync.Mutex
+	signupIPWindowMap = map[string][]time.Time{}
+)
+
+// isEmailDomainDeliverable 检查邮箱域名是否不属于保留测试域且存在可用的 MX 或 A/AAAA 解析记录。
+// DNS 查询超时 1.2 秒内未果时放行，避免跨境网络波动误伤真人访客。
+func isEmailDomainDeliverable(ctx context.Context, email string) (bool, string) {
+	idx := strings.LastIndex(email, "@")
+	if idx <= 0 || idx >= len(email)-1 {
+		return false, "邮箱格式不正确"
+	}
+	domain := strings.TrimRight(strings.ToLower(strings.TrimSpace(email[idx+1:])), ".")
+	if telegram.IsTestProbeEmail(email) && !telegram.IsInternalSmokeEmail(email) {
+		return false, fmt.Sprintf("命中保留测试邮箱域名（%s）", domain)
+	}
+	if domain == "test.dev" || strings.HasSuffix(domain, ".test.dev") {
+		return false, fmt.Sprintf("命中保留测试邮箱域名（%s）", domain)
+	}
+	lookupCtx, cancel := context.WithTimeout(ctx, 1200*time.Millisecond)
+	defer cancel()
+	resolver := &net.Resolver{}
+	mx, err := resolver.LookupMX(lookupCtx, domain)
+	if err == nil && len(mx) > 0 {
+		return true, ""
+	}
+	if err != nil && lookupCtx.Err() == nil {
+		if dnsErr, ok := err.(*net.DNSError); ok && dnsErr.IsNotFound {
+			return false, fmt.Sprintf("邮箱域名 %s 不存在或无邮件解析记录", domain)
+		}
+	}
+	hosts, hostErr := resolver.LookupHost(lookupCtx, domain)
+	if hostErr == nil && len(hosts) > 0 {
+		return true, ""
+	}
+	if hostErr != nil && lookupCtx.Err() == nil {
+		if dnsErr, ok := hostErr.(*net.DNSError); ok && dnsErr.IsNotFound {
+			return false, fmt.Sprintf("邮箱域名 %s 无可用邮件与主机解析记录", domain)
+		}
+	}
+	return true, ""
+}
+
 // consoleSignup 处理外部新用户的公开邮箱自助注册请求，自动开通 7 天免费体验企业并直接签发坐席工作台会话。
 func (a *API) consoleSignup(w http.ResponseWriter, r *http.Request) {
 	var in struct {
@@ -674,6 +721,68 @@ func (a *API) consoleSignup(w http.ResponseWriter, r *http.Request) {
 		companyName = companyName[:60]
 	}
 
+	clientIP := extractClientIP(r)
+	vctx := &telegram.OpsVisitorContext{
+		ClientIP:       clientIP,
+		CFCountry:      strings.TrimSpace(r.Header.Get("CF-IPCountry")),
+		UserAgent:      strings.TrimSpace(r.Header.Get("User-Agent")),
+		AcceptLanguage: strings.TrimSpace(r.Header.Get("Accept-Language")),
+		Referer:        strings.TrimSpace(r.Header.Get("Referer")),
+		EntryURL:       strings.SplitN(r.URL.Path, "?", 2)[0],
+	}
+	if !telegram.IsInternalSmokeEmail(email) {
+		// 1. 同 IP 1 小时限频防刷（超过 3 次拦截并向运营频道报备）
+		now := time.Now()
+		cutoff := now.Add(-1 * time.Hour)
+		signupRateMu.Lock()
+		hits := signupIPWindowMap[clientIP]
+		kept := hits[:0]
+		for _, ts := range hits {
+			if ts.After(cutoff) {
+				kept = append(kept, ts)
+			}
+		}
+		overLimit := len(kept) >= 3
+		if !overLimit {
+			signupIPWindowMap[clientIP] = kept
+		}
+		signupRateMu.Unlock()
+
+		if overLimit {
+			a.notifyOpsAsync(telegram.OpsAlert{
+				Title:  "🟡 🧪 ✦ KeenChat · 外部高频注册已被限流拦截 ✦",
+				Banner: fmt.Sprintf("同 IP 1 小时内注册超过 3 次（第 %d 次）", len(kept)+1),
+				Lines: []string{
+					"• <b>所属系统：</b>KeenChat AI 客服（<code>chat.kitspry.com</code>）",
+					fmt.Sprintf("• <b>尝试邮箱：</b><code>%s</code>", html.EscapeString(email)),
+					fmt.Sprintf("• <b>企业名称：</b>%s", html.EscapeString(companyName)),
+					fmt.Sprintf("• <b>发生时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
+				},
+				VisitorContext: vctx,
+			})
+			fail(w, 429, "当前网络注册过于频繁，请 1 小时后再试或使用 Google 一键登录")
+			return
+		}
+
+		// 2. 邮箱真实性核验（拦截保留测试域与无可用邮局的死域名，拦截后仍通知运营频道）
+		if ok, reason := isEmailDomainDeliverable(r.Context(), email); !ok {
+			a.notifyOpsAsync(telegram.OpsAlert{
+				Title:  "🟡 🧪 ✦ KeenChat · 外部测试/无效邮箱尝试注册（已拦截）✦",
+				Banner: reason,
+				Lines: []string{
+					"• <b>所属系统：</b>KeenChat AI 客服（<code>chat.kitspry.com</code>）",
+					fmt.Sprintf("• <b>尝试邮箱：</b><code>%s</code>（🧪 疑似测试/无效邮箱）", html.EscapeString(email)),
+					fmt.Sprintf("• <b>企业名称：</b>%s", html.EscapeString(companyName)),
+					fmt.Sprintf("• <b>拦截原因：</b>%s", html.EscapeString(reason)),
+					fmt.Sprintf("• <b>发生时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
+				},
+				VisitorContext: vctx,
+			})
+			fail(w, 400, "请填写真实可用的常用邮箱，方便接收通知与找回账号")
+			return
+		}
+	}
+
 	var exists bool
 	if err := a.db.QueryRow(r.Context(), `select exists(select 1 from agent where lower(email) = $1)`, email).Scan(&exists); err == nil && exists {
 		failCode(w, 409, "EMAIL_TAKEN", "该邮箱已注册，请直接登录或使用 Google 账号登录")
@@ -696,6 +805,11 @@ func (a *API) consoleSignup(w http.ResponseWriter, r *http.Request) {
 		a.logger.Warn("self signup provision failed", "email", email, "error", err)
 		fail(w, 500, "自助开通体验空间失败，请稍后重试")
 		return
+	}
+	if !telegram.IsInternalSmokeEmail(email) {
+		signupRateMu.Lock()
+		signupIPWindowMap[clientIP] = append(signupIPWindowMap[clientIP], time.Now())
+		signupRateMu.Unlock()
 	}
 
 	sessionID, _, err := a.authn.CreateSession(r.Context(), res.AgentID, int(a.cfg.AgentSessionTTL.Hours()))

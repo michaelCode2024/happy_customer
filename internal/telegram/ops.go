@@ -377,6 +377,35 @@ func IsTestProbeEmail(raw string) bool {
 			}
 		}
 	}
+	if domain == "test.dev" || strings.HasSuffix(domain, ".test.dev") {
+		return true
+	}
+	return false
+}
+
+// IsInternalSmokeEmail 判断邮箱是否属于内部自有域自动化巡检账号（仅此类账号静默抑制，外部测试域仍推送并标注）。
+func IsInternalSmokeEmail(raw string) bool {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	idx := strings.LastIndex(s, "@")
+	if idx <= 0 || idx >= len(s)-1 {
+		return false
+	}
+	local := s[:idx]
+	domain := strings.TrimRight(s[idx+1:], ".")
+	if domain == "" {
+		return false
+	}
+	if strings.HasSuffix(domain, ".local") || domain == "localhost" || domain == "invalid" {
+		return true
+	}
+	switch domain {
+	case "kitspry.com", "spaceiax.com", "xai-hk.com", "czfxaw.com", "lookfunny.xyz", "maxlhc.com":
+		for _, prefix := range []string{"qa.", "qa_", "qa-", "qa+", "smoke.", "smoke_", "smoke-", "smoke+", "probe.", "probe_", "probe-", "probe+", "e2e.", "e2e_", "e2e-", "e2e+", "autotest.", "autotest_", "autotest-", "autotest+"} {
+			if strings.HasPrefix(local, prefix) {
+				return true
+			}
+		}
+	}
 	return false
 }
 

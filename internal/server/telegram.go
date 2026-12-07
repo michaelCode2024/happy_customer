@@ -224,7 +224,7 @@ func (a *API) notifySelfOperatedVisitorOps(
 	if a.ops == nil || !a.ops.Enabled() {
 		return
 	}
-	if telegram.IsTestProbeEmail(visitorEmail) || telegram.IsWhitelistedOpsEmail(visitorEmail) {
+	if telegram.IsInternalSmokeEmail(visitorEmail) || telegram.IsWhitelistedOpsEmail(visitorEmail) {
 		return
 	}
 	displayVisitor := strings.TrimSpace(visitorName)
