@@ -86,17 +86,17 @@ func TestOpsClientCooldownMapBounded(t *testing.T) {
 	}
 }
 
-// TestFormatOpsHTMLCardAndMasking 验证直连降级 HTML 卡片结构与敏感信息脱敏逻辑。
+// TestFormatOpsHTMLCardAndMasking 验证直连降级 HTML 卡片结构与私有运维密钥脱敏逻辑。
 func TestFormatOpsHTMLCardAndMasking(t *testing.T) {
-	if got := MaskEmail("x1601046@gmail.com"); got != "x16***@gmail.com" {
+	if got := MaskEmail(" x1601046@gmail.com "); got != "x1601046@gmail.com" {
 		t.Fatalf("MaskEmail = %q", got)
 	}
 	if got := MaskHash("0x1234567890abcdef1234567890abcdef12345678"); got != "0x1234...5678" {
 		t.Fatalf("MaskHash = %q", got)
 	}
 	sanitized := SanitizeOpsText("联系 x1601046@gmail.com 手机 13812345678 token sk-abc1234567890", 200)
-	if strings.Contains(sanitized, "x1601046") || strings.Contains(sanitized, "13812345678") || strings.Contains(sanitized, "sk-abc1234567890") {
-		t.Fatalf("expected sensitive tokens masked, got %q", sanitized)
+	if !strings.Contains(sanitized, "x1601046@gmail.com") || !strings.Contains(sanitized, "13812345678") || strings.Contains(sanitized, "sk-abc1234567890") {
+		t.Fatalf("expected email/phone preserved and secret masked, got %q", sanitized)
 	}
 
 	card := FormatOpsHTMLCard(OpsAlert{

@@ -381,8 +381,8 @@
   else renderDock();
 
   /**
-   * 读取并脱敏当前浏览器已登录坐席或租户标识，仅上报掩码后的匿名统计字段。
-   * @returns {{uid: string, account: string}} 脱敏后的访客账户摘要
+   * 读取当前浏览器已登录坐席或租户的原始标识，供私有运维通知与白名单静默匹配使用。
+   * @returns {{uid: string, account: string}} 清洗后的访客账户摘要（最长 64 字符）
    */
   function resolvePulseIdentity() {
     const out = { uid: '', account: '' };
@@ -394,30 +394,12 @@
         if (typeof val === 'string') val = JSON.parse(val);
         return val && typeof val === 'object' ? val : null;
       };
-      const maskEmailOrId = (val) => {
-        const s = String(val || '').trim();
-        if (!s) return '';
-        const at = s.indexOf('@');
-        if (at > 0 && at < s.length - 1) {
-          const local = s.slice(0, at);
-          const domain = s.slice(at);
-          if (local.length <= 1) return '*' + domain;
-          if (local.length <= 3) return local.slice(0, 1) + '***' + domain;
-          return local.slice(0, 3) + '***' + domain;
-        }
-        if (/^1[3-9]\d{9}$/.test(s)) {
-          return s.slice(0, 3) + '****' + s.slice(7);
-        }
-        if (s.length <= 2) return s[0] + '*';
-        if (s.length <= 5) return s[0] + '***' + s[s.length - 1];
-        return s.slice(0, 2) + '***' + s.slice(-2);
-      };
       const agent = parseStoredJson('flutter.tongyu.agent');
       const tenant = parseStoredJson('flutter.tongyu.tenant');
       const rawUid = (tenant && tenant.id) || (agent && agent.id) || '';
       const rawAcc = (agent && (agent.email || agent.displayName)) || (tenant && tenant.slug) || '';
       if (rawUid) out.uid = String(rawUid).trim().slice(0, 64);
-      if (rawAcc) out.account = maskEmailOrId(rawAcc).slice(0, 64);
+      if (rawAcc) out.account = String(rawAcc).trim().slice(0, 64);
     } catch {}
     return out;
   }

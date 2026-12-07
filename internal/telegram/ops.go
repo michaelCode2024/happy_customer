@@ -416,46 +416,14 @@ func IsWhitelistedOpsEmail(raw string) bool {
 	return false
 }
 
-// MaskEmail 对邮箱地址执行部分脱敏，仅保留前 1 至 3 位前缀与完整域名。
+// MaskEmail 返回去空格后的完整邮箱地址，供私有运维 Telegram 通知展示真实账号。
 func MaskEmail(raw string) string {
-	s := strings.TrimSpace(raw)
-	if s == "" {
-		return ""
-	}
-	idx := strings.Index(s, "@")
-	if idx <= 0 || idx == len(s)-1 {
-		return MaskAccount(s)
-	}
-	local := s[:idx]
-	domain := s[idx:]
-	runes := []rune(local)
-	switch {
-	case len(runes) <= 1:
-		return "*" + domain
-	case len(runes) <= 3:
-		return string(runes[:1]) + "***" + domain
-	default:
-		return string(runes[:3]) + "***" + domain
-	}
+	return strings.TrimSpace(raw)
 }
 
-// MaskAccount 对账号标识、外部 ID 或昵称执行首尾保留脱敏。
+// MaskAccount 返回去空格后的完整账号标识、外部 ID 或昵称，供私有运维 Telegram 通知展示。
 func MaskAccount(raw string) string {
-	s := strings.TrimSpace(raw)
-	if s == "" {
-		return ""
-	}
-	if strings.Contains(s, "@") {
-		return MaskEmail(s)
-	}
-	runes := []rune(s)
-	if len(runes) <= 2 {
-		return string(runes[:1]) + "*"
-	}
-	if len(runes) <= 5 {
-		return string(runes[:1]) + "***" + string(runes[len(runes)-1:])
-	}
-	return string(runes[:2]) + "***" + string(runes[len(runes)-2:])
+	return strings.TrimSpace(raw)
 }
 
 // MaskHash 对交易哈希或钱包地址执行截断脱敏（保留前 6 位与后 4 位）。
@@ -467,21 +435,24 @@ func MaskHash(raw string) string {
 	return s[:6] + "..." + s[len(s)-4:]
 }
 
-// SanitizeOpsText 对自由文本摘要进行脱敏与长度裁剪，屏蔽邮箱、手机号、密钥与长链上地址。
+// SanitizeOpsText 对私有运维自由文本摘要执行密钥与长链上地址脱敏，保留完整邮箱、手机号与常规文本。
+// 当传入较小的 maxRunes 阈值时自动提升至最小 400 字符，避免正常账号或 URL 被过早截断。
 func SanitizeOpsText(raw string, maxRunes int) string {
 	s := strings.TrimSpace(strings.ReplaceAll(raw, "\n", " "))
 	if s == "" {
 		return ""
 	}
-	s = emailMaskRe.ReplaceAllStringFunc(s, MaskEmail)
-	s = phoneMaskRe.ReplaceAllString(s, "$1****$2")
 	s = secretPrefixRe.ReplaceAllString(s, "[REDACTED]")
 	s = botTokenMaskRe.ReplaceAllString(s, "[REDACTED_TOKEN]")
 	s = longAddressMaskR.ReplaceAllStringFunc(s, MaskHash)
 	if maxRunes > 0 {
+		limit := maxRunes
+		if limit < 400 {
+			limit = 400
+		}
 		runes := []rune(s)
-		if len(runes) > maxRunes {
-			s = string(runes[:maxRunes]) + "…"
+		if len(runes) > limit {
+			s = string(runes[:limit]) + "…"
 		}
 	}
 	return s
