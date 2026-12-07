@@ -1,0 +1,59 @@
+# KeenChat AI 客服（TongYuDesk）
+
+> 自营全渠道 AI 智能客服 SaaS 平台，支持多租户隔离、网页悬浮客服组件（Widget）、跨端客服工作台（Flutter）、Telegram/Webhook 实时通知及星汇 7 链自动续费收银。
+
+## 1. 重要分支与环境红线（协作必读）
+
+本仓库包含两个**严格隔离**的分支与部署体系，开发和部署前务必核对当前分支：
+
+| 分支 | 定位 | 运行环境 | 操作规范 |
+| --- | --- | --- | --- |
+| `keenchat-cloud`（**当前活跃分支**） | 对外商业化云服务 **`KeenChat AI 客服`**（`https://chat.kitspry.com`） | `sg-greencloud`（`/opt/keenchat-cloud`，`127.0.0.1:18090` + PostgreSQL 16） | 所有日常功能迭代、商业收银、UI 升级均在此分支进行 |
+| `main`（**冻结分支**） | 原内部生产实例 | 客服机（`/opt/tongyu-isolated`） | **已封存冻结，严禁修改、合并或部署** |
+
+> 品牌规范：对外统一使用 **`KeenChat AI 客服`** 品牌与 3D 磨砂星核飞翼图标，禁止混用旧品牌名或旧图标。
+
+## 2. 技术栈与目录结构
+
+- **服务端**：Go 1.27 + `pgx/v5`（PostgreSQL 16 + `pgvector`）+ WebSocket（`coder/websocket`）+ AWS S3/R2 SDK
+- **客服工作台**：Flutter 3.x（`apps/`，支持 Web 控制台 `/console/` 与桌面/移动端）
+
+```text
+TongYuDesk/
+├── cmd/                # Go 服务端启动入口
+├── internal/           # 核心业务逻辑（租户、会话、AI 回复、星汇收银 checkout.go、Webhook 等）
+├── apps/               # Flutter 跨端客服工作台源码
+├── packages/           # 共享前端/组件包（含 widget.js 嵌入式悬浮客服脚本）
+├── integrations/       # 第三方生态集成（含 WordPress 官方插件等）
+├── sql-migrations/     # PostgreSQL 版本化数据库迁移脚本
+├── scripts/            # 构建与控制台打包脚本（含 build-console.sh 等）
+├── deploy/             # Docker Compose 与服务部署配置
+└── docs/               # 公开帮助中心与文档静态资源
+```
+
+## 3. 核心能力与集成
+
+1. **网页嵌入组件**：外部站点通过引入 `widget.js` 即可挂载 3D 悬浮客服吉祥物并接入实时对话。
+2. **统一认证与多语种**：支持 6 语种界面切换与 `auth.kitspry.com` Google 单点登录。
+3. **自营系统联动**：承接全系自营站点（官网、天问、星汇、短剧、商城、皇冠六合等）的在线客服支持，支持访客消息实时推送至运营 Telegram 频道。
+4. **防刷与收银**：官网匿名首次会话接入 Cloudflare Turnstile 无感防刷；套餐升级接入星汇 7 链收银，支持 3 秒自动监听与多付自动顺延天数。
+
+## 4. 本地开发
+
+### 启动 Go 后端
+
+```bash
+# 确保本机或容器已运行 PostgreSQL 16（含 pgvector 扩展）并配置好环境变量
+go mod download
+go run ./cmd/...
+```
+
+### 运行/构建 Flutter 工作台
+
+```bash
+cd apps
+flutter pub get
+flutter run -d web-server
+```
+
+> 生产构建 Web 控制台请优先使用 `scripts/` 下配套构建脚本，确保字体清单（`FontManifest.json`）及本地中文字体打包完整。
