@@ -184,6 +184,20 @@ func (a *API) consoleMe(w http.ResponseWriter, r *http.Request, p auth.Principal
 		where tenant_id=$1 and assignee_id=$2 and status <> 'RESOLVED'`, p.TenantID, p.AgentID).Scan(&openConversations)
 	var usedInboxes int
 	_ = a.db.QueryRow(r.Context(), `select count(*)::int from inbox where tenant_id=$1 and status='ACTIVE'`, p.TenantID).Scan(&usedInboxes)
+	// 谷歌白名单账号默认自动享有顶配企业版套餐（免付费、不限坐席与消息额度）
+	if isAdminAllowedEmail(email) {
+		_, _ = a.db.Exec(r.Context(), `
+			insert into tenant_subscription(tenant_id, plan, status, seat_limit, monthly_message_limit, monthly_ai_limit, service_starts_at, service_ends_at, updated_at)
+			values($1, 'ENTERPRISE', 'ACTIVE', 9999, 99999999, 99999999, now(), '2099-12-31 23:59:59+00', now())
+			on conflict (tenant_id) do update set
+				plan = 'ENTERPRISE',
+				status = 'ACTIVE',
+				seat_limit = greatest(tenant_subscription.seat_limit, 9999),
+				monthly_message_limit = greatest(tenant_subscription.monthly_message_limit, 99999999),
+				monthly_ai_limit = greatest(tenant_subscription.monthly_ai_limit, 99999999),
+				service_ends_at = greatest(coalesce(tenant_subscription.service_ends_at, '2099-12-31 23:59:59+00'), '2099-12-31 23:59:59+00'),
+				updated_at = now()`, p.TenantID)
+	}
 	subPayload := map[string]any(nil)
 	if q, qErr := readQuota(r.Context(), a.db, p.TenantID); qErr == nil {
 		inboxLimit := map[string]int{"TRIAL": 1, "STARTER": 3, "GROWTH": 10, "ENTERPRISE": 9999}[q.Plan]
