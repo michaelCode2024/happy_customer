@@ -442,6 +442,24 @@ class WorkbenchController extends ChangeNotifier {
       final id = event.data['groupId'] as String?;
       if (id != null) onGroupUpdated?.call(id);
     }
+    if (event.type == 'subscription.updated') {
+      final plan = asString(event.data['plan']).trim();
+      final status = asString(event.data['status']).trim();
+      final summary = plan.isNotEmpty
+          ? '当前套餐已更新为 $plan${status.isNotEmpty ? '（$status）' : ''}'
+          : '企业订阅套餐与额度已同步更新';
+      noticeHub.show(NoticeItem(
+        id: 'sub-upd-${DateTime.now().millisecondsSinceEpoch}',
+        kind: NoticeKind.card,
+        groupKey: 'subscription-updated',
+        kicker: '套餐与额度变更',
+        title: '订阅服务已更新',
+        body: summary,
+        icon: Icons.workspace_premium_rounded,
+        accent: const Color(0xFF635BFF),
+      ));
+      playClassifiedAlertSound('FINANCE');
+    }
     switch (event.type) {
       case 'message.created':
       case 'message.updated':

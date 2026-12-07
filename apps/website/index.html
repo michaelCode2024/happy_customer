@@ -70,6 +70,111 @@
       text-decoration: none;
       box-shadow: 0 8px 18px -6px rgba(99, 91, 255, 0.45);
     }
+    /* 门户居中公告弹窗样式（Luminous 紫靛浅色体系） */
+    .kc-ann-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .kc-ann-overlay.is-open {
+      display: flex;
+    }
+    .kc-ann-modal {
+      width: 100%;
+      max-width: 480px;
+      background: #FFFFFF;
+      border: 1px solid #E2E7FF;
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 28px 64px -20px rgba(99, 91, 255, 0.36);
+      position: relative;
+      animation: kcAnnPop 0.22s ease-out;
+    }
+    @keyframes kcAnnPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .kc-ann-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid #E2E7FF;
+      background: #FAF8FF;
+      color: #475569;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kc-ann-close:hover {
+      background: #EEF2FF;
+      color: #635BFF;
+    }
+    .kc-ann-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #635BFF 0%, #7928CA 100%);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    .kc-ann-title {
+      margin: 0 0 10px;
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: #131B2E;
+    }
+    .kc-ann-body {
+      margin: 0 0 22px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: #475569;
+    }
+    .kc-ann-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .kc-ann-dismiss {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid #E2E7FF;
+      background: #FAF8FF;
+      color: #475569;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .kc-ann-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #635BFF 0%, #7928CA 100%);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 10px 24px -8px rgba(99, 91, 255, 0.5);
+    }
 
     .portal-main {
       padding-top: 38px;
@@ -301,13 +406,13 @@
 
   <main id="main" class="ks-mesh-hero">
     <div class="ks-wrap portal-main">
-      <!-- 限时拉新免费体验横幅 -->
-      <div class="kc-promo-strip" role="region" aria-label="New User Trial Offer">
+      <!-- 限时拉新免费体验横幅（由后台 /api/v1/public/announcements 动态控制显隐与文案，默认隐藏） -->
+      <div class="kc-promo-strip" id="kcPromoStrip" style="display:none" role="region" aria-label="New User Trial Offer">
         <div class="kc-promo-left">
-          <span class="kc-promo-badge" data-i18n="promoBadge">年末活动 · 至12月31日</span>
-          <span class="kc-promo-text" data-i18n="promoText">新老商家登录即享 7 天全功能免费试用 · 年末特惠月付仅 29U（约¥210）、云托管 299U/年</span>
+          <span class="kc-promo-badge" id="kcPromoBadge" data-i18n="promoBadge">年末活动 · 至12月31日</span>
+          <span class="kc-promo-text" id="kcPromoText" data-i18n="promoText">新老商家登录即享 7 天全功能免费试用 · 年末特惠月付仅 29U（约¥210）、云托管 299U/年</span>
         </div>
-        <a class="kc-promo-cta" href="/console/?surface=agent" data-i18n="promoCta">立即免费试用 ›</a>
+        <a class="kc-promo-cta" id="kcPromoCta" href="/console/?surface=agent" data-i18n="promoCta">立即免费试用 ›</a>
       </div>
 
       <section class="portal-head-card">
@@ -490,8 +595,9 @@
         en: {
           docTitle: 'KeenChat AI Support · Workspace Portal',
           promoBadge: 'Year-End · Dec 31',
-          promoText: '7-day full-feature free trial · Year-End Deals: $29/mo Pro · $299/yr Unlimited Seats',
+          promoText: '7-day full-feature free trial for new & existing merchants · Cloud $29/mo · $299/yr · Self-hosted $1,499/yr',
           promoCta: 'Start Free Trial ›',
+          annDismiss: 'Got it',
           skip: 'Skip to content',
           badge: 'Online Service Ready',
           heading: 'Select <span class="ks-text-gradient">Workspace Destination</span>',
@@ -516,8 +622,9 @@
         zh: {
           docTitle: 'KeenChat AI 客服 · 工作台入口',
           promoBadge: '年末活动 · 至12月31日',
-          promoText: '新老商家登录即享 7 天全功能免费试用 · 年末特惠月付仅 29U（约¥210）、云托管 299U/年',
+          promoText: '新老商家同享 7 天全功能免费试用 · 云托管 29U/月 · 299U/年 · 私有部署 1,499U/年',
           promoCta: '立即免费试用 ›',
+          annDismiss: '我知道了',
           skip: '跳转到正文',
           heading: '请选择你要进入的<span class="ks-text-gradient">具体工作端</span>',
           sub: '产品功能详情与商业版订阅报价请访问 KitSpry 总官网，本页提供各工作端快捷直达入口。',
@@ -540,9 +647,10 @@
         },
         es: {
           docTitle: 'KeenChat AI · Portal de Espacios de Trabajo',
-          promoBadge: 'Oferta Nuevo Usuario',
-          promoText: 'Regístrate ahora y obtén 3 días gratis con todas las funciones',
-          promoCta: 'Probar Gratis ›',
+          promoBadge: 'Fin de Año · 31 Dic',
+          promoText: '7 días de prueba gratis con todas las funciones para todos · Cloud $29/mes · $299/año · Privado $1,499/año',
+          promoCta: 'Probar 7 días gratis ›',
+          annDismiss: 'Entendido',
           skip: 'Ir al contenido',
           badge: 'Servicio en Línea Listo',
           heading: 'Selecciona tu <span class="ks-text-gradient">Espacio de Trabajo</span>',
@@ -566,9 +674,10 @@
         },
         ja: {
           docTitle: 'KeenChat AI サポート · ワークスペース入口',
-          promoBadge: '新規登録特典',
-          promoText: '新規登録で全機能を 3 日間無料で体験できます',
-          promoCta: '無料体験を始める ›',
+          promoBadge: '年末キャンペーン · 12/31まで',
+          promoText: '新規・既存事業者ともに7日間全機能無料トライアル · クラウド 29U/月・299U/年 · 専有 1,499U/年',
+          promoCta: '7日間無料で試す ›',
+          annDismiss: '閉じる',
           skip: '本文へスキップ',
           badge: 'オンライン稼働中',
           heading: '利用する<span class="ks-text-gradient">ワークスペースを選択</span>',
@@ -592,9 +701,10 @@
         },
         ko: {
           docTitle: 'KeenChat AI 고객지원 · 워크스페이스 포털',
-          promoBadge: '신규 가입 혜택',
-          promoText: '신규 가입 시 3일간 전체 기능 무료 체험을 제공합니다',
-          promoCta: '무료 체험 시작 ›',
+          promoBadge: '연말 프로모션 · 12/31까지',
+          promoText: '신규·기존 고객 모두 7일 전체 기능 무료 체험 · 클라우드 29U/월 · 299U/년 · 구축형 1,499U/년',
+          promoCta: '7일 무료 체험 ›',
+          annDismiss: '닫기',
           skip: '본문으로 건너뛰기',
           badge: '온라인 서비스 준비 완료',
           heading: '이동할 <span class="ks-text-gradient">워크스페이스를 선택하세요</span>',
@@ -618,9 +728,10 @@
         },
         pt: {
           docTitle: 'KeenChat AI · Portal de Trabalho',
-          promoBadge: 'Oferta Novo Usuário',
-          promoText: 'Cadastre-se agora e ganhe 3 dias grátis com todos os recursos',
-          promoCta: 'Testar Grátis ›',
+          promoBadge: 'Fim de Ano · 31 Dez',
+          promoText: '7 dias grátis com todos os recursos para todos · Cloud $29/mês · $299/ano · Privado $1,499/ano',
+          promoCta: 'Testar 7 dias grátis ›',
+          annDismiss: 'Entendi',
           skip: 'Ir para o conteúdo',
           badge: 'Serviço Online Pronto',
           heading: 'Selecione seu <span class="ks-text-gradient">Ambiente de Trabalho</span>',
@@ -645,7 +756,155 @@
       };
 
       window.TongyuSiteLang.init({ copy: PORTAL_COPY });
+
+      var currentAnn = null;
+      var stripEl = document.getElementById('kcPromoStrip');
+      var modalOverlay = document.getElementById('kcAnnOverlay');
+      var modalClose = document.getElementById('kcAnnClose');
+      var modalDismiss = document.getElementById('kcAnnDismiss');
+      var modalCta = document.getElementById('kcAnnCta');
+
+      function activePortalLang() {
+        var htmlLang = (document.documentElement.getAttribute('lang') || 'zh').toLowerCase();
+        var base = htmlLang.split('-')[0];
+        return PORTAL_COPY[base] ? base : 'zh';
+      }
+
+      function todayStamp() {
+        var d = new Date();
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        return d.getFullYear() + '-' + m + '-' + day;
+      }
+
+      function ackKeyFor(item) {
+        return 'kc_ann_ack_' + String(item.id || '') + '_' + String(item.updatedAt || '') + '_' + todayStamp();
+      }
+
+      function markAnnAck() {
+        if (currentAnn) {
+          try {
+            window.localStorage.setItem(ackKeyFor(currentAnn), '1');
+          } catch (_) {}
+        }
+        if (modalOverlay) modalOverlay.classList.remove('is-open');
+      }
+
+      function resolveAnnouncementCopy(item) {
+        var lang = activePortalLang();
+        var copy = PORTAL_COPY[lang] || PORTAL_COPY.zh;
+        var isYearEndSeed = item && item.id === 'ann_yearend_trial';
+        return {
+          badge: (lang === 'zh' && item.title) ? item.title : (isYearEndSeed ? copy.promoBadge : (item.title || copy.promoBadge)),
+          title: (lang === 'zh' && item.title) ? item.title : (isYearEndSeed ? copy.promoBadge : (item.title || copy.promoBadge)),
+          content: (lang === 'zh' && item.content) ? item.content : (isYearEndSeed ? copy.promoText : (item.content || copy.promoText)),
+          ctaText: (lang === 'zh' && item.linkText) ? item.linkText : (isYearEndSeed ? copy.promoCta : (item.linkText || copy.promoCta)),
+          ctaUrl: item.linkUrl || '/console/?surface=agent',
+          dismissText: copy.annDismiss || '我知道了'
+        };
+      }
+
+      function renderAnnouncement(item, allowPopup) {
+        if (!item) {
+          if (stripEl) stripEl.style.display = 'none';
+          if (modalOverlay) modalOverlay.classList.remove('is-open');
+          return;
+        }
+        var mode = String(item.displayMode || 'popup').toLowerCase();
+        var showBanner = mode === 'banner' || mode === 'both';
+        var showPopup = mode === 'popup' || mode === 'both';
+        var c = resolveAnnouncementCopy(item);
+
+        if (stripEl) {
+          if (showBanner) {
+            stripEl.style.display = 'flex';
+            var b = document.getElementById('kcPromoBadge');
+            var t = document.getElementById('kcPromoText');
+            var cta = document.getElementById('kcPromoCta');
+            if (b) b.textContent = c.badge;
+            if (t) t.textContent = c.content;
+            if (cta) {
+              if (item.linkUrl || item.linkText || item.id === 'ann_yearend_trial') {
+                cta.style.display = '';
+                cta.setAttribute('href', c.ctaUrl);
+                cta.textContent = c.ctaText;
+              } else {
+                cta.style.display = 'none';
+              }
+            }
+          } else {
+            stripEl.style.display = 'none';
+          }
+        }
+
+        if (modalOverlay && allowPopup && showPopup) {
+          var acked = false;
+          try {
+            acked = window.localStorage.getItem(ackKeyFor(item)) === '1';
+          } catch (_) {}
+          if (!acked) {
+            var mBadge = document.getElementById('kcAnnBadge');
+            var mTitle = document.getElementById('kcAnnTitle');
+            var mBody = document.getElementById('kcAnnBody');
+            if (mBadge) mBadge.textContent = c.badge;
+            if (mTitle) mTitle.textContent = c.title;
+            if (mBody) mBody.textContent = c.content;
+            if (modalDismiss) modalDismiss.textContent = c.dismissText;
+            if (modalCta) {
+              if (item.linkUrl || item.linkText || item.id === 'ann_yearend_trial') {
+                modalCta.style.display = 'inline-flex';
+                modalCta.setAttribute('href', c.ctaUrl);
+                modalCta.textContent = c.ctaText;
+              } else {
+                modalCta.style.display = 'none';
+              }
+            }
+            modalOverlay.classList.add('is-open');
+          }
+        }
+      }
+
+      if (modalClose) modalClose.addEventListener('click', markAnnAck);
+      if (modalDismiss) modalDismiss.addEventListener('click', markAnnAck);
+      if (modalCta) modalCta.addEventListener('click', markAnnAck);
+      if (modalOverlay) {
+        modalOverlay.addEventListener('click', function (ev) {
+          if (ev.target === modalOverlay) markAnnAck();
+        });
+      }
+
+      if (typeof fetch === 'function') {
+        fetch('/api/v1/public/announcements', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (!data || !Array.isArray(data.items) || data.items.length === 0) {
+              currentAnn = null;
+              renderAnnouncement(null, false);
+              return;
+            }
+            currentAnn = data.items[0];
+            renderAnnouncement(currentAnn, true);
+          })
+          .catch(function () {});
+      }
+
+      var langObserver = new MutationObserver(function () {
+        if (currentAnn) renderAnnouncement(currentAnn, false);
+      });
+      langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     });
   </script>
+  <div class="kc-ann-overlay" id="kcAnnOverlay" role="dialog" aria-modal="true" aria-labelledby="kcAnnTitle">
+    <div class="kc-ann-modal">
+      <button type="button" class="kc-ann-close" id="kcAnnClose" aria-label="Close">&times;</button>
+      <span class="kc-ann-badge" id="kcAnnBadge">年末活动 · 至12月31日</span>
+      <h2 class="kc-ann-title" id="kcAnnTitle">年末活动 · 至12月31日</h2>
+      <p class="kc-ann-body" id="kcAnnBody"></p>
+      <div class="kc-ann-actions">
+        <button type="button" class="kc-ann-dismiss" id="kcAnnDismiss">我知道了</button>
+        <a class="kc-ann-cta" id="kcAnnCta" href="/console/?surface=agent">立即免费试用 ›</a>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

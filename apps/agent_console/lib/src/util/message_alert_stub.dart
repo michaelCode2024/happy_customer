@@ -36,6 +36,9 @@ void turnMessageSoundOn() {
       'saveSettings', {'enabled': true, 'style': _style}).catchError((_) {});
 }
 
+/// 根据通知级别或业务分类播放提示音的跨平台桩实现（非 Web 端仅作接口占位）。
+void playClassifiedAlertSound(String levelOrCategory) {}
+
 final _deskAlerts = ValueNotifier(false);
 bool get deskAlertsGranted => _deskAlerts.value;
 Listenable get deskAlertsListenable => _deskAlerts;

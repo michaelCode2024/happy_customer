@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"time"
@@ -198,6 +199,8 @@ func (a *API) consoleMe(w http.ResponseWriter, r *http.Request, p auth.Principal
 				monthly_ai_limit = greatest(tenant_subscription.monthly_ai_limit, 99999999),
 				service_ends_at = greatest(coalesce(tenant_subscription.service_ends_at, '2099-12-31 23:59:59+00'), '2099-12-31 23:59:59+00'),
 				updated_at = now()`, p.TenantID)
+	} else {
+		a.ensureYearEndTrialExtension(r.Context(), p.TenantID, email)
 	}
 	subPayload := map[string]any(nil)
 	if q, qErr := readQuota(r.Context(), a.db, p.TenantID); qErr == nil {
@@ -231,6 +234,44 @@ func (a *API) consoleMe(w http.ResponseWriter, r *http.Request, p auth.Principal
 		"subscription":       subPayload,
 		"inboxes":            inboxes,
 	})
+}
+
+// ensureYearEndTrialExtension 为非白名单存量 TRIAL（含已过期但未付费）租户幂等补发一次 2026-12 年末 7 天试用顺延。
+func (a *API) ensureYearEndTrialExtension(ctx context.Context, tenantID uuid.UUID, email string) {
+	if a.db == nil || tenantID == uuid.Nil || isAdminAllowedEmail(email) {
+		return
+	}
+	const promoCode = "2026-12"
+	_, err := a.db.Exec(ctx, `
+		CREATE TABLE IF NOT EXISTS tenant_promo_grant (
+			tenant_id UUID NOT NULL,
+			promo_code TEXT NOT NULL,
+			applied_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+			PRIMARY KEY (tenant_id, promo_code)
+		)
+	`)
+	if err != nil {
+		return
+	}
+	var plan string
+	if err := a.db.QueryRow(ctx, `SELECT coalesce(plan, '') FROM tenant_subscription WHERE tenant_id = $1`, tenantID).Scan(&plan); err != nil || plan != "TRIAL" {
+		return
+	}
+	tag, err := a.db.Exec(ctx, `
+		INSERT INTO tenant_promo_grant (tenant_id, promo_code)
+		VALUES ($1, $2)
+		ON CONFLICT (tenant_id, promo_code) DO NOTHING
+	`, tenantID, promoCode)
+	if err != nil || tag.RowsAffected() == 0 {
+		return
+	}
+	_, _ = a.db.Exec(ctx, `
+		UPDATE tenant_subscription
+		SET status = 'ACTIVE',
+			trial_ends_at = GREATEST(COALESCE(trial_ends_at, now()), now()) + interval '7 days',
+			updated_at = now()
+		WHERE tenant_id = $1 AND plan = 'TRIAL'
+	`, tenantID)
 }
 
 func (a *API) consoleUpdateMe(w http.ResponseWriter, r *http.Request, p auth.Principal) {

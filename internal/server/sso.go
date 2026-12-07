@@ -381,6 +381,7 @@ func (a *API) consoleSSOLogin(w http.ResponseWriter, r *http.Request) {
 	_, _ = a.db.Exec(r.Context(), `insert into agent_presence(agent_id, status, last_seen_at)
 		values($1,'ONLINE', now())
 		on conflict (agent_id) do update set status='ONLINE', last_seen_at = now()`, agentID)
+	a.ensureYearEndTrialExtension(r.Context(), tenantID, agentEmail)
 	a.recordAudit(r.Context(), tenantID, "AGENT", agentID, "agent.sso_login", "agent", agentID, map[string]any{"googleEmail": claims.Email})
 
 	inboxes, _ := a.agentInboxes(r.Context(), tenantID, agentID)
@@ -614,6 +615,19 @@ func (a *API) provisionTrialTenant(ctx context.Context, in trialProvisionInput) 
 		tenantID); err != nil {
 		return trialProvisionResult{}, err
 	}
+	_, _ = tx.Exec(ctx, `
+		CREATE TABLE IF NOT EXISTS tenant_promo_grant (
+			tenant_id UUID NOT NULL,
+			promo_code TEXT NOT NULL,
+			applied_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+			PRIMARY KEY (tenant_id, promo_code)
+		)
+	`)
+	_, _ = tx.Exec(ctx, `
+		INSERT INTO tenant_promo_grant (tenant_id, promo_code)
+		VALUES ($1, '2026-12')
+		ON CONFLICT (tenant_id, promo_code) DO NOTHING
+	`, tenantID)
 	if _, err := tx.Exec(ctx, `
 		insert into agent(id, tenant_id, email, display_name, avatar_url, password_hash, role, status, max_concurrent, must_change_password, auth_method, has_custom_password)
 		values($1, $2, $3, $4, $5, $6, 'SUPERVISOR', 'ACTIVE', 0, false, $7, $8)`,

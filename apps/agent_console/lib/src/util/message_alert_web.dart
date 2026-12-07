@@ -255,6 +255,74 @@ void turnMessageSoundOn() {
   if (!_soundEnabled.value) _setSoundEnabled(true);
 }
 
+web.AudioContext? _classifiedAudioCtx;
+
+/// 根据通知级别或业务分类播放对应频段的 Web Audio 合成提示音。
+///
+/// 支持 `ORDER`（订阅订单）、`FINANCE`（资金/额度）、`WARN`（风控告警）、
+/// `ERROR`（异常错误）与 `INFO`（常规动态）；浏览器禁用音频上下文时静默忽略。
+void playClassifiedAlertSound(String levelOrCategory) {
+  if (!_soundEnabled.value) return;
+  try {
+    final ctx = _classifiedAudioCtx ??= web.AudioContext();
+    if (ctx.state == 'suspended') {
+      ctx.resume();
+    }
+    final normalized = levelOrCategory.trim().toUpperCase();
+    final List<double> freqs;
+    final String waveType;
+    final double stepSec;
+    final double peakGain;
+
+    switch (normalized) {
+      case 'ORDER':
+        freqs = const [880.0, 1174.66];
+        waveType = 'triangle';
+        stepSec = 0.14;
+        peakGain = 0.16;
+      case 'FINANCE':
+        freqs = const [659.25, 987.77, 1318.51];
+        waveType = 'sine';
+        stepSec = 0.13;
+        peakGain = 0.16;
+      case 'WARN':
+        freqs = const [523.25, 440.0];
+        waveType = 'triangle';
+        stepSec = 0.16;
+        peakGain = 0.15;
+      case 'ERROR':
+        freqs = const [360.0, 300.0, 240.0];
+        waveType = 'square';
+        stepSec = 0.14;
+        peakGain = 0.10;
+      default:
+        freqs = const [740.0, 932.33];
+        waveType = 'sine';
+        stepSec = 0.12;
+        peakGain = 0.13;
+    }
+
+    final baseTime = ctx.currentTime;
+    for (var i = 0; i < freqs.length; i++) {
+      final start = baseTime + i * stepSec;
+      final end = start + stepSec * 0.85;
+      final osc = ctx.createOscillator();
+      final gain = ctx.createGain();
+      osc.type = waveType;
+      osc.frequency.setValueAtTime(freqs[i], start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(peakGain, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, end);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(end + 0.01);
+    }
+  } catch (_) {
+    unawaited(_playTone());
+  }
+}
+
 bool _deskGrantedNow() {
   if (!html.Notification.supported) return false;
   if (html.Notification.permission != 'granted') return false;

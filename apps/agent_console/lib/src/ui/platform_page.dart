@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:tongyu_agent_console/src/ui/brand.dart';
 import 'manual_quota_page.dart';
 import 'platform_audit_analytics_page.dart';
@@ -8,6 +10,7 @@ import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/platform/platform_models.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+import 'package:tongyu_agent_console/src/ui/notice_hub.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/platform_account_page.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
@@ -20,6 +23,9 @@ import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
+import 'package:tongyu_agent_console/src/util/notice.dart';
+import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
+    if (dart.library.html) 'package:tongyu_agent_console/src/util/message_alert_web.dart';
 
 /// The TongYu operations console.
 ///
@@ -47,6 +53,14 @@ class PlatformPage extends StatefulWidget {
 }
 
 class _PlatformPageState extends State<PlatformPage> {
+  final NoticeHubController _noticeHub = NoticeHubController();
+
+  @override
+  void dispose() {
+    _noticeHub.dispose();
+    super.dispose();
+  }
+
   static const _nav = [
     PlatformSection.overview,
     PlatformSection.tenants,
@@ -121,64 +135,74 @@ class _PlatformPageState extends State<PlatformPage> {
                     ],
                   ),
                 ),
-          body: Column(
-            children: <Widget>[
-              if (controller.error != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: ErrorBanner(
-                    message: controller.error!,
-                    onDismiss: controller.clearError,
-                  ),
-                ),
-              Expanded(
-                child: Row(
-                  children: <Widget>[
-                    if (wide)
-                      ConsoleIconRail(
-                        selectedIndex: _navIndex(controller.section),
-                        onSelected: (index) =>
-                            controller.selectSection(_nav[index]),
-                        items: [
-                          WorkspaceNavItem(AppLocale.tr('平台概览', 'Overview'), Icons.dashboard_outlined),
-                          WorkspaceNavItem(AppLocale.tr('企业与账号', 'Tenants'), Icons.apartment_outlined),
-                          WorkspaceNavItem(
-                              AppLocale.tr('套餐与额度', 'Plans'), Icons.workspace_premium_outlined),
-                          WorkspaceNavItem(AppLocale.tr('操作记录', 'Logs'), Icons.receipt_long_outlined),
-                          WorkspaceNavItem(AppLocale.tr('日志分析', 'Analytics'), Icons.analytics_outlined),
-                          WorkspaceNavItem(AppLocale.tr('平台设置', 'Settings'), Icons.settings_outlined),
-                        ],
-                        footer: _PlatformSessionFooter(
-                          server: controller.server,
-                          onRefresh: controller.busy ? null : _refreshCurrent,
-                          onSignOut: _signOut,
-                          onAgentLogin: widget.onAgentLogin,
-                        ),
-                      ),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          _PlatformTopBar(
-                            section: controller.section,
-                            title: _sectionTitle(controller.section),
-                            server: controller.server,
-                            operatorName: controller.operatorName,
-                            operatorAvatarUrl: controller.operatorAvatarUrl,
-                            showBrand: !wide,
-                            busy: controller.busy,
-                            onRefresh: _refreshCurrent,
-                            onCreateTenant: controller.isSuperAdmin
-                                ? () => _TenantsSection(controller: controller)
-                                    ._create(context)
-                                : null,
-                            onSignOut: wide ? null : _signOut,
-                          ),
-                          Expanded(child: _section(context)),
-                        ],
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              Column(
+                children: <Widget>[
+                  if (controller.error != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: ErrorBanner(
+                        message: controller.error!,
+                        onDismiss: controller.clearError,
                       ),
                     ),
-                  ],
-                ),
+                  Expanded(
+                    child: Row(
+                      children: <Widget>[
+                        if (wide)
+                          ConsoleIconRail(
+                            selectedIndex: _navIndex(controller.section),
+                            onSelected: (index) =>
+                                controller.selectSection(_nav[index]),
+                            items: [
+                              WorkspaceNavItem(AppLocale.tr('平台概览', 'Overview'), Icons.dashboard_outlined),
+                              WorkspaceNavItem(AppLocale.tr('企业与账号', 'Tenants'), Icons.apartment_outlined),
+                              WorkspaceNavItem(
+                                  AppLocale.tr('套餐与额度', 'Plans'), Icons.workspace_premium_outlined),
+                              WorkspaceNavItem(AppLocale.tr('操作记录', 'Logs'), Icons.receipt_long_outlined),
+                              WorkspaceNavItem(AppLocale.tr('日志分析', 'Analytics'), Icons.analytics_outlined),
+                              WorkspaceNavItem(AppLocale.tr('平台设置', 'Settings'), Icons.settings_outlined),
+                            ],
+                            footer: _PlatformSessionFooter(
+                              server: controller.server,
+                              onRefresh: controller.busy ? null : _refreshCurrent,
+                              onSignOut: _signOut,
+                              onAgentLogin: widget.onAgentLogin,
+                            ),
+                          ),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _PlatformTopBar(
+                                controller: controller,
+                                noticeHub: _noticeHub,
+                                section: controller.section,
+                                title: _sectionTitle(controller.section),
+                                server: controller.server,
+                                operatorName: controller.operatorName,
+                                operatorAvatarUrl: controller.operatorAvatarUrl,
+                                showBrand: !wide,
+                                busy: controller.busy,
+                                onRefresh: _refreshCurrent,
+                                onCreateTenant: controller.isSuperAdmin
+                                    ? () => _TenantsSection(controller: controller)
+                                        ._create(context)
+                                    : null,
+                                onSignOut: wide ? null : _signOut,
+                              ),
+                              Expanded(child: _section(context)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Positioned.fill(
+                child: NoticeHub(controller: _noticeHub),
               ),
             ],
           ),
@@ -1141,6 +1165,8 @@ class _PlatformSessionFooter extends StatelessWidget {
 
 class _PlatformTopBar extends StatelessWidget {
   const _PlatformTopBar({
+    required this.controller,
+    required this.noticeHub,
     required this.section,
     required this.title,
     required this.server,
@@ -1153,6 +1179,8 @@ class _PlatformTopBar extends StatelessWidget {
     this.onSignOut,
   });
 
+  final PlatformController controller;
+  final NoticeHubController noticeHub;
   final PlatformSection section;
   final String title;
   final String server;
@@ -1258,26 +1286,14 @@ class _PlatformTopBar extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const LanguageSwitchButton(compact: true),
-              if (operatorAvatarUrl.isNotEmpty)
-                ClipOval(
-                  child: Image.network(
-                    operatorAvatarUrl,
-                    width: 24,
-                    height: 24,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
-                ),
-              if (operatorName.isNotEmpty)
-                Text(
-                  operatorName,
-                  style: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w600),
-                ),
               KsRefreshIconButton(
                 tooltip: AppLocale.tr('刷新', 'Refresh'),
                 loading: busy,
                 onPressed: busy ? null : onRefresh,
+              ),
+              _PlatformNoticeBell(
+                controller: controller,
+                noticeHub: noticeHub,
               ),
               if (onCreateTenant != null)
                 LuminousGradientButton(
@@ -1293,6 +1309,47 @@ class _PlatformTopBar extends StatelessWidget {
                   danger: true,
                   compact: true,
                   onPressed: onSignOut,
+                ),
+              if (operatorName.isNotEmpty || operatorAvatarUrl.isNotEmpty)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? const Color(0xFF232B3E)
+                        : const Color(0xFFF5F3FF),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: dark
+                          ? scheme.outlineVariant.withAlpha(120)
+                          : const Color(0xFFE2E7FF),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (operatorAvatarUrl.isNotEmpty)
+                        ClipOval(
+                          child: Image.network(
+                            operatorAvatarUrl,
+                            width: 22,
+                            height: 22,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
+                          ),
+                        ),
+                      if (operatorAvatarUrl.isNotEmpty &&
+                          operatorName.isNotEmpty)
+                        const SizedBox(width: 6),
+                      if (operatorName.isNotEmpty)
+                        Text(
+                          operatorName,
+                          style: const TextStyle(
+                              fontSize: 12.5, fontWeight: FontWeight.w600),
+                        ),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -1527,6 +1584,605 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
             );
           }),
       ],
+    );
+  }
+}
+
+/// 平台超管通知中心条目分类。
+enum _PlatformNoticeCategory {
+  order,
+  tenant,
+  risk,
+  info,
+}
+
+/// 平台超管通知中心单条消息与审计日志记录。
+class _PlatformNoticeItem {
+  _PlatformNoticeItem({
+    required this.id,
+    required this.category,
+    required this.soundLevel,
+    required this.title,
+    required this.summary,
+    required this.tenantLabel,
+    required this.sourceIp,
+    required this.createdAtText,
+    this.read = false,
+  });
+
+  final String id;
+  final _PlatformNoticeCategory category;
+  final String soundLevel;
+  final String title;
+  final String summary;
+  final String tenantLabel;
+  final String sourceIp;
+  final String createdAtText;
+  bool read;
+}
+
+/// 平台超管顶栏通知中心铃铛与消息日志分级弹窗宿主。
+///
+/// 每 15 秒静默轮询 `/api/v1/platform/audit-analytics?days=1`，首轮仅建立基线不触发声音与浮窗，
+/// 后续增量事件按订阅订单、新租户、风控错误分级推入 [NoticeHubController] 并播放对应 Web Audio 提示音。
+class _PlatformNoticeBell extends StatefulWidget {
+  const _PlatformNoticeBell({
+    required this.controller,
+    required this.noticeHub,
+  });
+
+  final PlatformController controller;
+  final NoticeHubController noticeHub;
+
+  @override
+  State<_PlatformNoticeBell> createState() => _PlatformNoticeBellState();
+}
+
+class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
+  static const Duration _pollInterval = Duration(seconds: 15);
+  static const int _maxEntries = 80;
+
+  Timer? _timer;
+  bool _polling = false;
+  bool _bootstrapped = false;
+  bool _soundEnabled = true;
+  final Set<String> _seenIds = <String>{};
+  final List<_PlatformNoticeItem> _items = <_PlatformNoticeItem>[];
+
+  int get _unreadCount => _items.where((e) => !e.read).length;
+
+  @override
+  void initState() {
+    super.initState();
+    _poll();
+    _timer = Timer.periodic(_pollInterval, (_) => _poll());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  _PlatformNoticeCategory _classifyItem(Map<String, dynamic> raw) {
+    final action = '${raw['action'] ?? ''}'.toLowerCase();
+    final category = '${raw['category'] ?? ''}'.toLowerCase();
+    final severity = '${raw['severity'] ?? ''}'.toLowerCase();
+    if (action.contains('subscription') ||
+        action.contains('checkout') ||
+        action.contains('order') ||
+        action.contains('plan') ||
+        action.contains('renew') ||
+        category == 'billing' ||
+        category == 'order') {
+      return _PlatformNoticeCategory.order;
+    }
+    if (action.contains('signup') ||
+        action.contains('provision') ||
+        action.contains('tenant.create') ||
+        category == 'tenant') {
+      return _PlatformNoticeCategory.tenant;
+    }
+    if (severity == 'error' ||
+        severity == 'warn' ||
+        category == 'risk' ||
+        category == 'anomaly' ||
+        category == 'webhook') {
+      return _PlatformNoticeCategory.risk;
+    }
+    return _PlatformNoticeCategory.info;
+  }
+
+  String _resolveSoundLevel(
+    _PlatformNoticeCategory cat,
+    Map<String, dynamic> raw,
+  ) {
+    final severity = '${raw['severity'] ?? ''}'.toLowerCase();
+    if (cat == _PlatformNoticeCategory.order) {
+      return '${raw['action'] ?? ''}'.toLowerCase().contains('quota')
+          ? 'FINANCE'
+          : 'ORDER';
+    }
+    if (cat == _PlatformNoticeCategory.risk) {
+      return severity == 'error' ? 'ERROR' : 'WARN';
+    }
+    return 'INFO';
+  }
+
+  String _formatCreatedAt(dynamic value) {
+    final dt = DateTime.tryParse('${value ?? ''}')?.toLocal();
+    if (dt == null) return '';
+    String pad(int n) => n.toString().padLeft(2, '0');
+    return '${pad(dt.month)}-${pad(dt.day)} ${pad(dt.hour)}:${pad(dt.minute)}:${pad(dt.second)}';
+  }
+
+  _PlatformNoticeItem _toNoticeItem(
+    Map<String, dynamic> raw, {
+    required bool read,
+  }) {
+    final cat = _classifyItem(raw);
+    final level = _resolveSoundLevel(cat, raw);
+    final action = '${raw['action'] ?? ''}'.trim();
+    final summary = '${raw['summary'] ?? ''}'.trim();
+    final tenantName = '${raw['tenantName'] ?? ''}'.trim();
+    final actorLabel = '${raw['actorLabel'] ?? ''}'.trim();
+    final ip = '${raw['ip'] ?? ''}'.trim();
+    final title = switch (cat) {
+      _PlatformNoticeCategory.order =>
+        action.isNotEmpty ? '订阅订单 · $action' : '订阅订单动态',
+      _PlatformNoticeCategory.tenant =>
+        tenantName.isNotEmpty ? '新租户入驻 · $tenantName' : '新租户动态',
+      _PlatformNoticeCategory.risk =>
+        level == 'ERROR' ? '异常告警 · $action' : '风控预警 · $action',
+      _PlatformNoticeCategory.info => action.isNotEmpty ? action : '平台操作日志',
+    };
+    return _PlatformNoticeItem(
+      id: '${raw['id'] ?? ''}',
+      category: cat,
+      soundLevel: level,
+      title: title,
+      summary: summary.isNotEmpty ? summary : (actorLabel.isNotEmpty ? actorLabel : '平台审计记录'),
+      tenantLabel: tenantName.isNotEmpty ? tenantName : actorLabel,
+      sourceIp: ip,
+      createdAtText: _formatCreatedAt(raw['createdAt']),
+      read: read,
+    );
+  }
+
+  Future<void> _poll() async {
+    if (_polling) return;
+    _polling = true;
+    try {
+      final res = await widget.controller.api.auditAnalytics(days: 1);
+      final rawItems = res['items'];
+      if (rawItems is! List) return;
+      final maps = rawItems
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((e) => '${e['id'] ?? ''}'.isNotEmpty)
+          .toList();
+
+      if (!_bootstrapped) {
+        for (final m in maps.take(_maxEntries)) {
+          final id = '${m['id']}';
+          _seenIds.add(id);
+          _items.add(_toNoticeItem(m, read: true));
+        }
+        _bootstrapped = true;
+        if (mounted) setState(() {});
+        return;
+      }
+
+      final fresh = <_PlatformNoticeItem>[];
+      for (final m in maps) {
+        final id = '${m['id']}';
+        if (_seenIds.add(id)) {
+          fresh.add(_toNoticeItem(m, read: false));
+        }
+      }
+      if (fresh.isEmpty) return;
+
+      for (final item in fresh.reversed) {
+        _items.insert(0, item);
+      }
+      if (_items.length > _maxEntries) {
+        _items.removeRange(_maxEntries, _items.length);
+      }
+      if (mounted) setState(() {});
+
+      final top = fresh.first;
+      if (_soundEnabled) {
+        playClassifiedAlertSound(top.soundLevel);
+      }
+      widget.noticeHub.show(NoticeItem(
+        id: 'plat-${top.id}',
+        kind: NoticeKind.card,
+        groupKey: 'platform-${top.category.name}',
+        kicker: switch (top.category) {
+          _PlatformNoticeCategory.order => '订阅订单提醒',
+          _PlatformNoticeCategory.tenant => '新租户入驻',
+          _PlatformNoticeCategory.risk =>
+            top.soundLevel == 'ERROR' ? '系统异常告警' : '风控日志提醒',
+          _PlatformNoticeCategory.info => '平台运营动态',
+        },
+        title: top.title,
+        body: top.summary,
+        icon: switch (top.category) {
+          _PlatformNoticeCategory.order => Icons.payments_outlined,
+          _PlatformNoticeCategory.tenant => Icons.apartment_outlined,
+          _PlatformNoticeCategory.risk => Icons.warning_amber_rounded,
+          _PlatformNoticeCategory.info => Icons.notifications_active_outlined,
+        },
+        accent: switch (top.category) {
+          _PlatformNoticeCategory.order => const Color(0xFF635BFF),
+          _PlatformNoticeCategory.tenant => const Color(0xFF059669),
+          _PlatformNoticeCategory.risk => top.soundLevel == 'ERROR'
+              ? const Color(0xFFE11D48)
+              : const Color(0xFFD97706),
+          _PlatformNoticeCategory.info => const Color(0xFF4F46E5),
+        },
+      ));
+    } catch (_) {
+      // 轮询失败时静默保持现状，等待下一周期重试。
+    } finally {
+      _polling = false;
+    }
+  }
+
+  Future<void> _openDialog() async {
+    await _poll();
+    if (!mounted) return;
+    var filter = 'all';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) {
+          final filtered = _items.where((item) {
+            return switch (filter) {
+              'order' => item.category == _PlatformNoticeCategory.order,
+              'tenant' => item.category == _PlatformNoticeCategory.tenant,
+              'risk' => item.category == _PlatformNoticeCategory.risk,
+              _ => true,
+            };
+          }).toList();
+
+          return LuminousDialog(
+            title: AppLocale.tr('超管通知与日志中心', 'Platform Notice Center'),
+            subtitle: _unreadCount > 0
+                ? '$_unreadCount 条未读动态'
+                : '实时汇聚订阅订单、新租户与风控错误日志',
+            asset3d: KeenChat3dAsset.bellNotify,
+            width: 620,
+            scrollable: false,
+            contentPadding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+            content: SizedBox(
+              height: 480,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final tab in const [
+                            ('all', '全部'),
+                            ('order', '订阅订单'),
+                            ('tenant', '新租户'),
+                            ('risk', '风控与错误'),
+                          ])
+                            InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: () => refresh(() => filter = tab.$1),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 11, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: filter == tab.$1
+                                      ? const Color(0xFF635BFF)
+                                      : const Color(0xFFF3F0FF),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  tab.$2,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: filter == tab.$1
+                                        ? Colors.white
+                                        : const Color(0xFF475569),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            '声音',
+                            style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF475569)),
+                          ),
+                          const SizedBox(width: 6),
+                          LuminousLoadingSwitch(
+                            value: _soundEnabled,
+                            onChanged: (v) {
+                              setState(() => _soundEnabled = v);
+                              refresh(() {});
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              final sample = switch (filter) {
+                                'order' => 'ORDER',
+                                'risk' => 'ERROR',
+                                _ => 'FINANCE',
+                              };
+                              playClassifiedAlertSound(sample);
+                            },
+                            icon: const Icon(Icons.volume_up_rounded, size: 15),
+                            label: const Text('试听'),
+                          ),
+                          const SizedBox(width: 6),
+                          TextButton(
+                            onPressed: _unreadCount == 0
+                                ? null
+                                : () {
+                                    setState(() {
+                                      for (final item in _items) {
+                                        item.read = true;
+                                      }
+                                    });
+                                    refresh(() {});
+                                  },
+                            child: const Text('全部已读'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: filtered.isEmpty
+                        ? Center(
+                            child: Text(
+                              '当前分类暂无记录',
+                              style: TextStyle(
+                                color: Theme.of(ctx)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: filtered.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (_, idx) {
+                              final item = filtered[idx];
+                              final (tagColor, tagBg, tagLabel) =
+                                  switch (item.category) {
+                                _PlatformNoticeCategory.order => (
+                                    const Color(0xFF635BFF),
+                                    const Color(0xFFEEF2FF),
+                                    '订单',
+                                  ),
+                                _PlatformNoticeCategory.tenant => (
+                                    const Color(0xFF059669),
+                                    const Color(0xFFECFDF5),
+                                    '新租户',
+                                  ),
+                                _PlatformNoticeCategory.risk =>
+                                  item.soundLevel == 'ERROR'
+                                      ? (
+                                          const Color(0xFFE11D48),
+                                          const Color(0xFFFFF1F2),
+                                          'ERROR',
+                                        )
+                                      : (
+                                          const Color(0xFFD97706),
+                                          const Color(0xFFFFFBEB),
+                                          'WARN',
+                                        ),
+                                _PlatformNoticeCategory.info => (
+                                    const Color(0xFF475569),
+                                    const Color(0xFFF1F5F9),
+                                    'INFO',
+                                  ),
+                              };
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () {
+                                  if (!item.read) {
+                                    setState(() => item.read = true);
+                                    refresh(() {});
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: item.read
+                                        ? Colors.white
+                                        : const Color(0xFFFAF8FF),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: item.read
+                                          ? const Color(0xFFE2E8F0)
+                                          : const Color(0xFFC7D2FE),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 7, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: tagBg,
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              tagLabel,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: tagColor,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              item.title,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                          if (!item.read)
+                                            Container(
+                                              width: 8,
+                                              height: 8,
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFFE11D48),
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 5),
+                                      Text(
+                                        item.summary,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          color: Color(0xFF475569),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        children: [
+                                          if (item.tenantLabel.isNotEmpty)
+                                            Text(
+                                              item.tenantLabel,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Color(0xFF64748B),
+                                              ),
+                                            ),
+                                          if (item.sourceIp.isNotEmpty) ...[
+                                            const SizedBox(width: 10),
+                                            Text(
+                                              item.sourceIp,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Color(0xFF64748B),
+                                              ),
+                                            ),
+                                          ],
+                                          const Spacer(),
+                                          Text(
+                                            item.createdAtText,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: Color(0xFF94A3B8),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasUnread = _unreadCount > 0;
+    final dark = Theme.of(context).colorScheme.brightness == Brightness.dark;
+    final bg = hasUnread
+        ? (dark ? const Color(0xFF3B121D) : const Color(0xFFFFF1F2))
+        : Colors.transparent;
+    return Tooltip(
+      message: AppLocale.tr(
+        '超管通知中心 · $_unreadCount 条未读',
+        'Platform Notices · $_unreadCount unread',
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const ValueKey('platform-notifications-open'),
+          borderRadius: BorderRadius.circular(8),
+          onTap: _openDialog,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 30,
+            padding: EdgeInsets.symmetric(horizontal: hasUnread ? 4 : 0),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                KeenChat3dGlassIcon(
+                  asset: KeenChat3dAsset.bellNotify,
+                  size: 30,
+                  active: hasUnread,
+                ),
+                if (hasUnread) ...[
+                  const SizedBox(width: 5),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE11D48),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      _unreadCount > 99 ? '99+' : '$_unreadCount',
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        height: 1.15,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
