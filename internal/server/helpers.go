@@ -181,8 +181,11 @@ func (a *API) recordAudit(ctx handlerContext, tenantID uuid.UUID, actorType stri
 	if err != nil {
 		payload = []byte("{}")
 	}
-	_, _ = a.db.Exec(ctx, `insert into audit_log(id, tenant_id, actor_type, actor_id, action, target_type, target_id, detail)
-		values($1,$2,$3,$4,$5,$6,$7,$8)`, uuid.New(), tenantID, actorType, nullableUUID(actorID), action, targetType, nullableUUID(targetID), payload)
+	if a.db != nil {
+		_, _ = a.db.Exec(ctx, `insert into audit_log(id, tenant_id, actor_type, actor_id, action, target_type, target_id, detail)
+			values($1,$2,$3,$4,$5,$6,$7,$8)`, uuid.New(), tenantID, actorType, nullableUUID(actorID), action, targetType, nullableUUID(targetID), payload)
+	}
+	a.mirrorAuditToPulse(tenantID, actorType, action, targetType, detail)
 }
 
 // conversationChannels lists every realtime channel that must receive events for

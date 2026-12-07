@@ -297,6 +297,8 @@ func (a *API) createConversation(w http.ResponseWriter, r *http.Request, p auth.
 	_ = a.db.QueryRow(r.Context(), `select public_key from inbox where id = $1 and tenant_id = $2`, p.InboxID, p.TenantID).Scan(&inboxPublicKey)
 	if a.inboxRequiresTurnstile(inboxPublicKey) && !a.visitorHasVerifiedIdentity(r.Context(), p.VisitorID) {
 		if err := a.verifyTurnstileToken(r.Context(), r, in.TurnstileToken, "chat_start"); err != nil {
+			tenantStr := p.TenantID.String()
+			a.recordSecurityAudit(r.Context(), &tenantStr, "VISITOR", p.VisitorID.String(), "turnstile.blocked", "risk", "warn", inboxPublicKey, extractWidgetClientIP(r), r.UserAgent(), "访客建联人机校验未通过")
 			failCode(w, 403, "TURNSTILE_FAILED", "安全环境校验未通过，请重试")
 			return
 		}

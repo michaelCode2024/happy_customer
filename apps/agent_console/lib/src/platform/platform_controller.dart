@@ -12,7 +12,16 @@ import 'package:tongyu_agent_console/src/util/console_surface.dart';
 enum PlatformPhase { booting, locked, signingIn, ready }
 
 /// What the operator is looking at inside the console.
-enum PlatformSection { overview, tenants, plans, ai, about, account, history }
+enum PlatformSection {
+  overview,
+  tenants,
+  plans,
+  ai,
+  about,
+  account,
+  history,
+  auditAnalytics,
+}
 
 /// Owns the operations console: the bearer token, the tenant list and whichever
 /// detail is open.
@@ -299,6 +308,7 @@ class PlatformController extends ChangeNotifier {
     _notify();
     switch (section) {
       case PlatformSection.history:
+      case PlatformSection.auditAnalytics:
         break;
       case PlatformSection.account:
       case PlatformSection.plans:

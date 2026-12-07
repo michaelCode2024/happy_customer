@@ -482,6 +482,7 @@ func (a *API) handlePlatformSSOLogin(w http.ResponseWriter, r *http.Request, sto
 	}
 	// 白名单校验必须在任何 platform_admin 数据库查询之前执行，防止库内历史有效行绕过管理员白名单。
 	if !claims.EmailVerified || !isAdminAllowedEmail(claims.Email) {
+		a.recordSecurityAudit(r.Context(), nil, "PLATFORM", claims.Email, "platform.sso_forbidden", "risk", "high", "platform-console", extractClientIP(r), r.UserAgent(), "非白名单或未验证邮箱尝试登录超管后台")
 		failCode(w, http.StatusForbidden, "SSO_FORBIDDEN", "当前账号暂无访问权限")
 		return
 	}
@@ -489,6 +490,7 @@ func (a *API) handlePlatformSSOLogin(w http.ResponseWriter, r *http.Request, sto
 	store.EnsureAvatarSchema(r.Context())
 	rec, err := store.LookupActiveAdmin(r.Context(), claims.Email)
 	if err != nil {
+		a.recordSecurityAudit(r.Context(), nil, "PLATFORM", claims.Email, "platform.sso_forbidden", "risk", "high", "platform-console", extractClientIP(r), r.UserAgent(), "超管账号未激活或不存在，拒绝登录")
 		failCode(w, http.StatusForbidden, "SSO_FORBIDDEN", "当前账号暂无访问权限")
 		return
 	}
@@ -514,6 +516,7 @@ func (a *API) handlePlatformSSOLogin(w http.ResponseWriter, r *http.Request, sto
 		fail(w, http.StatusInternalServerError, "登录失败")
 		return
 	}
+	a.recordSecurityAudit(r.Context(), nil, "PLATFORM", rec.Email, "platform.sso_login", "auth", "info", name, extractClientIP(r), r.UserAgent(), "平台超管 Google SSO 登录成功")
 	respond(w, http.StatusOK, map[string]any{
 		"token":     token,
 		"expiresIn": 28800,
@@ -749,6 +752,7 @@ func (a *API) consoleSignup(w http.ResponseWriter, r *http.Request) {
 		signupRateMu.Unlock()
 
 		if overLimit {
+			a.recordSecurityAudit(r.Context(), nil, "VISITOR", email, "signup.rate_limited", "risk", "warn", companyName, clientIP, vctx.UserAgent, fmt.Sprintf("同 IP 1 小时内注册超过 3 次（第 %d 次）", len(kept)+1))
 			a.notifyOpsAsync(telegram.OpsAlert{
 				Title:  "🟡 🧪 ✦ KeenChat · 外部高频注册已被限流拦截 ✦",
 				Banner: fmt.Sprintf("同 IP 1 小时内注册超过 3 次（第 %d 次）", len(kept)+1),
@@ -766,6 +770,7 @@ func (a *API) consoleSignup(w http.ResponseWriter, r *http.Request) {
 
 		// 2. 邮箱真实性核验（拦截保留测试域与无可用邮局的死域名，拦截后仍通知运营频道）
 		if ok, reason := isEmailDomainDeliverable(r.Context(), email); !ok {
+			a.recordSecurityAudit(r.Context(), nil, "VISITOR", email, "signup.invalid_email", "risk", "warn", companyName, clientIP, vctx.UserAgent, reason)
 			a.notifyOpsAsync(telegram.OpsAlert{
 				Title:  "🟡 🧪 ✦ KeenChat · 外部测试/无效邮箱尝试注册（已拦截）✦",
 				Banner: reason,

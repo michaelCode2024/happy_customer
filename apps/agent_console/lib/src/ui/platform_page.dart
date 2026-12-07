@@ -1,5 +1,6 @@
 import 'package:tongyu_agent_console/src/ui/brand.dart';
 import 'manual_quota_page.dart';
+import 'platform_audit_analytics_page.dart';
 import 'platform_plans_page.dart';
 import 'package:tongyu_agent_console/src/ui/product_brand.dart';
 import 'package:flutter/material.dart';
@@ -51,11 +52,12 @@ class _PlatformPageState extends State<PlatformPage> {
     PlatformSection.tenants,
     PlatformSection.plans,
     PlatformSection.history,
+    PlatformSection.auditAnalytics,
     PlatformSection.about
   ];
   int _navIndex(PlatformSection section) {
     final i = _nav.indexOf(section);
-    return i < 0 ? 4 : i;
+    return i < 0 ? 5 : i;
   }
 
   String _sectionTitle(PlatformSection section) {
@@ -74,6 +76,8 @@ class _PlatformPageState extends State<PlatformPage> {
         return AppLocale.tr('账号安全', 'Account Security');
       case PlatformSection.history:
         return AppLocale.tr('操作记录', 'Audit Log');
+      case PlatformSection.auditAnalytics:
+        return AppLocale.tr('日志分析', 'Audit Analytics');
     }
   }
 
@@ -109,6 +113,9 @@ class _PlatformPageState extends State<PlatformPage> {
                           icon: const Icon(Icons.receipt_long_outlined),
                           label: AppLocale.tr('记录', 'Logs')),
                       NavigationDestination(
+                          icon: const Icon(Icons.analytics_outlined),
+                          label: AppLocale.tr('分析', 'Analytics')),
+                      NavigationDestination(
                           icon: const Icon(Icons.settings_outlined),
                           label: AppLocale.tr('设置', 'Settings')),
                     ],
@@ -138,6 +145,7 @@ class _PlatformPageState extends State<PlatformPage> {
                           WorkspaceNavItem(
                               AppLocale.tr('套餐与额度', 'Plans'), Icons.workspace_premium_outlined),
                           WorkspaceNavItem(AppLocale.tr('操作记录', 'Logs'), Icons.receipt_long_outlined),
+                          WorkspaceNavItem(AppLocale.tr('日志分析', 'Analytics'), Icons.analytics_outlined),
                           WorkspaceNavItem(AppLocale.tr('平台设置', 'Settings'), Icons.settings_outlined),
                         ],
                         footer: _PlatformSessionFooter(
@@ -183,6 +191,7 @@ class _PlatformPageState extends State<PlatformPage> {
     switch (widget.controller.section) {
       case PlatformSection.account:
       case PlatformSection.history:
+      case PlatformSection.auditAnalytics:
       case PlatformSection.plans:
         return;
       case PlatformSection.overview:
@@ -228,6 +237,10 @@ class _PlatformPageState extends State<PlatformPage> {
             key: const ValueKey("history"),
             controller: widget.controller,
             history: true);
+      case PlatformSection.auditAnalytics:
+        return PlatformAuditAnalyticsPage(
+            key: const ValueKey('audit-analytics'),
+            controller: widget.controller);
       case PlatformSection.account:
         return _PlatformSettings(
             key: const ValueKey('account'),
@@ -1350,6 +1363,12 @@ class _PlatformSettingsState extends State<_PlatformSettings> {
                     glyph: KeenChatGlyph.enterprise,
                     palette: KeenChatIconPalettes.enterprise,
                   ),
+                  LuminousSegmentedTabSpec(
+                    label: '系统公告',
+                    icon: Icons.campaign_outlined,
+                    glyph: KeenChatGlyph.aiSparkle,
+                    palette: KeenChatIconPalettes.ai,
+                  ),
                 ],
               ),
             ),
@@ -1362,9 +1381,151 @@ class _PlatformSettingsState extends State<_PlatformSettings> {
               _AboutSection(controller: widget.controller),
               _AiSection(controller: widget.controller),
               PlatformAccountPage(controller: widget.controller),
+              _PlatformAnnouncementsSection(controller: widget.controller),
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// KeenChat 平台超管系统公告与官网活动横幅管理视图。
+class _PlatformAnnouncementsSection extends StatefulWidget {
+  const _PlatformAnnouncementsSection({required this.controller});
+  final PlatformController controller;
+
+  @override
+  State<_PlatformAnnouncementsSection> createState() => _PlatformAnnouncementsSectionState();
+}
+
+class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSection> {
+  final _titleCtrl = TextEditingController();
+  final _contentCtrl = TextEditingController();
+  final _linkUrlCtrl = TextEditingController(text: '/console/?surface=agent');
+  final _linkTextCtrl = TextEditingController(text: '立即免费试用 ›');
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = false;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _contentCtrl.dispose();
+    _linkUrlCtrl.dispose();
+    _linkTextCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final list = await widget.controller.api.listAnnouncements();
+      if (mounted) setState(() => _items = list);
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _publish() async {
+    final title = _titleCtrl.text.trim();
+    final content = _contentCtrl.text.trim();
+    if (title.isEmpty || content.isEmpty) return;
+    setState(() => _saving = true);
+    try {
+      await widget.controller.api.saveAnnouncement({
+        'title': title,
+        'content': content,
+        'level': 'promo',
+        'linkUrl': _linkUrlCtrl.text.trim(),
+        'linkText': _linkTextCtrl.text.trim(),
+        'enabled': true,
+      });
+      _titleCtrl.clear();
+      _contentCtrl.clear();
+      await _load();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('发布官网公告与活动横幅', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: '公告角标标题 *', hintText: '如：年末活动 · 至12月31日')),
+                const SizedBox(height: 10),
+                TextField(controller: _contentCtrl, decoration: const InputDecoration(labelText: '公告正文 *', hintText: '输入展示给官网访客的内容...')),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: TextField(controller: _linkUrlCtrl, decoration: const InputDecoration(labelText: '跳转链接（选填）'))),
+                    const SizedBox(width: 10),
+                    Expanded(child: TextField(controller: _linkTextCtrl, decoration: const InputDecoration(labelText: '按钮文案（选填）'))),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _publish,
+                    child: Text(_saving ? '发布中...' : '保存并发布'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (_loading)
+          const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+        else
+          ..._items.map((a) {
+            final id = '${a['id'] ?? ''}';
+            final enabled = a['enabled'] == true;
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                title: Text('${a['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('${a['content'] ?? ''}'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Switch(
+                      value: enabled,
+                      onChanged: (v) async {
+                        await widget.controller.api.toggleAnnouncement(id, v);
+                        await _load();
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () async {
+                        await widget.controller.api.deleteAnnouncement(id);
+                        await _load();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
       ],
     );
   }

@@ -8,6 +8,7 @@ import (
 
 // platformLogin 已停用平台超管账号密码登录，统一返回 410 引导使用 Google SSO 白名单认证。
 func (a *API) platformLogin(w http.ResponseWriter, r *http.Request) {
+	a.recordSecurityAudit(r.Context(), nil, "PLATFORM", "", "platform.password_login_blocked", "risk", "warn", "platform-console", extractClientIP(r), r.UserAgent(), "尝试调用已停用的超管密码登录接口")
 	failCode(w, http.StatusGone, "SSO_ONLY", "平台运营台已收口为 Google 授权登录，已停用账号密码登录")
 }
 

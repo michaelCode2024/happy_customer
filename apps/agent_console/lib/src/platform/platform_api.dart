@@ -85,6 +85,50 @@ class PlatformApi {
       _send('GET', '/api/v1/platform/quota-adjustments',
           query: {'offset': '$offset'});
 
+  /// 获取平台安全与运营日志分析聚合数据（含 KPI、高频来源 IP、分类统计及明细）。
+  ///
+  /// [days] 为统计时间窗天数（1、7 或 30），[category] 为可选分类筛选，
+  /// [query] 为关键词过滤条件。
+  Future<Map<String, dynamic>> auditAnalytics({
+    int days = 7,
+    String category = '',
+    String query = '',
+  }) =>
+      _send(
+        'GET',
+        '/api/v1/platform/audit-analytics',
+        query: <String, String>{
+          'days': '$days',
+          if (category.trim().isNotEmpty) 'category': category.trim(),
+          if (query.trim().isNotEmpty) 'q': query.trim(),
+        },
+      );
+
+  /// 读取平台超管后台全部系统公告列表。
+  Future<List<Map<String, dynamic>>> listAnnouncements() async {
+    final body = await _send('GET', '/api/v1/platform/announcements');
+    final raw = body['items'];
+    if (raw is List) {
+      return raw.map((e) => asMap(e)).toList();
+    }
+    return const [];
+  }
+
+  /// 发布或更新 KeenChat 平台系统公告。
+  Future<void> saveAnnouncement(Map<String, dynamic> payload) async {
+    await _send('POST', '/api/v1/platform/announcements', body: payload);
+  }
+
+  /// 切换指定系统公告的启用或停用状态。
+  Future<void> toggleAnnouncement(String id, bool enabled) async {
+    await _send('PUT', '/api/v1/platform/announcements/$id', body: {'enabled': enabled});
+  }
+
+  /// 删除指定系统公告。
+  Future<void> deleteAnnouncement(String id) async {
+    await _send('DELETE', '/api/v1/platform/announcements/$id');
+  }
+
   Future<void> logout() async {
     await _send('POST', '/api/v1/platform/logout');
   }

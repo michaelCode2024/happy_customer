@@ -108,6 +108,7 @@ func (a *API) consoleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	account, err := a.authn.Login(r.Context(), in.Email, in.Password, in.TenantSlug)
 	if err != nil {
+		a.recordSecurityAudit(r.Context(), nil, "AGENT", strings.TrimSpace(in.Email), "agent.login_failed", "auth", "warn", strings.TrimSpace(in.TenantSlug), extractClientIP(r), r.UserAgent(), err.Error())
 		failCode(w, 401, "LOGIN_FAILED", err.Error())
 		return
 	}
