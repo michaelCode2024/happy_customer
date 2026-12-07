@@ -184,37 +184,41 @@ class _PlatformAuditAnalyticsPageState
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const KeenChatColorBadge(
-              icon: Icons.shield_outlined,
-              palette: KeenChatIconPalettes.ai,
-              size: 42,
-              iconSize: 21,
-              radius: 12,
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '安全与运营日志分析',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF131B2E),
-                  ),
+        Flexible(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const KeenChatColorBadge(
+                icon: Icons.shield_outlined,
+                palette: KeenChatIconPalettes.ai,
+                size: 42,
+                iconSize: 21,
+                radius: 12,
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '安全与运营日志分析',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF131B2E),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '跨租户风控拦截、登录鉴权、Webhook 异常与平台运维实时聚合',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: WbTokens.muted(context),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '跨租户风控拦截、登录鉴权、Webhook 异常与平台运维实时聚合',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: WbTokens.muted(context),
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -524,8 +528,8 @@ class _PlatformAuditAnalyticsPageState
               );
             }).toList(),
           ),
-          SizedBox(
-            width: 280,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 280),
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
