@@ -38,29 +38,29 @@ type planCatalogItem struct {
 	HighlightsEn        []string `json:"highlightsEn"`
 }
 
-// checkoutCatalog returns the self-service plan catalog aligned with KitSpry enterprise pricing:
-// - STARTER: $79/mo monthly team plan
-// - GROWTH: $799/yr Managed Cloud annual plan (unlimited seats, equivalent to ~$66.6/mo)
-// - ENTERPRISE: $2,499/yr Private VPS annual plan (dedicated server, unlimited seats/domains)
+// checkoutCatalog returns the self-service plan catalog aligned with KitSpry year-end volume pricing:
+// - STARTER: $29/mo monthly team plan
+// - GROWTH: $299/yr Managed Cloud annual plan (unlimited seats, equivalent to ~$24.9/mo)
+// - ENTERPRISE: $1,499/yr Private VPS annual plan (dedicated server, unlimited seats/domains)
 func (a *API) checkoutCatalog() []planCatalogItem {
 	cfg := a.cfg.Checkout
-	starter := firstNonEmpty(cfg.StarterPriceUSD, "79")
-	growth := firstNonEmpty(cfg.GrowthPriceUSD, "799")
-	ent := firstNonEmpty(cfg.EntPriceUSD, "2499")
+	starter := firstNonEmpty(cfg.StarterPriceUSD, "29")
+	growth := firstNonEmpty(cfg.GrowthPriceUSD, "299")
+	ent := firstNonEmpty(cfg.EntPriceUSD, "1499")
 	return []planCatalogItem{
 		{
 			Plan: "STARTER", TitleZh: "专业月付版 Pro", TitleEn: "Pro Monthly Plan",
 			BillingCycle: "monthly",
 			PriceUSD: starter, SeatLimit: 10, MonthlyMessageLimit: 100000, MonthlyAILimit: 10000,
-			HighlightsZh: []string{"按月灵活订阅 · 适合中小团队快速试跑", "网站/H5 实时聊天 + AI 知识库与开放 API", "Telegram 新消息实时推送与双向回复"},
-			HighlightsEn: []string{"Flexible monthly billing · fast team onboarding", "Web/H5 live chat, AI knowledge base & Open API", "Instant Telegram notifications & 2-way replies"},
+			HighlightsZh: []string{"年末走量特惠 · 按月灵活订阅", "网站/H5 实时聊天 + AI 知识库与开放 API", "Telegram 新消息实时推送与双向回复"},
+			HighlightsEn: []string{"Year-end volume promo · flexible monthly billing", "Web/H5 live chat, AI knowledge base & Open API", "Instant Telegram notifications & 2-way replies"},
 		},
 		{
 			Plan: "GROWTH", TitleZh: "云托管年付版 Cloud", TitleEn: "Managed Cloud (Annual)",
 			BillingCycle: "annual",
 			PriceUSD: growth, SeatLimit: 9999, MonthlyMessageLimit: 1000000, MonthlyAILimit: 100000,
-			HighlightsZh: []string{"不限坐席零坐席税 · 折合仅 $66.6/月", "AI 知识库全天候自动接待 + 坐席助手", "Telegram 双向秒回、多渠道引导与 3 个域名"},
-			HighlightsEn: []string{"Unlimited seats · $0 per-seat tax (~$66.6/mo)", "24/7 AI Knowledge Base Auto-Reply & Agent Copilot", "2-Way Telegram live replies & up to 3 domains"},
+			HighlightsZh: []string{"不限坐席零坐席税 · 折合仅 $24.9/月", "AI 知识库全天候自动接待 + 坐席助手", "Telegram 双向秒回、多渠道引导与 3 个域名"},
+			HighlightsEn: []string{"Unlimited seats · $0 per-seat tax (~$24.9/mo)", "24/7 AI Knowledge Base Auto-Reply & Agent Copilot", "2-Way Telegram live replies & up to 3 domains"},
 		},
 		{
 			Plan: "ENTERPRISE", TitleZh: "私有化部署版 Private", TitleEn: "Private VPS (Annual)",

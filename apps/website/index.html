@@ -304,8 +304,8 @@
       <!-- 限时拉新免费体验横幅 -->
       <div class="kc-promo-strip" role="region" aria-label="New User Trial Offer">
         <div class="kc-promo-left">
-          <span class="kc-promo-badge" data-i18n="promoBadge">限时拉新</span>
-          <span class="kc-promo-text" data-i18n="promoText">限时活动：新老用户同享 3 天免费全功能深度体验</span>
+          <span class="kc-promo-badge" data-i18n="promoBadge">年末活动 · 至12月31日</span>
+          <span class="kc-promo-text" data-i18n="promoText">新老商家登录即享 7 天全功能免费试用 · 年末特惠月付仅 29U（约¥210）、云托管 299U/年</span>
         </div>
         <a class="kc-promo-cta" href="/console/?surface=agent" data-i18n="promoCta">立即免费试用 ›</a>
       </div>
@@ -384,8 +384,50 @@
           <svg class="ks-icon ks-icon-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg>
         </button>
       </section>
+      <section class="ks-card" style="padding:20px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+        <div>
+          <span class="kc-promo-badge" style="margin-bottom:6px;">商家生态年末互推</span>
+          <div style="font-size:15px;font-weight:800;color:#131B2E;">开独立站还缺收银与商城？同步享年末半价级特惠</div>
+          <div style="font-size:13px;color:#64748B;margin-top:4px;">星汇 PayKit 7 链 USDT/USDC 收银（新商户首月通道费半价仅 1%）· 橙选全栈商城源码半价 499U</div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="kc-promo-cta" href="https://spaceiax.com" target="_blank" rel="noopener">星汇收银首月 1% ›</a>
+          <a class="kc-promo-cta" style="background:#FFFFFF;color:#635BFF;border:1px solid #C7D2FE;box-shadow:none;" href="https://czfxaw.com" target="_blank" rel="noopener">橙选商城 499U ›</a>
+        </div>
+      </section>
     </div>
   </main>
+
+  <script>
+  (function () {
+    try {
+      var d = new Date();
+      var today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      if (localStorage.getItem('kc_promo_modal_day') === today) return;
+      var mask = document.createElement('div');
+      mask.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.52);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;';
+      mask.innerHTML = '<div style="width:100%;max-width:420px;border-radius:22px;background:linear-gradient(180deg,#F5F3FF 0%,#FFFFFF 46%);border:1.5px solid #D8DCFF;padding:24px 20px 18px;text-align:center;box-shadow:0 24px 50px rgba(99,91,255,.24);">' +
+        '<span style="display:inline-block;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#635BFF 0%,#7928CA 100%);color:#fff;font-size:11px;font-weight:800;margin-bottom:10px;">年末商家狂欢 · 至 12 月 31 日</span>' +
+        '<h3 style="margin:0;font-size:20px;font-weight:800;color:#131B2E;">登录即享 7 天全功能免费试用</h3>' +
+        '<p style="margin:8px 0 14px;font-size:13px;color:#64748B;line-height:1.5;">不按坐席收费 · Telegram 双向秒回 · 6 语种 AI 自动翻译接待</p>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;">' +
+        '<div style="padding:10px 4px;border-radius:12px;background:#FAF8FF;border:1px solid #E2E7FF;"><div style="font-size:11px;font-weight:700;color:#475569;">月付版</div><div style="font-size:16px;font-weight:900;color:#635BFF;">29U</div><div style="font-size:10px;color:#94A3B8;">原79U</div></div>' +
+        '<div style="padding:10px 4px;border-radius:12px;background:#EEF2FF;border:2px solid #635BFF;"><div style="font-size:11px;font-weight:700;color:#475569;">云托管年付</div><div style="font-size:16px;font-weight:900;color:#635BFF;">299U</div><div style="font-size:10px;color:#94A3B8;">原799U</div></div>' +
+        '<div style="padding:10px 4px;border-radius:12px;background:#FAF8FF;border:1px solid #E2E7FF;"><div style="font-size:11px;font-weight:700;color:#475569;">私有部署</div><div style="font-size:16px;font-weight:900;color:#635BFF;">1,499U</div><div style="font-size:10px;color:#94A3B8;">原2499U</div></div>' +
+        '</div>' +
+        '<a href="/console/?surface=agent" style="display:block;width:100%;height:44px;line-height:44px;border-radius:999px;background:linear-gradient(135deg,#635BFF 0%,#7928CA 100%);color:#fff;font-size:14px;font-weight:800;text-decoration:none;">立即免费试用 7 天</a>' +
+        '<div id="kc-promo-close" style="margin-top:10px;font-size:12px;color:#94A3B8;cursor:pointer;">今日不再弹出</div>' +
+        '</div>';
+      document.body.appendChild(mask);
+      function closeM() {
+        try { localStorage.setItem('kc_promo_modal_day', today); } catch (_) {}
+        mask.remove();
+      }
+      mask.addEventListener('click', function (e) { if (e.target === mask) closeM(); });
+      document.getElementById('kc-promo-close').addEventListener('click', closeM);
+    } catch (_) {}
+  })();
+  </script>
 
   <!-- 深色企业级多栏页脚（对齐 KitSpry 官网） -->
   <footer class="ks-footer">
@@ -447,8 +489,8 @@
       var PORTAL_COPY = {
         en: {
           docTitle: 'KeenChat AI Support · Workspace Portal',
-          promoBadge: 'New User Offer',
-          promoText: 'Sign up now for a 3-day full-feature free trial',
+          promoBadge: 'Year-End · Dec 31',
+          promoText: '7-day full-feature free trial · Year-End Deals: $29/mo Pro · $299/yr Unlimited Seats',
           promoCta: 'Start Free Trial ›',
           skip: 'Skip to content',
           badge: 'Online Service Ready',
@@ -473,8 +515,8 @@
         },
         zh: {
           docTitle: 'KeenChat AI 客服 · 工作台入口',
-          promoBadge: '限时拉新',
-          promoText: '限时活动：新老用户同享 3 天免费全功能深度体验',
+          promoBadge: '年末活动 · 至12月31日',
+          promoText: '新老商家登录即享 7 天全功能免费试用 · 年末特惠月付仅 29U（约¥210）、云托管 299U/年',
           promoCta: '立即免费试用 ›',
           skip: '跳转到正文',
           heading: '请选择你要进入的<span class="ks-text-gradient">具体工作端</span>',
