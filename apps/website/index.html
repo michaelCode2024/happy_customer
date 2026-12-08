@@ -362,6 +362,28 @@
       }
     }
   </style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    (function () {
+      var tg = window.Telegram && window.Telegram.WebApp;
+      if (!tg) return;
+      try {
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
+        if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#FAF8FF');
+        if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#FAF8FF');
+      } catch (e) {}
+      if (!tg.initData && !/(?:^|[?&])tg_app=1(?:&|$)/.test(location.search || '')) return;
+      document.addEventListener('DOMContentLoaded', function () {
+        var bar = document.createElement('div');
+        bar.style.cssText = 'max-width:1120px;margin:12px auto 0;padding:12px 16px;border-radius:16px;background:linear-gradient(125deg,#F3F0FF 0%,#FFFFFF 65%);border:1px solid #E2E7FF;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 10px 24px -14px rgba(99,91,255,.28)';
+        bar.innerHTML = '<div style="font-size:13.5px;font-weight:700;color:#131B2E;">KeenChat 小程序 · 已关联您的 Telegram 身份</div>' +
+          '<a href="/console/?surface=agent" style="display:inline-flex;align-items:center;padding:8px 16px;border-radius:999px;background:linear-gradient(135deg,#635BFF 0%,#7928CA 100%);color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;">进入坐席工作台 →</a>';
+        var main = document.querySelector('main') || document.body;
+        if (main && main.parentNode) main.parentNode.insertBefore(bar, main);
+      });
+    })();
+  </script>
 </head>
 <body class="ks-portal-body" data-tongyu-dock>
   <a class="ks-skip-link" href="#main" data-i18n="skip">跳转到正文</a>

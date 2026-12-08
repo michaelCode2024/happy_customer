@@ -39,6 +39,46 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/website/apple-touch-icon.png?v=20261204f">
 
   <title>KeenChat AI 客服</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    (function () {
+      var tg = window.Telegram && window.Telegram.WebApp;
+      if (!tg) return;
+      try {
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
+        if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#FAF8FF');
+      } catch (e) {}
+      var params = new URLSearchParams(location.search || '');
+      if (params.get('surface') === 'platform') return;
+      if (params.get('sso_token')) return;
+      if (!tg.initData) return;
+      try {
+        var hasSess = Boolean(
+          localStorage.getItem('tongyu_agent_token') ||
+          localStorage.getItem('keenchat_agent_token') ||
+          localStorage.getItem('flutter.auth_token')
+        );
+        if (hasSess || sessionStorage.getItem('kc_tg_sso_done') === '1') return;
+        sessionStorage.setItem('kc_tg_sso_done', '1');
+      } catch (e) {}
+      fetch('https://auth.kitspry.com/api/telegram/sso-exchange', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          initData: tg.initData,
+          returnTo: 'https://chat.kitspry.com/console/?surface=agent'
+        })
+      })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (d) {
+          if (d && d.ok && d.redirectUrl) {
+            location.replace(d.redirectUrl);
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
   <link rel="manifest" href="manifest.json?v=20261204f">
   <!-- HTML 渲染器下由浏览器绘制中文；避免缺字变成方框 -->
   <style>
