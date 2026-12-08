@@ -11,7 +11,7 @@ String initialServerHint(String saved, {bool? web, Uri? location}) {
   final onWeb = web ?? kIsWeb;
   if (!onWeb) {
     // 安装包没有页面来源。未传 TONGYU_SERVER 时默认线上地址。
-    return 'https://chat.lookfunny.xyz';
+    return 'https://chat.kitspry.com';
   }
   final page = location ?? Uri.base;
   // 工作台预览固定在 :8094。用户端 H5 用 :8091，店主端用 :8092，不要互相占用。

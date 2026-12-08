@@ -22,7 +22,7 @@ void main() {
     expect(
       initialServerHint('',
           web: false, location: Uri.parse('https://chat.example.com/console/')),
-      'https://chat.lookfunny.xyz',
+      'https://chat.kitspry.com',
     );
   });
 
