@@ -4,6 +4,7 @@ import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 
 import 'package:tongyu_agent_console/src/platform/platform_models.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
@@ -49,12 +50,17 @@ class TenantTable extends StatefulWidget {
 
 class _TenantTableState extends State<TenantTable> {
   String _status = 'ALL';
+  int _page = 1;
+  int _pageSize = 10;
   late final TextEditingController _query =
       TextEditingController(text: widget.query);
 
   @override
   void didUpdateWidget(TenantTable oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.query != oldWidget.query) {
+      _page = 1;
+    }
     if (widget.query != _query.text) {
       _query.text = widget.query;
       _query.selection = TextSelection.collapsed(offset: widget.query.length);
@@ -73,6 +79,10 @@ class _TenantTableState extends State<TenantTable> {
     final tenants = widget.tenants
         .where((t) => _status == 'ALL' || t.status == _status)
         .toList();
+    final currentPage =
+        KsTablePagination.clampPage(_page, tenants.length, _pageSize);
+    final pagedTenants =
+        KsTablePagination.slice(tenants, currentPage, _pageSize);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -92,7 +102,10 @@ class _TenantTableState extends State<TenantTable> {
                 ChoiceChip(
                     label: Text(status.value),
                     selected: _status == status.key,
-                    onSelected: (_) => setState(() => _status = status.key))
+                    onSelected: (_) => setState(() {
+                      _status = status.key;
+                      _page = 1;
+                    }))
             ])),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -149,12 +162,12 @@ class _TenantTableState extends State<TenantTable> {
                   ),
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  itemCount: tenants.length,
+                  padding: const EdgeInsets.only(bottom: 12),
+                  itemCount: pagedTenants.length,
                   separatorBuilder: (context, index) =>
                       const Divider(height: 1, indent: 16, endIndent: 16),
                   itemBuilder: (context, index) {
-                    final tenant = tenants[index];
+                    final tenant = pagedTenants[index];
                     return _TenantRow(
                       tenant: tenant,
                       selected: tenant.id == widget.selectedId,
@@ -165,6 +178,17 @@ class _TenantTableState extends State<TenantTable> {
                     );
                   },
                 ),
+        ),
+        KsTablePagination(
+          total: tenants.length,
+          page: currentPage,
+          pageSize: _pageSize,
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          onPageChanged: (next) => setState(() => _page = next),
+          onPageSizeChanged: (nextSize) => setState(() {
+            _pageSize = nextSize;
+            _page = 1;
+          }),
         ),
         if (widget.onLoadMore != null)
           TextButton(onPressed: widget.onLoadMore, child: const Text('加载更多企业')),

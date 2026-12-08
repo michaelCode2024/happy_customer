@@ -17,6 +17,7 @@ import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -45,6 +46,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   bool _loading = true;
   String? _error;
   String _memberQuery = '';
+  int _memberPage = 1;
+  int _memberPageSize = 10;
+  int _auditPage = 1;
+  int _auditPageSize = 10;
   List<Map<String, dynamic>> _members = [], _inboxes = [], _audit = [];
   Map<String, dynamic> _subscription = {};
   bool _canAI = false;
@@ -680,7 +685,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                             ? constraints.maxWidth - 120
                             : 240,
                         child: TextField(
-                            onChanged: (v) => setState(() => _memberQuery = v),
+                            onChanged: (v) => setState(() {
+                              _memberQuery = v;
+                              _memberPage = 1;
+                            }),
                             style: const TextStyle(fontSize: 12.5),
                             decoration: const InputDecoration(
                                 isDense: true,
@@ -699,105 +707,122 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                           title: '没有匹配的团队成员',
                           description: '换一个姓名或用户名再试，或点击「添加成员」新建账号。',
                           compact: true)
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                              if (constraints.maxWidth >= 850)
-                                SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                            minWidth:
-                                                constraints.maxWidth - 42),
-                                        child: DataTable(columns: const [
-                                          DataColumn(label: Text('成员')),
-                                          DataColumn(label: Text('登录用户名')),
-                                          DataColumn(label: Text('角色')),
-                                          DataColumn(label: Text('接待渠道')),
-                                          DataColumn(label: Text('状态')),
-                                          DataColumn(label: Text('操作'))
-                                        ], rows: [
-                                          for (final member in members)
-                                            DataRow(cells: [
-                                              DataCell(Row(children: [
-                                                Container(
-                                                  width: 24,
-                                                  height: 24,
-                                                  decoration: BoxDecoration(
-                                                    color: theme
-                                                        .colorScheme.primary
-                                                        .withOpacity(.09),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            6),
-                                                  ),
-                                                  alignment: Alignment.center,
-                                                  child: Text(
-                                                      asString(member[
-                                                                  'displayName'])
-                                                              .isEmpty
-                                                          ? '人'
-                                                          : asString(member[
-                                                                  'displayName'])
-                                                              .substring(0, 1),
-                                                      style: TextStyle(
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                          color: theme
-                                                              .colorScheme
-                                                              .primary)),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(asString(
-                                                    member['displayName']))
-                                              ])),
-                                              DataCell(Text(
-                                                  asString(member['email']))),
-                                              DataCell(
-                                                  Text(_role(member['role']))),
-                                              DataCell(Text(
-                                                  '${asList(member['inboxIds']).length} 个渠道')),
-                                              DataCell(Row(children: [
-                                                Icon(Icons.circle,
-                                                    size: 7,
-                                                    color: member['status'] !=
-                                                            'ACTIVE'
-                                                        ? Colors.grey
-                                                        : member['presence'] ==
-                                                                'ONLINE'
-                                                            ? const Color(
-                                                                0xff34a853)
-                                                            : Colors.grey),
-                                                const SizedBox(width: 6),
-                                                Text(
-                                                    member['status'] != 'ACTIVE'
-                                                        ? '已停用'
-                                                        : member['presence'] ==
-                                                                'ONLINE'
-                                                            ? '在线'
-                                                            : '离线')
-                                              ])),
-                                              DataCell(TextButton(
-                                                  onPressed: () =>
-                                                      _member(member),
-                                                  child: const Text('编辑'))),
-                                            ])
-                                        ]))),
-                              if (constraints.maxWidth < 850)
-                                for (final member in members)
-                                  ListTile(
-                                      dense: true,
-                                      contentPadding: EdgeInsets.zero,
-                                      title:
-                                          Text(asString(member['displayName'])),
-                                      subtitle: Text(
-                                          '${member['email']}\n${_role(member['role'])} · ${asList(member['inboxIds']).length} 个渠道'),
-                                      isThreeLine: true,
-                                      trailing: TextButton(
-                                          onPressed: () => _member(member),
-                                          child: const Text('编辑'))),
-                            ])),
+                      : () {
+                          final currentMemberPage = KsTablePagination.clampPage(
+                              _memberPage, members.length, _memberPageSize);
+                          final pagedMembers = KsTablePagination.slice(
+                              members, currentMemberPage, _memberPageSize);
+                          return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                  if (constraints.maxWidth >= 850)
+                                    SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                                minWidth:
+                                                    constraints.maxWidth - 42),
+                                            child: DataTable(columns: const [
+                                              DataColumn(label: Text('成员')),
+                                              DataColumn(label: Text('登录用户名')),
+                                              DataColumn(label: Text('角色')),
+                                              DataColumn(label: Text('接待渠道')),
+                                              DataColumn(label: Text('状态')),
+                                              DataColumn(label: Text('操作'))
+                                            ], rows: [
+                                              for (final member in pagedMembers)
+                                                DataRow(cells: [
+                                                  DataCell(Row(children: [
+                                                    Container(
+                                                      width: 24,
+                                                      height: 24,
+                                                      decoration: BoxDecoration(
+                                                        color: theme
+                                                            .colorScheme.primary
+                                                            .withOpacity(.09),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                                6),
+                                                      ),
+                                                      alignment: Alignment.center,
+                                                      child: Text(
+                                                          asString(member[
+                                                                      'displayName'])
+                                                                  .isEmpty
+                                                              ? '人'
+                                                              : asString(member[
+                                                                      'displayName'])
+                                                                  .substring(0, 1),
+                                                          style: TextStyle(
+                                                              fontSize: 11,
+                                                              fontWeight:
+                                                                  FontWeight.w600,
+                                                              color: theme
+                                                                  .colorScheme
+                                                                  .primary)),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Text(asString(
+                                                        member['displayName']))
+                                                  ])),
+                                                  DataCell(Text(
+                                                      asString(member['email']))),
+                                                  DataCell(
+                                                      Text(_role(member['role']))),
+                                                  DataCell(Text(
+                                                      '${asList(member['inboxIds']).length} 个渠道')),
+                                                  DataCell(Row(children: [
+                                                    Icon(Icons.circle,
+                                                        size: 7,
+                                                        color: member['status'] !=
+                                                                'ACTIVE'
+                                                            ? Colors.grey
+                                                            : member['presence'] ==
+                                                                    'ONLINE'
+                                                                ? const Color(
+                                                                    0xff34a853)
+                                                                : Colors.grey),
+                                                    const SizedBox(width: 6),
+                                                    Text(
+                                                        member['status'] != 'ACTIVE'
+                                                            ? '已停用'
+                                                            : member['presence'] ==
+                                                                    'ONLINE'
+                                                                ? '在线'
+                                                                : '离线')
+                                                  ])),
+                                                  DataCell(TextButton(
+                                                      onPressed: () =>
+                                                          _member(member),
+                                                      child: const Text('编辑'))),
+                                                ])
+                                            ]))),
+                                  if (constraints.maxWidth < 850)
+                                    for (final member in pagedMembers)
+                                      ListTile(
+                                          dense: true,
+                                          contentPadding: EdgeInsets.zero,
+                                          title:
+                                              Text(asString(member['displayName'])),
+                                          subtitle: Text(
+                                              '${member['email']}\n${_role(member['role'])} · ${asList(member['inboxIds']).length} 个渠道'),
+                                          isThreeLine: true,
+                                          trailing: TextButton(
+                                              onPressed: () => _member(member),
+                                              child: const Text('编辑'))),
+                                  KsTablePagination(
+                                    total: members.length,
+                                    page: currentMemberPage,
+                                    pageSize: _memberPageSize,
+                                    onPageChanged: (next) =>
+                                        setState(() => _memberPage = next),
+                                    onPageSizeChanged: (nextSize) => setState(() {
+                                      _memberPageSize = nextSize;
+                                      _memberPage = 1;
+                                    }),
+                                  ),
+                                ]);
+                        }()),
             ]);
       });
 
@@ -2357,29 +2382,44 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   Theme.of(context).colorScheme.surfaceContainerHigh),
         ),
       ]);
-  Widget _auditList() =>
-      ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
-        const WorkspaceHeading('操作记录', '最近的管理操作与执行人'),
-        WorkspaceListCard(
-          title: '最近的管理操作',
-          icon: Icons.history_rounded,
-          children: [
-            for (final item in _audit)
-              WorkspaceListRow(
-                icon: Icons.history_rounded,
-                title: auditActionLabel(asString(item['action'])),
-                subtitle:
-                    '${asString(item['actorName']).isNotEmpty ? item['actorName'] : (item['actorType'] == 'PLATFORM' ? '平台管理员' : '团队成员')} · ${fullTime(asDate(item['createdAt']))}',
-              ),
-          ],
-          empty: const WorkspaceEmptyState(
-            icon: Icons.history_rounded,
-            title: '还没有管理操作',
-            description: '成员、入口和套餐变更会记录在这里。',
-            compact: true,
+  Widget _auditList() {
+    final currentAuditPage =
+        KsTablePagination.clampPage(_auditPage, _audit.length, _auditPageSize);
+    final pagedAudit =
+        KsTablePagination.slice(_audit, currentAuditPage, _auditPageSize);
+    return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
+      const WorkspaceHeading('操作记录', '最近的管理操作与执行人'),
+      WorkspaceListCard(
+        title: '最近的管理操作',
+        icon: Icons.history_rounded,
+        children: [
+          for (final item in pagedAudit)
+            WorkspaceListRow(
+              icon: Icons.history_rounded,
+              title: auditActionLabel(asString(item['action'])),
+              subtitle:
+                  '${asString(item['actorName']).isNotEmpty ? item['actorName'] : (item['actorType'] == 'PLATFORM' ? '平台管理员' : '团队成员')} · ${fullTime(asDate(item['createdAt']))}',
+            ),
+          KsTablePagination(
+            total: _audit.length,
+            page: currentAuditPage,
+            pageSize: _auditPageSize,
+            onPageChanged: (next) => setState(() => _auditPage = next),
+            onPageSizeChanged: (nextSize) => setState(() {
+              _auditPageSize = nextSize;
+              _auditPage = 1;
+            }),
           ),
+        ],
+        empty: const WorkspaceEmptyState(
+          icon: Icons.history_rounded,
+          title: '还没有管理操作',
+          description: '成员、入口和套餐变更会记录在这里。',
+          compact: true,
         ),
-      ]);
+      ),
+    ]);
+  }
 
   /// 当体验版达到坐席或入口上限时弹出 PRO 升级提示，并支持一键跳转「套餐与续费」页签。
   void _showProUpgradePrompt(String title, String message) {

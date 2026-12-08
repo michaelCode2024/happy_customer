@@ -14,6 +14,7 @@ import 'package:tongyu_agent_console/src/ui/notice_hub.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/platform_account_page.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/platform/tenant_detail.dart';
@@ -307,13 +308,22 @@ class _PlatformPageState extends State<PlatformPage> {
 }
 
 /// The headline numbers, plus plan mix and the busiest tenants.
-class _OverviewSection extends StatelessWidget {
+class _OverviewSection extends StatefulWidget {
   const _OverviewSection({required this.controller});
 
   final PlatformController controller;
 
   @override
+  State<_OverviewSection> createState() => _OverviewSectionState();
+}
+
+class _OverviewSectionState extends State<_OverviewSection> {
+  int _pendingPage = 1;
+  int _pendingPageSize = 10;
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     final theme = Theme.of(context);
     final overview = controller.overview;
     if (overview == null) {
@@ -445,51 +455,74 @@ class _OverviewSection extends StatelessWidget {
         const SizedBox(height: 24),
         _Panel(
           title: '待处理企业（当前已加载列表）',
-          child: controller.tenants
-                  .where((tenant) => tenant.openConversations > 0)
-                  .isEmpty
-              ? const Padding(
+          child: () {
+            final pendingTenants = controller.tenants
+                .where((tenant) => tenant.openConversations > 0)
+                .toList();
+            if (pendingTenants.isEmpty) {
+              return const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
-                  child: Text('暂无待处理企业'))
-              : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: DataTable(columns: const [
-                    DataColumn(label: Text('企业名称')),
-                    DataColumn(label: Text('待处理会话'), numeric: true),
-                    DataColumn(label: Text('开通时间')),
-                    DataColumn(label: Text('套餐')),
-                    DataColumn(label: Text('状态')),
-                    DataColumn(label: Text('操作')),
-                  ], rows: [
-                    for (final tenant in controller.tenants
-                        .where((tenant) => tenant.openConversations > 0))
-                      DataRow(cells: [
-                        DataCell(Text(tenant.name)),
-                        DataCell(Text('${tenant.openConversations}')),
-                        DataCell(Text(fullTime(tenant.createdAt))),
-                        DataCell(Text(planLabel(tenant.plan))),
-                        DataCell(Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                                color: tenant.isSuspended
-                                    ? const Color(0xFFFFF2E5)
-                                    : const Color(0xFFE8F8ED),
-                                borderRadius: BorderRadius.circular(10)),
-                            child: Text(tenantStatusLabel(tenant.status),
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: tenant.isSuspended
-                                        ? const Color(0xFFFF7D00)
-                                        : const Color(0xFF00B42A))))),
-                        DataCell(TextButton(
-                            onPressed: () {
-                              controller.selectSection(PlatformSection.tenants);
-                              controller.openTenant(tenant.id);
-                            },
-                            child: const Text('查看'))),
-                      ]),
-                  ])),
+                  child: Text('暂无待处理企业'));
+            }
+            final currentPage = KsTablePagination.clampPage(
+                _pendingPage, pendingTenants.length, _pendingPageSize);
+            final pagedPending = KsTablePagination.slice(
+                pendingTenants, currentPage, _pendingPageSize);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: DataTable(columns: const [
+                      DataColumn(label: Text('企业名称')),
+                      DataColumn(label: Text('待处理会话'), numeric: true),
+                      DataColumn(label: Text('开通时间')),
+                      DataColumn(label: Text('套餐')),
+                      DataColumn(label: Text('状态')),
+                      DataColumn(label: Text('操作')),
+                    ], rows: [
+                      for (final tenant in pagedPending)
+                        DataRow(cells: [
+                          DataCell(Text(tenant.name)),
+                          DataCell(Text('${tenant.openConversations}')),
+                          DataCell(Text(fullTime(tenant.createdAt))),
+                          DataCell(Text(planLabel(tenant.plan))),
+                          DataCell(Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                  color: tenant.isSuspended
+                                      ? const Color(0xFFFFF2E5)
+                                      : const Color(0xFFE8F8ED),
+                                  borderRadius: BorderRadius.circular(10)),
+                              child: Text(tenantStatusLabel(tenant.status),
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: tenant.isSuspended
+                                          ? const Color(0xFFFF7D00)
+                                          : const Color(0xFF00B42A))))),
+                          DataCell(TextButton(
+                              onPressed: () {
+                                controller
+                                    .selectSection(PlatformSection.tenants);
+                                controller.openTenant(tenant.id);
+                              },
+                              child: const Text('查看'))),
+                        ]),
+                    ])),
+                KsTablePagination(
+                  total: pendingTenants.length,
+                  page: currentPage,
+                  pageSize: _pendingPageSize,
+                  onPageChanged: (next) => setState(() => _pendingPage = next),
+                  onPageSizeChanged: (nextSize) => setState(() {
+                    _pendingPageSize = nextSize;
+                    _pendingPage = 1;
+                  }),
+                ),
+              ],
+            );
+          }(),
         ),
         const SizedBox(height: 24),
         _Panel(

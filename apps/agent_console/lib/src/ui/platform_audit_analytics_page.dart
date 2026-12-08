@@ -6,6 +6,7 @@ import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 
 /// 平台超管端「安全与运营日志分析」页面。
@@ -44,6 +45,12 @@ class _PlatformAuditAnalyticsPageState
   Map<String, dynamic> _kpis = const <String, dynamic>{};
   List<Map<String, dynamic>> _topSources = const <Map<String, dynamic>>[];
   List<Map<String, dynamic>> _items = const <Map<String, dynamic>>[];
+
+  /// 跨租户事件明细当前页码（从 1 开始）。
+  int _page = 1;
+
+  /// 跨租户事件明细每页展示条数，默认 10 条。
+  int _pageSize = 10;
 
   @override
   void initState() {
@@ -97,6 +104,7 @@ class _PlatformAuditAnalyticsPageState
         _kpis = kpis;
         _topSources = sources;
         _items = items;
+        _page = 1;
         _loading = false;
       });
     } on ApiException catch (e) {
@@ -594,11 +602,15 @@ class _PlatformAuditAnalyticsPageState
           setState(() {
             _category = 'all';
             _query = '';
+            _page = 1;
           });
           _load();
         },
       );
     }
+
+    final currentPage = KsTablePagination.clampPage(_page, _items.length, _pageSize);
+    final pagedItems = KsTablePagination.slice(_items, currentPage, _pageSize);
 
     return Container(
       decoration: BoxDecoration(
@@ -638,10 +650,20 @@ class _PlatformAuditAnalyticsPageState
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: _items.length,
+            itemCount: pagedItems.length,
             separatorBuilder: (_, __) =>
                 const Divider(height: 1, color: Color(0xFFF1F3FA)),
-            itemBuilder: (context, index) => _AuditLogRow(item: _items[index]),
+            itemBuilder: (context, index) => _AuditLogRow(item: pagedItems[index]),
+          ),
+          KsTablePagination(
+            total: _items.length,
+            page: currentPage,
+            pageSize: _pageSize,
+            onPageChanged: (next) => setState(() => _page = next),
+            onPageSizeChanged: (nextSize) => setState(() {
+              _pageSize = nextSize;
+              _page = 1;
+            }),
           ),
         ],
       ),

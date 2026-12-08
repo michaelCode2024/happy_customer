@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
@@ -533,94 +534,122 @@ class _Legend extends StatelessWidget {
 }
 
 /// 展示近 30 天坐席的已解决量与响应效率排行表。
-/// 在宽屏下将表格最小宽度撑满卡片宽度，窄屏下保留横向滚动能力。
-class _LeaderboardCard extends StatelessWidget {
+/// 在宽屏下将表格最小宽度撑满卡片宽度，窄屏下保留横向滚动能力，默认每页展示 10 条。
+class _LeaderboardCard extends StatefulWidget {
   const _LeaderboardCard({required this.rows});
 
   final List<LeaderboardRow> rows;
 
   @override
+  State<_LeaderboardCard> createState() => _LeaderboardCardState();
+}
+
+class _LeaderboardCardState extends State<_LeaderboardCard> {
+  int _page = 1;
+  int _pageSize = 10;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final currentPage =
+        KsTablePagination.clampPage(_page, widget.rows.length, _pageSize);
+    final pagedRows =
+        KsTablePagination.slice(widget.rows, currentPage, _pageSize);
+
     return WorkspaceCard(
       title: '坐席排行',
       subtitle: '近 30 天已解决量与响应效率',
       icon: Icons.leaderboard_outlined,
       padding: EdgeInsets.zero,
-      child: rows.isEmpty
+      child: widget.rows.isEmpty
           ? const WorkspaceEmptyState(
               icon: Icons.people_outline_rounded,
               title: '还没有坐席数据',
               description: '团队完成接待后，这里会按解决量排序。',
               compact: true,
             )
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final table = DataTable(
-                  columnSpacing: 26,
-                  headingRowHeight: 38,
-                  dataRowMinHeight: 42,
-                  dataRowMaxHeight: 46,
-                  columns: const <DataColumn>[
-                    DataColumn(label: Text('坐席')),
-                    DataColumn(label: Text('已解决'), numeric: true),
-                    DataColumn(label: Text('进行中'), numeric: true),
-                    DataColumn(label: Text('首响均值'), numeric: true),
-                    DataColumn(label: Text('评分'), numeric: true),
-                  ],
-                  rows: <DataRow>[
-                    for (final row in rows)
-                      DataRow(
-                        cells: <DataCell>[
-                          DataCell(Row(children: [
-                            Container(
-                              width: 22,
-                              height: 22,
-                              decoration: BoxDecoration(
-                                color:
-                                    theme.colorScheme.primary.withOpacity(.08),
-                                borderRadius: BorderRadius.circular(6),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final table = DataTable(
+                      columnSpacing: 26,
+                      headingRowHeight: 38,
+                      dataRowMinHeight: 42,
+                      dataRowMaxHeight: 46,
+                      columns: const <DataColumn>[
+                        DataColumn(label: Text('坐席')),
+                        DataColumn(label: Text('已解决'), numeric: true),
+                        DataColumn(label: Text('进行中'), numeric: true),
+                        DataColumn(label: Text('首响均值'), numeric: true),
+                        DataColumn(label: Text('评分'), numeric: true),
+                      ],
+                      rows: <DataRow>[
+                        for (final row in pagedRows)
+                          DataRow(
+                            cells: <DataCell>[
+                              DataCell(Row(children: [
+                                Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary
+                                        .withOpacity(.08),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    row.displayName.isEmpty
+                                        ? '?'
+                                        : row.displayName.characters.first,
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: theme.colorScheme.primary),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(row.displayName),
+                              ])),
+                              DataCell(Text('${row.resolved}')),
+                              DataCell(Text('${row.open}')),
+                              DataCell(
+                                  Text(durationText(row.avgFirstResponseSeconds))),
+                              DataCell(
+                                Text(
+                                  row.avgRating <= 0
+                                      ? '—'
+                                      : row.avgRating.toStringAsFixed(1),
+                                ),
                               ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                row.displayName.isEmpty
-                                    ? '?'
-                                    : row.displayName.characters.first,
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: theme.colorScheme.primary),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(row.displayName),
-                          ])),
-                          DataCell(Text('${row.resolved}')),
-                          DataCell(Text('${row.open}')),
-                          DataCell(
-                              Text(durationText(row.avgFirstResponseSeconds))),
-                          DataCell(
-                            Text(
-                              row.avgRating <= 0
-                                  ? '—'
-                                  : row.avgRating.toStringAsFixed(1),
-                            ),
+                            ],
                           ),
-                        ],
-                      ),
-                  ],
-                );
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: constraints.hasBoundedWidth
-                      ? ConstrainedBox(
-                          constraints:
-                              BoxConstraints(minWidth: constraints.maxWidth),
-                          child: table,
-                        )
-                      : table,
-                );
-              },
+                      ],
+                    );
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: constraints.hasBoundedWidth
+                          ? ConstrainedBox(
+                              constraints:
+                                  BoxConstraints(minWidth: constraints.maxWidth),
+                              child: table,
+                            )
+                          : table,
+                    );
+                  },
+                ),
+                KsTablePagination(
+                  total: widget.rows.length,
+                  page: currentPage,
+                  pageSize: _pageSize,
+                  onPageChanged: (next) => setState(() => _page = next),
+                  onPageSizeChanged: (nextSize) => setState(() {
+                    _pageSize = nextSize;
+                    _page = 1;
+                  }),
+                ),
+              ],
             ),
     );
   }

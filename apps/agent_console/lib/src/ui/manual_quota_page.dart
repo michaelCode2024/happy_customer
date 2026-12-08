@@ -6,6 +6,7 @@ import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 import '../platform/platform_controller.dart';
 import '../api/api_exception.dart';
 import '../util/labels.dart';
@@ -65,6 +66,10 @@ class ManualQuotaPage extends StatefulWidget {
 class _ManualQuotaPageState extends State<ManualQuotaPage> {
   List<Map<String, dynamic>> _rows = [];
   List<Map<String, dynamic>> _logs = [];
+  int _rowsPage = 1;
+  int _rowsPageSize = 10;
+  int _logsPage = 1;
+  int _logsPageSize = 10;
   bool _loading = true, _more = false;
   String? _error;
   String _query = '';
@@ -219,6 +224,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
           TextField(
               onChanged: (v) {
                 _query = v;
+                _rowsPage = 1;
                 _generation++;
                 _debounce?.cancel();
                 _debounce =
@@ -230,9 +236,13 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                   isDense: true)),
           const SizedBox(height: 16),
           LayoutBuilder(builder: (context, c) {
+            final currentPage =
+                KsTablePagination.clampPage(_rowsPage, _rows.length, _rowsPageSize);
+            final pagedRows =
+                KsTablePagination.slice(_rows, currentPage, _rowsPageSize);
             if (c.maxWidth < 850)
               return Column(
-                  children: _rows
+                  children: pagedRows
                       .map((q) => Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: _mobileRow(q)))
@@ -255,7 +265,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                           DataColumn(label: Text('服务到期')),
                           DataColumn(label: Text('操作'))
                         ],
-                        rows: _rows
+                        rows: pagedRows
                             .map((q) => DataRow(cells: [
                                   DataCell(Column(
                                       mainAxisAlignment:
@@ -290,6 +300,17 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
           }),
           if (_rows.isEmpty && !_loading)
             const Padding(padding: EdgeInsets.all(24), child: Text('没有匹配的企业')),
+          KsTablePagination(
+            total: _rows.length,
+            page: KsTablePagination.clampPage(
+                _rowsPage, _rows.length, _rowsPageSize),
+            pageSize: _rowsPageSize,
+            onPageChanged: (next) => setState(() => _rowsPage = next),
+            onPageSizeChanged: (nextSize) => setState(() {
+              _rowsPageSize = nextSize;
+              _rowsPage = 1;
+            }),
+          ),
           if (_more)
             TextButton(
                 onPressed: _loading ? null : () => _load(more: true),
@@ -314,7 +335,23 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
             const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Text('暂无额度调整记录')),
-          for (final log in _logs) _log(log),
+          for (final log in KsTablePagination.slice(
+              _logs,
+              KsTablePagination.clampPage(
+                  _logsPage, _logs.length, _logsPageSize),
+              _logsPageSize))
+            _log(log),
+          KsTablePagination(
+            total: _logs.length,
+            page: KsTablePagination.clampPage(
+                _logsPage, _logs.length, _logsPageSize),
+            pageSize: _logsPageSize,
+            onPageChanged: (next) => setState(() => _logsPage = next),
+            onPageSizeChanged: (nextSize) => setState(() {
+              _logsPageSize = nextSize;
+              _logsPage = 1;
+            }),
+          ),
           if (widget.history && _more)
             TextButton(
                 onPressed: _loading ? null : () => _load(more: true),
