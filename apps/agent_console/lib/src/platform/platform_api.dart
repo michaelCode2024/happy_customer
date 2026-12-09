@@ -100,6 +100,7 @@ class PlatformApi {
     String query = '',
     int limit = 10,
     int offset = 0,
+    bool ordersOnly = false,
   }) =>
       _send(
         'GET',
@@ -111,6 +112,7 @@ class PlatformApi {
           if (query.trim().isNotEmpty) 'q': query.trim(),
           'limit': '$limit',
           'offset': '$offset',
+          if (ordersOnly) 'orders_only': '1',
         },
       );
 

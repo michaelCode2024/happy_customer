@@ -447,11 +447,11 @@ class RelayTheme {
       ),
       dataTableTheme: DataTableThemeData(
         headingRowColor: WidgetStatePropertyAll(scheme.surfaceContainerLow),
-        headingRowHeight: 40,
-        dataRowMinHeight: 52,
-        dataRowMaxHeight: 60,
-        horizontalMargin: 16,
-        columnSpacing: 20,
+        headingRowHeight: 36,
+        dataRowMinHeight: 42,
+        dataRowMaxHeight: 52,
+        horizontalMargin: 14,
+        columnSpacing: 16,
         headingTextStyle: uiText(
           fontSize: 12,
           fontWeight: FontWeight.w600,

@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// 通用列表与表格分页控件，遵循 Luminous 浅色紫靛视觉规范。
 ///
-/// 当总条数不超过 10 条时自动隐藏，超过 10 条时展示总条数、每页条数切换与页码导航。
-class KsTablePagination extends StatelessWidget {
+/// 当总条数不超过 10 条时自动隐藏，超过 10 条时展示总条数、每页条数切换、页码导航与页码直达跳转；
+/// 支持在异步加载期间展示局部加载指示并禁用翻页交互。
+class KsTablePagination extends StatefulWidget {
   /// 创建表格分页栏。
   const KsTablePagination({
     super.key,
@@ -16,6 +18,7 @@ class KsTablePagination extends StatelessWidget {
     this.onPageSizeChanged,
     this.pageSizeOptions = const <int>[10, 20, 50],
     this.padding = const EdgeInsets.fromLTRB(16, 12, 16, 12),
+    this.loading = false,
   });
 
   /// 数据总条数。
@@ -39,6 +42,9 @@ class KsTablePagination extends StatelessWidget {
   /// 分页栏内边距。
   final EdgeInsetsGeometry padding;
 
+  /// 是否处于分页请求加载中；为 true 时禁用分页控件并展示加载提示。
+  final bool loading;
+
   /// 将页码安全钳制在合法范围内，防止数据筛选缩短后越界。
   static int clampPage(int page, int total, int pageSize) {
     final safeSize = math.max(1, pageSize);
@@ -60,17 +66,57 @@ class KsTablePagination extends StatelessWidget {
   }
 
   @override
+  State<KsTablePagination> createState() => _KsTablePaginationState();
+}
+
+class _KsTablePaginationState extends State<KsTablePagination> {
+  late final TextEditingController _jumpCtrl =
+      TextEditingController(text: '${math.max(1, widget.page)}');
+
+  @override
+  void didUpdateWidget(KsTablePagination oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final clamped = KsTablePagination.clampPage(
+        widget.page, widget.total, widget.pageSize);
+    if (_jumpCtrl.text != '$clamped') {
+      _jumpCtrl.text = '$clamped';
+    }
+  }
+
+  @override
+  void dispose() {
+    _jumpCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submitJump(int totalPages, int current) {
+    if (widget.loading) return;
+    final parsed = int.tryParse(_jumpCtrl.text.trim());
+    if (parsed == null) {
+      _jumpCtrl.text = '$current';
+      return;
+    }
+    final target = parsed.clamp(1, totalPages);
+    _jumpCtrl.text = '$target';
+    if (target != current) {
+      widget.onPageChanged(target);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (total <= 10) {
+    if (widget.total <= 10) {
       return const SizedBox.shrink();
     }
-    final safeSize = math.max(1, pageSize);
-    final totalPages = math.max(1, (total / safeSize).ceil());
-    final current = clampPage(page, total, safeSize);
+    final safeSize = math.max(1, widget.pageSize);
+    final totalPages = math.max(1, (widget.total / safeSize).ceil());
+    final current =
+        KsTablePagination.clampPage(widget.page, widget.total, safeSize);
     final pages = _visiblePages(current, totalPages);
+    final busy = widget.loading;
 
     return Container(
-      padding: padding,
+      padding: widget.padding,
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: Color(0xFFE2E7FF))),
       ),
@@ -84,35 +130,37 @@ class KsTablePagination extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
-                '共 $total 条 · 第 $current / $totalPages 页',
+                '共 ${widget.total} 条 · 第 $current / $totalPages 页',
                 style: const TextStyle(
                   fontSize: 12.5,
                   color: Color(0xFF5B647A),
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              if (onPageSizeChanged != null) ...<Widget>[
+              if (widget.onPageSizeChanged != null) ...<Widget>[
                 const SizedBox(width: 12),
                 Container(
                   height: 30,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: busy ? const Color(0xFFF6F7FB) : Colors.white,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: const Color(0xFFE2E7FF)),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<int>(
-                      value: pageSizeOptions.contains(safeSize)
+                      value: widget.pageSizeOptions.contains(safeSize)
                           ? safeSize
-                          : pageSizeOptions.first,
+                          : widget.pageSizeOptions.first,
                       isDense: true,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
-                        color: Color(0xFF131B2E),
+                        color: busy
+                            ? const Color(0xFFA0A8B8)
+                            : const Color(0xFF131B2E),
                         fontWeight: FontWeight.w600,
                       ),
-                      items: pageSizeOptions
+                      items: widget.pageSizeOptions
                           .map(
                             (size) => DropdownMenuItem<int>(
                               value: size,
@@ -120,26 +168,50 @@ class KsTablePagination extends StatelessWidget {
                             ),
                           )
                           .toList(),
-                      onChanged: (next) {
-                        if (next != null && next != safeSize) {
-                          onPageSizeChanged!(next);
-                        }
-                      },
+                      onChanged: busy
+                          ? null
+                          : (next) {
+                              if (next != null && next != safeSize) {
+                                widget.onPageSizeChanged!(next);
+                              }
+                            },
                     ),
+                  ),
+                ),
+              ],
+              if (busy) ...<Widget>[
+                const SizedBox(width: 12),
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Color(0xFF635BFF),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Text(
+                  '正在加载…',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF635BFF),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
             ],
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            runSpacing: 6,
             children: <Widget>[
               _NavButton(
                 label: '上一页',
-                enabled: current > 1,
-                onTap: () => onPageChanged(current - 1),
+                enabled: !busy && current > 1,
+                onTap: () => widget.onPageChanged(current - 1),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 2),
               for (final p in pages)
                 if (p == -1)
                   const Padding(
@@ -153,20 +225,69 @@ class KsTablePagination extends StatelessWidget {
                     ),
                   )
                 else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: _PagePill(
-                      page: p,
-                      active: p == current,
-                      onTap: () => onPageChanged(p),
-                    ),
+                  _PagePill(
+                    page: p,
+                    active: p == current,
+                    enabled: !busy,
+                    onTap: () => widget.onPageChanged(p),
                   ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 2),
               _NavButton(
                 label: '下一页',
-                enabled: current < totalPages,
-                onTap: () => onPageChanged(current + 1),
+                enabled: !busy && current < totalPages,
+                onTap: () => widget.onPageChanged(current + 1),
               ),
+              if (totalPages > 1) ...<Widget>[
+                const SizedBox(width: 6),
+                const Text(
+                  '跳至',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF5B647A),
+                  ),
+                ),
+                SizedBox(
+                  width: 48,
+                  height: 30,
+                  child: TextField(
+                    controller: _jumpCtrl,
+                    enabled: !busy,
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    inputFormatters: <TextInputFormatter>[
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF131B2E),
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 6),
+                      filled: true,
+                      fillColor: busy ? const Color(0xFFF6F7FB) : Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide:
+                            const BorderSide(color: Color(0xFFE2E7FF)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide:
+                            const BorderSide(color: Color(0xFFE2E7FF)),
+                      ),
+                    ),
+                    onSubmitted: (_) => _submitJump(totalPages, current),
+                  ),
+                ),
+                _NavButton(
+                  label: '直达',
+                  enabled: !busy,
+                  onTap: () => _submitJump(totalPages, current),
+                ),
+              ],
             ],
           ),
         ],
@@ -237,17 +358,19 @@ class _PagePill extends StatelessWidget {
   const _PagePill({
     required this.page,
     required this.active,
+    this.enabled = true,
     required this.onTap,
   });
 
   final int page;
   final bool active;
+  final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: active ? null : onTap,
+      onTap: (active || !enabled) ? null : onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         constraints: const BoxConstraints(minWidth: 30, minHeight: 30),

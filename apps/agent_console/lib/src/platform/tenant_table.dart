@@ -40,6 +40,7 @@ class TenantTable extends StatefulWidget {
     required this.selectedId,
     required this.onRefresh,
     this.onAssignPlan,
+    this.loading = false,
   });
 
   final List<TenantSummary> tenants;
@@ -56,6 +57,7 @@ class TenantTable extends StatefulWidget {
   final String selectedId;
   final Future<void> Function() onRefresh;
   final ValueChanged<TenantSummary>? onAssignPlan;
+  final bool loading;
 
   @override
   State<TenantTable> createState() => _TenantTableState();
@@ -151,15 +153,20 @@ class _TenantTableState extends State<TenantTable> {
           ),
         ),
         const SizedBox(height: 4),
+        if (widget.loading) const LinearProgressIndicator(minHeight: 2),
         Expanded(
           child: tenants.isEmpty
               ? Center(
-                  child: Text(
-                    widget.query.isEmpty ? '还没有企业' : '没有匹配「${widget.query}」的企业',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  child: widget.loading
+                      ? const CircularProgressIndicator(strokeWidth: 2.5)
+                      : Text(
+                          widget.query.isEmpty
+                              ? '还没有企业'
+                              : '没有匹配「${widget.query}」的企业',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                 )
               : ListView.separated(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -183,6 +190,7 @@ class _TenantTableState extends State<TenantTable> {
           total: widget.total,
           page: currentPage,
           pageSize: widget.pageSize,
+          loading: widget.loading,
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           onPageChanged: widget.onPageChanged,
           onPageSizeChanged: widget.onPageSizeChanged,
@@ -256,17 +264,26 @@ class _TenantRow extends StatelessWidget {
                           label: '已停用',
                           color: theme.colorScheme.error,
                         )
-                      else
+                      else ...<Widget>[
                         _Chip(
                           label: planLabel(tenant.plan),
                           color: theme.colorScheme.primary,
                         ),
+                        const SizedBox(width: 4),
+                        _Chip(
+                          label: billingStatusLabel(tenant.planStatus),
+                          color: tenant.planStatus == 'ACTIVE'
+                              ? const Color(0xFF059669)
+                              : const Color(0xFFD97706),
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${tenant.slug} · ${tenant.agents}/${tenant.seatLimit} 坐席 · '
-                    '${tenant.openConversations} 个待处理会话',
+                    '${tenant.inboxes} 入口 · 月限 ${tenant.monthlyMessageLimit} 条 · '
+                    '${tenant.openConversations} 待处理',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(

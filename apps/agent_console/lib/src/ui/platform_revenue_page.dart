@@ -35,6 +35,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
   int _pageSize = 10;
 
   bool _loading = true;
+  bool _ordersLoading = false;
   String? _error;
   Map<String, dynamic> _summary = const {};
   List<Map<String, dynamic>> _dailyTrend = const [];
@@ -73,10 +74,15 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
     }
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool ordersOnly = false}) async {
     final gen = ++_generation;
+    final useOrdersOnly = ordersOnly && _summary.isNotEmpty;
     setState(() {
-      _loading = true;
+      if (useOrdersOnly) {
+        _ordersLoading = true;
+      } else {
+        _loading = true;
+      }
       _error = null;
     });
     try {
@@ -87,26 +93,31 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
         query: _query,
         limit: _pageSize,
         offset: (_page - 1) * _pageSize,
+        ordersOnly: useOrdersOnly,
       );
       if (!mounted || gen != _generation) return;
       final ordersBlock =
           (res['orders'] as Map?)?.cast<String, dynamic>() ?? const {};
       setState(() {
-        _summary =
-            (res['summary'] as Map?)?.cast<String, dynamic>() ?? const {};
-        _dailyTrend = _asMapList(res['dailyTrend']);
-        _monthlyTrend = _asMapList(res['monthlyTrend']);
-        _planBreakdown = _asMapList(res['planBreakdown']);
-        _signupChannels = _asMapList(res['signupChannels']);
+        if (!useOrdersOnly) {
+          _summary =
+              (res['summary'] as Map?)?.cast<String, dynamic>() ?? const {};
+          _dailyTrend = _asMapList(res['dailyTrend']);
+          _monthlyTrend = _asMapList(res['monthlyTrend']);
+          _planBreakdown = _asMapList(res['planBreakdown']);
+          _signupChannels = _asMapList(res['signupChannels']);
+        }
         _orders = _asMapList(ordersBlock['items']);
         _ordersTotal = (ordersBlock['total'] as num?)?.toInt() ?? _orders.length;
         _loading = false;
+        _ordersLoading = false;
       });
     } catch (e) {
       if (!mounted || gen != _generation) return;
       setState(() {
         _error = e is ApiException ? e.message : '加载营收与订单数据失败，请重试';
         _loading = false;
+        _ordersLoading = false;
       });
     }
   }
@@ -507,8 +518,8 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                   _query = v;
                   _page = 1;
                   _debounce?.cancel();
-                  _debounce =
-                      Timer(const Duration(milliseconds: 300), () => _load());
+                  _debounce = Timer(const Duration(milliseconds: 300),
+                      () => _load(ordersOnly: true));
                 },
                 decoration: const InputDecoration(
                   isDense: true,
@@ -516,8 +527,11 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                   hintText: '搜索订单号、企业名称、标识或链上交易哈希',
                 ),
               ),
-              const SizedBox(height: 14),
-              if (_orders.isEmpty && !_loading)
+              const SizedBox(height: 10),
+              if (_ordersLoading || _loading)
+                const LinearProgressIndicator(minHeight: 2),
+              const SizedBox(height: 4),
+              if (_orders.isEmpty && !_loading && !_ordersLoading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 28),
                   child: Center(
@@ -668,16 +682,17 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                 total: _ordersTotal,
                 page: KsTablePagination.clampPage(_page, _ordersTotal, _pageSize),
                 pageSize: _pageSize,
+                loading: _ordersLoading || _loading,
                 onPageChanged: (next) {
                   setState(() => _page = next);
-                  _load();
+                  _load(ordersOnly: true);
                 },
                 onPageSizeChanged: (nextSize) {
                   setState(() {
                     _pageSize = nextSize;
                     _page = 1;
                   });
-                  _load();
+                  _load(ordersOnly: true);
                 },
               ),
             ],

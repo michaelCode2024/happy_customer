@@ -124,13 +124,145 @@ func (a *API) platformQuotas(w http.ResponseWriter, r *http.Request, _ auth.Prin
 		return
 	}
 	items := []quotaView{}
-	for _, id := range ids {
-		q, e := readQuota(r.Context(), a.db, id)
-		if e != nil {
+	if len(ids) > 0 {
+		byID := make(map[uuid.UUID]*quotaView, len(ids))
+
+		// 1. 批量读取企业基础信息、订阅套餐、月度加量包及 AI 用量
+		baseRows, err := a.db.Query(r.Context(), `
+			select t.id, t.name, t.slug, t.status, t.created_at,
+			       s.plan, s.status, s.seat_limit, s.monthly_message_limit, s.monthly_ai_limit,
+			       s.service_starts_at, s.service_ends_at, s.trial_ends_at, s.updated_at,
+			       coalesce(b.messages, 0), coalesce(b.ai, 0), coalesce(u.used, 0),
+			       to_char(now(), 'YYYY-MM')
+			  from tenant t
+			  join tenant_subscription s on s.tenant_id = t.id
+			  left join tenant_quota_bonus b on b.tenant_id = t.id and b.month = date_trunc('month', now())::date
+			  left join tenant_ai_quota_usage u on u.tenant_id = t.id and u.month = date_trunc('month', now())::date
+			 where t.id = any($1)`, ids)
+		if err != nil {
 			fail(w, 500, "读取企业额度失败")
 			return
 		}
-		items = append(items, q)
+		for baseRows.Next() {
+			var q quotaView
+			if scanErr := baseRows.Scan(
+				&q.TenantID, &q.Name, &q.Slug, &q.TenantStatus, &q.CreatedAt,
+				&q.Plan, &q.Status, &q.SeatLimit, &q.MessageLimit, &q.AILimit,
+				&q.Starts, &q.Ends, &q.TrialEnds, &q.Version,
+				&q.MessageBonus, &q.AIBonus, &q.UsedAI, &q.Month,
+			); scanErr != nil {
+				baseRows.Close()
+				fail(w, 500, "读取企业额度失败")
+				return
+			}
+			byID[q.TenantID] = &q
+		}
+		baseErr := baseRows.Err()
+		baseRows.Close()
+		if baseErr != nil {
+			fail(w, 500, "读取企业额度失败")
+			return
+		}
+
+		// 2. 批量聚合各企业有效坐席数与主管理员名称
+		agentRows, err := a.db.Query(r.Context(), `
+			select tenant_id,
+			       count(*) filter (where status = 'ACTIVE' and email <> 'bot@tongyu.local')::int,
+			       coalesce((array_agg(display_name order by created_at) filter (where role = 'SUPERVISOR'))[1], '')
+			  from agent
+			 where tenant_id = any($1)
+			 group by tenant_id`, ids)
+		if err != nil {
+			fail(w, 500, "读取企业额度失败")
+			return
+		}
+		for agentRows.Next() {
+			var tid uuid.UUID
+			var usedSeats int
+			var owner string
+			if agentRows.Scan(&tid, &usedSeats, &owner) == nil {
+				if q, ok := byID[tid]; ok {
+					q.UsedSeats = usedSeats
+					q.Owner = owner
+				}
+			}
+		}
+		agentRows.Close()
+
+		// 3. 批量聚合各企业最近活跃时间
+		activeRows, err := a.db.Query(r.Context(), `
+			select tenant_id, max(ts)
+			  from (
+			    select a.tenant_id, max(ap.last_seen_at) as ts
+			      from agent_presence ap
+			      join agent a on a.id = ap.agent_id
+			     where a.tenant_id = any($1)
+			     group by a.tenant_id
+			    union all
+			    select tenant_id, max(updated_at) as ts
+			      from conversation
+			     where tenant_id = any($1)
+			     group by tenant_id
+			    union all
+			    select tenant_id, max(created_at) as ts
+			      from audit_log
+			     where tenant_id = any($1)
+			     group by tenant_id
+			  ) sub
+			 group by tenant_id`, ids)
+		if err == nil {
+			for activeRows.Next() {
+				var tid uuid.UUID
+				var ts *time.Time
+				if activeRows.Scan(&tid, &ts) == nil {
+					if q, ok := byID[tid]; ok {
+						q.LastActiveAt = ts
+					}
+				}
+			}
+			activeRows.Close()
+		}
+
+		// 4. 批量聚合各企业当月消息用量（单聊与群聊合计）
+		msgRows, err := a.db.Query(r.Context(), `
+			select tenant_id, coalesce(sum(cnt), 0)::bigint
+			  from (
+			    select tenant_id, count(*)::bigint as cnt
+			      from message
+			     where tenant_id = any($1)
+			       and not is_private
+			       and message_type not in ('EVENT', 'SYSTEM', 'RATING')
+			       and created_at >= date_trunc('month', now())
+			     group by tenant_id
+			    union all
+			    select g.tenant_id, count(*)::bigint as cnt
+			      from chat_group_message m
+			      join chat_group g on g.id = m.group_id
+			     where g.tenant_id = any($1)
+			       and m.created_at >= date_trunc('month', now())
+			     group by g.tenant_id
+			  ) sub
+			 group by tenant_id`, ids)
+		if err != nil {
+			fail(w, 500, "读取企业额度失败")
+			return
+		}
+		for msgRows.Next() {
+			var tid uuid.UUID
+			var usedMessages int64
+			if msgRows.Scan(&tid, &usedMessages) == nil {
+				if q, ok := byID[tid]; ok {
+					q.UsedMessages = usedMessages
+				}
+			}
+		}
+		msgRows.Close()
+
+		for _, id := range ids {
+			if q, ok := byID[id]; ok {
+				items = append(items, *q)
+			}
+		}
 	}
 	respond(w, 200, map[string]any{
 		"items":   items,

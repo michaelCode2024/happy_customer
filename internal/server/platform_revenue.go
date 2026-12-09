@@ -200,6 +200,7 @@ func (a *API) platformRevenue(w http.ResponseWriter, r *http.Request, _ auth.Pri
 		planFilter = "ALL"
 	}
 	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+	ordersOnly := strings.TrimSpace(r.URL.Query().Get("orders_only")) == "1"
 	limit := queryInt(r, "limit", 10)
 	if limit < 1 {
 		limit = 10
@@ -240,6 +241,46 @@ func (a *API) platformRevenue(w http.ResponseWriter, r *http.Request, _ auth.Pri
 	}
 
 	allOrders := aggregatePlatformRevenueOrders(rawAudits, catalogPrices)
+
+	if ordersOnly {
+		filteredOrders := make([]platformRevenueOrderItem, 0, len(allOrders))
+		for _, ord := range allOrders {
+			if statusFilter != "ALL" && ord.Status != statusFilter {
+				continue
+			}
+			if planFilter != "ALL" && ord.Plan != planFilter {
+				continue
+			}
+			if q != "" {
+				haystack := strings.ToLower(strings.Join([]string{
+					ord.MchOrderNo, ord.OrderNo, ord.TenantName, ord.TenantSlug, ord.TxHash, ord.Plan,
+				}, " "))
+				if !strings.Contains(haystack, q) {
+					continue
+				}
+			}
+			filteredOrders = append(filteredOrders, ord)
+		}
+		totalFiltered := len(filteredOrders)
+		paged := []platformRevenueOrderItem{}
+		if offset < totalFiltered {
+			end := offset + limit
+			if end > totalFiltered {
+				end = totalFiltered
+			}
+			paged = filteredOrders[offset:end]
+		}
+		respond(w, http.StatusOK, map[string]any{
+			"days": days,
+			"orders": map[string]any{
+				"items":  paged,
+				"total":  totalFiltered,
+				"limit":  limit,
+				"offset": offset,
+			},
+		})
+		return
+	}
 
 	bjLoc := time.FixedZone("CST", 8*3600)
 	nowBJ := time.Now().In(bjLoc)

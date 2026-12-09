@@ -73,12 +73,16 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
   int _logsPage = 1;
   int _logsPageSize = 10;
   int _logsTotal = 0;
-  bool _loading = true;
+  bool _rowsLoading = true;
+  bool _logsLoading = false;
   String? _error;
   String _query = '';
-  int _generation = 0;
+  int _rowsGeneration = 0;
+  int _logsGeneration = 0;
   int _lastRefreshTick = 0;
   Timer? _debounce;
+
+  bool get _loading => _rowsLoading || _logsLoading;
 
   @override
   void initState() {
@@ -91,7 +95,8 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
-    _generation++;
+    _rowsGeneration++;
+    _logsGeneration++;
     _debounce?.cancel();
     super.dispose();
   }
@@ -104,29 +109,11 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
     }
   }
 
-  /// 按当前页码与每页条数从服务端拉取真实分页数据与全库总数。
-  Future<void> _load() async {
-    final generation = ++_generation;
-    setState(() => _loading = true);
+  /// 仅拉取上方企业服务额度分页列表，避免影响下方额度调整历史。
+  Future<void> _loadRows() async {
+    final generation = ++_rowsGeneration;
+    setState(() => _rowsLoading = true);
     try {
-      if (widget.history) {
-        final offset = (_logsPage - 1) * _logsPageSize;
-        final body = await widget.controller.api
-            .quotaHistory(limit: _logsPageSize, offset: offset);
-        final logs = (body['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        final total = (body['total'] as num?)?.toInt() ?? logs.length;
-        if (!mounted || generation != _generation) return;
-        setState(() {
-          _logs = logs;
-          _logsTotal = total;
-          _error = null;
-          _loading = false;
-        });
-        return;
-      }
-
       final rowsOffset = (_rowsPage - 1) * _rowsPageSize;
       final body = await widget.controller.api.quotas(
         query: _query,
@@ -137,39 +124,66 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
       final rowsTotal = (body['total'] as num?)?.toInt() ?? rows.length;
-
-      List<Map<String, dynamic>> logs = _logs;
-      int logsTotal = _logsTotal;
-      if (widget.overview) {
-        final logsOffset = (_logsPage - 1) * _logsPageSize;
-        final history = await widget.controller.api.quotaHistory(
-          limit: _logsPageSize,
-          offset: logsOffset,
-        );
-        logs = (history['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        logsTotal = (history['total'] as num?)?.toInt() ?? logs.length;
-      }
-      if (!mounted || generation != _generation) return;
+      if (!mounted || generation != _rowsGeneration) return;
       setState(() {
         _rows = rows;
         _rowsTotal = rowsTotal;
-        if (widget.overview) {
-          _logs = logs;
-          _logsTotal = logsTotal;
-        }
         _error = null;
-        _loading = false;
+        _rowsLoading = false;
       });
     } catch (e) {
-      if (mounted && generation == _generation) {
+      if (mounted && generation == _rowsGeneration) {
         setState(() {
           _error = e is ApiException ? e.message : '加载失败，请重试';
-          _loading = false;
+          _rowsLoading = false;
         });
       }
     }
+  }
+
+  /// 仅拉取下方额度变更历史分页列表，避免触发上方企业额度重查。
+  Future<void> _loadLogs() async {
+    final generation = ++_logsGeneration;
+    setState(() => _logsLoading = true);
+    try {
+      final logsOffset = (_logsPage - 1) * _logsPageSize;
+      final history = await widget.controller.api.quotaHistory(
+        limit: _logsPageSize,
+        offset: logsOffset,
+      );
+      final logs = (history['items'] as List? ?? [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
+      final logsTotal = (history['total'] as num?)?.toInt() ?? logs.length;
+      if (!mounted || generation != _logsGeneration) return;
+      setState(() {
+        _logs = logs;
+        _logsTotal = logsTotal;
+        _error = null;
+        _logsLoading = false;
+      });
+    } catch (e) {
+      if (mounted && generation == _logsGeneration) {
+        setState(() {
+          _error = e is ApiException ? e.message : '加载失败，请重试';
+          _logsLoading = false;
+        });
+      }
+    }
+  }
+
+  /// 按当前页码与每页条数从服务端拉取真实分页数据与全库总数。
+  Future<void> _load() async {
+    if (widget.history) {
+      _rowsLoading = false;
+      await _loadLogs();
+      return;
+    }
+    if (widget.overview) {
+      await Future.wait(<Future<void>>[_loadRows(), _loadLogs()]);
+      return;
+    }
+    await _loadRows();
   }
 
   Future<void> _edit(Map<String, dynamic> q) async {
@@ -268,16 +282,18 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
               onChanged: (v) {
                 _query = v;
                 _rowsPage = 1;
-                _generation++;
+                _rowsGeneration++;
                 _debounce?.cancel();
                 _debounce =
-                    Timer(const Duration(milliseconds: 300), () => _load());
+                    Timer(const Duration(milliseconds: 300), () => _loadRows());
               },
               decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.search),
                   hintText: '搜索企业名称或标识',
                   isDense: true)),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          if (_rowsLoading) const LinearProgressIndicator(minHeight: 2),
+          const SizedBox(height: 4),
           LayoutBuilder(builder: (context, c) {
             if (c.maxWidth < 920) {
               return Column(
@@ -292,23 +308,24 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                 child: ConstrainedBox(
                     constraints: BoxConstraints(minWidth: c.maxWidth),
                     child: DataTable(
-                        columnSpacing: 20,
-                        headingRowHeight: 44,
-                        dataRowMinHeight: 66,
-                        dataRowMaxHeight: 80,
                         columns: const [
-                          DataColumn(label: Text('企业')),
-                          DataColumn(label: Text('服务套餐')),
+                          DataColumn(label: Text('企业 / 管理员')),
+                          DataColumn(label: Text('套餐与状态')),
                           DataColumn(label: Text('消息用量')),
                           DataColumn(label: Text('AI 用量')),
                           DataColumn(label: Text('坐席')),
                           DataColumn(label: Text('注册时间')),
                           DataColumn(label: Text('最近活跃')),
-                          DataColumn(label: Text('服务到期')),
+                          DataColumn(label: Text('服务周期')),
                           DataColumn(label: Text('操作'))
                         ],
                         rows: _rows
-                            .map((q) => DataRow(cells: [
+                            .map((q) {
+                              final owner = '${q['owner'] ?? ''}'.trim();
+                              final tenantStatus = '${q['tenantStatus'] ?? 'ACTIVE'}';
+                              final planStatus = '${q['status'] ?? 'ACTIVE'}';
+                              final endsAt = q['serviceEndsAt'] ?? q['trialEndsAt'];
+                              return DataRow(cells: [
                                   DataCell(Column(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
@@ -318,10 +335,25 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                                         Text('${q['name']}',
                                             style: const TextStyle(
                                                 fontWeight: FontWeight.w600)),
-                                        Text('${q['slug']}',
+                                        Text(
+                                            owner.isNotEmpty
+                                                ? '${q['slug']} · $owner'
+                                                : '${q['slug']}',
                                             style: theme.textTheme.bodySmall)
                                       ])),
-                                  DataCell(Text(planLabel('${q['plan']}'))),
+                                  DataCell(Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(planLabel('${q['plan']}'),
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w600)),
+                                        Text(
+                                            '${billingStatusLabel(planStatus)} · ${tenantStatus == 'SUSPENDED' ? '租户已停用' : '租户正常'}',
+                                            style: theme.textTheme.bodySmall)
+                                      ])),
                                   DataCell(Text(
                                       '${quotaNumber(q['usedMessages'])} / ${quotaNumber(qi(q, 'monthlyMessageLimit') + qi(q, 'messageBonus'))}')),
                                   DataCell(Text(
@@ -332,13 +364,20 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                                       beijingTimeFromRaw(q['createdAt']))),
                                   DataCell(Text(
                                       beijingTimeFromRaw(q['lastActiveAt']))),
-                                  DataCell(Text(
-                                      (q['serviceEndsAt'] ?? q['trialEndsAt']) ==
-                                              null
-                                          ? '长期有效'
-                                          : beijingTimeFromRaw(
-                                              q['serviceEndsAt'] ??
-                                                  q['trialEndsAt']))),
+                                  DataCell(Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(endsAt == null
+                                            ? '长期有效'
+                                            : beijingTimeFromRaw(endsAt)),
+                                        if (q['serviceStartsAt'] != null)
+                                          Text(
+                                              '起 ${beijingTimeFromRaw(q['serviceStartsAt'])}',
+                                              style: theme.textTheme.bodySmall),
+                                      ])),
                                   DataCell(TextButton(
                                       onPressed: widget.controller.isSuperAdmin
                                           ? () => _edit(q)
@@ -346,26 +385,28 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                                       child: Text(widget.controller.isSuperAdmin
                                           ? '分配额度'
                                           : '仅可查看')))
-                                ]))
+                                ]);
+                            })
                             .toList())));
           }),
-          if (_rows.isEmpty && !_loading)
+          if (_rows.isEmpty && !_rowsLoading)
             const Padding(padding: EdgeInsets.all(24), child: Text('没有匹配的企业')),
           KsTablePagination(
             total: _rowsTotal,
             page: KsTablePagination.clampPage(
                 _rowsPage, _rowsTotal, _rowsPageSize),
             pageSize: _rowsPageSize,
+            loading: _rowsLoading,
             onPageChanged: (next) {
               setState(() => _rowsPage = next);
-              _load();
+              _loadRows();
             },
             onPageSizeChanged: (nextSize) {
               setState(() {
                 _rowsPageSize = nextSize;
                 _rowsPage = 1;
               });
-              _load();
+              _loadRows();
             },
           ),
         ])),
@@ -384,7 +425,11 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                       widget.controller.selectSection(PlatformSection.history),
                   child: const Text('查看更多'))
           ]),
-          if (_logs.isEmpty && !_loading)
+          if (_logsLoading) ...[
+            const SizedBox(height: 8),
+            const LinearProgressIndicator(minHeight: 2),
+          ],
+          if (_logs.isEmpty && !_logsLoading)
             const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Text('暂无额度调整记录')),
@@ -394,16 +439,17 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
             page: KsTablePagination.clampPage(
                 _logsPage, _logsTotal, _logsPageSize),
             pageSize: _logsPageSize,
+            loading: _logsLoading,
             onPageChanged: (next) {
               setState(() => _logsPage = next);
-              _load();
+              _loadLogs();
             },
             onPageSizeChanged: (nextSize) {
               setState(() {
                 _logsPageSize = nextSize;
                 _logsPage = 1;
               });
-              _load();
+              _loadLogs();
             },
           ),
         ]))
@@ -413,15 +459,16 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
             padding: const EdgeInsets.all(16),
             child: Text(_error!,
                 style: TextStyle(color: theme.colorScheme.error))),
-      if (_loading) const LinearProgressIndicator(),
     ]);
   }
 
   Widget _mobileRow(Map<String, dynamic> q) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${q['name']} · ${planLabel('${q['plan']}')}',
+        Text(
+            '${q['name']} · ${planLabel('${q['plan']}')} · ${billingStatusLabel('${q['status'] ?? 'ACTIVE'}')}',
             style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text('${q['slug']} · 坐席 ${q['usedSeats']}/${q['seatLimit']}'),
+        Text(
+            '${q['slug']}${('${q['owner'] ?? ''}'.trim().isNotEmpty) ? ' · 管理员 ${q['owner']}' : ''} · 坐席 ${q['usedSeats']}/${q['seatLimit']}'),
         Text(
             '消息 ${quotaNumber(q['usedMessages'])} / ${quotaNumber(qi(q, 'monthlyMessageLimit') + qi(q, 'messageBonus'))}'),
         Text(
@@ -429,7 +476,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
         Text('注册：${beijingTimeFromRaw(q['createdAt'])}'),
         Text('最近活跃：${beijingTimeFromRaw(q['lastActiveAt'])}'),
         Text(
-            '到期：${(q['serviceEndsAt'] ?? q['trialEndsAt']) == null ? '长期有效' : beijingTimeFromRaw(q['serviceEndsAt'] ?? q['trialEndsAt'])}'),
+            '生效：${beijingTimeFromRaw(q['serviceStartsAt'])} · 到期：${(q['serviceEndsAt'] ?? q['trialEndsAt']) == null ? '长期有效' : beijingTimeFromRaw(q['serviceEndsAt'] ?? q['trialEndsAt'])}'),
         if (widget.controller.isSuperAdmin)
           TextButton(onPressed: () => _edit(q), child: const Text('分配额度')),
         const Divider()

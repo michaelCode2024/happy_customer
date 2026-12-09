@@ -745,6 +745,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                               DataColumn(label: Text('登录用户名')),
                                               DataColumn(label: Text('角色')),
                                               DataColumn(label: Text('接待渠道')),
+                                              DataColumn(label: Text('会话并发')),
                                               DataColumn(label: Text('状态')),
                                               DataColumn(label: Text('创建时间')),
                                               DataColumn(label: Text('最近在线')),
@@ -791,6 +792,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                                       Text(_role(member['role']))),
                                                   DataCell(Text(
                                                       '${asList(member['inboxIds']).length} 个渠道')),
+                                                  DataCell(Text(
+                                                      '${asInt(member['openConversations'])} / ${asInt(member['maxConcurrent']) > 0 ? asInt(member['maxConcurrent']) : 5}')),
                                                   DataCell(Row(children: [
                                                     Icon(Icons.circle,
                                                         size: 7,
@@ -831,7 +834,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                           title:
                                               Text(asString(member['displayName'])),
                                           subtitle: Text(
-                                              '${member['email']} · ${_role(member['role'])} · ${asList(member['inboxIds']).length} 个渠道\n创建：${beijingTimeFromRaw(member['createdAt'])} · 最近在线：${beijingTimeFromRaw(member['lastSeenAt'])}'),
+                                              '${member['email']} · ${_role(member['role'])} · ${asList(member['inboxIds']).length} 个渠道 · 并发 ${asInt(member['openConversations'])}/${asInt(member['maxConcurrent']) > 0 ? asInt(member['maxConcurrent']) : 5}\n创建：${beijingTimeFromRaw(member['createdAt'])} · 最近在线：${beijingTimeFromRaw(member['lastSeenAt'])}'),
                                           isThreeLine: true,
                                           trailing: TextButton(
                                               onPressed: () => _member(member),
@@ -1068,8 +1071,14 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                       icon: Icons.chat_bubble_outline_rounded,
                       title: asString(inbox['name']),
                       subtitle:
-                          '${inbox['publicKey']} · ${inbox['autoAssign'] == true ? (inbox['autoAccept'] == true ? '自动分配并接单' : '自动分配（仍需点接单）') : '人工领取'} · 创建：${beijingTimeFromRaw(inbox['createdAt'])}',
+                          '${inbox['publicKey']} · ${inbox['autoAssign'] == true ? (inbox['autoAccept'] == true ? '自动分配并接单' : '自动分配（仍需点接单）') : '人工领取'} · 坐席 ${asInt(inbox['agentCount'])} · 待处理 ${asInt(inbox['openConversations'])} · ${asList(inbox['allowedDomains']).isEmpty ? '全域名放行' : '限 ${asList(inbox['allowedDomains']).join(', ')}'} · 创建：${beijingTimeFromRaw(inbox['createdAt'])}',
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (inbox['aiEnabled'] == true) ...[
+                          const WorkspaceTag(
+                              text: 'AI 已启用',
+                              tone: Color(0xFF635BFF)),
+                          const SizedBox(width: 6),
+                        ],
                         WorkspaceTag(
                             text: inbox['status'] == 'ACTIVE' ? '已启用' : '已停用',
                             tone: inbox['status'] == 'ACTIVE'
@@ -2461,9 +2470,29 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
           for (final item in pagedAudit)
             WorkspaceListRow(
               icon: Icons.history_rounded,
-              title: auditActionLabel(asString(item['action'])),
-              subtitle:
-                  '${asString(item['actorName']).isNotEmpty ? item['actorName'] : (item['actorType'] == 'PLATFORM' ? '平台管理员' : '团队成员')} · ${beijingTimeFromRaw(item['createdAt'])}',
+              title: asString(item['targetType']).isNotEmpty
+                  ? '${auditActionLabel(asString(item['action']))} · ${asString(item['targetType'])}'
+                  : auditActionLabel(asString(item['action'])),
+              subtitle: () {
+                final actor = asString(item['actorName']).isNotEmpty
+                    ? asString(item['actorName'])
+                    : (item['actorType'] == 'PLATFORM' ? '平台管理员' : '团队成员');
+                final detail = item['detail'];
+                var summary = '';
+                if (detail is Map && detail.isNotEmpty) {
+                  if (asString(detail['reason']).trim().isNotEmpty) {
+                    summary = asString(detail['reason']).trim();
+                  } else if (asString(detail['mchOrderNo']).trim().isNotEmpty) {
+                    summary = '订单号：${asString(detail['mchOrderNo'])}';
+                  } else if (asString(detail['email']).trim().isNotEmpty) {
+                    summary = asString(detail['email']).trim();
+                  } else if (asString(detail['name']).trim().isNotEmpty) {
+                    summary = asString(detail['name']).trim();
+                  }
+                }
+                final base = '$actor · ${beijingTimeFromRaw(item['createdAt'])}';
+                return summary.isEmpty ? base : '$base · $summary';
+              }(),
             ),
           KsTablePagination(
             total: _audit.length,

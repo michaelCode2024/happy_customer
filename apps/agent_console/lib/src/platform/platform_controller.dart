@@ -78,6 +78,7 @@ class PlatformController extends ChangeNotifier {
   int _tenantPage = 1;
   int _tenantPageSize = 10;
   int _tenantTotal = 0;
+  bool _tenantsLoading = false;
   int _aiDays = 14;
   int _tenantRevision = 0;
   int _refreshTick = 0;
@@ -93,6 +94,9 @@ class PlatformController extends ChangeNotifier {
 
   /// 平台租户状态筛选（ALL / ACTIVE / SUSPENDED）。
   String get tenantStatus => _tenantStatus;
+
+  /// 平台租户列表是否处于分页或筛选加载中。
+  bool get tenantsLoading => _tenantsLoading;
 
   /// 顶栏刷新广播计数器，供各独立子页面监听并触发数据重载。
   int get refreshTick => _refreshTick;
@@ -401,6 +405,7 @@ class PlatformController extends ChangeNotifier {
     }
     final revision = ++_tenantRevision;
     _busy = true;
+    _tenantsLoading = true;
     _notify();
     try {
       final offset = (_tenantPage - 1) * _tenantPageSize;
@@ -423,11 +428,13 @@ class PlatformController extends ChangeNotifier {
     } on ApiException catch (failure) {
       _error = failure.message;
       if (failure.isUnauthorized) {
+        _tenantsLoading = false;
         await _expire();
         return;
       }
     }
     _busy = false;
+    _tenantsLoading = false;
     _notify();
   }
 

@@ -347,6 +347,7 @@ class _TenantsSection extends StatelessWidget {
       pageSize: controller.tenantPageSize,
       status: controller.tenantStatus,
       query: controller.tenantQuery,
+      loading: controller.tenantsLoading,
       onQueryChanged: controller.searchTenants,
       onStatusChanged: (next) => unawaited(controller.setTenantStatus(next)),
       onPageChanged: (next) => unawaited(controller.setTenantPage(next)),
