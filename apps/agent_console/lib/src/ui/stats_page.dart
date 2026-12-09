@@ -218,7 +218,10 @@ class _StatsPageState extends State<StatsPage> {
                           const SizedBox(height: 14),
                           _TrendCard(overview: overview),
                           const SizedBox(height: 14),
-                          _LeaderboardCard(rows: overview.leaderboard),
+                          _LeaderboardCard(
+                            rows: overview.leaderboard,
+                            days: _days,
+                          ),
                         ],
                         const SizedBox(height: 16),
                         Center(
@@ -533,12 +536,13 @@ class _Legend extends StatelessWidget {
   }
 }
 
-/// 展示近 30 天坐席的已解决量与响应效率排行表。
+/// 展示指定统计周期内坐席的已解决量与响应效率排行表。
 /// 在宽屏下将表格最小宽度撑满卡片宽度，窄屏下保留横向滚动能力，默认每页展示 10 条。
 class _LeaderboardCard extends StatefulWidget {
-  const _LeaderboardCard({required this.rows});
+  const _LeaderboardCard({required this.rows, required this.days});
 
   final List<LeaderboardRow> rows;
+  final int days;
 
   @override
   State<_LeaderboardCard> createState() => _LeaderboardCardState();
@@ -547,6 +551,14 @@ class _LeaderboardCard extends StatefulWidget {
 class _LeaderboardCardState extends State<_LeaderboardCard> {
   int _page = 1;
   int _pageSize = 10;
+
+  @override
+  void didUpdateWidget(covariant _LeaderboardCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.days != widget.days) {
+      _page = 1;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -558,7 +570,7 @@ class _LeaderboardCardState extends State<_LeaderboardCard> {
 
     return WorkspaceCard(
       title: '坐席排行',
-      subtitle: '近 30 天已解决量与响应效率',
+      subtitle: '近 ${widget.days} 天已解决量与响应效率',
       icon: Icons.leaderboard_outlined,
       padding: EdgeInsets.zero,
       child: widget.rows.isEmpty

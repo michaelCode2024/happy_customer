@@ -22,26 +22,39 @@ import 'package:tongyu_agent_console/src/util/labels.dart';
 /// own [TextEditingController] so typing keeps its cursor and focus, and it
 /// adopts an externally changed query (a cleared search) without fighting the
 /// person typing into it.
+/// 平台企业与账号列表视图，采用服务端真分页（统一由 [KsTablePagination] 驱动）并展示企业注册与套餐到期时间。
 class TenantTable extends StatefulWidget {
   const TenantTable({
     super.key,
     required this.tenants,
+    required this.total,
+    required this.page,
+    required this.pageSize,
+    required this.status,
     required this.query,
     required this.onQueryChanged,
+    required this.onStatusChanged,
+    required this.onPageChanged,
+    required this.onPageSizeChanged,
     required this.onOpen,
     required this.selectedId,
     required this.onRefresh,
-    this.onLoadMore,
     this.onAssignPlan,
   });
 
   final List<TenantSummary> tenants;
+  final int total;
+  final int page;
+  final int pageSize;
+  final String status;
   final String query;
   final ValueChanged<String> onQueryChanged;
+  final ValueChanged<String> onStatusChanged;
+  final ValueChanged<int> onPageChanged;
+  final ValueChanged<int> onPageSizeChanged;
   final ValueChanged<TenantSummary> onOpen;
   final String selectedId;
   final Future<void> Function() onRefresh;
-  final VoidCallback? onLoadMore;
   final ValueChanged<TenantSummary>? onAssignPlan;
 
   @override
@@ -49,18 +62,12 @@ class TenantTable extends StatefulWidget {
 }
 
 class _TenantTableState extends State<TenantTable> {
-  String _status = 'ALL';
-  int _page = 1;
-  int _pageSize = 10;
   late final TextEditingController _query =
       TextEditingController(text: widget.query);
 
   @override
   void didUpdateWidget(TenantTable oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.query != oldWidget.query) {
-      _page = 1;
-    }
     if (widget.query != _query.text) {
       _query.text = widget.query;
       _query.selection = TextSelection.collapsed(offset: widget.query.length);
@@ -76,13 +83,9 @@ class _TenantTableState extends State<TenantTable> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tenants = widget.tenants
-        .where((t) => _status == 'ALL' || t.status == _status)
-        .toList();
+    final tenants = widget.tenants;
     final currentPage =
-        KsTablePagination.clampPage(_page, tenants.length, _pageSize);
-    final pagedTenants =
-        KsTablePagination.slice(tenants, currentPage, _pageSize);
+        KsTablePagination.clampPage(widget.page, widget.total, widget.pageSize);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -101,11 +104,8 @@ class _TenantTableState extends State<TenantTable> {
               }.entries)
                 ChoiceChip(
                     label: Text(status.value),
-                    selected: _status == status.key,
-                    onSelected: (_) => setState(() {
-                      _status = status.key;
-                      _page = 1;
-                    }))
+                    selected: widget.status == status.key,
+                    onSelected: (_) => widget.onStatusChanged(status.key))
             ])),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -135,7 +135,7 @@ class _TenantTableState extends State<TenantTable> {
           child: Row(
             children: <Widget>[
               Text(
-                '当前显示 ${tenants.length} 家企业',
+                '共 ${widget.total} 家企业 · 本页 ${tenants.length} 家',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -163,11 +163,11 @@ class _TenantTableState extends State<TenantTable> {
                 )
               : ListView.separated(
                   padding: const EdgeInsets.only(bottom: 12),
-                  itemCount: pagedTenants.length,
+                  itemCount: tenants.length,
                   separatorBuilder: (context, index) =>
                       const Divider(height: 1, indent: 16, endIndent: 16),
                   itemBuilder: (context, index) {
-                    final tenant = pagedTenants[index];
+                    final tenant = tenants[index];
                     return _TenantRow(
                       tenant: tenant,
                       selected: tenant.id == widget.selectedId,
@@ -180,18 +180,13 @@ class _TenantTableState extends State<TenantTable> {
                 ),
         ),
         KsTablePagination(
-          total: tenants.length,
+          total: widget.total,
           page: currentPage,
-          pageSize: _pageSize,
+          pageSize: widget.pageSize,
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          onPageChanged: (next) => setState(() => _page = next),
-          onPageSizeChanged: (nextSize) => setState(() {
-            _pageSize = nextSize;
-            _page = 1;
-          }),
+          onPageChanged: widget.onPageChanged,
+          onPageSizeChanged: widget.onPageSizeChanged,
         ),
-        if (widget.onLoadMore != null)
-          TextButton(onPressed: widget.onLoadMore, child: const Text('加载更多企业')),
       ],
     );
   }
@@ -276,6 +271,16 @@ class _TenantRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '注册：${beijingTime(tenant.createdAt)} · 到期：${tenant.effectiveEndsAt != null ? beijingTime(tenant.effectiveEndsAt) : '长期有效'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 11,
+                      color: theme.colorScheme.onSurfaceVariant.withAlpha(200),
                     ),
                   ),
                 ],

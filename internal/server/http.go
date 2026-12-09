@@ -3,14 +3,18 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"github.com/google/uuid"
+	"html"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/tongyu/tongyu/internal/auth"
+	"github.com/tongyu/tongyu/internal/telegram"
 )
 
 type middleware func(http.Handler) http.Handler
@@ -71,6 +75,86 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
+var (
+	http500ThrottleMu   sync.Mutex
+	http500ThrottleMap  = map[string]time.Time{}
+	http500CooldownSpan = 5 * time.Minute
+)
+
+// shouldNotifyHTTP500 判断指定请求方法与路径在冷却窗口内是否允许再次推送 500 告警。
+func shouldNotifyHTTP500(key string, now time.Time) bool {
+	http500ThrottleMu.Lock()
+	defer http500ThrottleMu.Unlock()
+	if last, ok := http500ThrottleMap[key]; ok && now.Sub(last) < http500CooldownSpan {
+		return false
+	}
+	if len(http500ThrottleMap) > 512 {
+		cutoff := now.Add(-http500CooldownSpan)
+		for k, ts := range http500ThrottleMap {
+			if ts.Before(cutoff) {
+				delete(http500ThrottleMap, k)
+			}
+		}
+	}
+	http500ThrottleMap[key] = now
+	return true
+}
+
+// notifyHTTP500Ops 对服务端 Panic 或 HTTP 500 响应执行按路由节流的运营 Telegram 告警推送。
+func (a *API) notifyHTTP500Ops(r *http.Request, kind, detail string) {
+	if a == nil || a.ops == nil || !a.ops.Enabled() || r == nil {
+		return
+	}
+	method := strings.ToUpper(strings.TrimSpace(r.Method))
+	path := strings.TrimSpace(r.URL.Path)
+	if path == "" {
+		path = "/"
+	}
+	throttleKey := method + ":" + path
+	if !shouldNotifyHTTP500(throttleKey, time.Now().UTC()) {
+		return
+	}
+	clientIP := extractClientIP(r)
+	lines := []string{
+		"• <b>所属系统：</b>KeenChat AI 客服（<code>chat.kitspry.com</code>）",
+		fmt.Sprintf("• <b>异常接口：</b><code>%s %s</code>", html.EscapeString(method), html.EscapeString(path)),
+		fmt.Sprintf("• <b>异常类型：</b>%s", html.EscapeString(kind)),
+	}
+	if summary := telegram.SanitizeOpsText(detail, 260); summary != "" {
+		lines = append(lines, fmt.Sprintf("• <b>异常摘要：</b><code>%s</code>", html.EscapeString(summary)))
+	}
+	if clientIP != "" {
+		lines = append(lines, fmt.Sprintf("• <b>来源 IP：</b><code>%s</code>", html.EscapeString(clientIP)))
+	}
+	lines = append(lines, fmt.Sprintf("• <b>发生时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()))
+
+	a.notifyOpsAsync(telegram.OpsAlert{
+		Title:           "🚨 【KeenChat｜服务端 500 异常告警】",
+		Banner:          "接口发生未捕获异常或返回 5xx 错误（同路由 5 分钟内节流合并）",
+		Lines:           lines,
+		ButtonText:      "🔎 打开日志分析",
+		ButtonURL:       strings.TrimRight(a.cfg.PublicBaseURL, "/") + "/console/?surface=platform",
+		AlertKey:        "keenchat:http500:" + throttleKey,
+		CooldownSeconds: int(http500CooldownSpan.Seconds()),
+	})
+}
+
+// recoverMiddleware 捕获处理链内的运行时 Panic，输出标准 500 响应并节流推送 Telegram 告警。
+func (a *API) recoverMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if v := recover(); v != nil {
+				if a.logger != nil {
+					a.logger.Error("request panic", "value", v, "method", r.Method, "path", r.URL.Path, "stack", string(debug.Stack()))
+				}
+				a.notifyHTTP500Ops(r, "运行时 Panic", fmt.Sprintf("%v", v))
+				fail(w, 500, "服务内部错误")
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
 func recoverer(next http.Handler, logger *slog.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
@@ -125,6 +209,9 @@ func (a *API) metrics(next http.Handler) http.Handler {
 		elapsed := time.Since(started).Milliseconds()
 		httpRequestsTotal.Add(1)
 		httpDurationMsTotal.Add(uint64(elapsed))
+		if recorder.status >= http.StatusInternalServerError {
+			a.notifyHTTP500Ops(r, fmt.Sprintf("HTTP %d", recorder.status), "")
+		}
 		a.logger.Info("request",
 			"method", r.Method,
 			"path", r.URL.Path,

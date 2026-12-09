@@ -169,20 +169,30 @@ func (a *API) adminSubscription(w http.ResponseWriter, r *http.Request, p auth.P
 	})
 }
 
+// adminAudit 分页查询当前企业租户的操作审计记录，解除 100 条硬截断并返回全量总数。
 func (a *API) adminAudit(w http.ResponseWriter, r *http.Request, p auth.Principal) {
-	limit := queryInt(r, "limit", 100)
-	if limit > 500 {
+	limit := queryInt(r, "limit", 500)
+	if limit < 1 {
 		limit = 500
 	}
+	if limit > 5000 {
+		limit = 5000
+	}
+	offset := queryInt(r, "offset", 0)
+	if offset < 0 {
+		offset = 0
+	}
+	var total int
+	_ = a.db.QueryRow(r.Context(), `select count(*)::int from audit_log where tenant_id = $1`, p.TenantID).Scan(&total)
 	rows, err := a.db.Query(r.Context(), `select id, actor_type, coalesce(actor_id, '00000000-0000-0000-0000-000000000000'::uuid),
 			action, coalesce(target_type,''), coalesce(target_id, '00000000-0000-0000-0000-000000000000'::uuid), detail, created_at, coalesce((select display_name from agent where id=audit_log.actor_id and tenant_id=$1),(select display_name from platform_admin where id=audit_log.actor_id),'')
-		from audit_log where tenant_id = $1 order by created_at desc limit $2`, p.TenantID, limit)
+		from audit_log where tenant_id = $1 order by created_at desc limit $2 offset $3`, p.TenantID, limit, offset)
 	if err != nil {
 		fail(w, 500, "查询审计日志失败")
 		return
 	}
 	defer rows.Close()
-	items := make([]map[string]any, 0, limit)
+	items := make([]map[string]any, 0, min(limit, 128))
 	for rows.Next() {
 		var id, actorID, targetID uuid.UUID
 		var actorType, action, targetType, actorName string
@@ -202,14 +212,14 @@ func (a *API) adminAudit(w http.ResponseWriter, r *http.Request, p auth.Principa
 		}
 		items = append(items, item)
 	}
-	respond(w, 200, map[string]any{"items": items})
+	respond(w, 200, map[string]any{"items": items, "total": total, "limit": limit, "offset": offset})
 }
 
 // ---------------------------------------------------------------- inboxes
 
 func (a *API) adminInboxes(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	rows, err := a.db.Query(r.Context(), `
-		select i.id, i.name, i.public_key, i.status, i.auto_assign, coalesce(i.auto_accept,false), i.updated_at,
+		select i.id, i.name, i.public_key, i.status, i.auto_assign, coalesce(i.auto_accept,false), i.created_at, i.updated_at,
 		       coalesce(i.allowed_domains, '{}'), coalesce(i.welcome_message,''), coalesce(i.offline_message,''),
 		       coalesce(s.enabled,false), coalesce(s.confidence_threshold, 0.35),
 		       coalesce(i.reopen_grace_minutes, 1440),
@@ -218,7 +228,7 @@ func (a *API) adminInboxes(w http.ResponseWriter, r *http.Request, p auth.Princi
 		  from inbox i
 		  left join ai_setting s on s.inbox_id = i.id
 		 where i.tenant_id = $1
-		 order by i.created_at`, p.TenantID)
+		 order by i.created_at desc`, p.TenantID)
 	if err != nil {
 		fail(w, 500, "查询客服入口失败")
 		return
@@ -229,12 +239,12 @@ func (a *API) adminInboxes(w http.ResponseWriter, r *http.Request, p auth.Princi
 		var id uuid.UUID
 		var name, publicKey, status string
 		var autoAssign, autoAccept, aiEnabled bool
-		var updatedAt time.Time
+		var createdAt, updatedAt time.Time
 		var domains []string
 		var welcome, offline string
 		var threshold float64
 		var agentCount, openCount, reopenGrace int
-		if err := rows.Scan(&id, &name, &publicKey, &status, &autoAssign, &autoAccept, &updatedAt, &domains, &welcome, &offline,
+		if err := rows.Scan(&id, &name, &publicKey, &status, &autoAssign, &autoAccept, &createdAt, &updatedAt, &domains, &welcome, &offline,
 			&aiEnabled, &threshold, &reopenGrace, &agentCount, &openCount); err != nil {
 			fail(w, 500, "查询客服入口失败")
 			return
@@ -245,7 +255,8 @@ func (a *API) adminInboxes(w http.ResponseWriter, r *http.Request, p auth.Princi
 			"reopenGraceMinutes": reopenGrace,
 			"allowedDomains":     domains, "welcomeMessage": welcome, "offlineMessage": offline,
 			"aiEnabled": aiEnabled, "confidenceThreshold": threshold,
-			"agentCount": agentCount, "openConversations": openCount, "updatedAt": updatedAt,
+			"agentCount": agentCount, "openConversations": openCount,
+			"createdAt": createdAt, "updatedAt": updatedAt,
 		})
 	}
 	respond(w, 200, map[string]any{"items": items})
@@ -752,15 +763,15 @@ func (a *API) adminSnippet(w http.ResponseWriter, r *http.Request, p auth.Princi
 
 func (a *API) adminAgents(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	rows, err := a.db.Query(r.Context(), `
-		select ag.id, ag.email, ag.display_name, ag.role, ag.status, ag.max_concurrent, ag.updated_at,
-		       coalesce(ap.status,'OFFLINE'),
+		select ag.id, ag.email, ag.display_name, ag.role, ag.status, ag.max_concurrent, ag.created_at, ag.updated_at,
+		       coalesce(ap.status,'OFFLINE'), ap.last_seen_at,
 		       coalesce(array_agg(ai.inbox_id::text) filter (where ai.inbox_id is not null), '{}'),
 		       (select count(*)::int from conversation c where c.assignee_id = ag.id and c.status <> 'RESOLVED')
 		  from agent ag
 		  left join agent_presence ap on ap.agent_id = ag.id
 		  left join agent_inbox ai on ai.agent_id = ag.id
 		 where ag.tenant_id = $1 and ag.email <> 'bot@tongyu.local'
-		 group by ag.id, ap.status
+		 group by ag.id, ap.status, ap.last_seen_at
 		 order by ag.created_at`, p.TenantID)
 	if err != nil {
 		fail(w, 500, "查询坐席失败")
@@ -772,16 +783,18 @@ func (a *API) adminAgents(w http.ResponseWriter, r *http.Request, p auth.Princip
 		var id uuid.UUID
 		var email, displayName, role, status, presence string
 		var maxConcurrent, open int
-		var updatedAt time.Time
+		var createdAt, updatedAt time.Time
+		var lastSeenAt *time.Time
 		var inboxes []string
-		if err := rows.Scan(&id, &email, &displayName, &role, &status, &maxConcurrent, &updatedAt,
-			&presence, &inboxes, &open); err != nil {
+		if err := rows.Scan(&id, &email, &displayName, &role, &status, &maxConcurrent, &createdAt, &updatedAt,
+			&presence, &lastSeenAt, &inboxes, &open); err != nil {
 			fail(w, 500, "查询坐席失败")
 			return
 		}
 		items = append(items, map[string]any{"id": id, "email": email, "displayName": displayName,
 			"role": role, "status": status, "presence": presence, "maxConcurrent": maxConcurrent,
-			"inboxIds": inboxes, "openConversations": open, "updatedAt": updatedAt})
+			"inboxIds": inboxes, "openConversations": open,
+			"createdAt": createdAt, "updatedAt": updatedAt, "lastSeenAt": lastSeenAt})
 	}
 	respond(w, 200, map[string]any{"items": items})
 }

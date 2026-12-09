@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
+import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
+    if (dart.library.html) 'package:tongyu_agent_console/src/util/message_alert_web.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/support_assets_page.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +52,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   String _memberQuery = '';
   int _memberPage = 1;
   int _memberPageSize = 10;
+  int _inboxesPage = 1;
+  int _inboxesPageSize = 10;
+  int _ordersPage = 1;
+  int _ordersPageSize = 10;
   int _auditPage = 1;
   int _auditPageSize = 10;
   List<Map<String, dynamic>> _members = [], _inboxes = [], _audit = [];
@@ -366,10 +374,20 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               ),
             ],
           ),
-          KsRefreshIconButton(
-            tooltip: AppLocale.tr('刷新', 'Refresh'),
-            loading: _loading,
-            onPressed: _loading ? null : _load,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _TenantNoticeBell(
+                api: widget.api,
+                onJumpTab: (tab) => setState(() => _activeTab = tab),
+              ),
+              const SizedBox(width: 8),
+              KsRefreshIconButton(
+                tooltip: AppLocale.tr('刷新', 'Refresh'),
+                loading: _loading,
+                onPressed: _loading ? null : _load,
+              ),
+            ],
           ),
         ],
       ),
@@ -728,6 +746,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                               DataColumn(label: Text('角色')),
                                               DataColumn(label: Text('接待渠道')),
                                               DataColumn(label: Text('状态')),
+                                              DataColumn(label: Text('创建时间')),
+                                              DataColumn(label: Text('最近在线')),
                                               DataColumn(label: Text('操作'))
                                             ], rows: [
                                               for (final member in pagedMembers)
@@ -791,6 +811,12 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                                                 ? '在线'
                                                                 : '离线')
                                                   ])),
+                                                  DataCell(Text(
+                                                      beijingTimeFromRaw(
+                                                          member['createdAt']))),
+                                                  DataCell(Text(
+                                                      beijingTimeFromRaw(
+                                                          member['lastSeenAt']))),
                                                   DataCell(TextButton(
                                                       onPressed: () =>
                                                           _member(member),
@@ -805,7 +831,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                           title:
                                               Text(asString(member['displayName'])),
                                           subtitle: Text(
-                                              '${member['email']}\n${_role(member['role'])} · ${asList(member['inboxIds']).length} 个渠道'),
+                                              '${member['email']} · ${_role(member['role'])} · ${asList(member['inboxIds']).length} 个渠道\n创建：${beijingTimeFromRaw(member['createdAt'])} · 最近在线：${beijingTimeFromRaw(member['lastSeenAt'])}'),
                                           isThreeLine: true,
                                           trailing: TextButton(
                                               onPressed: () => _member(member),
@@ -1027,29 +1053,50 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             ),
           ),
         ),
-        for (final inbox in _inboxes)
-          Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: WorkspaceCard(
-                padding: EdgeInsets.zero,
-                child: WorkspaceListRow(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  title: asString(inbox['name']),
-                  subtitle:
-                      '${inbox['publicKey']} · ${inbox['autoAssign'] == true ? (inbox['autoAccept'] == true ? '自动分配并接单' : '自动分配（仍需点接单）') : '人工领取'}',
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    WorkspaceTag(
-                        text: inbox['status'] == 'ACTIVE' ? '已启用' : '已停用',
-                        tone: inbox['status'] == 'ACTIVE'
-                            ? const Color(0xFF31977C)
-                            : const Color(0xFFF97316)),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                        onPressed: () => _inbox(inbox),
-                        child: const Text('配置')),
-                  ]),
-                ),
-              )),
+        ...() {
+          final currentInboxPage = KsTablePagination.clampPage(
+              _inboxesPage, _inboxes.length, _inboxesPageSize);
+          final pagedInboxes = KsTablePagination.slice(
+              _inboxes, currentInboxPage, _inboxesPageSize);
+          return <Widget>[
+            for (final inbox in pagedInboxes)
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: WorkspaceCard(
+                    padding: EdgeInsets.zero,
+                    child: WorkspaceListRow(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      title: asString(inbox['name']),
+                      subtitle:
+                          '${inbox['publicKey']} · ${inbox['autoAssign'] == true ? (inbox['autoAccept'] == true ? '自动分配并接单' : '自动分配（仍需点接单）') : '人工领取'} · 创建：${beijingTimeFromRaw(inbox['createdAt'])}',
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        WorkspaceTag(
+                            text: inbox['status'] == 'ACTIVE' ? '已启用' : '已停用',
+                            tone: inbox['status'] == 'ACTIVE'
+                                ? const Color(0xFF31977C)
+                                : const Color(0xFFF97316)),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                            onPressed: () => _inbox(inbox),
+                            child: const Text('配置')),
+                      ]),
+                    ),
+                  )),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              child: KsTablePagination(
+                total: _inboxes.length,
+                page: currentInboxPage,
+                pageSize: _inboxesPageSize,
+                onPageChanged: (next) => setState(() => _inboxesPage = next),
+                onPageSizeChanged: (nextSize) => setState(() {
+                  _inboxesPageSize = nextSize;
+                  _inboxesPage = 1;
+                }),
+              ),
+            ),
+          ];
+        }(),
       ]);
   /// 渲染「套餐与续费」页签，包含当前套餐状态、三列自助升级对比区及订阅账单记录。
   Widget _usage() {
@@ -1989,17 +2036,35 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 'Orders appear here once you initiate a PayKit checkout above',
               ),
             )
-          : Column(
-              children: [
-                for (var i = 0; i < orders.length; i++) ...[
-                  if (i > 0)
-                    Divider(
-                        height: 1,
-                        color: scheme.outlineVariant.withOpacity(.6)),
-                  _buildOrderRow(orders[i], isEn),
+          : () {
+              final currentOrderPage = KsTablePagination.clampPage(
+                  _ordersPage, orders.length, _ordersPageSize);
+              final pagedOrders = KsTablePagination.slice(
+                  orders, currentOrderPage, _ordersPageSize);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < pagedOrders.length; i++) ...[
+                    if (i > 0)
+                      Divider(
+                          height: 1,
+                          color: scheme.outlineVariant.withOpacity(.6)),
+                    _buildOrderRow(pagedOrders[i], isEn),
+                  ],
+                  KsTablePagination(
+                    total: orders.length,
+                    page: currentOrderPage,
+                    pageSize: _ordersPageSize,
+                    onPageChanged: (next) =>
+                        setState(() => _ordersPage = next),
+                    onPageSizeChanged: (nextSize) => setState(() {
+                      _ordersPageSize = nextSize;
+                      _ordersPage = 1;
+                    }),
+                  ),
                 ],
-              ],
-            ),
+              );
+            }(),
     );
   }
 
@@ -2061,7 +2126,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${AppLocale.tr('单号', 'Order')}: $orderNo · ${fullTime(asDate(timeRaw))}',
+                  '${AppLocale.tr('单号', 'Order')}: $orderNo · ${beijingTimeFromRaw(timeRaw)}',
                   style: TextStyle(
                       fontSize: 11.5, color: scheme.onSurfaceVariant),
                 ),
@@ -2398,7 +2463,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               icon: Icons.history_rounded,
               title: auditActionLabel(asString(item['action'])),
               subtitle:
-                  '${asString(item['actorName']).isNotEmpty ? item['actorName'] : (item['actorType'] == 'PLATFORM' ? '平台管理员' : '团队成员')} · ${fullTime(asDate(item['createdAt']))}',
+                  '${asString(item['actorName']).isNotEmpty ? item['actorName'] : (item['actorType'] == 'PLATFORM' ? '平台管理员' : '团队成员')} · ${beijingTimeFromRaw(item['createdAt'])}',
             ),
           KsTablePagination(
             total: _audit.length,
@@ -2909,4 +2974,555 @@ class _InboxDialogState extends State<_InboxDialog> {
                       },
                 child: Text(_busy ? '保存中…' : '保存'))
           ]);
+}
+
+/// 企业租户管理后台单条实时通知记录。
+class _TenantNoticeEntry {
+  _TenantNoticeEntry({
+    required this.id,
+    required this.category,
+    required this.title,
+    required this.summary,
+    required this.actorLabel,
+    required this.createdAtText,
+    required this.targetTab,
+    this.read = false,
+  });
+
+  final String id;
+  final String category;
+  final String title;
+  final String summary;
+  final String actorLabel;
+  final String createdAtText;
+  final int targetTab;
+  bool read;
+}
+
+/// 企业租户管理后台顶栏实时通知中心铃铛与详情弹窗组件。
+///
+/// 定期静默轮询当前租户审计动态，支持按分类筛选、点击查看完整详情弹窗、
+/// 直达对应管理页签，并将已读集合与提示音开关持久化到 [SharedPreferences]。
+class _TenantNoticeBell extends StatefulWidget {
+  const _TenantNoticeBell({
+    required this.api,
+    required this.onJumpTab,
+  });
+
+  final TongYuApi api;
+  final ValueChanged<int> onJumpTab;
+
+  @override
+  State<_TenantNoticeBell> createState() => _TenantNoticeBellState();
+}
+
+class _TenantNoticeBellState extends State<_TenantNoticeBell> {
+  static const Duration _pollInterval = Duration(seconds: 20);
+  static const int _maxEntries = 60;
+  static const String _prefReadIdsKey = 'keenchat.tenant_notice.read_ids';
+  static const String _prefSoundKey = 'keenchat.tenant_notice.sound_enabled';
+  static const String _prefInitKey = 'keenchat.tenant_notice.initialized';
+
+  Timer? _timer;
+  bool _polling = false;
+  bool _bootstrapped = false;
+  bool _prefsLoaded = false;
+  bool _wasInitializedBefore = false;
+  bool _soundEnabled = true;
+  final Set<String> _seenIds = <String>{};
+  final Set<String> _readIds = <String>{};
+  final List<_TenantNoticeEntry> _items = <_TenantNoticeEntry>[];
+
+  int get _unreadCount => _items.where((e) => !e.read).length;
+
+  @override
+  void initState() {
+    super.initState();
+    _initAndStart();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _initAndStart() async {
+    await _loadPrefs();
+    if (!mounted) return;
+    await _poll();
+    if (!mounted) return;
+    _timer = Timer.periodic(_pollInterval, (_) => _poll());
+  }
+
+  Future<void> _loadPrefs() async {
+    if (_prefsLoaded) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _soundEnabled = prefs.getBool(_prefSoundKey) ?? true;
+      _wasInitializedBefore = prefs.getBool(_prefInitKey) ?? false;
+      _readIds.addAll(prefs.getStringList(_prefReadIdsKey) ?? const <String>[]);
+    } catch (_) {}
+    _prefsLoaded = true;
+  }
+
+  Future<void> _persistReadIds() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = _readIds.toList();
+      final trimmed =
+          list.length > 300 ? list.sublist(list.length - 300) : list;
+      await prefs.setStringList(_prefReadIdsKey, trimmed);
+      await prefs.setBool(_prefInitKey, true);
+    } catch (_) {}
+  }
+
+  Future<void> _persistSound(bool enabled) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefSoundKey, enabled);
+    } catch (_) {}
+  }
+
+  _TenantNoticeEntry _parseEntry(Map<String, dynamic> raw, {required bool read}) {
+    final action = asString(raw['action']).trim();
+    final lower = action.toLowerCase();
+    final category = lower.contains('checkout') ||
+            lower.contains('quota') ||
+            lower.contains('plan') ||
+            lower.contains('subscription')
+        ? 'billing'
+        : (lower.contains('agent') || lower.contains('member')
+            ? 'team'
+            : (lower.contains('inbox') || lower.contains('telegram')
+                ? 'inbox'
+                : 'audit'));
+    final targetTab = switch (category) {
+      'billing' => 0,
+      'team' => 1,
+      'inbox' => 2,
+      _ => 3,
+    };
+    final actorName = asString(raw['actorName']).trim();
+    final actorLabel = actorName.isNotEmpty
+        ? actorName
+        : (asString(raw['actorType']) == 'PLATFORM' ? '平台管理员' : '团队成员');
+    final detail = raw['detail'];
+    var summary = '';
+    if (detail is Map && detail.isNotEmpty) {
+      if (asString(detail['reason']).trim().isNotEmpty) {
+        summary = asString(detail['reason']).trim();
+      } else if (asString(detail['mchOrderNo']).trim().isNotEmpty) {
+        summary =
+            '订单号：${asString(detail['mchOrderNo'])} · 套餐：${planLabel(asString(detail['plan']))}';
+      } else {
+        try {
+          summary = jsonEncode(detail);
+        } catch (_) {}
+      }
+    }
+    if (summary.isEmpty) {
+      summary = '由 $actorLabel 执行：${auditActionLabel(action)}';
+    }
+    return _TenantNoticeEntry(
+      id: asString(raw['id']),
+      category: category,
+      title: auditActionLabel(action),
+      summary: summary,
+      actorLabel: actorLabel,
+      createdAtText: beijingTimeFromRaw(raw['createdAt']),
+      targetTab: targetTab,
+      read: read,
+    );
+  }
+
+  Future<void> _poll() async {
+    if (_polling) return;
+    _polling = true;
+    try {
+      final res = await widget.api.adminGet('audit');
+      final maps = asMapList(res['items'])
+          .where((e) => asString(e['id']).isNotEmpty)
+          .toList();
+      if (!_bootstrapped) {
+        final markInitial = !_wasInitializedBefore;
+        for (final m in maps.take(_maxEntries)) {
+          final id = asString(m['id']);
+          _seenIds.add(id);
+          if (markInitial) _readIds.add(id);
+          _items.add(_parseEntry(m, read: _readIds.contains(id)));
+        }
+        _bootstrapped = true;
+        if (markInitial) {
+          _wasInitializedBefore = true;
+          unawaited(_persistReadIds());
+        }
+        if (mounted) setState(() {});
+        return;
+      }
+
+      final fresh = <_TenantNoticeEntry>[];
+      for (final m in maps) {
+        final id = asString(m['id']);
+        if (_seenIds.add(id)) {
+          fresh.add(_parseEntry(m, read: _readIds.contains(id)));
+        }
+      }
+      if (fresh.isEmpty) return;
+      for (final item in fresh.reversed) {
+        _items.insert(0, item);
+      }
+      if (_items.length > _maxEntries) {
+        _items.removeRange(_maxEntries, _items.length);
+      }
+      if (mounted) setState(() {});
+      if (_soundEnabled) {
+        playClassifiedAlertSound(
+            fresh.first.category == 'billing' ? 'ORDER' : 'INFO');
+      }
+    } catch (_) {
+      // 轮询失败时静默保持现状，等待下一周期重试。
+    } finally {
+      _polling = false;
+    }
+  }
+
+  Future<void> _openDetail(_TenantNoticeEntry item) async {
+    if (!item.read) {
+      setState(() {
+        item.read = true;
+        _readIds.add(item.id);
+      });
+      unawaited(_persistReadIds());
+    }
+    if (!mounted) return;
+    final tabLabel = switch (item.targetTab) {
+      0 => '前往套餐与续费',
+      1 => '前往团队成员',
+      2 => '前往客服入口',
+      _ => '前往操作记录',
+    };
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => LuminousDialog(
+        title: item.title,
+        subtitle: '${item.createdAtText}（北京时间）',
+        asset3d: KeenChat3dAsset.bellNotify,
+        width: 480,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('操作人：${item.actorLabel}',
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Text('发生时间：${item.createdAtText}（北京时间）',
+                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: SelectableText(
+                item.summary,
+                style: const TextStyle(fontSize: 13, height: 1.55),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('关闭'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              widget.onJumpTab(item.targetTab);
+            },
+            icon: const Icon(Icons.open_in_new_rounded, size: 16),
+            label: Text(tabLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openCenter() async {
+    await _poll();
+    if (!mounted) return;
+    var filter = 'all';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) {
+          final filtered = _items
+              .where((e) => filter == 'all' || e.category == filter)
+              .toList();
+          return LuminousDialog(
+            title: AppLocale.tr('企业消息通知中心', 'Organization Notices'),
+            subtitle: _unreadCount > 0
+                ? '$_unreadCount 条未读动态'
+                : '实时汇聚套餐续费、成员变更、入口配置与操作记录',
+            asset3d: KeenChat3dAsset.bellNotify,
+            width: 580,
+            scrollable: false,
+            contentPadding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+            content: SizedBox(
+              height: 440,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final tab in const [
+                            ('all', '全部'),
+                            ('billing', '套餐账单'),
+                            ('team', '团队成员'),
+                            ('inbox', '客服入口'),
+                          ])
+                            InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: () => refresh(() => filter = tab.$1),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 11, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: filter == tab.$1
+                                      ? const Color(0xFF635BFF)
+                                      : const Color(0xFFF3F0FF),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  tab.$2,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: filter == tab.$1
+                                        ? Colors.white
+                                        : const Color(0xFF475569),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('声音',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF475569))),
+                          const SizedBox(width: 6),
+                          LuminousLoadingSwitch(
+                            value: _soundEnabled,
+                            onChanged: (v) {
+                              setState(() => _soundEnabled = v);
+                              unawaited(_persistSound(v));
+                              refresh(() {});
+                            },
+                          ),
+                          const SizedBox(width: 6),
+                          TextButton(
+                            onPressed: _unreadCount == 0
+                                ? null
+                                : () {
+                                    setState(() {
+                                      for (final item in _items) {
+                                        item.read = true;
+                                        _readIds.add(item.id);
+                                      }
+                                    });
+                                    unawaited(_persistReadIds());
+                                    refresh(() {});
+                                  },
+                            child: const Text('全部已读'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: filtered.isEmpty
+                        ? const Center(
+                            child: Text('当前分类暂无动态',
+                                style: TextStyle(color: Color(0xFF64748B))))
+                        : ListView.separated(
+                            itemCount: filtered.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (_, idx) {
+                              final item = filtered[idx];
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () async {
+                                  if (!item.read) {
+                                    setState(() {
+                                      item.read = true;
+                                      _readIds.add(item.id);
+                                    });
+                                    unawaited(_persistReadIds());
+                                    refresh(() {});
+                                  }
+                                  Navigator.of(ctx).pop();
+                                  await _openDetail(item);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: item.read
+                                        ? Colors.white
+                                        : const Color(0xFFFAF8FF),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: item.read
+                                          ? const Color(0xFFE2E8F0)
+                                          : const Color(0xFFC7D2FE),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              item.title,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                          if (!item.read)
+                                            Container(
+                                              width: 8,
+                                              height: 8,
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFFE11D48),
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        item.summary,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          color: Color(0xFF475569),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        children: [
+                                          Text(
+                                            item.actorLabel,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: Color(0xFF64748B),
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          Text(
+                                            item.createdAtText,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: Color(0xFF94A3B8),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasUnread = _unreadCount > 0;
+    return Tooltip(
+      message: AppLocale.tr(
+        '企业通知中心 · $_unreadCount 条未读',
+        'Notices · $_unreadCount unread',
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const ValueKey('tenant-notifications-open'),
+          borderRadius: BorderRadius.circular(8),
+          onTap: _openCenter,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 30,
+            padding: EdgeInsets.symmetric(horizontal: hasUnread ? 4 : 0),
+            decoration: BoxDecoration(
+              color: hasUnread ? const Color(0xFFFFF1F2) : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                KeenChat3dGlassIcon(
+                  asset: KeenChat3dAsset.bellNotify,
+                  size: 30,
+                  active: hasUnread,
+                ),
+                if (hasUnread) ...[
+                  const SizedBox(width: 5),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE11D48),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      _unreadCount > 99 ? '99+' : '$_unreadCount',
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        height: 1.15,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

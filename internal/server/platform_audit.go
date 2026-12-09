@@ -257,7 +257,7 @@ func (a *API) postPulseAuditAsync(payload map[string]any) {
 }
 
 // platformAuditAnalytics 聚合查询全局审计日志、额度变更记录与失败 Webhook 投递，
-// 输出 KPI 指标、高频来源 IP 排行、分类统计及最新 200 条明细供平台超管台分析。
+// 输出 KPI 指标、高频来源 IP 排行、分类统计及完整明细供平台超管台分析。
 func (a *API) platformAuditAnalytics(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	days := 7
 	if rawDays := strings.TrimSpace(r.URL.Query().Get("days")); rawDays != "" {
@@ -295,7 +295,7 @@ func (a *API) platformAuditAnalytics(w http.ResponseWriter, r *http.Request, _ a
 		  left join tenant t on t.id = a.tenant_id
 		 where a.created_at >= $1
 		 order by a.created_at desc
-		 limit 1000`, since)
+		 limit 5000`, since)
 	if err == nil {
 		defer auditRows.Close()
 		for auditRows.Next() {
@@ -347,7 +347,7 @@ func (a *API) platformAuditAnalytics(w http.ResponseWriter, r *http.Request, _ a
 		  left join platform_admin pa on pa.id = q.actor_id
 		 where q.created_at >= $1
 		 order by q.created_at desc
-		 limit 300`, since)
+		 limit 1000`, since)
 	if err == nil {
 		defer quotaRows.Close()
 		for quotaRows.Next() {
@@ -388,7 +388,7 @@ func (a *API) platformAuditAnalytics(w http.ResponseWriter, r *http.Request, _ a
 		 where w.status = 'FAILED'
 		   and w.created_at >= $1
 		 order by w.created_at desc
-		 limit 300`, since)
+		 limit 1000`, since)
 	if err == nil {
 		defer whRows.Close()
 		for whRows.Next() {
@@ -465,9 +465,7 @@ func (a *API) platformAuditAnalytics(w http.ResponseWriter, r *http.Request, _ a
 		if queryFilter != "" && !matchesAuditQuery(item, queryFilter) {
 			continue
 		}
-		if len(filtered) < 200 {
-			filtered = append(filtered, item)
-		}
+		filtered = append(filtered, item)
 	}
 
 	topSources := make([]auditSourceRank, 0, len(sourceMap))
@@ -500,9 +498,10 @@ func (a *API) platformAuditAnalytics(w http.ResponseWriter, r *http.Request, _ a
 			"adminOps":    adminOps,
 			"totalEvents": len(allItems),
 		},
-		"topSources": topSources,
-		"byCategory": byCategory,
-		"items":      filtered,
+		"topSources":    topSources,
+		"byCategory":    byCategory,
+		"items":         filtered,
+		"totalFiltered": len(filtered),
 	})
 }
 

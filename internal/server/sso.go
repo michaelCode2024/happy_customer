@@ -32,8 +32,38 @@ type ssoClaims struct {
 	IsAdmin       *bool  `json:"is_admin,omitempty"`
 	Name          string `json:"name"`
 	Picture       string `json:"picture"`
+	Provider      string `json:"provider,omitempty"`
 	Aud           string `json:"aud"`
 	Exp           int64  `json:"exp"`
+}
+
+// isTelegramSSOIdentity 判断 SSO 声明或邮箱标识是否来自 Telegram 小程序/机器人一键登录。
+func isTelegramSSOIdentity(provider, sub, email string) bool {
+	p := strings.ToLower(strings.TrimSpace(provider))
+	if p == "telegram" || p == "tg" || strings.Contains(p, "telegram") {
+		return true
+	}
+	s := strings.ToLower(strings.TrimSpace(sub))
+	if strings.HasPrefix(s, "tg:") || strings.HasPrefix(s, "telegram:") || strings.HasPrefix(s, "tg_") {
+		return true
+	}
+	e := strings.ToLower(strings.TrimSpace(email))
+	if strings.HasPrefix(e, "tg_") ||
+		strings.Contains(e, "@telegram.") ||
+		strings.HasSuffix(e, "@tg.kitspry.com") ||
+		strings.HasSuffix(e, "@telegram.local") ||
+		strings.HasSuffix(e, "@tg.local") {
+		return true
+	}
+	return false
+}
+
+// detectSSOProvider 根据统一认证断言识别登录渠道，返回 telegram 或 google。
+func detectSSOProvider(claims *ssoClaims) string {
+	if claims != nil && isTelegramSSOIdentity(claims.Provider, claims.Sub, claims.Email) {
+		return "telegram"
+	}
+	return "google"
 }
 
 var ssoAvatarSchemaOnce sync.Once
@@ -164,6 +194,7 @@ func signKitsprySSOAssertion(claims *ssoClaims, origin string) (string, bool) {
 		IsAdmin:       claims.IsAdmin,
 		Name:          claims.Name,
 		Picture:       claims.Picture,
+		Provider:      claims.Provider,
 		Aud:           origin,
 		Exp:           time.Now().Unix() + 120,
 	}
@@ -327,7 +358,23 @@ func (a *API) consoleSSOLogin(w http.ResponseWriter, r *http.Request) {
 		_, _ = a.db.Exec(r.Context(), `insert into agent_presence(agent_id, status, last_seen_at)
 			values($1,'ONLINE', now())
 			on conflict (agent_id) do update set status='ONLINE', last_seen_at = now()`, agentID)
-		a.recordAudit(r.Context(), tenantID, "AGENT", agentID, "agent.sso_signup", "tenant", tenantID, buildSignupAuditDetail(r, map[string]any{"googleEmail": claims.Email}))
+		authProvider := detectSSOProvider(claims)
+		authMethod := "GOOGLE_SSO"
+		auditExtra := map[string]any{
+			"email":        claims.Email,
+			"authProvider": authProvider,
+		}
+		if authProvider == "telegram" {
+			authMethod = "TELEGRAM_SSO"
+			auditExtra["telegramAccount"] = claims.Email
+			if strings.TrimSpace(claims.Sub) != "" {
+				auditExtra["telegramSub"] = strings.TrimSpace(claims.Sub)
+			}
+		} else {
+			auditExtra["googleEmail"] = claims.Email
+		}
+		_, _ = a.db.Exec(r.Context(), `update agent set auth_method = $2 where id = $1`, agentID, authMethod)
+		a.recordAudit(r.Context(), tenantID, "AGENT", agentID, "agent.sso_signup", "tenant", tenantID, buildSignupAuditDetail(r, auditExtra))
 		inboxes, _ := a.agentInboxes(r.Context(), tenantID, agentID)
 		respond(w, 200, map[string]any{
 			"token":            token,

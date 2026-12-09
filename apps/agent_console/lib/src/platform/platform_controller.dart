@@ -15,6 +15,7 @@ enum PlatformPhase { booting, locked, signingIn, ready }
 enum PlatformSection {
   overview,
   tenants,
+  revenue,
   plans,
   ai,
   about,
@@ -73,10 +74,35 @@ class PlatformController extends ChangeNotifier {
   }
 
   String _tenantQuery = '';
+  String _tenantStatus = 'ALL';
+  int _tenantPage = 1;
+  int _tenantPageSize = 10;
+  int _tenantTotal = 0;
   int _aiDays = 14;
-  bool _hasMoreTenants = false;
   int _tenantRevision = 0;
-  bool get hasMoreTenants => _hasMoreTenants;
+  int _refreshTick = 0;
+
+  /// 平台租户真实全库总数（按当前搜索与状态筛选）。
+  int get tenantTotal => _tenantTotal;
+
+  /// 平台租户当前页码（1-based）。
+  int get tenantPage => _tenantPage;
+
+  /// 平台租户每页条数。
+  int get tenantPageSize => _tenantPageSize;
+
+  /// 平台租户状态筛选（ALL / ACTIVE / SUSPENDED）。
+  String get tenantStatus => _tenantStatus;
+
+  /// 顶栏刷新广播计数器，供各独立子页面监听并触发数据重载。
+  int get refreshTick => _refreshTick;
+
+  /// 递增顶栏刷新计数器，通知当前挂载的子页面重新拉取服务端最新数据。
+  void bumpRefreshTick() {
+    _refreshTick++;
+    _notify();
+  }
+
   Timer? _searchDebounce;
 
   PlatformPhase get phase => _phase;
@@ -309,6 +335,7 @@ class PlatformController extends ChangeNotifier {
     switch (section) {
       case PlatformSection.history:
       case PlatformSection.auditAnalytics:
+      case PlatformSection.revenue:
         break;
       case PlatformSection.account:
       case PlatformSection.plans:
@@ -351,19 +378,47 @@ class PlatformController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> refreshTenants() async {
+  /// 按当前页码、每页条数、状态与关键词从服务端加载租户分页数据与真实总数。
+  Future<void> refreshTenants({
+    int? page,
+    int? pageSize,
+    String? status,
+  }) async {
     final api = _api;
     if (api == null) {
       return;
+    }
+    if (status != null && status != _tenantStatus) {
+      _tenantStatus = status;
+      _tenantPage = 1;
+    }
+    if (pageSize != null && pageSize != _tenantPageSize) {
+      _tenantPageSize = pageSize;
+      _tenantPage = 1;
+    }
+    if (page != null && page >= 1) {
+      _tenantPage = page;
     }
     final revision = ++_tenantRevision;
     _busy = true;
     _notify();
     try {
-      final rows = await api.tenants(query: _tenantQuery);
+      final offset = (_tenantPage - 1) * _tenantPageSize;
+      final res = await api.tenantsPage(
+        query: _tenantQuery,
+        status: _tenantStatus,
+        limit: _tenantPageSize,
+        offset: offset,
+      );
       if (revision != _tenantRevision) return;
-      _tenants = rows;
-      _hasMoreTenants = rows.length == 100;
+      _tenants = res.items;
+      _tenantTotal = res.total;
+      final maxPage = _tenantTotal == 0
+          ? 1
+          : ((_tenantTotal + _tenantPageSize - 1) ~/ _tenantPageSize);
+      if (_tenantPage > maxPage) {
+        _tenantPage = maxPage;
+      }
       _error = null;
     } on ApiException catch (failure) {
       _error = failure.message;
@@ -376,37 +431,24 @@ class PlatformController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> loadMoreTenants() async {
-    final api = _api;
-    if (api == null || _busy || !_hasMoreTenants) return;
-    final revision = _tenantRevision;
-    _busy = true;
-    _notify();
-    try {
-      final rows =
-          await api.tenants(query: _tenantQuery, offset: _tenants.length);
-      if (revision != _tenantRevision) return;
-      _tenants = [..._tenants, ...rows];
-      _hasMoreTenants = rows.length == 100;
-    } on ApiException catch (failure) {
-      _error = failure.message;
-      if (failure.isUnauthorized) await _expire();
-    } finally {
-      if (revision == _tenantRevision) {
-        _busy = false;
-        _notify();
-      }
-    }
-  }
+  /// 切换企业租户列表页码并重新从服务端拉取对应分页数据。
+  Future<void> setTenantPage(int page) => refreshTenants(page: page);
+
+  /// 切换企业租户列表每页条数并重置至第 1 页重新拉取。
+  Future<void> setTenantPageSize(int size) => refreshTenants(pageSize: size);
+
+  /// 切换企业租户状态筛选并重置至第 1 页重新拉取。
+  Future<void> setTenantStatus(String status) => refreshTenants(status: status);
 
   /// Debounces the search box, so typing a slug is one request rather than one
   /// per keystroke.
   void searchTenants(String value) {
     _tenantQuery = value;
+    _tenantPage = 1;
     _notify();
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 300), () {
-      unawaited(refreshTenants());
+      unawaited(refreshTenants(page: 1));
     });
   }
 

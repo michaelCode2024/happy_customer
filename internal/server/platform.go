@@ -44,6 +44,7 @@ func (a *API) registerPlatform(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/platform/tenants/{id}/quota", platform(a.platformQuota))
 	mux.HandleFunc("POST /api/v1/platform/tenants/{id}/quota", super(a.platformAssignQuota))
 	mux.HandleFunc("GET /api/v1/platform/quota-adjustments", platform(a.platformQuotaHistory))
+	mux.HandleFunc("GET /api/v1/platform/revenue", platform(a.platformRevenue))
 }
 
 func (a *API) platformOverview(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
@@ -102,27 +103,45 @@ func (a *API) platformOverview(w http.ResponseWriter, r *http.Request, _ auth.Pr
 	})
 }
 
+// platformTenants 分页查询平台企业租户列表，支持名称/标识模糊搜索与状态筛选，返回真实全库总数与服务到期时间。
 func (a *API) platformTenants(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
 	search := strings.TrimSpace(r.URL.Query().Get("q"))
-	limit := queryInt(r, "limit", 50)
+	statusFilter := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("status")))
+	if statusFilter != "ACTIVE" && statusFilter != "SUSPENDED" {
+		statusFilter = ""
+	}
+	limit := queryInt(r, "limit", 10)
 	offset := queryInt(r, "offset", 0)
 	if offset < 0 {
 		offset = 0
 	}
+	if limit < 1 {
+		limit = 10
+	}
 	if limit > 200 {
 		limit = 200
+	}
+	var total int
+	if err := a.db.QueryRow(r.Context(), `
+		select count(*)::int
+		  from tenant t
+		 where ($1 = '' or t.name ilike '%' || $1 || '%' or t.slug ilike '%' || $1 || '%')
+		   and ($2 = '' or t.status = $2)`, search, statusFilter).Scan(&total); err != nil {
+		fail(w, 500, "统计租户总数失败")
+		return
 	}
 	rows, err := a.db.Query(r.Context(), `
 		select t.id, t.name, t.slug, t.status, t.created_at,
 		       coalesce(s.plan,'TRIAL'), coalesce(s.status,'ACTIVE'), coalesce(s.seat_limit,3),
-		       coalesce(s.monthly_message_limit,5000), s.trial_ends_at,
+		       coalesce(s.monthly_message_limit,5000), s.trial_ends_at, s.service_ends_at,
 		       (select count(*)::int from agent ag where ag.tenant_id = t.id and ag.status='ACTIVE' and ag.email <> 'bot@tongyu.local'),
 		       (select count(*)::int from inbox i where i.tenant_id = t.id),
 		       (select count(*)::int from conversation c where c.tenant_id = t.id),
 		       (select count(*)::int from conversation c where c.tenant_id = t.id and c.status <> 'RESOLVED')
 		  from tenant t left join tenant_subscription s on s.tenant_id = t.id
 		 where ($1 = '' or t.name ilike '%' || $1 || '%' or t.slug ilike '%' || $1 || '%')
-		 order by t.created_at desc, t.id desc limit $2 offset $3`, search, limit, offset)
+		   and ($2 = '' or t.status = $2)
+		 order by t.created_at desc, t.id desc limit $3 offset $4`, search, statusFilter, limit, offset)
 	if err != nil {
 		fail(w, 500, "查询租户失败")
 		return
@@ -134,20 +153,25 @@ func (a *API) platformTenants(w http.ResponseWriter, r *http.Request, _ auth.Pri
 		var name, slug, status, plan, planStatus string
 		var createdAt time.Time
 		var seatLimit, messageLimit, agents, inboxes, conversations, openConversations int
-		var trialEnds *time.Time
+		var trialEnds, serviceEnds *time.Time
 		if err := rows.Scan(&id, &name, &slug, &status, &createdAt, &plan, &planStatus, &seatLimit, &messageLimit,
-			&trialEnds, &agents, &inboxes, &conversations, &openConversations); err != nil {
+			&trialEnds, &serviceEnds, &agents, &inboxes, &conversations, &openConversations); err != nil {
 			fail(w, 500, "查询租户失败")
 			return
 		}
 		items = append(items, map[string]any{
 			"id": id, "name": name, "slug": slug, "status": status, "createdAt": createdAt,
 			"plan": plan, "planStatus": planStatus, "seatLimit": seatLimit, "monthlyMessageLimit": messageLimit,
-			"trialEndsAt": trialEnds, "agents": agents, "inboxes": inboxes,
+			"trialEndsAt": trialEnds, "serviceEndsAt": serviceEnds, "agents": agents, "inboxes": inboxes,
 			"conversations": conversations, "openConversations": openConversations,
 		})
 	}
-	respond(w, 200, map[string]any{"items": items})
+	respond(w, 200, map[string]any{
+		"items":  items,
+		"total":  total,
+		"limit":  limit,
+		"offset": offset,
+	})
 }
 
 // platformCreateTenant provisions a tenant end to end: tenant, owner agent,
@@ -844,12 +868,24 @@ func (a *API) opsWatcherLoop(ctx context.Context) {
 	}
 }
 
-// pollRecentSignupsOps 扫描自助注册与 Google SSO 自动开通审计记录并补推运营通知。
+// resolveSignupSourceLabel 根据注册审计动作、认证渠道与账号标识生成准确的中文注册渠道文案。
+func resolveSignupSourceLabel(action, authProvider, email string) string {
+	if action == "agent.sso_signup" {
+		if isTelegramSSOIdentity(authProvider, "", email) {
+			return "Telegram 一键注册（7 天试用）"
+		}
+		return "Google 一键注册（7 天试用）"
+	}
+	return "邮箱自助注册（7 天试用）"
+}
+
+// pollRecentSignupsOps 扫描自助注册与 SSO 自动开通审计记录并补推运营通知。
 func (a *API) pollRecentSignupsOps(ctx context.Context, since time.Time) time.Time {
 	qCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	rows, err := a.db.Query(qCtx, `
-		select a.tenant_id, a.action, coalesce(a.detail->>'email', a.detail->>'googleEmail', ''),
+		select a.tenant_id, a.action, coalesce(a.detail->>'email', a.detail->>'googleEmail', a.detail->>'telegramAccount', ''),
+		       coalesce(a.detail->>'authProvider', ''),
 		       t.name, t.slug, a.created_at,
 		       coalesce(a.detail->>'clientIp', ''),
 		       coalesce(a.detail->>'cfCountry', ''),
@@ -871,18 +907,15 @@ func (a *API) pollRecentSignupsOps(ctx context.Context, since time.Time) time.Ti
 	nextSince := since
 	for rows.Next() {
 		var tenantID uuid.UUID
-		var action, email, name, slug, clientIP, cfCountry, userAgent, acceptLang, referer, entryURL string
+		var action, email, authProvider, name, slug, clientIP, cfCountry, userAgent, acceptLang, referer, entryURL string
 		var createdAt time.Time
-		if rows.Scan(&tenantID, &action, &email, &name, &slug, &createdAt, &clientIP, &cfCountry, &userAgent, &acceptLang, &referer, &entryURL) != nil {
+		if rows.Scan(&tenantID, &action, &email, &authProvider, &name, &slug, &createdAt, &clientIP, &cfCountry, &userAgent, &acceptLang, &referer, &entryURL) != nil {
 			continue
 		}
 		if createdAt.After(nextSince) {
 			nextSince = createdAt
 		}
-		sourceLabel := "邮箱自助注册（7 天试用）"
-		if action == "agent.sso_signup" {
-			sourceLabel = "Google 一键注册（7 天试用）"
-		}
+		sourceLabel := resolveSignupSourceLabel(action, authProvider, email)
 		var vctx *telegram.OpsVisitorContext
 		if clientIP != "" || cfCountry != "" || userAgent != "" || referer != "" {
 			vctx = &telegram.OpsVisitorContext{

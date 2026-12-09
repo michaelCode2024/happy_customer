@@ -35,6 +35,7 @@ class TenantSummary {
     required this.seatLimit,
     required this.monthlyMessageLimit,
     required this.trialEndsAt,
+    this.serviceEndsAt,
     required this.agents,
     required this.inboxes,
     required this.conversations,
@@ -52,6 +53,7 @@ class TenantSummary {
         seatLimit: asInt(json['seatLimit']),
         monthlyMessageLimit: asInt(json['monthlyMessageLimit']),
         trialEndsAt: asDate(json['trialEndsAt']),
+        serviceEndsAt: asDate(json['serviceEndsAt']),
         agents: asInt(json['agents']),
         inboxes: asInt(json['inboxes']),
         conversations: asInt(json['conversations']),
@@ -68,10 +70,14 @@ class TenantSummary {
   final int seatLimit;
   final int monthlyMessageLimit;
   final DateTime? trialEndsAt;
+  final DateTime? serviceEndsAt;
   final int agents;
   final int inboxes;
   final int conversations;
   final int openConversations;
+
+  /// 返回套餐实际生效的到期时间（优先取正式服务到期时间，回退试用期到期时间）。
+  DateTime? get effectiveEndsAt => serviceEndsAt ?? trialEndsAt;
 
   bool get isSuspended => status == 'SUSPENDED';
 
@@ -81,6 +87,21 @@ class TenantSummary {
     final left = seatLimit - agents;
     return left < 0 ? 0 : left;
   }
+}
+
+/// 平台租户列表服务端真分页响应模型，承载当前页数据与全库真实总数。
+class TenantPageResult {
+  const TenantPageResult({
+    required this.items,
+    required this.total,
+    required this.limit,
+    required this.offset,
+  });
+
+  final List<TenantSummary> items;
+  final int total;
+  final int limit;
+  final int offset;
 }
 
 /// One row of the tenant detail's 30-day usage table.

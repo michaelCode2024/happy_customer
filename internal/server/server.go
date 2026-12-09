@@ -163,7 +163,7 @@ func (a *API) Handler() http.Handler {
 	a.registerMarketplace(mux)
 	a.registerUploads(mux)
 	a.registerGroups(mux)
-	return chain(mux, a.logger, a.cfg.AllowedOrigins, a.bodyLimit, a.metrics)
+	return chain(mux, middleware(a.recoverMiddleware), a.cfg.AllowedOrigins, a.bodyLimit, a.metrics)
 }
 
 // bodyLimit keeps large uploads from being buffered by every other endpoint.

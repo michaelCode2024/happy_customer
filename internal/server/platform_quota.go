@@ -44,19 +44,27 @@ type quotaView struct {
 	Starts       *time.Time `json:"serviceStartsAt"`
 	Ends         *time.Time `json:"serviceEndsAt"`
 	TrialEnds    *time.Time `json:"trialEndsAt"`
+	CreatedAt    time.Time  `json:"createdAt"`
+	LastActiveAt *time.Time `json:"lastActiveAt"`
 	Version      time.Time  `json:"version"`
 	Month        string     `json:"month"`
 }
 
 func readQuota(ctx context.Context, db quotaReader, id uuid.UUID) (quotaView, error) {
 	q := quotaView{TenantID: id}
-	err := db.QueryRow(ctx, `select t.name,t.slug,t.status,coalesce((select display_name from agent where tenant_id=t.id and role='SUPERVISOR' order by created_at limit 1),''),
+	err := db.QueryRow(ctx, `select t.name,t.slug,t.status,t.created_at,
+ coalesce((select display_name from agent where tenant_id=t.id and role='SUPERVISOR' order by created_at limit 1),''),
  s.plan,s.status,s.seat_limit,s.monthly_message_limit,s.monthly_ai_limit,s.service_starts_at,s.service_ends_at,s.trial_ends_at,s.updated_at,
  coalesce(b.messages,0),coalesce(b.ai,0),coalesce(u.used,0),
- (select count(*) from agent where tenant_id=t.id and status='ACTIVE' and email<>'bot@tongyu.local'),to_char(now(),'YYYY-MM')
+ (select count(*) from agent where tenant_id=t.id and status='ACTIVE' and email<>'bot@tongyu.local'),to_char(now(),'YYYY-MM'),
+ greatest(
+   (select max(ap.last_seen_at) from agent_presence ap join agent a2 on a2.id=ap.agent_id where a2.tenant_id=t.id),
+   (select max(c.updated_at) from conversation c where c.tenant_id=t.id),
+   (select max(al.created_at) from audit_log al where al.tenant_id=t.id)
+ )
  from tenant t join tenant_subscription s on s.tenant_id=t.id
  left join tenant_quota_bonus b on b.tenant_id=t.id and b.month=date_trunc('month',now())::date
- left join tenant_ai_quota_usage u on u.tenant_id=t.id and u.month=date_trunc('month',now())::date where t.id=$1`, id).Scan(&q.Name, &q.Slug, &q.TenantStatus, &q.Owner, &q.Plan, &q.Status, &q.SeatLimit, &q.MessageLimit, &q.AILimit, &q.Starts, &q.Ends, &q.TrialEnds, &q.Version, &q.MessageBonus, &q.AIBonus, &q.UsedAI, &q.UsedSeats, &q.Month)
+ left join tenant_ai_quota_usage u on u.tenant_id=t.id and u.month=date_trunc('month',now())::date where t.id=$1`, id).Scan(&q.Name, &q.Slug, &q.TenantStatus, &q.CreatedAt, &q.Owner, &q.Plan, &q.Status, &q.SeatLimit, &q.MessageLimit, &q.AILimit, &q.Starts, &q.Ends, &q.TrialEnds, &q.Version, &q.MessageBonus, &q.AIBonus, &q.UsedAI, &q.UsedSeats, &q.Month, &q.LastActiveAt)
 	if err == nil {
 		err = db.QueryRow(ctx, monthlyUsageSQL, id).Scan(&q.UsedMessages)
 	}
@@ -75,13 +83,26 @@ func (a *API) platformQuota(w http.ResponseWriter, r *http.Request, _ auth.Princ
 	}
 	respond(w, 200, q)
 }
+// platformQuotas 分页查询企业服务额度列表并返回真实全库总数，供超管台统一真分页。
 func (a *API) platformQuotas(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
-	limit := queryInt(r, "limit", 100)
+	limit := queryInt(r, "limit", 10)
+	if limit < 1 {
+		limit = 10
+	}
 	if limit > 100 {
 		limit = 100
 	}
 	offset := queryInt(r, "offset", 0)
-	rows, err := a.db.Query(r.Context(), `select t.id from tenant t join tenant_subscription s on s.tenant_id=t.id where $1='' or t.name ilike '%'||$1||'%' or t.slug ilike '%'||$1||'%' order by t.created_at desc limit $2 offset $3`, strings.TrimSpace(r.URL.Query().Get("q")), limit, offset)
+	if offset < 0 {
+		offset = 0
+	}
+	search := strings.TrimSpace(r.URL.Query().Get("q"))
+	var total int
+	if err := a.db.QueryRow(r.Context(), `select count(*)::int from tenant t join tenant_subscription s on s.tenant_id=t.id where $1='' or t.name ilike '%'||$1||'%' or t.slug ilike '%'||$1||'%'`, search).Scan(&total); err != nil {
+		fail(w, 500, "统计企业额度总数失败")
+		return
+	}
+	rows, err := a.db.Query(r.Context(), `select t.id from tenant t join tenant_subscription s on s.tenant_id=t.id where $1='' or t.name ilike '%'||$1||'%' or t.slug ilike '%'||$1||'%' order by t.created_at desc limit $2 offset $3`, search, limit, offset)
 	if err != nil {
 		fail(w, 500, "读取企业额度失败")
 		return
@@ -111,7 +132,13 @@ func (a *API) platformQuotas(w http.ResponseWriter, r *http.Request, _ auth.Prin
 		}
 		items = append(items, q)
 	}
-	respond(w, 200, map[string]any{"items": items, "hasMore": len(ids) == limit})
+	respond(w, 200, map[string]any{
+		"items":   items,
+		"total":   total,
+		"limit":   limit,
+		"offset":  offset,
+		"hasMore": offset+len(items) < total,
+	})
 }
 
 type quotaRequest struct {
@@ -280,13 +307,26 @@ func (a *API) platformAssignQuota(w http.ResponseWriter, r *http.Request, p auth
 	}
 	respond(w, 200, map[string]any{"status": "OK", "quota": after})
 }
+// platformQuotaHistory 分页查询额度调整历史记录并返回真实全库总数。
 func (a *API) platformQuotaHistory(w http.ResponseWriter, r *http.Request, _ auth.Principal) {
-	limit := queryInt(r, "limit", 50)
+	limit := queryInt(r, "limit", 10)
+	if limit < 1 {
+		limit = 10
+	}
 	if limit > 100 {
 		limit = 100
 	}
 	offset := queryInt(r, "offset", 0)
-	rows, err := a.db.Query(r.Context(), `select q.id,t.name,t.slug,p.display_name,q.mode,q.reason,q.before_value,q.after_value,q.created_at from quota_adjustment q join tenant t on t.id=q.tenant_id join platform_admin p on p.id=q.actor_id where $1='' or t.slug=$1 order by q.created_at desc limit $2 offset $3`, r.URL.Query().Get("tenant"), limit, offset)
+	if offset < 0 {
+		offset = 0
+	}
+	tenantSlug := strings.TrimSpace(r.URL.Query().Get("tenant"))
+	var total int
+	if err := a.db.QueryRow(r.Context(), `select count(*)::int from quota_adjustment q join tenant t on t.id=q.tenant_id where $1='' or t.slug=$1`, tenantSlug).Scan(&total); err != nil {
+		fail(w, 500, "统计操作记录总数失败")
+		return
+	}
+	rows, err := a.db.Query(r.Context(), `select q.id,t.name,t.slug,p.display_name,q.mode,q.reason,q.before_value,q.after_value,q.created_at from quota_adjustment q join tenant t on t.id=q.tenant_id join platform_admin p on p.id=q.actor_id where $1='' or t.slug=$1 order by q.created_at desc limit $2 offset $3`, tenantSlug, limit, offset)
 	if err != nil {
 		fail(w, 500, "读取操作记录失败")
 		return
@@ -308,7 +348,13 @@ func (a *API) platformQuotaHistory(w http.ResponseWriter, r *http.Request, _ aut
 		fail(w, 500, "读取操作记录失败")
 		return
 	}
-	respond(w, 200, map[string]any{"items": items, "hasMore": len(items) == limit})
+	respond(w, 200, map[string]any{
+		"items":   items,
+		"total":   total,
+		"limit":   limit,
+		"offset":  offset,
+		"hasMore": offset+len(items) < total,
+	})
 }
 
 // A reservation is persisted before invoking the model so concurrent calls cannot

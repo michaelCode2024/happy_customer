@@ -487,8 +487,7 @@ type checkoutAuditRow struct {
 	CreatedAt time.Time
 }
 
-// recentCheckoutOrders queries the tenant's recent checkout.created and checkout.paid audit records
-// and returns up to 20 merged order summaries ordered newest first.
+// recentCheckoutOrders 查询指定租户全量 checkout.created 与 checkout.paid 审计记录并按订单号去重合并，按创建时间倒序返回。
 func (a *API) recentCheckoutOrders(ctx context.Context, tenantID uuid.UUID) []checkoutOrderItem {
 	if a.db == nil {
 		return []checkoutOrderItem{}
@@ -498,7 +497,7 @@ func (a *API) recentCheckoutOrders(ctx context.Context, tenantID uuid.UUID) []ch
 		from audit_log
 		where tenant_id = $1 and action in ('checkout.created', 'checkout.paid')
 		order by created_at desc
-		limit 60`, tenantID)
+		limit 2000`, tenantID)
 	if err != nil {
 		if a.logger != nil {
 			a.logger.Warn("query recent checkout orders failed", "tenantId", tenantID, "error", err)
@@ -515,13 +514,13 @@ func (a *API) recentCheckoutOrders(ctx context.Context, tenantID uuid.UUID) []ch
 		}
 		auditRows = append(auditRows, row)
 	}
-	return mergeCheckoutOrders(auditRows, 20)
+	return mergeCheckoutOrders(auditRows, 0)
 }
 
-// mergeCheckoutOrders combines checkout.created and checkout.paid audit rows by merchant order number
-// (falling back to gateway order number) so each order appears once with its latest payment status.
+// mergeCheckoutOrders 按商户订单号（回退网关订单号）合并 checkout.created 与 checkout.paid 记录。
+// limit 大于 0 时截断至指定条数，limit 小于等于 0 时返回全部合并结果。
 func mergeCheckoutOrders(rows []checkoutAuditRow, limit int) []checkoutOrderItem {
-	if len(rows) == 0 || limit <= 0 {
+	if len(rows) == 0 {
 		return []checkoutOrderItem{}
 	}
 	byKey := make(map[string]*checkoutOrderItem, len(rows))
@@ -583,7 +582,7 @@ func mergeCheckoutOrders(rows []checkoutAuditRow, limit int) []checkoutOrderItem
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].CreatedAt.After(out[j].CreatedAt)
 	})
-	if len(out) > limit {
+	if limit > 0 && len(out) > limit {
 		out = out[:limit]
 	}
 	return out

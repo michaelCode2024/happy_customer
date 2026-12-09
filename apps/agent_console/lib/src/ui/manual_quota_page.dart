@@ -9,6 +9,7 @@ import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart'
 import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 import '../platform/platform_controller.dart';
 import '../api/api_exception.dart';
+import '../util/format.dart';
 import '../util/labels.dart';
 
 String quotaNumber(dynamic value) {
@@ -68,64 +69,106 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
   List<Map<String, dynamic>> _logs = [];
   int _rowsPage = 1;
   int _rowsPageSize = 10;
+  int _rowsTotal = 0;
   int _logsPage = 1;
   int _logsPageSize = 10;
-  bool _loading = true, _more = false;
+  int _logsTotal = 0;
+  bool _loading = true;
   String? _error;
   String _query = '';
   int _generation = 0;
+  int _lastRefreshTick = 0;
   Timer? _debounce;
+
   @override
   void initState() {
     super.initState();
+    _lastRefreshTick = widget.controller.refreshTick;
+    widget.controller.addListener(_onControllerChanged);
     _load();
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
     _generation++;
     _debounce?.cancel();
     super.dispose();
   }
 
-  Future<void> _load({bool more = false}) async {
+  void _onControllerChanged() {
+    if (!mounted) return;
+    if (widget.controller.refreshTick != _lastRefreshTick) {
+      _lastRefreshTick = widget.controller.refreshTick;
+      _load();
+    }
+  }
+
+  /// 按当前页码与每页条数从服务端拉取真实分页数据与全库总数。
+  Future<void> _load() async {
     final generation = ++_generation;
     setState(() => _loading = true);
     try {
-      final body = widget.history
-          ? await widget.controller.api
-              .quotaHistory(offset: more ? _logs.length : 0)
-          : await widget.controller.api
-              .quotas(query: _query, offset: more ? _rows.length : 0);
+      if (widget.history) {
+        final offset = (_logsPage - 1) * _logsPageSize;
+        final body = await widget.controller.api
+            .quotaHistory(limit: _logsPageSize, offset: offset);
+        final logs = (body['items'] as List? ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+        final total = (body['total'] as num?)?.toInt() ?? logs.length;
+        if (!mounted || generation != _generation) return;
+        setState(() {
+          _logs = logs;
+          _logsTotal = total;
+          _error = null;
+          _loading = false;
+        });
+        return;
+      }
+
+      final rowsOffset = (_rowsPage - 1) * _rowsPageSize;
+      final body = await widget.controller.api.quotas(
+        query: _query,
+        limit: _rowsPageSize,
+        offset: rowsOffset,
+      );
       final rows = (body['items'] as List? ?? [])
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
-      List<Map<String, dynamic>> logs = [];
+      final rowsTotal = (body['total'] as num?)?.toInt() ?? rows.length;
+
+      List<Map<String, dynamic>> logs = _logs;
+      int logsTotal = _logsTotal;
       if (widget.overview) {
-        final history = await widget.controller.api.quotaHistory();
+        final logsOffset = (_logsPage - 1) * _logsPageSize;
+        final history = await widget.controller.api.quotaHistory(
+          limit: _logsPageSize,
+          offset: logsOffset,
+        );
         logs = (history['items'] as List? ?? [])
             .map((e) => Map<String, dynamic>.from(e as Map))
-            .take(3)
             .toList();
+        logsTotal = (history['total'] as num?)?.toInt() ?? logs.length;
       }
       if (!mounted || generation != _generation) return;
       setState(() {
-        if (widget.history) {
-          _logs = more ? [..._logs, ...rows] : rows;
-        } else {
-          _rows = more ? [..._rows, ...rows] : rows;
-          if (widget.overview) _logs = logs;
+        _rows = rows;
+        _rowsTotal = rowsTotal;
+        if (widget.overview) {
+          _logs = logs;
+          _logsTotal = logsTotal;
         }
-        _more = body['hasMore'] == true;
         _error = null;
         _loading = false;
       });
     } catch (e) {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
         setState(() {
           _error = e is ApiException ? e.message : '加载失败，请重试';
           _loading = false;
         });
+      }
     }
   }
 
@@ -236,23 +279,20 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                   isDense: true)),
           const SizedBox(height: 16),
           LayoutBuilder(builder: (context, c) {
-            final currentPage =
-                KsTablePagination.clampPage(_rowsPage, _rows.length, _rowsPageSize);
-            final pagedRows =
-                KsTablePagination.slice(_rows, currentPage, _rowsPageSize);
-            if (c.maxWidth < 850)
+            if (c.maxWidth < 920) {
               return Column(
-                  children: pagedRows
+                  children: _rows
                       .map((q) => Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: _mobileRow(q)))
                       .toList());
+            }
             return SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: ConstrainedBox(
                     constraints: BoxConstraints(minWidth: c.maxWidth),
                     child: DataTable(
-                        columnSpacing: 24,
+                        columnSpacing: 20,
                         headingRowHeight: 44,
                         dataRowMinHeight: 66,
                         dataRowMaxHeight: 80,
@@ -262,10 +302,12 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                           DataColumn(label: Text('消息用量')),
                           DataColumn(label: Text('AI 用量')),
                           DataColumn(label: Text('坐席')),
+                          DataColumn(label: Text('注册时间')),
+                          DataColumn(label: Text('最近活跃')),
                           DataColumn(label: Text('服务到期')),
                           DataColumn(label: Text('操作'))
                         ],
-                        rows: pagedRows
+                        rows: _rows
                             .map((q) => DataRow(cells: [
                                   DataCell(Column(
                                       mainAxisAlignment:
@@ -286,8 +328,17 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                                       '${quotaNumber(q['usedAi'])} / ${quotaNumber(qi(q, 'monthlyAiLimit') + qi(q, 'aiBonus'))}')),
                                   DataCell(Text(
                                       '${q['usedSeats']} / ${q['seatLimit']}')),
-                                  DataCell(Text(quotaDate(
-                                      q['serviceEndsAt'] ?? q['trialEndsAt']))),
+                                  DataCell(Text(
+                                      beijingTimeFromRaw(q['createdAt']))),
+                                  DataCell(Text(
+                                      beijingTimeFromRaw(q['lastActiveAt']))),
+                                  DataCell(Text(
+                                      (q['serviceEndsAt'] ?? q['trialEndsAt']) ==
+                                              null
+                                          ? '长期有效'
+                                          : beijingTimeFromRaw(
+                                              q['serviceEndsAt'] ??
+                                                  q['trialEndsAt']))),
                                   DataCell(TextButton(
                                       onPressed: widget.controller.isSuperAdmin
                                           ? () => _edit(q)
@@ -301,20 +352,22 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
           if (_rows.isEmpty && !_loading)
             const Padding(padding: EdgeInsets.all(24), child: Text('没有匹配的企业')),
           KsTablePagination(
-            total: _rows.length,
+            total: _rowsTotal,
             page: KsTablePagination.clampPage(
-                _rowsPage, _rows.length, _rowsPageSize),
+                _rowsPage, _rowsTotal, _rowsPageSize),
             pageSize: _rowsPageSize,
-            onPageChanged: (next) => setState(() => _rowsPage = next),
-            onPageSizeChanged: (nextSize) => setState(() {
-              _rowsPageSize = nextSize;
-              _rowsPage = 1;
-            }),
+            onPageChanged: (next) {
+              setState(() => _rowsPage = next);
+              _load();
+            },
+            onPageSizeChanged: (nextSize) {
+              setState(() {
+                _rowsPageSize = nextSize;
+                _rowsPage = 1;
+              });
+              _load();
+            },
           ),
-          if (_more)
-            TextButton(
-                onPressed: _loading ? null : () => _load(more: true),
-                child: const Text('加载更多企业')),
         ])),
       ],
       if (widget.overview || widget.history) ...[
@@ -335,27 +388,24 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
             const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Text('暂无额度调整记录')),
-          for (final log in KsTablePagination.slice(
-              _logs,
-              KsTablePagination.clampPage(
-                  _logsPage, _logs.length, _logsPageSize),
-              _logsPageSize))
-            _log(log),
+          for (final log in _logs) _log(log),
           KsTablePagination(
-            total: _logs.length,
+            total: _logsTotal,
             page: KsTablePagination.clampPage(
-                _logsPage, _logs.length, _logsPageSize),
+                _logsPage, _logsTotal, _logsPageSize),
             pageSize: _logsPageSize,
-            onPageChanged: (next) => setState(() => _logsPage = next),
-            onPageSizeChanged: (nextSize) => setState(() {
-              _logsPageSize = nextSize;
-              _logsPage = 1;
-            }),
+            onPageChanged: (next) {
+              setState(() => _logsPage = next);
+              _load();
+            },
+            onPageSizeChanged: (nextSize) {
+              setState(() {
+                _logsPageSize = nextSize;
+                _logsPage = 1;
+              });
+              _load();
+            },
           ),
-          if (widget.history && _more)
-            TextButton(
-                onPressed: _loading ? null : () => _load(more: true),
-                child: const Text('加载更多记录'))
         ]))
       ],
       if (_error != null)
@@ -376,7 +426,10 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
             '消息 ${quotaNumber(q['usedMessages'])} / ${quotaNumber(qi(q, 'monthlyMessageLimit') + qi(q, 'messageBonus'))}'),
         Text(
             'AI ${quotaNumber(q['usedAi'])} / ${quotaNumber(qi(q, 'monthlyAiLimit') + qi(q, 'aiBonus'))}'),
-        Text('到期：${quotaDate(q['serviceEndsAt'] ?? q['trialEndsAt'])}'),
+        Text('注册：${beijingTimeFromRaw(q['createdAt'])}'),
+        Text('最近活跃：${beijingTimeFromRaw(q['lastActiveAt'])}'),
+        Text(
+            '到期：${(q['serviceEndsAt'] ?? q['trialEndsAt']) == null ? '长期有效' : beijingTimeFromRaw(q['serviceEndsAt'] ?? q['trialEndsAt'])}'),
         if (widget.controller.isSuperAdmin)
           TextButton(onPressed: () => _edit(q), child: const Text('分配额度')),
         const Divider()
@@ -399,7 +452,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
           Text(
               '状态：${billingStatusLabel('${b['status']}')} → ${billingStatusLabel('${a['status']}')}'),
           Text(
-              '${log['reason']}\n操作人：${log['actor']} · ${quotaTime(log['createdAt'])}',
+              '${log['reason']}\n操作人：${log['actor']} · ${beijingTimeFromRaw(log['createdAt'])}',
               style: Theme.of(context).textTheme.bodySmall),
           const Divider()
         ]));

@@ -52,18 +52,31 @@ class _PlatformAuditAnalyticsPageState
   /// 跨租户事件明细每页展示条数，默认 10 条。
   int _pageSize = 10;
 
+  int _lastRefreshTick = 0;
+
   @override
   void initState() {
     super.initState();
+    _lastRefreshTick = widget.controller.refreshTick;
+    widget.controller.addListener(_onControllerChanged);
     _load();
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
     _requestSeq++;
     _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (!mounted) return;
+    if (widget.controller.refreshTick != _lastRefreshTick) {
+      _lastRefreshTick = widget.controller.refreshTick;
+      _load();
+    }
   }
 
   Future<void> _load() async {

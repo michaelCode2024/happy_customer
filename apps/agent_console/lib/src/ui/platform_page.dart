@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tongyu_agent_console/src/ui/brand.dart';
 import 'manual_quota_page.dart';
 import 'platform_audit_analytics_page.dart';
 import 'platform_plans_page.dart';
+import 'platform_revenue_page.dart';
 import 'package:tongyu_agent_console/src/ui/product_brand.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
@@ -55,6 +57,8 @@ class PlatformPage extends StatefulWidget {
 
 class _PlatformPageState extends State<PlatformPage> {
   final NoticeHubController _noticeHub = NoticeHubController();
+  final GlobalKey<_PlatformNoticeBellState> _noticeBellKey =
+      GlobalKey<_PlatformNoticeBellState>();
 
   @override
   void dispose() {
@@ -65,6 +69,7 @@ class _PlatformPageState extends State<PlatformPage> {
   static const _nav = [
     PlatformSection.overview,
     PlatformSection.tenants,
+    PlatformSection.revenue,
     PlatformSection.plans,
     PlatformSection.history,
     PlatformSection.auditAnalytics,
@@ -72,7 +77,7 @@ class _PlatformPageState extends State<PlatformPage> {
   ];
   int _navIndex(PlatformSection section) {
     final i = _nav.indexOf(section);
-    return i < 0 ? 5 : i;
+    return i < 0 ? _nav.length - 1 : i;
   }
 
   String _sectionTitle(PlatformSection section) {
@@ -81,6 +86,8 @@ class _PlatformPageState extends State<PlatformPage> {
         return AppLocale.tr('平台概览', 'Overview');
       case PlatformSection.tenants:
         return AppLocale.tr('企业与账号', 'Tenants & Accounts');
+      case PlatformSection.revenue:
+        return AppLocale.tr('营收与订单', 'Revenue & Orders');
       case PlatformSection.plans:
         return AppLocale.tr('套餐与额度', 'Plans & Quotas');
       case PlatformSection.ai:
@@ -122,6 +129,9 @@ class _PlatformPageState extends State<PlatformPage> {
                           icon: const Icon(Icons.apartment_outlined),
                           label: AppLocale.tr('企业', 'Tenants')),
                       NavigationDestination(
+                          icon: const Icon(Icons.payments_outlined),
+                          label: AppLocale.tr('营收', 'Revenue')),
+                      NavigationDestination(
                           icon: const Icon(Icons.workspace_premium_outlined),
                           label: AppLocale.tr('额度', 'Plans')),
                       NavigationDestination(
@@ -160,6 +170,7 @@ class _PlatformPageState extends State<PlatformPage> {
                             items: [
                               WorkspaceNavItem(AppLocale.tr('平台概览', 'Overview'), Icons.dashboard_outlined),
                               WorkspaceNavItem(AppLocale.tr('企业与账号', 'Tenants'), Icons.apartment_outlined),
+                              WorkspaceNavItem(AppLocale.tr('营收与订单', 'Revenue'), Icons.payments_outlined),
                               WorkspaceNavItem(
                                   AppLocale.tr('套餐与额度', 'Plans'), Icons.workspace_premium_outlined),
                               WorkspaceNavItem(AppLocale.tr('操作记录', 'Logs'), Icons.receipt_long_outlined),
@@ -179,6 +190,7 @@ class _PlatformPageState extends State<PlatformPage> {
                               _PlatformTopBar(
                                 controller: controller,
                                 noticeHub: _noticeHub,
+                                noticeBellKey: _noticeBellKey,
                                 section: controller.section,
                                 title: _sectionTitle(controller.section),
                                 server: controller.server,
@@ -203,7 +215,11 @@ class _PlatformPageState extends State<PlatformPage> {
                 ],
               ),
               Positioned.fill(
-                child: NoticeHub(controller: _noticeHub),
+                child: NoticeHub(
+                  controller: _noticeHub,
+                  onOpen: (openId) =>
+                      _noticeBellKey.currentState?.openByNoticeId(openId),
+                ),
               ),
             ],
           ),
@@ -212,21 +228,25 @@ class _PlatformPageState extends State<PlatformPage> {
     );
   }
 
+  /// 刷新当前所在栏目数据；独立管理自身状态的子页通过控制器刷新计数器同步重载。
   Future<void> _refreshCurrent() async {
     switch (widget.controller.section) {
-      case PlatformSection.account:
-      case PlatformSection.history:
-      case PlatformSection.auditAnalytics:
-      case PlatformSection.plans:
-        return;
       case PlatformSection.overview:
         await widget.controller.refreshOverview();
+        widget.controller.bumpRefreshTick();
       case PlatformSection.tenants:
         await widget.controller.refreshTenants();
+      case PlatformSection.revenue:
+      case PlatformSection.plans:
+      case PlatformSection.history:
+      case PlatformSection.auditAnalytics:
+        widget.controller.bumpRefreshTick();
       case PlatformSection.ai:
         await widget.controller.refreshAiUsage();
+      case PlatformSection.account:
       case PlatformSection.about:
         await widget.controller.refreshMeta();
+        widget.controller.bumpRefreshTick();
     }
   }
 
@@ -278,6 +298,9 @@ class _PlatformPageState extends State<PlatformPage> {
             overview: true);
       case PlatformSection.tenants:
         return _TenantsSection(controller: widget.controller);
+      case PlatformSection.revenue:
+        return PlatformRevenuePage(
+            key: const ValueKey('revenue'), controller: widget.controller);
       case PlatformSection.plans:
         return Column(children: [
           Padding(
@@ -307,244 +330,6 @@ class _PlatformPageState extends State<PlatformPage> {
   }
 }
 
-/// The headline numbers, plus plan mix and the busiest tenants.
-class _OverviewSection extends StatefulWidget {
-  const _OverviewSection({required this.controller});
-
-  final PlatformController controller;
-
-  @override
-  State<_OverviewSection> createState() => _OverviewSectionState();
-}
-
-class _OverviewSectionState extends State<_OverviewSection> {
-  int _pendingPage = 1;
-  int _pendingPageSize = 10;
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = widget.controller;
-    final theme = Theme.of(context);
-    final overview = controller.overview;
-    if (overview == null) {
-      return Center(
-        child: controller.busy
-            ? const CircularProgressIndicator(strokeWidth: 2)
-            : const Text('暂无数据'),
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-      children: <Widget>[
-        const WorkspaceHeading('工作概览', '查看企业服务、会话负载与平台运行情况'),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: <Widget>[
-            _StatCard(label: '企业总数', value: '${overview.tenants}'),
-            _StatCard(
-              label: '正常使用',
-              value: '${overview.activeTenants}',
-              tone: const Color(0xFF2E7D32),
-            ),
-            _StatCard(
-              label: '已停用',
-              value: '${overview.suspendedTenants}',
-              tone: overview.suspendedTenants > 0
-                  ? theme.colorScheme.error
-                  : null,
-            ),
-            _StatCard(label: '坐席总数', value: '${overview.agents}'),
-            _StatCard(label: '会话总数', value: '${overview.conversations}'),
-            _StatCard(
-              label: '待处理会话',
-              value: '${overview.openConversations}',
-            ),
-            _StatCard(
-              label: '今日消息',
-              value: compactCount(overview.messagesToday),
-            ),
-            _StatCard(
-              label: '实时连接',
-              value: '${overview.realtimeConnections}',
-            ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        WorkspacePair(
-          children: <Widget>[
-            Expanded(
-              child: _Panel(
-                title: '套餐分布',
-                child: overview.planDistribution.isEmpty
-                    ? const Text('暂无数据')
-                    : Column(
-                        children: <Widget>[
-                          for (final plan in overview.planDistribution)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: Row(
-                                children: <Widget>[
-                                  SizedBox(
-                                    width: 96,
-                                    child: Text(
-                                      planLabel(plan.plan),
-                                      style: theme.textTheme.bodyMedium,
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: LinearProgressIndicator(
-                                      minHeight: 6,
-                                      value: overview.tenants == 0
-                                          ? 0
-                                          : plan.tenants / overview.tenants,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  SizedBox(
-                                    width: 40,
-                                    child: Text(
-                                      '${plan.tenants}',
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _Panel(
-                title: '活跃企业（近 7 天会话）',
-                child: overview.topTenants.isEmpty
-                    ? const Text('暂无数据')
-                    : Column(
-                        children: <Widget>[
-                          for (final tenant in overview.topTenants)
-                            ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                tenant.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: Text(
-                                '${tenant.slug} · ${tenant.agents} 坐席',
-                                style: theme.textTheme.labelSmall,
-                              ),
-                              trailing: Text(
-                                '${tenant.conversations7d}',
-                                style: theme.textTheme.titleSmall,
-                              ),
-                              onTap: () {
-                                controller
-                                    .selectSection(PlatformSection.tenants);
-                                controller.openTenant(tenant.tenantId);
-                              },
-                            ),
-                        ],
-                      ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        _Panel(
-          title: '待处理企业（当前已加载列表）',
-          child: () {
-            final pendingTenants = controller.tenants
-                .where((tenant) => tenant.openConversations > 0)
-                .toList();
-            if (pendingTenants.isEmpty) {
-              return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
-                  child: Text('暂无待处理企业'));
-            }
-            final currentPage = KsTablePagination.clampPage(
-                _pendingPage, pendingTenants.length, _pendingPageSize);
-            final pagedPending = KsTablePagination.slice(
-                pendingTenants, currentPage, _pendingPageSize);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: DataTable(columns: const [
-                      DataColumn(label: Text('企业名称')),
-                      DataColumn(label: Text('待处理会话'), numeric: true),
-                      DataColumn(label: Text('开通时间')),
-                      DataColumn(label: Text('套餐')),
-                      DataColumn(label: Text('状态')),
-                      DataColumn(label: Text('操作')),
-                    ], rows: [
-                      for (final tenant in pagedPending)
-                        DataRow(cells: [
-                          DataCell(Text(tenant.name)),
-                          DataCell(Text('${tenant.openConversations}')),
-                          DataCell(Text(fullTime(tenant.createdAt))),
-                          DataCell(Text(planLabel(tenant.plan))),
-                          DataCell(Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                  color: tenant.isSuspended
-                                      ? const Color(0xFFFFF2E5)
-                                      : const Color(0xFFE8F8ED),
-                                  borderRadius: BorderRadius.circular(10)),
-                              child: Text(tenantStatusLabel(tenant.status),
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: tenant.isSuspended
-                                          ? const Color(0xFFFF7D00)
-                                          : const Color(0xFF00B42A))))),
-                          DataCell(TextButton(
-                              onPressed: () {
-                                controller
-                                    .selectSection(PlatformSection.tenants);
-                                controller.openTenant(tenant.id);
-                              },
-                              child: const Text('查看'))),
-                        ]),
-                    ])),
-                KsTablePagination(
-                  total: pendingTenants.length,
-                  page: currentPage,
-                  pageSize: _pendingPageSize,
-                  onPageChanged: (next) => setState(() => _pendingPage = next),
-                  onPageSizeChanged: (nextSize) => setState(() {
-                    _pendingPageSize = nextSize;
-                    _pendingPage = 1;
-                  }),
-                ),
-              ],
-            );
-          }(),
-        ),
-        const SizedBox(height: 24),
-        _Panel(
-          title: '实例',
-          child: Wrap(
-            spacing: 24,
-            runSpacing: 8,
-            children: <Widget>[
-              _Metric(label: '实例 ID', value: overview.instance),
-              _Metric(label: 'AI', value: _aiStatusLabel(overview.aiProvider)),
-              _Metric(
-                label: '服务器时间',
-                value: fullTime(overview.serverTime),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// The tenant list plus whichever detail is open.
 class _TenantsSection extends StatelessWidget {
   const _TenantsSection({required this.controller});
@@ -557,14 +342,21 @@ class _TenantsSection extends StatelessWidget {
     final wide = MediaQuery.sizeOf(context).width >= 1100;
     final list = TenantTable(
       tenants: controller.tenants,
+      total: controller.tenantTotal,
+      page: controller.tenantPage,
+      pageSize: controller.tenantPageSize,
+      status: controller.tenantStatus,
       query: controller.tenantQuery,
       onQueryChanged: controller.searchTenants,
+      onStatusChanged: (next) => unawaited(controller.setTenantStatus(next)),
+      onPageChanged: (next) => unawaited(controller.setTenantPage(next)),
+      onPageSizeChanged: (nextSize) =>
+          unawaited(controller.setTenantPageSize(nextSize)),
       selectedId: detail?.id ?? '',
       onOpen: (tenant) => controller.openTenant(tenant.id),
       onRefresh: controller.refreshTenants,
       onAssignPlan:
           controller.busy ? null : (tenant) => _assignPlan(context, tenant.id),
-      onLoadMore: controller.hasMoreTenants ? controller.loadMoreTenants : null,
     );
 
     final listPane = Column(
@@ -1113,21 +905,6 @@ class _Panel extends StatelessWidget {
   }
 }
 
-/// 页面只区分 AI 开没开。接口里若仍带着厂商或模型名，这里也不原样展示。
-String _aiStatusLabel(String raw) {
-  switch (raw.trim()) {
-    case '':
-    case 'none':
-    case 'disabled':
-    case 'off':
-    case '未配置':
-    case '未启用':
-      return '未配置';
-    default:
-      return '已启用';
-  }
-}
-
 class _Metric extends StatelessWidget {
   const _Metric({required this.label, required this.value});
 
@@ -1200,6 +977,7 @@ class _PlatformTopBar extends StatelessWidget {
   const _PlatformTopBar({
     required this.controller,
     required this.noticeHub,
+    required this.noticeBellKey,
     required this.section,
     required this.title,
     required this.server,
@@ -1214,6 +992,7 @@ class _PlatformTopBar extends StatelessWidget {
 
   final PlatformController controller;
   final NoticeHubController noticeHub;
+  final GlobalKey<_PlatformNoticeBellState> noticeBellKey;
   final PlatformSection section;
   final String title;
   final String server;
@@ -1230,24 +1009,30 @@ class _PlatformTopBar extends StatelessWidget {
     final descriptions = <PlatformSection, String>{
       PlatformSection.overview: AppLocale.tr('查看企业服务、平台用量与近期运营动态', 'Inspect tenant workspaces, usage, and platform activity'),
       PlatformSection.tenants: AppLocale.tr('管理企业工作空间、客服账号与服务状态', 'Manage tenant workspaces, agent seats, and service status'),
+      PlatformSection.revenue: AppLocale.tr('查看全平台实收趋势、套餐占比、试用转化率与全量订单', 'Track platform revenue, plan mix, trial conversion, and orders'),
       PlatformSection.plans: AppLocale.tr('查看企业套餐、可用额度与服务期限', 'Manage tenant plans, quotas, and expirations'),
       PlatformSection.history: AppLocale.tr('追溯平台操作、额度变更与调整原因', 'Audit platform operations and quota changes'),
-      PlatformSection.about: AppLocale.tr('管理服务配置、智能服务与账号安全', 'Configure service settings, AI, and security'),
+      PlatformSection.auditAnalytics: AppLocale.tr('分析跨租户安全风控拦截、登录认证与异常日志', 'Analyze security blocks, logins, and anomalies'),
+      PlatformSection.about: AppLocale.tr('管理服务配置、智能服务、账号安全与系统公告', 'Configure service settings, AI, security, and announcements'),
       PlatformSection.account: AppLocale.tr('管理平台管理员资料与登录安全', 'Manage platform administrator profile and security'),
     };
     const icons = <PlatformSection, IconData>{
       PlatformSection.overview: Icons.dashboard_outlined,
       PlatformSection.tenants: Icons.apartment_outlined,
+      PlatformSection.revenue: Icons.payments_outlined,
       PlatformSection.plans: Icons.workspace_premium_outlined,
       PlatformSection.history: Icons.receipt_long_outlined,
+      PlatformSection.auditAnalytics: Icons.analytics_outlined,
       PlatformSection.about: Icons.settings_outlined,
       PlatformSection.account: Icons.security_outlined,
     };
     const palettes = <PlatformSection, KeenChatIconPalette>{
       PlatformSection.overview: KeenChatIconPalettes.overview,
       PlatformSection.tenants: KeenChatIconPalettes.enterprise,
+      PlatformSection.revenue: KeenChatIconPalettes.analytics,
       PlatformSection.plans: KeenChatIconPalettes.knowledge,
       PlatformSection.history: KeenChatIconPalettes.analytics,
+      PlatformSection.auditAnalytics: KeenChatIconPalettes.analytics,
       PlatformSection.about: KeenChatIconPalettes.settings,
       PlatformSection.account: KeenChatIconPalettes.inbox,
     };
@@ -1325,6 +1110,7 @@ class _PlatformTopBar extends StatelessWidget {
                 onPressed: busy ? null : onRefresh,
               ),
               _PlatformNoticeBell(
+                key: noticeBellKey,
                 controller: controller,
                 noticeHub: noticeHub,
               ),
@@ -1409,14 +1195,14 @@ class _PlatformSettingsState extends State<_PlatformSettings> {
   @override
   void initState() {
     super.initState();
-    _selected = widget.index.clamp(0, 2);
+    _selected = widget.index.clamp(0, 3);
   }
 
   @override
   void didUpdateWidget(covariant _PlatformSettings oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.index != widget.index) {
-      _selected = widget.index.clamp(0, 2);
+      _selected = widget.index.clamp(0, 3);
     }
   }
 
@@ -1495,22 +1281,36 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
   final _linkUrlCtrl = TextEditingController(text: '/console/?surface=agent');
   final _linkTextCtrl = TextEditingController(text: '立即免费试用 ›');
   List<Map<String, dynamic>> _items = const [];
+  int _page = 1;
+  int _pageSize = 10;
+  int _lastRefreshTick = 0;
   bool _loading = false;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
+    _lastRefreshTick = widget.controller.refreshTick;
+    widget.controller.addListener(_onControllerChanged);
     _load();
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
     _titleCtrl.dispose();
     _contentCtrl.dispose();
     _linkUrlCtrl.dispose();
     _linkTextCtrl.dispose();
     super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (!mounted) return;
+    if (widget.controller.refreshTick != _lastRefreshTick) {
+      _lastRefreshTick = widget.controller.refreshTick;
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -1585,37 +1385,75 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
         const SizedBox(height: 14),
         if (_loading)
           const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
-        else
-          ..._items.map((a) {
-            final id = '${a['id'] ?? ''}';
-            final enabled = a['enabled'] == true;
-            return Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: ListTile(
-                title: Text('${a['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('${a['content'] ?? ''}'),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Switch(
-                      value: enabled,
-                      onChanged: (v) async {
-                        await widget.controller.api.toggleAnnouncement(id, v);
-                        await _load();
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () async {
-                        await widget.controller.api.deleteAnnouncement(id);
-                        await _load();
-                      },
-                    ),
-                  ],
-                ),
+        else ...[
+          if (_items.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: Text('暂无系统公告')),
               ),
-            );
-          }),
+            )
+          else ...() {
+            final currentPage =
+                KsTablePagination.clampPage(_page, _items.length, _pageSize);
+            final paged =
+                KsTablePagination.slice(_items, currentPage, _pageSize);
+            return <Widget>[
+              for (final a in paged)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    title: Text('${a['title'] ?? ''}',
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 4),
+                        Text('${a['content'] ?? ''}'),
+                        const SizedBox(height: 4),
+                        Text(
+                          '发布/更新时间：${beijingTimeFromRaw(a['updatedAt'])}（北京时间）',
+                          style: const TextStyle(
+                              fontSize: 11.5, color: Color(0xFF64748B)),
+                        ),
+                      ],
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Switch(
+                          value: a['enabled'] == true,
+                          onChanged: (v) async {
+                            await widget.controller.api
+                                .toggleAnnouncement('${a['id'] ?? ''}', v);
+                            await _load();
+                          },
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () async {
+                            await widget.controller.api
+                                .deleteAnnouncement('${a['id'] ?? ''}');
+                            await _load();
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              KsTablePagination(
+                total: _items.length,
+                page: currentPage,
+                pageSize: _pageSize,
+                onPageChanged: (next) => setState(() => _page = next),
+                onPageSizeChanged: (nextSize) => setState(() {
+                  _pageSize = nextSize;
+                  _page = 1;
+                }),
+              ),
+            ];
+          }(),
+        ],
       ],
     );
   }
@@ -1629,15 +1467,60 @@ enum _PlatformNoticeCategory {
   info,
 }
 
+/// 将后端审计英文动作码转换为纯中文业务标题，禁止在界面直接暴露原始动作码。
+String _humanizePlatformAction(String rawAction) {
+  final a = rawAction.trim().toLowerCase();
+  return switch (a) {
+    'checkout.created' => '新建订阅收银订单',
+    'checkout.paid' => '订阅订单已支付到账',
+    'agent.sso_signup' => '一键授权注册新租户',
+    'tenant.self_signup' => '邮箱自助注册新租户',
+    'tenant.create' => '超管后台新建企业租户',
+    'tenant.update' => '企业资料或配置变更',
+    'tenant.owner_reset' => '重置企业管理员密码',
+    'tenant.telegram.update' => '更新企业 Telegram 客服配置',
+    'quota.adjust' || 'quota.set' => '调整企业服务套餐与额度',
+    'quota.add' => '一次性追加企业服务额度',
+    'webhook.failed' => 'Webhook 回调投递失败',
+    'signup.rate_limited' => '高频注册限流拦截',
+    'signup.invalid_email' => '无效或测试邮箱注册拦截',
+    'turnstile.blocked' => '人机校验拦截异常请求',
+    'platform.sso_login' => '平台超管登录控制台',
+    'platform.sso_forbidden' => '非白名单账号访问超管台被拒',
+    'agent.sso_login' || 'agent.login' => '坐席登录工作台',
+    'agent.login_failed' => '坐席登录校验失败',
+    _ => a.contains('checkout') || a.contains('order') || a.contains('renew')
+        ? '订阅订单状态更新'
+        : a.contains('signup') || a.contains('tenant')
+            ? '企业租户状态变更'
+            : a.contains('quota')
+                ? '企业服务额度变更'
+                : a.contains('webhook')
+                    ? 'Webhook 投递动态'
+                    : a.contains('login') || a.contains('sso')
+                        ? '账号登录认证动态'
+                        : a.contains('rate_limited') ||
+                                a.contains('blocked') ||
+                                a.contains('forbidden')
+                            ? '安全风控拦截告警'
+                            : a.contains('failed') || a.contains('error')
+                                ? '系统异常告警'
+                                : '平台运营操作记录',
+  };
+}
+
 /// 平台超管通知中心单条消息与审计日志记录。
 class _PlatformNoticeItem {
   _PlatformNoticeItem({
     required this.id,
     required this.category,
     required this.soundLevel,
+    required this.rawAction,
     required this.title,
     required this.summary,
+    required this.tenantId,
     required this.tenantLabel,
+    required this.actorLabel,
     required this.sourceIp,
     required this.createdAtText,
     this.read = false,
@@ -1646,9 +1529,12 @@ class _PlatformNoticeItem {
   final String id;
   final _PlatformNoticeCategory category;
   final String soundLevel;
+  final String rawAction;
   final String title;
   final String summary;
+  final String tenantId;
   final String tenantLabel;
+  final String actorLabel;
   final String sourceIp;
   final String createdAtText;
   bool read;
@@ -1658,8 +1544,10 @@ class _PlatformNoticeItem {
 ///
 /// 每 15 秒静默轮询 `/api/v1/platform/audit-analytics?days=1`，首轮仅建立基线不触发声音与浮窗，
 /// 后续增量事件按订阅订单、新租户、风控错误分级推入 [NoticeHubController] 并播放对应 Web Audio 提示音。
+/// 已读集合与声音开关通过 [SharedPreferences] 持久化，刷新网页后保留未读计数与静音状态。
 class _PlatformNoticeBell extends StatefulWidget {
   const _PlatformNoticeBell({
+    super.key,
     required this.controller,
     required this.noticeHub,
   });
@@ -1674,12 +1562,19 @@ class _PlatformNoticeBell extends StatefulWidget {
 class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
   static const Duration _pollInterval = Duration(seconds: 15);
   static const int _maxEntries = 80;
+  static const int _maxPersistedReadIds = 400;
+  static const String _prefReadIdsKey = 'keenchat.platform_notice.read_ids';
+  static const String _prefSoundKey = 'keenchat.platform_notice.sound_enabled';
+  static const String _prefInitKey = 'keenchat.platform_notice.initialized';
 
   Timer? _timer;
   bool _polling = false;
   bool _bootstrapped = false;
+  bool _prefsLoaded = false;
+  bool _wasInitializedBefore = false;
   bool _soundEnabled = true;
   final Set<String> _seenIds = <String>{};
+  final Set<String> _readIds = <String>{};
   final List<_PlatformNoticeItem> _items = <_PlatformNoticeItem>[];
 
   int get _unreadCount => _items.where((e) => !e.read).length;
@@ -1687,14 +1582,68 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
   @override
   void initState() {
     super.initState();
-    _poll();
-    _timer = Timer.periodic(_pollInterval, (_) => _poll());
+    _initAndStartPolling();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _initAndStartPolling() async {
+    await _loadPrefs();
+    if (!mounted) return;
+    await _poll();
+    if (!mounted) return;
+    _timer = Timer.periodic(_pollInterval, (_) => _poll());
+  }
+
+  Future<void> _loadPrefs() async {
+    if (_prefsLoaded) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _soundEnabled = prefs.getBool(_prefSoundKey) ?? true;
+      _wasInitializedBefore = prefs.getBool(_prefInitKey) ?? false;
+      final savedIds = prefs.getStringList(_prefReadIdsKey) ?? const <String>[];
+      _readIds.addAll(savedIds);
+    } catch (_) {
+      // 无本地存储环境（如部分单测）时静默降级为内存态。
+    }
+    _prefsLoaded = true;
+  }
+
+  Future<void> _persistReadIds() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = _readIds.toList();
+      final trimmed = list.length > _maxPersistedReadIds
+          ? list.sublist(list.length - _maxPersistedReadIds)
+          : list;
+      await prefs.setStringList(_prefReadIdsKey, trimmed);
+      await prefs.setBool(_prefInitKey, true);
+    } catch (_) {}
+  }
+
+  Future<void> _persistSoundEnabled(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefSoundKey, value);
+    } catch (_) {}
+  }
+
+  /// 供右下角悬浮通知卡片点击回调调用：根据通知 ID 打开对应详情弹窗。
+  Future<void> openByNoticeId(String noticeId) async {
+    if (!mounted) return;
+    final cleanId = noticeId.startsWith('plat-')
+        ? noticeId.substring('plat-'.length)
+        : noticeId;
+    final idx = _items.indexWhere((e) => e.id == cleanId);
+    if (idx >= 0) {
+      await _openDetailDialog(_items[idx]);
+      return;
+    }
+    await _openDialog();
   }
 
   _PlatformNoticeCategory _classifyItem(Map<String, dynamic> raw) {
@@ -1742,12 +1691,8 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
     return 'INFO';
   }
 
-  String _formatCreatedAt(dynamic value) {
-    final dt = DateTime.tryParse('${value ?? ''}')?.toLocal();
-    if (dt == null) return '';
-    String pad(int n) => n.toString().padLeft(2, '0');
-    return '${pad(dt.month)}-${pad(dt.day)} ${pad(dt.hour)}:${pad(dt.minute)}:${pad(dt.second)}';
-  }
+  String _formatCreatedAt(dynamic value) =>
+      beijingTimeFromRaw(value, fallback: '');
 
   _PlatformNoticeItem _toNoticeItem(
     Map<String, dynamic> raw, {
@@ -1756,29 +1701,161 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
     final cat = _classifyItem(raw);
     final level = _resolveSoundLevel(cat, raw);
     final action = '${raw['action'] ?? ''}'.trim();
+    final cnAction = _humanizePlatformAction(action);
     final summary = '${raw['summary'] ?? ''}'.trim();
+    final tenantId = '${raw['tenantId'] ?? ''}'.trim();
     final tenantName = '${raw['tenantName'] ?? ''}'.trim();
     final actorLabel = '${raw['actorLabel'] ?? ''}'.trim();
     final ip = '${raw['ip'] ?? ''}'.trim();
     final title = switch (cat) {
-      _PlatformNoticeCategory.order =>
-        action.isNotEmpty ? '订阅订单 · $action' : '订阅订单动态',
+      _PlatformNoticeCategory.order => '订阅订单 · $cnAction',
       _PlatformNoticeCategory.tenant =>
-        tenantName.isNotEmpty ? '新租户入驻 · $tenantName' : '新租户动态',
+        tenantName.isNotEmpty ? '$cnAction · $tenantName' : cnAction,
       _PlatformNoticeCategory.risk =>
-        level == 'ERROR' ? '异常告警 · $action' : '风控预警 · $action',
-      _PlatformNoticeCategory.info => action.isNotEmpty ? action : '平台操作日志',
+        level == 'ERROR' ? '异常告警 · $cnAction' : '风控预警 · $cnAction',
+      _PlatformNoticeCategory.info => cnAction,
     };
     return _PlatformNoticeItem(
       id: '${raw['id'] ?? ''}',
       category: cat,
       soundLevel: level,
+      rawAction: action,
       title: title,
-      summary: summary.isNotEmpty ? summary : (actorLabel.isNotEmpty ? actorLabel : '平台审计记录'),
-      tenantLabel: tenantName.isNotEmpty ? tenantName : actorLabel,
+      summary: summary.isNotEmpty
+          ? summary
+          : (actorLabel.isNotEmpty ? actorLabel : '平台审计记录'),
+      tenantId: tenantId,
+      tenantLabel: tenantName.isNotEmpty ? tenantName : '平台全局',
+      actorLabel: actorLabel.isNotEmpty ? actorLabel : '系统自动触发',
       sourceIp: ip,
       createdAtText: _formatCreatedAt(raw['createdAt']),
       read: read,
+    );
+  }
+
+  /// 根据通知类别确定「直达对应页面」的跳转目标栏目与按钮文案。
+  (PlatformSection, String) _resolveTargetSection(_PlatformNoticeItem item) {
+    final raw = item.rawAction.toLowerCase();
+    if (item.category == _PlatformNoticeCategory.order) {
+      return (PlatformSection.revenue, '前往营收与订单');
+    }
+    if (item.category == _PlatformNoticeCategory.tenant) {
+      return (PlatformSection.tenants, '前往企业与账号');
+    }
+    if (raw.contains('quota')) {
+      return (PlatformSection.history, '前往操作记录');
+    }
+    return (PlatformSection.auditAnalytics, '前往日志分析');
+  }
+
+  /// 展示单条平台通知的完整详情弹窗，支持直达对应业务页面。
+  Future<void> _openDetailDialog(_PlatformNoticeItem item) async {
+    if (!item.read) {
+      setState(() {
+        item.read = true;
+        _readIds.add(item.id);
+      });
+      unawaited(_persistReadIds());
+    }
+    if (!mounted) return;
+    final (targetSection, actionLabel) = _resolveTargetSection(item);
+    final categoryLabel = switch (item.category) {
+      _PlatformNoticeCategory.order => '订阅订单',
+      _PlatformNoticeCategory.tenant => '新租户入驻',
+      _PlatformNoticeCategory.risk =>
+        item.soundLevel == 'ERROR' ? '系统异常告警' : '风控预警',
+      _PlatformNoticeCategory.info => '平台操作动态',
+    };
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => LuminousDialog(
+        title: item.title,
+        subtitle: '$categoryLabel · ${item.createdAtText}（北京时间）',
+        asset3d: KeenChat3dAsset.bellNotify,
+        width: 520,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _detailRow('所属企业', item.tenantLabel),
+            _detailRow('操作人', item.actorLabel),
+            _detailRow('来源 IP', item.sourceIp.isEmpty ? '—' : item.sourceIp),
+            _detailRow('发生时间', '${item.createdAtText}（北京时间）'),
+            const SizedBox(height: 12),
+            const Text(
+              '事件详情',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF475569),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: SelectableText(
+                item.summary,
+                style: const TextStyle(fontSize: 13, height: 1.55),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('关闭'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              widget.controller.selectSection(targetSection);
+              if (targetSection == PlatformSection.tenants &&
+                  item.tenantId.isNotEmpty) {
+                unawaited(widget.controller.openTenant(item.tenantId));
+              }
+            },
+            icon: const Icon(Icons.open_in_new_rounded, size: 16),
+            label: Text(actionLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 76,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: Color(0xFF64748B),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Expanded(
+            child: SelectableText(
+              value,
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF0F172A),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1796,12 +1873,20 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
           .toList();
 
       if (!_bootstrapped) {
+        final markInitialAsRead = !_wasInitializedBefore;
         for (final m in maps.take(_maxEntries)) {
           final id = '${m['id']}';
           _seenIds.add(id);
-          _items.add(_toNoticeItem(m, read: true));
+          if (markInitialAsRead) {
+            _readIds.add(id);
+          }
+          _items.add(_toNoticeItem(m, read: _readIds.contains(id)));
         }
         _bootstrapped = true;
+        if (markInitialAsRead) {
+          _wasInitializedBefore = true;
+          unawaited(_persistReadIds());
+        }
         if (mounted) setState(() {});
         return;
       }
@@ -1810,7 +1895,7 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
       for (final m in maps) {
         final id = '${m['id']}';
         if (_seenIds.add(id)) {
-          fresh.add(_toNoticeItem(m, read: false));
+          fresh.add(_toNoticeItem(m, read: _readIds.contains(id)));
         }
       }
       if (fresh.isEmpty) return;
@@ -1829,6 +1914,7 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
       }
       widget.noticeHub.show(NoticeItem(
         id: 'plat-${top.id}',
+        openId: top.id,
         kind: NoticeKind.card,
         groupKey: 'platform-${top.category.name}',
         kicker: switch (top.category) {
@@ -1950,6 +2036,7 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
                             value: _soundEnabled,
                             onChanged: (v) {
                               setState(() => _soundEnabled = v);
+                              unawaited(_persistSoundEnabled(v));
                               refresh(() {});
                             },
                           ),
@@ -1974,8 +2061,10 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
                                     setState(() {
                                       for (final item in _items) {
                                         item.read = true;
+                                        _readIds.add(item.id);
                                       }
                                     });
+                                    unawaited(_persistReadIds());
                                     refresh(() {});
                                   },
                             child: const Text('全部已读'),
@@ -2035,11 +2124,17 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
                               };
                               return InkWell(
                                 borderRadius: BorderRadius.circular(12),
-                                onTap: () {
+                                onTap: () async {
                                   if (!item.read) {
-                                    setState(() => item.read = true);
+                                    setState(() {
+                                      item.read = true;
+                                      _readIds.add(item.id);
+                                    });
+                                    unawaited(_persistReadIds());
                                     refresh(() {});
                                   }
+                                  Navigator.of(ctx).pop();
+                                  await _openDetailDialog(item);
                                 },
                                 child: Container(
                                   padding: const EdgeInsets.all(12),

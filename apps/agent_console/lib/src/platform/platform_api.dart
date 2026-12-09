@@ -73,17 +73,46 @@ class PlatformApi {
     return asString(admin['email']);
   }
 
-  Future<Map<String, dynamic>> quotas({String query = '', int offset = 0}) =>
+  /// 分页查询平台企业服务额度列表并返回全库真实总数。
+  Future<Map<String, dynamic>> quotas({
+    String query = '',
+    int limit = 10,
+    int offset = 0,
+  }) =>
       _send('GET', '/api/v1/platform/quotas',
-          query: {'q': query, 'offset': '$offset', 'limit': '100'});
+          query: {'q': query, 'offset': '$offset', 'limit': '$limit'});
   Future<Map<String, dynamic>> quota(String id) =>
       _send('GET', '/api/v1/platform/tenants/$id/quota');
   Future<Map<String, dynamic>> allocateQuota(
           String id, Map<String, dynamic> body) =>
       _send('POST', '/api/v1/platform/tenants/$id/quota', body: body);
-  Future<Map<String, dynamic>> quotaHistory({int offset = 0}) =>
+
+  /// 分页查询平台额度调整记录并返回全库真实总数。
+  Future<Map<String, dynamic>> quotaHistory({int limit = 10, int offset = 0}) =>
       _send('GET', '/api/v1/platform/quota-adjustments',
-          query: {'offset': '$offset'});
+          query: {'offset': '$offset', 'limit': '$limit'});
+
+  /// 获取全平台营收汇总、按日/按月实收趋势、套餐占比、注册渠道分布及跨租户分页订单表。
+  Future<Map<String, dynamic>> revenue({
+    int days = 30,
+    String status = 'ALL',
+    String plan = 'ALL',
+    String query = '',
+    int limit = 10,
+    int offset = 0,
+  }) =>
+      _send(
+        'GET',
+        '/api/v1/platform/revenue',
+        query: <String, String>{
+          'days': '$days',
+          'status': status,
+          'plan': plan,
+          if (query.trim().isNotEmpty) 'q': query.trim(),
+          'limit': '$limit',
+          'offset': '$offset',
+        },
+      );
 
   /// 获取平台安全与运营日志分析聚合数据（含 KPI、高频来源 IP、分类统计及明细）。
   ///
@@ -155,18 +184,38 @@ class PlatformApi {
     return PlatformOverview.fromJson(body);
   }
 
-  Future<List<TenantSummary>> tenants(
-      {String query = '', int limit = 100, int offset = 0}) async {
+  /// 分页查询平台企业租户列表并返回真实全库总数。
+  Future<TenantPageResult> tenantsPage({
+    String query = '',
+    String status = '',
+    int limit = 10,
+    int offset = 0,
+  }) async {
     final body = await _send(
       'GET',
       '/api/v1/platform/tenants',
       query: <String, String>{
         if (query.trim().isNotEmpty) 'q': query.trim(),
+        if (status.trim().isNotEmpty && status.trim().toUpperCase() != 'ALL')
+          'status': status.trim().toUpperCase(),
         'limit': '$limit',
         'offset': '$offset',
       },
     );
-    return asMapList(body['items']).map(TenantSummary.fromJson).toList();
+    final items = asMapList(body['items']).map(TenantSummary.fromJson).toList();
+    final total = body.containsKey('total') ? asInt(body['total']) : items.length;
+    return TenantPageResult(
+      items: items,
+      total: total,
+      limit: limit,
+      offset: offset,
+    );
+  }
+
+  Future<List<TenantSummary>> tenants(
+      {String query = '', int limit = 100, int offset = 0}) async {
+    final res = await tenantsPage(query: query, limit: limit, offset: offset);
+    return res.items;
   }
 
   Future<TenantDetail> tenant(String id) async {

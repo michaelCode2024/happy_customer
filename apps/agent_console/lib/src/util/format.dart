@@ -51,6 +51,32 @@ String fullTime(DateTime? value) {
   return '${value.month}月${value.day}日 ${clockTime(value)}';
 }
 
+/// 将任意时间戳转换为北京时间（UTC+8）完整格式 `YYYY-MM-DD HH:mm:ss`，空值返回 [fallback]。
+String beijingTime(DateTime? value, {String fallback = '—'}) {
+  if (value == null) {
+    return fallback;
+  }
+  final bj = value.toUtc().add(const Duration(hours: 8));
+  String pad(int n) => n.toString().padLeft(2, '0');
+  return '${bj.year}-${pad(bj.month)}-${pad(bj.day)} '
+      '${pad(bj.hour)}:${pad(bj.minute)}:${pad(bj.second)}';
+}
+
+/// 解析接口返回的原始时间值（支持 [DateTime] 或 ISO-8601 字符串）并格式化为完整北京时间 `YYYY-MM-DD HH:mm:ss`。
+String beijingTimeFromRaw(Object? raw, {String fallback = '—'}) {
+  if (raw == null) {
+    return fallback;
+  }
+  if (raw is DateTime) {
+    return beijingTime(raw, fallback: fallback);
+  }
+  final parsed = DateTime.tryParse(raw.toString().trim());
+  if (parsed == null) {
+    return fallback;
+  }
+  return beijingTime(parsed, fallback: fallback);
+}
+
 /// A day separator label above the first message of each day.
 String dayLabel(DateTime value, {DateTime? now}) {
   final reference = now ?? DateTime.now();
