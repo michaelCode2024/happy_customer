@@ -89,7 +89,7 @@ type conversationView struct {
 
 func (a *API) registerWidget(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/widget/bootstrap", a.limit(a.widgetRate, a.widgetBootstrap))
-	mux.HandleFunc("POST /api/v1/widget/conversations", a.requireWidget(a.createConversation))
+	mux.HandleFunc("POST /api/v1/widget/conversations", a.limit(a.widgetRate, a.requireWidget(a.createConversation)))
 	mux.HandleFunc("GET /api/v1/widget/conversations", a.requireWidget(a.listConversations))
 	mux.HandleFunc("GET /api/v1/widget/conversations/{id}", a.requireWidget(a.getConversation))
 	mux.HandleFunc("GET /api/v1/widget/conversations/{id}/messages", a.requireWidget(a.listMessages))
@@ -97,9 +97,9 @@ func (a *API) registerWidget(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/widget/conversations/{id}/read", a.requireWidget(a.markVisitorRead))
 	mux.HandleFunc("POST /api/v1/widget/conversations/{id}/delivered", a.requireWidget(a.markVisitorDelivered))
 	mux.HandleFunc("GET /api/v1/widget/conversations/{id}/search", a.requireWidget(a.searchVisitorMessages))
-	mux.HandleFunc("POST /api/v1/widget/conversations/{id}/typing", a.requireWidget(a.visitorTyping))
-	mux.HandleFunc("POST /api/v1/widget/conversations/{id}/rating", a.requireWidget(a.rateConversation))
-	mux.HandleFunc("POST /api/v1/widget/conversations/{id}/handoff", a.requireWidget(a.widgetHandoff))
+	mux.HandleFunc("POST /api/v1/widget/conversations/{id}/typing", a.limit(a.widgetRate, a.requireWidget(a.visitorTyping)))
+	mux.HandleFunc("POST /api/v1/widget/conversations/{id}/rating", a.limit(a.widgetRate, a.requireWidget(a.rateConversation)))
+	mux.HandleFunc("POST /api/v1/widget/conversations/{id}/handoff", a.limit(a.widgetRate, a.requireWidget(a.widgetHandoff)))
 
 	// Realtime. The visitor token travels in the query string because browsers
 	// cannot set headers on the WebSocket handshake.
@@ -121,6 +121,10 @@ type bootstrapRequest struct {
 // shouldHidePoweredBy 按租户当前有效订阅套餐判断是否隐藏访客端底部品牌标识。
 // 仅云托管年付（GROWTH）与私有化企业版（ENTERPRISE）享有白标免标识权益，免费体验与入门版默认展示裂变标识。
 func (a *API) shouldHidePoweredBy(ctx context.Context, tenantID uuid.UUID) bool {
+	cacheKey := policyCacheKey{db: a.db, kind: "hide_powered_by", a: tenantID}
+	if cached, ok := globalSocketPolicyCache.getBool(cacheKey); ok {
+		return cached
+	}
 	var whiteLabel bool
 	err := a.db.QueryRow(ctx, `
 		select status = 'ACTIVE'
@@ -132,6 +136,7 @@ func (a *API) shouldHidePoweredBy(ctx context.Context, tenantID uuid.UUID) bool 
 	if err != nil {
 		return false
 	}
+	globalSocketPolicyCache.setBool(cacheKey, whiteLabel, 15*time.Second)
 	return whiteLabel
 }
 
@@ -203,14 +208,26 @@ func (a *API) widgetBootstrap(w http.ResponseWriter, r *http.Request) {
 	if lang := strings.TrimSpace(r.Header.Get("Accept-Language")); lang != "" {
 		attrMap["acceptLang"] = lang
 	}
+	if len([]rune(in.DisplayName)) > 110 {
+		in.DisplayName = string([]rune(in.DisplayName)[:110])
+	}
+	if len([]rune(in.ExternalID)) > 150 {
+		in.ExternalID = string([]rune(in.ExternalID)[:150])
+	}
+	if len([]rune(in.Email)) > 190 {
+		in.Email = string([]rune(in.Email)[:190])
+	}
+	if len([]rune(in.Phone)) > 55 {
+		in.Phone = string([]rune(in.Phone)[:55])
+	}
+	if len([]rune(in.Locale)) > 18 {
+		in.Locale = string([]rune(in.Locale)[:18])
+	}
 	attributes, _ := json.Marshal(attrMap)
 	var visitorID uuid.UUID
 	var created bool
 	displayName := nullable(in.DisplayName)
 	if strings.TrimSpace(in.ExternalID) != "" {
-		// xmax = 0 is true only for a row this statement actually inserted, which
-		// is how the visitor.created webhook fires once per customer rather than
-		// on every page view that carries an external id.
 		err = a.db.QueryRow(r.Context(), `
 			insert into visitor(id, tenant_id, inbox_id, external_id, display_name, custom_attributes, last_seen_at)
 			values($1,$2,$3,$4,$5,$6, now())
@@ -231,18 +248,14 @@ func (a *API) widgetBootstrap(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "初始化访客失败")
 		return
 	}
-	// Contact details arrive as optional fields. They are written with their own
-	// statements rather than folded into the upsert: binding one placeholder both
-	// as a varchar column and inside a nullif with an untyped literal leaves
-	// PostgreSQL with two candidate types for it and it rejects the statement.
-	if value := strings.TrimSpace(in.Email); value != "" {
-		_, _ = a.db.Exec(r.Context(), `update visitor set email = $2 where id = $1`, visitorID, value)
-	}
-	if value := strings.TrimSpace(in.Phone); value != "" {
-		_, _ = a.db.Exec(r.Context(), `update visitor set phone = $2 where id = $1`, visitorID, value)
-	}
-	if value := strings.TrimSpace(in.Locale); value != "" {
-		_, _ = a.db.Exec(r.Context(), `update visitor set locale = $2 where id = $1`, visitorID, value)
+	if strings.TrimSpace(in.Email) != "" || strings.TrimSpace(in.Phone) != "" || strings.TrimSpace(in.Locale) != "" {
+		_, _ = a.db.Exec(r.Context(), `
+			update visitor
+			set email = coalesce(nullif($2, ''), email),
+			    phone = coalesce(nullif($3, ''), phone),
+			    locale = coalesce(nullif($4, ''), locale)
+			where id = $1`,
+			visitorID, strings.TrimSpace(in.Email), strings.TrimSpace(in.Phone), strings.TrimSpace(in.Locale))
 	}
 	if created {
 		// The event was declared in the webhook vocabulary and never emitted, so
@@ -310,6 +323,9 @@ func (a *API) createConversation(w http.ResponseWriter, r *http.Request, p auth.
 	if source != "WEB" && source != "H5" && source != "APP" && source != "PC" && source != "API" {
 		fail(w, 400, "source 只能是 WEB、H5、APP、PC 或 API")
 		return
+	}
+	if len([]rune(in.Subject)) > 190 {
+		in.Subject = string([]rune(in.Subject)[:190])
 	}
 	conversationID := uuid.New()
 	now := nowUTC()
@@ -637,6 +653,9 @@ func (a *API) rateConversation(w http.ResponseWriter, r *http.Request, p auth.Pr
 		return
 	}
 	comment := strings.TrimSpace(in.Comment)
+	if len([]rune(comment)) > 500 {
+		comment = string([]rune(comment)[:500])
+	}
 	// 同一会话重复提交只改原记录。日报按第一次计入，避免刷新后再点一次把平均分抬高。
 	inserted, err := a.db.Exec(r.Context(), `
 		insert into conversation_rating(conversation_id, tenant_id, score, comment)
@@ -713,6 +732,11 @@ func (a *API) attachRatings(ctx handlerContext, items []conversationView) {
 func (a *API) widgetHandoff(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	id, ok := a.visitorConversation(w, r, p)
 	if !ok {
+		return
+	}
+	var aiPaused bool
+	if a.db.QueryRow(r.Context(), `select ai_paused from conversation where id=$1`, id).Scan(&aiPaused) == nil && aiPaused {
+		respond(w, 200, map[string]any{"status": "OK"})
 		return
 	}
 	if _, _, err := a.completeHandoff(r.Context(), p.TenantID, id, ""); err != nil {

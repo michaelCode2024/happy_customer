@@ -12,7 +12,14 @@ import (
 // an independent restriction; buying a plan never grants an administrator role.
 func planFeatures(plan string) map[string]bool {
 	rank := map[string]int{"TRIAL": 0, "STARTER": 1, "GROWTH": 2, "ENTERPRISE": 3}[plan]
-	return map[string]bool{"groups": rank >= 1, "integrations": rank >= 1, "automation": rank >= 2, "channels": rank >= 2, "ai": rank >= 2, "identity": rank >= 3}
+	return map[string]bool{
+		"groups":       rank >= 1,
+		"integrations": rank >= 1,
+		"automation":   rank >= 2,
+		"channels":     rank >= 2,
+		"ai":           plan == "TRIAL" || rank >= 1,
+		"identity":     rank >= 3,
+	}
 }
 
 func (a *API) entitlementFeatures(r *http.Request, p auth.Principal) (string, map[string]bool, error) {

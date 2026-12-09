@@ -358,12 +358,29 @@ func (a *API) fulfillCheckoutOrder(ctx context.Context, mchOrderNo, orderNo, coi
 		return http.StatusOK, nil
 	}
 
+	var tenantExists bool
+	if err := tx.QueryRow(ctx, `select exists(select 1 from tenant where id = $1)`, tenantID).Scan(&tenantExists); err != nil {
+		return http.StatusInternalServerError, err
+	}
+	if !tenantExists {
+		a.logger.Warn("checkout webhook ignored: tenant not found", "tenantId", tenantID, "mchOrderNo", mchOrderNo)
+		_ = tx.Commit(ctx)
+		return http.StatusOK, nil
+	}
+
 	intervalExpr := fmt.Sprintf("%d months", months)
 	if _, err := tx.Exec(ctx, `
 		insert into tenant_subscription(tenant_id, plan, status, seat_limit, monthly_message_limit, monthly_ai_limit, service_starts_at, service_ends_at, updated_at)
 		values($1, $2, 'ACTIVE', $3, $4, $5, now(), now() + $6::interval + make_interval(days => $7), now())
 		on conflict (tenant_id) do update
-		   set plan = excluded.plan,
+		   set plan = case
+		                when tenant_subscription.status = 'ACTIVE'
+		                 and (tenant_subscription.service_ends_at is null or tenant_subscription.service_ends_at > now())
+		                 and (case tenant_subscription.plan when 'ENTERPRISE' then 3 when 'GROWTH' then 2 when 'STARTER' then 1 else 0 end)
+		                   > (case excluded.plan when 'ENTERPRISE' then 3 when 'GROWTH' then 2 when 'STARTER' then 1 else 0 end)
+		                then tenant_subscription.plan
+		                else excluded.plan
+		              end,
 		       status = 'ACTIVE',
 		       seat_limit = greatest(tenant_subscription.seat_limit, excluded.seat_limit),
 		       monthly_message_limit = greatest(tenant_subscription.monthly_message_limit, excluded.monthly_message_limit),

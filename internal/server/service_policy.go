@@ -58,7 +58,7 @@ func (a *API) checkMessageQuota(ctx context.Context, tx pgx.Tx, tenant uuid.UUID
 	return nil
 }
 
-const monthlyUsageSQL = `select (select count(*) from message where tenant_id=$1 and not is_private and message_type not in ('EVENT','SYSTEM','RATING') and created_at>=date_trunc('month',now())) + (select count(*) from chat_group_message m join chat_group g on g.id=m.group_id where g.tenant_id=$1 and m.created_at>=date_trunc('month',now()))`
+const monthlyUsageSQL = `select coalesce((select message_count from tenant_monthly_usage where tenant_id=$1 and month_key=to_char(date_trunc('month',now()),'YYYY-MM')), 0)`
 
 func (a *API) currentAgent(ctx context.Context, p auth.Principal) (auth.Principal, bool) {
 	var role string

@@ -1473,7 +1473,7 @@ func (a *API) integrationAgentID(ctx context.Context, tenantID uuid.UUID) *uuid.
 		insert into agent(id, tenant_id, email, display_name, password_hash, role, status, max_concurrent)
 		values($1,$2,'integration@tongyu.local','系统集成','!disabled','AGENT','DISABLED',0)
 		on conflict do nothing
-		returning id`, inserted).Scan(&id)
+		returning id`, inserted, tenantID).Scan(&id)
 	if err != nil {
 		if a.db.QueryRow(ctx, `select id from agent where tenant_id=$1 and email='integration@tongyu.local'`, tenantID).Scan(&id) != nil {
 			return nil
@@ -1492,7 +1492,7 @@ func (a *API) botAgentID(ctx context.Context, tenantID uuid.UUID) *uuid.UUID {
 	inserted := uuid.New()
 	_, err = a.db.Exec(ctx, `insert into agent(id, tenant_id, email, display_name, password_hash, role, status, max_concurrent)
 		values($1,$2,'bot@tongyu.local','AI 助手','!disabled', 'AGENT','DISABLED',0)
-		on conflict do nothing`, inserted)
+		on conflict do nothing`, inserted, tenantID)
 	if err != nil {
 		return nil
 	}

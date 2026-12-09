@@ -150,14 +150,18 @@ func verifyKitsprySSOAssertion(ssoToken, expectedOrigin string) (*ssoClaims, boo
 	return &claims, true
 }
 
+// isClaimAdmin 校验 SSO 声明是否为受信任平台管理员，必须同时命中本地邮箱白名单防止 JWT 声明伪造。
 func isClaimAdmin(claims *ssoClaims) bool {
 	if claims == nil {
+		return false
+	}
+	if !isAdminAllowedEmail(claims.Email) {
 		return false
 	}
 	if claims.IsAdmin != nil {
 		return *claims.IsAdmin
 	}
-	return isAdminAllowedEmail(claims.Email)
+	return true
 }
 
 // isAdminAllowedEmail 校验规范化邮箱是否命中非空环境变量 ADMIN_ALLOWED_EMAILS 白名单（支持逗号、分号及换行分隔）。
@@ -305,16 +309,6 @@ func (a *API) consoleSSOLogin(w http.ResponseWriter, r *http.Request) {
 		limit 1
 	`, claims.Email).Scan(&agentID, &tenantID, &agentEmail, &displayName, &avatarURL, &role, &mustChange, &tenantName, &tenantSlug)
 
-	if err != nil && isClaimAdmin(claims) {
-		err = a.db.QueryRow(r.Context(), `
-			select a.id, a.tenant_id, a.email, a.display_name, coalesce(a.avatar_url, ''), a.role, a.must_change_password, t.name, t.slug
-			from agent a
-			join tenant t on t.id = a.tenant_id
-			where a.status = 'ACTIVE' and t.status = 'ACTIVE' and a.email <> 'bot@tongyu.local'
-			order by (case when a.role = 'SUPERVISOR' then 0 else 1 end), t.created_at asc, a.created_at asc
-			limit 1
-		`).Scan(&agentID, &tenantID, &agentEmail, &displayName, &avatarURL, &role, &mustChange, &tenantName, &tenantSlug)
-	}
 	if err != nil {
 		// 外部新 Google 账号首次登录时自动开通 7 天免费体验企业与默认网站接入入口。
 		newlyProvisioned, provErr := a.provisionTrialTenant(r.Context(), trialProvisionInput{

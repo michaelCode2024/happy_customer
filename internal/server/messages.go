@@ -502,7 +502,7 @@ func (a *API) consoleSaveDraft(w http.ResponseWriter, r *http.Request, p auth.Pr
 // Trigram similarity is kept as a second path for typos and partial Latin words,
 // where it is genuinely useful.
 func (a *API) consoleSearchMessages(w http.ResponseWriter, r *http.Request, p auth.Principal) {
-	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	query := sanitizeNullBytes(strings.TrimSpace(r.URL.Query().Get("q")))
 	if query == "" {
 		fail(w, 400, "搜索关键词不能为空")
 		return
@@ -598,7 +598,7 @@ func (a *API) searchVisitorMessages(w http.ResponseWriter, r *http.Request, p au
 	if !ok {
 		return
 	}
-	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	query := sanitizeNullBytes(strings.TrimSpace(r.URL.Query().Get("q")))
 	if query == "" {
 		fail(w, 400, "搜索关键词不能为空")
 		return
@@ -680,7 +680,7 @@ func (a *API) consoleFindInConversation(w http.ResponseWriter, r *http.Request, 
 	if !ok {
 		return
 	}
-	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	query := sanitizeNullBytes(strings.TrimSpace(r.URL.Query().Get("q")))
 	if query == "" {
 		fail(w, 400, "搜索关键词不能为空")
 		return

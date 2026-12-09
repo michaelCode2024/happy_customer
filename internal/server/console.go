@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -236,21 +237,26 @@ func (a *API) consoleMe(w http.ResponseWriter, r *http.Request, p auth.Principal
 	})
 }
 
+var yearEndPromoTableOnce sync.Once
+
 // ensureYearEndTrialExtension 为非白名单存量 TRIAL（含已过期但未付费）租户幂等补发一次 2026-12 年末 7 天试用顺延。
 func (a *API) ensureYearEndTrialExtension(ctx context.Context, tenantID uuid.UUID, email string) {
 	if a.db == nil || tenantID == uuid.Nil || isAdminAllowedEmail(email) {
 		return
 	}
 	const promoCode = "2026-12"
-	_, err := a.db.Exec(ctx, `
-		CREATE TABLE IF NOT EXISTS tenant_promo_grant (
-			tenant_id UUID NOT NULL,
-			promo_code TEXT NOT NULL,
-			applied_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-			PRIMARY KEY (tenant_id, promo_code)
-		)
-	`)
-	if err != nil {
+	var ddlErr error
+	yearEndPromoTableOnce.Do(func() {
+		_, ddlErr = a.db.Exec(ctx, `
+			CREATE TABLE IF NOT EXISTS tenant_promo_grant (
+				tenant_id UUID NOT NULL,
+				promo_code TEXT NOT NULL,
+				applied_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+				PRIMARY KEY (tenant_id, promo_code)
+			)
+		`)
+	})
+	if ddlErr != nil {
 		return
 	}
 	var plan string
@@ -640,6 +646,9 @@ func (a *API) consoleSend(w http.ResponseWriter, r *http.Request, p auth.Princip
 			Content:         in.Content, Metadata: in.Metadata, Private: true, ReplyToID: replyTo,
 		})
 		if err != nil {
+			if failServiceError(w, err) {
+				return
+			}
 			fail(w, 500, "发送内部备注失败")
 			return
 		}

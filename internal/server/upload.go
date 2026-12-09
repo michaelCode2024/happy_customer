@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -72,20 +74,31 @@ func (a *API) upload(w http.ResponseWriter, r *http.Request) {
 		fail(w, 413, "文件超过大小限制")
 		return
 	}
-	contentType := header.Header.Get("Content-Type")
+	cleanName := strings.ReplaceAll(strings.TrimSpace(header.Filename), "\x00", "")
+	if len([]rune(cleanName)) > 200 {
+		cleanName = string([]rune(cleanName)[:200])
+	}
+	contentType := strings.ReplaceAll(strings.TrimSpace(strings.Split(header.Header.Get("Content-Type"), ";")[0]), "\x00", "")
 	if contentType == "" {
 		contentType = "application/octet-stream"
 	}
-	if !a.allowedUploadType(contentType, header.Filename) {
-		fail(w, 415, "不支持的文件类型："+contentType)
+	if len(contentType) > 140 {
+		contentType = contentType[:140]
+	}
+	sniffBuf := make([]byte, 512)
+	n, _ := io.ReadFull(file, sniffBuf)
+	sniffHead := sniffBuf[:n]
+	detectedType := strings.ToLower(strings.TrimSpace(strings.Split(http.DetectContentType(sniffHead), ";")[0]))
+	if !a.allowedDetectedUploadType(contentType, detectedType, cleanName) {
+		fail(w, 415, "不支持的文件类型或存在安全风险")
 		return
 	}
 
 	attachmentID := uuid.New()
-	key := storage.BuildKey(principal.TenantID.String(), parsedConversation.String(), attachmentID.String(), header.Filename)
-	body := io.Reader(file)
+	key := storage.BuildKey(principal.TenantID.String(), parsedConversation.String(), attachmentID.String(), cleanName)
+	body := io.MultiReader(bytes.NewReader(sniffHead), file)
 	if a.cfg.Upload.MaxBytes > 0 {
-		body = io.LimitReader(file, a.cfg.Upload.MaxBytes)
+		body = io.LimitReader(body, a.cfg.Upload.MaxBytes)
 	}
 	if err := a.store.Save(r.Context(), key, body, contentType); err != nil {
 		a.logger.Error("store upload failed", "error", err)
@@ -96,7 +109,7 @@ func (a *API) upload(w http.ResponseWriter, r *http.Request) {
 		insert into attachment(id, tenant_id, conversation_id, uploader_type, uploader_id, file_name, content_type, size_bytes, storage_key)
 		values($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
 		attachmentID, principal.TenantID, parsedConversation, principalKindToUploader(principal.Kind),
-		principalActorID(principal), header.Filename, contentType, header.Size, key)
+		principalActorID(principal), cleanName, contentType, header.Size, key)
 	if err != nil {
 		_ = a.store.Delete(r.Context(), key)
 		a.logger.Error("record attachment failed", "error", err)
@@ -104,7 +117,7 @@ func (a *API) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respond(w, 201, uploadResponse{
-		ID: attachmentID, FileName: header.Filename, ContentType: contentType, SizeBytes: header.Size,
+		ID: attachmentID, FileName: cleanName, ContentType: contentType, SizeBytes: header.Size,
 		URL: a.cfg.PublicBaseURL + a.cfg.Upload.PublicBasePath + "/" + attachmentID.String(),
 	})
 }
@@ -136,10 +149,30 @@ func (a *API) canUploadTo(r *http.Request, principal auth.Principal, conversatio
 	return false
 }
 
+// allowedDetectedUploadType 结合 HTTP 魔数嗅探结果与文件名安全策略，拦截可执行脚本及 HTML/SVG 同源 XSS 载荷。
+func (a *API) allowedDetectedUploadType(contentType, detectedType, fileName string) bool {
+	detectedType = strings.ToLower(strings.TrimSpace(strings.Split(detectedType, ";")[0]))
+	if detectedType == "text/html" || detectedType == "image/svg+xml" || strings.Contains(detectedType, "xml") {
+		return false
+	}
+	return a.allowedUploadType(contentType, fileName)
+}
+
+// allowedUploadType 校验声明 MIME 与扩展名安全性，拦截高危脚本及网页文件类型。
 func (a *API) allowedUploadType(contentType, fileName string) bool {
-	// 坐席要粘贴任意文件。空类型仍然拒绝，避免没有文件名的空请求落库。
 	contentType = strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
-	return contentType != "" && strings.TrimSpace(fileName) != ""
+	if contentType == "" || strings.TrimSpace(fileName) == "" {
+		return false
+	}
+	ext := strings.ToLower(filepath.Ext(fileName))
+	switch ext {
+	case ".html", ".htm", ".xhtml", ".svg", ".svgz", ".xml", ".js", ".mjs", ".cjs", ".swf", ".bat", ".cmd", ".sh", ".ps1":
+		return false
+	}
+	if contentType == "text/html" || contentType == "image/svg+xml" || contentType == "application/javascript" || contentType == "text/javascript" {
+		return false
+	}
+	return true
 }
 
 // downloadFile streams an attachment to a visitor or agent who can prove access.
@@ -181,6 +214,7 @@ func (a *API) downloadFile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Content-Length", itoa64(sizeBytes))
 	w.Header().Set("Content-Disposition", contentDisposition(fileName, contentType))
+	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'")
 	w.Header().Set("Cache-Control", "private, max-age=3600")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(200)
@@ -228,11 +262,20 @@ func (a *API) deleteUpload(w http.ResponseWriter, r *http.Request, p auth.Princi
 		fail(w, 400, "附件 ID 不合法")
 		return
 	}
+	var conversationID uuid.UUID
 	var storageKey string
-	err = a.db.QueryRow(r.Context(), `delete from attachment where id=$1 and tenant_id=$2 returning storage_key`,
-		id, p.TenantID).Scan(&storageKey)
+	err = a.db.QueryRow(r.Context(), `select conversation_id, storage_key from attachment where id=$1 and tenant_id=$2`,
+		id, p.TenantID).Scan(&conversationID, &storageKey)
 	if err != nil {
 		fail(w, 404, "附件不存在")
+		return
+	}
+	if p.Role != "SUPERVISOR" && p.Role != "ADMIN" && !a.agentCanHandle(r.Context(), p, conversationID) {
+		fail(w, 403, "无权删除该会话附件")
+		return
+	}
+	if _, err := a.db.Exec(r.Context(), `delete from attachment where id=$1 and tenant_id=$2`, id, p.TenantID); err != nil {
+		fail(w, 500, "删除附件失败")
 		return
 	}
 	_ = a.store.Delete(r.Context(), storageKey)
@@ -253,14 +296,17 @@ func principalActorID(p auth.Principal) any {
 	return nullableUUID(p.VisitorID)
 }
 
-// 聊天图片和音视频可直接预览，文档使用下载响应并保留中文文件名。
+// 仅白名单安全图片、音视频与 PDF 允许内联预览，文本及未知类型一律强制附件下载防同源 XSS。
 func contentDisposition(fileName, contentType string) string {
+	cleanType := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
 	disposition := "attachment"
-	inline := (strings.HasPrefix(contentType, "image/") && contentType != "image/svg+xml") ||
-		strings.HasPrefix(contentType, "audio/") ||
-		strings.HasPrefix(contentType, "video/") ||
-		strings.HasPrefix(contentType, "text/") ||
-		contentType == "application/pdf"
+	inline := cleanType == "image/png" ||
+		cleanType == "image/jpeg" ||
+		cleanType == "image/gif" ||
+		cleanType == "image/webp" ||
+		strings.HasPrefix(cleanType, "audio/") ||
+		strings.HasPrefix(cleanType, "video/") ||
+		cleanType == "application/pdf"
 	if inline {
 		disposition = "inline"
 	}

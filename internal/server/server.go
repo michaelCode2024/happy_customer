@@ -189,7 +189,31 @@ func (a *API) retentionLoop(ctx context.Context) {
 			if err := a.authn.DeleteExpiredSessions(ctx); err != nil && ctx.Err() == nil {
 				a.logger.Warn("session cleanup failed", "error", err)
 			}
+			a.cleanupOrphanAttachments(ctx)
 		}
+	}
+}
+
+// cleanupOrphanAttachments 清理超过 24 小时仍未绑定任何消息的孤儿附件记录及底层文件，防止恶意刷上传打满磁盘。
+func (a *API) cleanupOrphanAttachments(ctx context.Context) {
+	rows, err := a.db.Query(ctx, `
+		delete from attachment
+		where message_id is null and created_at < now() - interval '24 hours'
+		returning storage_key
+	`)
+	if err != nil {
+		return
+	}
+	var keys []string
+	for rows.Next() {
+		var key string
+		if rows.Scan(&key) == nil && key != "" {
+			keys = append(keys, key)
+		}
+	}
+	rows.Close()
+	for _, k := range keys {
+		_ = a.store.Delete(ctx, k)
 	}
 }
 
@@ -220,6 +244,11 @@ func (a *API) ready(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	if a.db.Ping(ctx) != nil {
 		fail(w, http.StatusServiceUnavailable, "database unavailable")
+		return
+	}
+	ip := extractClientIP(r)
+	if ip != "127.0.0.1" && ip != "::1" {
+		respond(w, 200, map[string]any{"status": "READY"})
 		return
 	}
 	respond(w, 200, map[string]any{

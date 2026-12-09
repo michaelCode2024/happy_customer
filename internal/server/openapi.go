@@ -376,10 +376,14 @@ func (a *API) openPostMessage(w http.ResponseWriter, r *http.Request, p apiKeyPr
 		Metadata:        metadata,
 	})
 	if err != nil {
-		a.logger.Error("open api message failed", "error", err)
 		if failServiceError(w, err) {
 			return
 		}
+		if strings.Contains(err.Error(), "不支持的消息类型") || strings.Contains(err.Error(), "消息内容不能为空") {
+			fail(w, 400, err.Error())
+			return
+		}
+		a.logger.Error("open api message failed", "error", err)
 		fail(w, 500, "发送消息失败："+err.Error())
 		return
 	}

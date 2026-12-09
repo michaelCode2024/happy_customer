@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,44 +36,62 @@ func normalizeAnnouncementDisplayMode(raw string) string {
 	}
 }
 
+var (
+	platformAnnTableOnce sync.Once
+	publicAnnCacheMu     sync.RWMutex
+	publicAnnCacheItems  []platformAnnouncement
+	publicAnnCacheExp    time.Time
+)
+
+func invalidatePublicAnnouncementsCache() {
+	publicAnnCacheMu.Lock()
+	publicAnnCacheExp = time.Time{}
+	publicAnnCacheItems = nil
+	publicAnnCacheMu.Unlock()
+}
+
 func (a *API) ensurePlatformAnnouncementsTable(ctx context.Context) error {
 	if a.db == nil {
 		return nil
 	}
-	_, err := a.db.Exec(ctx, `
-		CREATE TABLE IF NOT EXISTS platform_announcements (
-			id TEXT PRIMARY KEY,
-			title TEXT NOT NULL,
-			content TEXT NOT NULL,
-			level TEXT NOT NULL DEFAULT 'promo',
-			display_mode TEXT NOT NULL DEFAULT 'popup',
-			link_url TEXT NOT NULL DEFAULT '',
-			link_text TEXT NOT NULL DEFAULT '',
-			enabled BOOLEAN NOT NULL DEFAULT true,
-			updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-		)
-	`)
-	if err != nil {
-		return err
-	}
-	_, _ = a.db.Exec(ctx, `ALTER TABLE platform_announcements ADD COLUMN IF NOT EXISTS display_mode TEXT NOT NULL DEFAULT 'popup'`)
-	var count int
-	if err := a.db.QueryRow(ctx, `SELECT count(*) FROM platform_announcements`).Scan(&count); err == nil && count == 0 {
-		_, _ = a.db.Exec(ctx, `
-			INSERT INTO platform_announcements (id, title, content, level, display_mode, link_url, link_text, enabled)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, true)
-			ON CONFLICT (id) DO NOTHING
-		`,
-			"ann_yearend_trial",
-			"年末活动 · 至12月31日",
-			"新老商家同享 7 天全功能免费试用 · 云托管 29U/月 · 299U/年 · 私有部署 1,499U/年",
-			"promo",
-			"popup",
-			"/console/?surface=agent",
-			"立即免费试用 ›",
-		)
-	}
-	return nil
+	var initErr error
+	platformAnnTableOnce.Do(func() {
+		_, err := a.db.Exec(ctx, `
+			CREATE TABLE IF NOT EXISTS platform_announcements (
+				id TEXT PRIMARY KEY,
+				title TEXT NOT NULL,
+				content TEXT NOT NULL,
+				level TEXT NOT NULL DEFAULT 'promo',
+				display_mode TEXT NOT NULL DEFAULT 'popup',
+				link_url TEXT NOT NULL DEFAULT '',
+				link_text TEXT NOT NULL DEFAULT '',
+				enabled BOOLEAN NOT NULL DEFAULT true,
+				updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+			)
+		`)
+		if err != nil {
+			initErr = err
+			return
+		}
+		_, _ = a.db.Exec(ctx, `ALTER TABLE platform_announcements ADD COLUMN IF NOT EXISTS display_mode TEXT NOT NULL DEFAULT 'popup'`)
+		var count int
+		if err := a.db.QueryRow(ctx, `SELECT count(*) FROM platform_announcements`).Scan(&count); err == nil && count == 0 {
+			_, _ = a.db.Exec(ctx, `
+				INSERT INTO platform_announcements (id, title, content, level, display_mode, link_url, link_text, enabled)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, true)
+				ON CONFLICT (id) DO NOTHING
+			`,
+				"ann_yearend_trial",
+				"年末活动 · 至12月31日",
+				"新老商家同享 7 天全功能免费试用 · 云托管 29U/月 · 299U/年 · 私有部署 1,499U/年",
+				"promo",
+				"popup",
+				"/console/?surface=agent",
+				"立即免费试用 ›",
+			)
+		}
+	})
+	return initErr
 }
 
 func (a *API) listAnnouncementsFromDB(ctx context.Context, onlyEnabled bool) ([]platformAnnouncement, error) {
@@ -102,13 +121,28 @@ func (a *API) listAnnouncementsFromDB(ctx context.Context, onlyEnabled bool) ([]
 	return out, rows.Err()
 }
 
-// publicAnnouncements 返回 KeenChat 官网展示用的已启用系统公告列表（公开只读，禁缓存）。
+// publicAnnouncements 返回 KeenChat 官网展示用的已启用系统公告列表（带 30 秒内存短缓存，避免高频刷新直击数据库）。
 func (a *API) publicAnnouncements(w http.ResponseWriter, r *http.Request) {
+	now := time.Now()
+	publicAnnCacheMu.RLock()
+	if publicAnnCacheItems != nil && now.Before(publicAnnCacheExp) {
+		cached := publicAnnCacheItems
+		publicAnnCacheMu.RUnlock()
+		w.Header().Set("Cache-Control", "no-store")
+		respond(w, http.StatusOK, map[string]any{"items": cached})
+		return
+	}
+	publicAnnCacheMu.RUnlock()
+
 	items, err := a.listAnnouncementsFromDB(r.Context(), true)
 	if err != nil {
 		respond(w, http.StatusOK, map[string]any{"items": []platformAnnouncement{}})
 		return
 	}
+	publicAnnCacheMu.Lock()
+	publicAnnCacheItems = items
+	publicAnnCacheExp = now.Add(30 * time.Second)
+	publicAnnCacheMu.Unlock()
 	w.Header().Set("Cache-Control", "no-store")
 	respond(w, http.StatusOK, map[string]any{"items": items})
 }
@@ -179,6 +213,7 @@ func (a *API) platformAnnouncementsSave(w http.ResponseWriter, r *http.Request, 
 		failCode(w, http.StatusInternalServerError, "DB_ERROR", "保存公告失败")
 		return
 	}
+	invalidatePublicAnnouncementsCache()
 	respond(w, http.StatusOK, map[string]any{"ok": true, "id": id})
 }
 
@@ -205,6 +240,7 @@ func (a *API) platformAnnouncementsToggle(w http.ResponseWriter, r *http.Request
 		failCode(w, http.StatusInternalServerError, "DB_ERROR", "更新公告状态失败")
 		return
 	}
+	invalidatePublicAnnouncementsCache()
 	respond(w, http.StatusOK, map[string]any{"ok": true})
 }
 
@@ -224,5 +260,6 @@ func (a *API) platformAnnouncementsDelete(w http.ResponseWriter, r *http.Request
 		failCode(w, http.StatusInternalServerError, "DB_ERROR", "删除公告失败")
 		return
 	}
+	invalidatePublicAnnouncementsCache()
 	respond(w, http.StatusOK, map[string]any{"ok": true})
 }

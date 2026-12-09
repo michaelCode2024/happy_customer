@@ -69,6 +69,8 @@ func extractWidgetClientIP(r *http.Request) string {
 	return strings.TrimSpace(r.RemoteAddr)
 }
 
+var turnstileHTTPClient = &http.Client{Timeout: 10 * time.Second}
+
 // verifyTurnstileToken 向 Cloudflare Turnstile 校验一次性人机令牌，校验动作名与白名单域名，异常时默认拒绝。
 func (a *API) verifyTurnstileToken(ctx context.Context, r *http.Request, token, expectedAction string) error {
 	trimmed := strings.TrimSpace(token)
@@ -88,8 +90,7 @@ func (a *API) verifyTurnstileToken(ctx context.Context, r *http.Request, token, 
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
-	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Do(req)
+	resp, err := turnstileHTTPClient.Do(req)
 	if err != nil {
 		return err
 	}

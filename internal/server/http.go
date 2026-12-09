@@ -1,13 +1,16 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"github.com/google/uuid"
 	"html"
+	"io"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -61,18 +64,61 @@ func failCode(w http.ResponseWriter, status int, code, message string) {
 	respond(w, status, map[string]any{"status": status, "code": code, "message": message, "timestamp": time.Now().UTC()})
 }
 
+var uuidSegRE = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
+
+// decode 解析请求 JSON，剥离会导致 PostgreSQL UTF-8 报错的零字节 (\u0000)，并对开放/回调接口放行扩展字段。
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	if r.Body == nil {
 		fail(w, 400, "请求体不能为空")
 		return false
 	}
-	d := json.NewDecoder(r.Body)
-	d.DisallowUnknownFields()
+	raw, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+	if err != nil {
+		fail(w, 400, "读取请求体失败")
+		return false
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		fail(w, 400, "请求体不能为空")
+		return false
+	}
+	// 统一清除原始 0x00 与 JSON 转义 \u0000，防止 PostgreSQL SQLSTATE 22021 触发 500
+	cleaned := bytes.ReplaceAll(raw, []byte{0}, []byte{})
+	cleaned = bytes.ReplaceAll(cleaned, []byte(`\u0000`), []byte{})
+	cleaned = bytes.ReplaceAll(cleaned, []byte(`\U0000`), []byte{})
+
+	d := json.NewDecoder(bytes.NewReader(cleaned))
+	p := r.URL.Path
+	if !strings.HasPrefix(p, "/api/v1/open/") && !strings.HasPrefix(p, "/api/v1/webhooks/") {
+		d.DisallowUnknownFields()
+	}
 	if err := d.Decode(v); err != nil {
 		fail(w, 400, "请求 JSON 不合法："+err.Error())
 		return false
 	}
 	return true
+}
+
+// sanitizeNullBytes 移除字符串中的空字节，防止 SQL 查询触发 PostgreSQL UTF-8 编码错误。
+func sanitizeNullBytes(s string) string {
+	return strings.ReplaceAll(s, "\x00", "")
+}
+
+// normalizeAlertRoute 提取路由模板或归一化动态 UUID 段，防止扫描器变换路径击穿 500 告警节流。
+func normalizeAlertRoute(r *http.Request) string {
+	if r == nil {
+		return "/"
+	}
+	if pat := strings.TrimSpace(r.Pattern); pat != "" {
+		if idx := strings.Index(pat, " "); idx > 0 {
+			return strings.TrimSpace(pat[idx+1:])
+		}
+		return pat
+	}
+	path := strings.TrimSpace(r.URL.Path)
+	if path == "" {
+		return "/"
+	}
+	return uuidSegRE.ReplaceAllString(path, "{id}")
 }
 
 var (
@@ -106,18 +152,15 @@ func (a *API) notifyHTTP500Ops(r *http.Request, kind, detail string) {
 		return
 	}
 	method := strings.ToUpper(strings.TrimSpace(r.Method))
-	path := strings.TrimSpace(r.URL.Path)
-	if path == "" {
-		path = "/"
-	}
-	throttleKey := method + ":" + path
+	routePath := normalizeAlertRoute(r)
+	throttleKey := method + ":" + routePath
 	if !shouldNotifyHTTP500(throttleKey, time.Now().UTC()) {
 		return
 	}
 	clientIP := extractClientIP(r)
 	lines := []string{
 		"• <b>所属系统：</b>KeenChat AI 客服（<code>chat.kitspry.com</code>）",
-		fmt.Sprintf("• <b>异常接口：</b><code>%s %s</code>", html.EscapeString(method), html.EscapeString(path)),
+		fmt.Sprintf("• <b>异常接口：</b><code>%s %s</code>", html.EscapeString(method), html.EscapeString(routePath)),
 		fmt.Sprintf("• <b>异常类型：</b>%s", html.EscapeString(kind)),
 	}
 	if summary := telegram.SanitizeOpsText(detail, 260); summary != "" {
@@ -142,13 +185,16 @@ func (a *API) notifyHTTP500Ops(r *http.Request, kind, detail string) {
 // recoverMiddleware 捕获处理链内的运行时 Panic，输出标准 500 响应并节流推送 Telegram 告警。
 func (a *API) recoverMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rec, isRec := w.(*statusRecorder)
 		defer func() {
 			if v := recover(); v != nil {
 				if a.logger != nil {
 					a.logger.Error("request panic", "value", v, "method", r.Method, "path", r.URL.Path, "stack", string(debug.Stack()))
 				}
 				a.notifyHTTP500Ops(r, "运行时 Panic", fmt.Sprintf("%v", v))
-				fail(w, 500, "服务内部错误")
+				if !isRec || !rec.wroteHeader {
+					fail(w, 500, "服务内部错误")
+				}
 			}
 		}()
 		next.ServeHTTP(w, r)
@@ -209,7 +255,7 @@ func (a *API) metrics(next http.Handler) http.Handler {
 		elapsed := time.Since(started).Milliseconds()
 		httpRequestsTotal.Add(1)
 		httpDurationMsTotal.Add(uint64(elapsed))
-		if recorder.status >= http.StatusInternalServerError {
+		if recorder.status == http.StatusInternalServerError {
 			a.notifyHTTP500Ops(r, fmt.Sprintf("HTTP %d", recorder.status), "")
 		}
 		a.logger.Info("request",
@@ -223,11 +269,13 @@ func (a *API) metrics(next http.Handler) http.Handler {
 
 type statusRecorder struct {
 	http.ResponseWriter
-	status int
-	bytes  int
+	status      int
+	bytes       int
+	wroteHeader bool
 }
 
 func (s *statusRecorder) WriteHeader(status int) {
+	s.wroteHeader = true
 	s.status = status
 	s.ResponseWriter.WriteHeader(status)
 }

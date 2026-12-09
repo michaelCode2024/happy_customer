@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -29,6 +30,39 @@ type inbound struct {
 	Sequence       int64  `json:"sequence"`
 }
 
+var (
+	widgetWSIPMu     sync.Mutex
+	widgetWSIPCounts = map[string]int{}
+)
+
+const maxWidgetWSPerIP = 30
+
+func acquireWidgetWSIP(ip string) bool {
+	if ip == "" {
+		ip = "unknown"
+	}
+	widgetWSIPMu.Lock()
+	defer widgetWSIPMu.Unlock()
+	if widgetWSIPCounts[ip] >= maxWidgetWSPerIP {
+		return false
+	}
+	widgetWSIPCounts[ip]++
+	return true
+}
+
+func releaseWidgetWSIP(ip string) {
+	if ip == "" {
+		ip = "unknown"
+	}
+	widgetWSIPMu.Lock()
+	defer widgetWSIPMu.Unlock()
+	if n := widgetWSIPCounts[ip]; n <= 1 {
+		delete(widgetWSIPCounts, ip)
+	} else {
+		widgetWSIPCounts[ip] = n - 1
+	}
+}
+
 func (a *API) widgetSocket(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
 	if token == "" {
@@ -47,10 +81,17 @@ func (a *API) widgetSocket(w http.ResponseWriter, r *http.Request) {
 		fail(w, 401, "商城登录已失效")
 		return
 	}
-	conn, err := a.accept(r, w)
-	if err != nil {
+	clientIP := extractWidgetClientIP(r)
+	if !acquireWidgetWSIP(clientIP) {
+		failCode(w, 429, "WS_TOO_MANY_CONNECTIONS", "当前 IP 实时连接数过多，请稍后重试")
 		return
 	}
+	conn, err := a.accept(r, w)
+	if err != nil {
+		releaseWidgetWSIP(clientIP)
+		return
+	}
+	defer releaseWidgetWSIP(clientIP)
 	channels := []string{realtime.VisitorChannel(principal.VisitorID.String())}
 	// 订阅所在入口，才能收到坐席在线/离开，避免组件副标题卡在「离线」。
 	if principal.InboxID != uuid.Nil {

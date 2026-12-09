@@ -51,12 +51,6 @@ func main() {
 		logger.Error("http layer initialization failed", "error", err)
 		os.Exit(1)
 	}
-	// Backfill embeddings for existing knowledge entries (one-time operation).
-	if cfg.AI.EmbeddingProvider != "" && cfg.AI.APIKey != "" {
-		if err := api.BackfillEmbeddings(ctx, logger); err != nil {
-			logger.Warn("embedding backfill failed (non-fatal)", "error", err)
-		}
-	}
 	go api.Run(ctx)
 
 	httpServer := &http.Server{
@@ -64,6 +58,15 @@ func main() {
 		Handler:           api.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       75 * time.Second,
+	}
+
+	// 将知识库向量回填移至 HTTP 监听之后异步执行，避免启动阶段阻塞端口引发反代 502。
+	if cfg.AI.EmbeddingProvider != "" && cfg.AI.APIKey != "" {
+		go func() {
+			if err := api.BackfillEmbeddings(ctx, logger); err != nil {
+				logger.Warn("embedding backfill failed (non-fatal)", "error", err)
+			}
+		}()
 	}
 
 	go func() {

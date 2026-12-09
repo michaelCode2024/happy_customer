@@ -368,12 +368,15 @@ func (b *Bridge) VerifyAndHandleWebhook(w http.ResponseWriter, r *http.Request, 
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
-	if secret := strings.TrimSpace(creds.WebhookSecret); secret != "" {
-		got := r.Header.Get("X-Telegram-Bot-Api-Secret-Token")
-		if subtle.ConstantTimeCompare([]byte(got), []byte(secret)) != 1 {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
+	secret := strings.TrimSpace(creds.WebhookSecret)
+	if secret == "" {
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
+	got := r.Header.Get("X-Telegram-Bot-Api-Secret-Token")
+	if subtle.ConstantTimeCompare([]byte(got), []byte(secret)) != 1 {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
 	}
 	var upd tgUpdate
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&upd); err != nil {

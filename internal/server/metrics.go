@@ -22,6 +22,11 @@ func (a *API) registerMetrics(mux *http.ServeMux) {
 }
 
 func (a *API) prometheusMetrics(w http.ResponseWriter, r *http.Request) {
+	ip := extractClientIP(r)
+	if ip != "127.0.0.1" && ip != "::1" {
+		fail(w, http.StatusNotFound, "not found")
+		return
+	}
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	_, _ = fmt.Fprintf(w, "# HELP tongyu_http_requests_total Total HTTP requests handled.\n")
 	_, _ = fmt.Fprintf(w, "# TYPE tongyu_http_requests_total counter\n")

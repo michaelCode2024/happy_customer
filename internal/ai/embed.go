@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 )
 
 const embeddingDimension = 1536
@@ -33,7 +34,7 @@ func NewEmbeddingProvider(baseURL, apiKey, model string) *EmbeddingProvider {
 		baseURL: strings.TrimSuffix(baseURL, "/"),
 		apiKey:  apiKey,
 		model:   model,
-		client:  &http.Client{},
+		client:  &http.Client{Timeout: 15 * time.Second},
 	}
 }
 
