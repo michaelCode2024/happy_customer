@@ -165,9 +165,97 @@ class PlatformApi {
   }
 
   Future<Map<String, dynamic>> profile() => _send('GET', '/api/v1/platform/me');
+
+  /// 提交公开的平台管理员注册申请，写入待审批状态。
+  Future<Map<String, dynamic>> registerApply({
+    required String email,
+    required String displayName,
+    required String password,
+    String applyNote = '',
+  }) =>
+      _send(
+        'POST',
+        '/api/v1/platform/register-apply',
+        body: <String, dynamic>{
+          'email': email.trim(),
+          'displayName': displayName.trim(),
+          'password': password,
+          'applyNote': applyNote.trim(),
+        },
+        authorized: false,
+      );
+
+  /// 读取当前平台管理员完整个人中心档案。
+  Future<Map<String, dynamic>> accountProfile() =>
+      _send('GET', '/api/v1/platform/account/profile');
+
+  /// 读取当前平台管理员最近 10 条中文操作日志。
+  Future<List<Map<String, dynamic>>> accountMyLogs() async {
+    final body = await _send('GET', '/api/v1/platform/account/my-logs');
+    final raw = body['items'];
+    if (raw is List) {
+      return raw.map((e) => asMap(e)).toList();
+    }
+    return const [];
+  }
+
+  /// 设置或修改当前平台管理员独立登录密码。
   Future<void> changePassword(String current, String next) async {
-    await _send('POST', '/api/v1/platform/me/password',
+    await _send('POST', '/api/v1/platform/account/password',
         body: {'currentPassword': current, 'newPassword': next});
+  }
+
+  /// 查询全量平台管理员账号与待审批数量（仅超级管理员可用）。
+  Future<Map<String, dynamic>> listPlatformAdmins() =>
+      _send('GET', '/api/v1/platform/admins');
+
+  /// 由超级管理员直接创建已激活的平台管理员账号。
+  Future<Map<String, dynamic>> createPlatformAdmin({
+    required String email,
+    required String displayName,
+    required String password,
+    String role = 'ADMIN',
+  }) =>
+      _send('POST', '/api/v1/platform/admins/create', body: {
+        'email': email.trim(),
+        'displayName': displayName.trim(),
+        'password': password,
+        'role': role,
+      });
+
+  /// 审批待审核的平台管理员注册申请（approve 或 reject）。
+  Future<void> reviewPlatformAdmin({
+    required String id,
+    required String decision,
+    String role = 'ADMIN',
+  }) async {
+    await _send('POST', '/api/v1/platform/admins/review', body: {
+      'id': id,
+      'decision': decision,
+      'role': role,
+    });
+  }
+
+  /// 启用或停用指定平台管理员账号。
+  Future<void> updatePlatformAdminStatus({
+    required String id,
+    required String status,
+  }) async {
+    await _send('POST', '/api/v1/platform/admins/status', body: {
+      'id': id,
+      'status': status,
+    });
+  }
+
+  /// 由超级管理员重置指定平台管理员的登录密码。
+  Future<void> resetPlatformAdminPassword({
+    required String id,
+    required String newPassword,
+  }) async {
+    await _send('POST', '/api/v1/platform/admins/reset-password', body: {
+      'id': id,
+      'newPassword': newPassword,
+    });
   }
 
   /// Verifies a stored token by making the cheapest authenticated call.

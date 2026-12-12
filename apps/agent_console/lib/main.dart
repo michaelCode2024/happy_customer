@@ -461,8 +461,7 @@ class _Splash extends StatelessWidget {
                         ),
                       ),
                     ),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
+                    ClipOval(
                       child: Image.asset(
                         'assets/brand/keenchat_logo.png',
                         width: 76,

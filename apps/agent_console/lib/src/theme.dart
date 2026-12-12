@@ -48,8 +48,8 @@ class RelayTheme {
   static const Color listSelectedDark = Color(0xFF1E283D);
 
   /// 侧栏宽轨与折叠轨宽度。
-  static const double agentSidebarWidth = 204;
-  static const double agentRailWidth = 76;
+  static const double agentSidebarWidth = 244;
+  static const double agentRailWidth = 68;
   static const double platformRailWidth = 220;
   static const Color railBackgroundLight = Color(0xFFFFFFFF);
   static const Color railBorderLight = Color(0xFFE2E7FF);

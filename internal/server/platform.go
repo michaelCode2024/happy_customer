@@ -17,19 +17,27 @@ import (
 	"github.com/tongyu/tongyu/internal/telegram"
 )
 
-// registerPlatform 注册平台运营管理接口（租户开通、套餐额度管理与全局统计）。
-// 平台超管登录统一收口为 Google SSO 白名单认证，已停用账号密码登录与密码修改接口。
+// registerPlatform 注册平台运营管理接口（租户开通、套餐额度管理、账号审批与全局统计）。
 func (a *API) registerPlatform(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/platform/login", a.limit(a.loginRate, a.platformLogin))
+	mux.HandleFunc("POST /api/v1/platform/register-apply", a.limit(a.loginRate, a.platformRegisterApply))
 	mux.HandleFunc("POST /api/v1/platform/token", func(w http.ResponseWriter, r *http.Request) {
-		failCode(w, http.StatusGone, "SSO_ONLY", "平台运营台已收口为 Google 授权登录，已停用令牌口令登录")
+		failCode(w, http.StatusGone, "SSO_ONLY", "平台运营台已停用令牌口令登录，请使用账号密码或 Google 授权登录")
 	})
 
 	platform := a.requirePlatform
 	super := a.requireSuperAdmin
 	mux.HandleFunc("GET /api/v1/platform/me", platform(a.platformMe))
 	mux.HandleFunc("POST /api/v1/platform/logout", platform(a.platformLogout))
-	mux.HandleFunc("POST /api/v1/platform/me/password", a.limit(a.loginRate, a.platformPassword))
+	mux.HandleFunc("POST /api/v1/platform/me/password", a.limit(a.loginRate, platform(a.platformPassword)))
+	mux.HandleFunc("POST /api/v1/platform/account/password", a.limit(a.loginRate, platform(a.platformPassword)))
+	mux.HandleFunc("GET /api/v1/platform/account/profile", platform(a.platformAccountProfile))
+	mux.HandleFunc("GET /api/v1/platform/account/my-logs", platform(a.platformAccountMyLogs))
+	mux.HandleFunc("GET /api/v1/platform/admins", super(a.platformAdminsList))
+	mux.HandleFunc("POST /api/v1/platform/admins/create", super(a.platformAdminsCreate))
+	mux.HandleFunc("POST /api/v1/platform/admins/review", super(a.platformAdminsReview))
+	mux.HandleFunc("POST /api/v1/platform/admins/status", super(a.platformAdminsStatus))
+	mux.HandleFunc("POST /api/v1/platform/admins/reset-password", super(a.platformAdminsResetPassword))
 	mux.HandleFunc("GET /api/v1/platform/overview", platform(a.platformOverview))
 	mux.HandleFunc("GET /api/v1/platform/tenants", platform(a.platformTenants))
 	mux.HandleFunc("POST /api/v1/platform/tenants", super(a.platformCreateTenant))

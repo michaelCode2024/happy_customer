@@ -128,7 +128,7 @@ class _LoginShellState extends State<LoginShell> {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: const [LanguageSwitchButton()],
@@ -140,14 +140,14 @@ class _LoginShellState extends State<LoginShell> {
                         final wide = constraints.maxWidth >= 640;
                         return SingleChildScrollView(
                           padding: EdgeInsets.symmetric(
-                            horizontal: wide ? 24 : 18,
-                            vertical: wide ? 28 : 18,
+                            horizontal: wide ? 24 : 16,
+                            vertical: wide ? 12 : 10,
                           ),
                           child: Center(
                             child: ConstrainedBox(
                               constraints: BoxConstraints(
-                                maxWidth: 440,
-                                minHeight: (constraints.maxHeight - (wide ? 56 : 36))
+                                maxWidth: 432,
+                                minHeight: (constraints.maxHeight - (wide ? 24 : 20))
                                     .clamp(0.0, double.infinity),
                               ),
                               child: Column(
@@ -164,12 +164,12 @@ class _LoginShellState extends State<LoginShell> {
                                         widget.showGoogleSignInFooter,
                                     child: widget.child,
                                   ),
-                                  const SizedBox(height: 20),
+                                  const SizedBox(height: 12),
                                   Text(
                                     '© 2026 KitSpry Cloud · KeenChat AI 客服',
                                     style: TextStyle(
                                       fontFamily: 'SportsChinese',
-                                      fontSize: 12,
+                                      fontSize: 11.5,
                                       color: const Color(0xFF64748B).withOpacity(0.85),
                                     ),
                                   ),
@@ -234,7 +234,7 @@ class _KitSpryLoginCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 22),
+      padding: const EdgeInsets.fromLTRB(26, 20, 26, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

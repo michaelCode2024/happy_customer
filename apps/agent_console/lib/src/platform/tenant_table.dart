@@ -155,36 +155,40 @@ class _TenantTableState extends State<TenantTable> {
         const SizedBox(height: 4),
         if (widget.loading) const LinearProgressIndicator(minHeight: 2),
         Expanded(
-          child: tenants.isEmpty
-              ? Center(
-                  child: widget.loading
-                      ? const CircularProgressIndicator(strokeWidth: 2.5)
-                      : Text(
-                          widget.query.isEmpty
-                              ? '还没有企业'
-                              : '没有匹配「${widget.query}」的企业',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+          child: KsTableLoadingOverlay(
+            loading: widget.loading && tenants.isNotEmpty,
+            label: '正在刷新企业列表…',
+            child: tenants.isEmpty
+                ? Center(
+                    child: widget.loading
+                        ? const CircularProgressIndicator(strokeWidth: 2.5)
+                        : Text(
+                            widget.query.isEmpty
+                                ? '还没有企业'
+                                : '没有匹配「${widget.query}」的企业',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  itemCount: tenants.length,
-                  separatorBuilder: (context, index) =>
-                      const Divider(height: 1, indent: 16, endIndent: 16),
-                  itemBuilder: (context, index) {
-                    final tenant = tenants[index];
-                    return _TenantRow(
-                      tenant: tenant,
-                      selected: tenant.id == widget.selectedId,
-                      onTap: () => widget.onOpen(tenant),
-                      onAssignPlan: widget.onAssignPlan == null
-                          ? null
-                          : () => widget.onAssignPlan!(tenant),
-                    );
-                  },
-                ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    itemCount: tenants.length,
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                    itemBuilder: (context, index) {
+                      final tenant = tenants[index];
+                      return _TenantRow(
+                        tenant: tenant,
+                        selected: tenant.id == widget.selectedId,
+                        onTap: () => widget.onOpen(tenant),
+                        onAssignPlan: widget.onAssignPlan == null
+                            ? null
+                            : () => widget.onAssignPlan!(tenant),
+                      );
+                    },
+                  ),
+          ),
         ),
         KsTablePagination(
           total: widget.total,

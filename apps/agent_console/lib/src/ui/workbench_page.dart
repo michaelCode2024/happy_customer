@@ -700,14 +700,6 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           selectedIcon: Icons.domain_rounded,
           role: 'SUPERVISOR',
         ),
-      _SectionSpec(
-        id: 'settings',
-        section: WorkbenchSection.settings,
-        label: AppLocale.tr('我的账户', 'My Account'),
-        group: prefGroup,
-        icon: Icons.settings_outlined,
-        selectedIcon: Icons.settings,
-      ),
     ];
   }
 
@@ -1002,7 +994,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                 Expanded(
                     child: Column(children: [
                   Container(
-                      height: 52,
+                      height: 60,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surface,
@@ -1024,7 +1016,10 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                             child: Text('/',
                                 style: TextStyle(
                                     color: Color(0xFFBDC7D6), fontSize: 13))),
-                        Text(currentSpec.label,
+                        Text(
+                            _section == WorkbenchSection.settings
+                                ? AppLocale.tr('个人中心', 'Personal Center')
+                                : currentSpec.label,
                             style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,

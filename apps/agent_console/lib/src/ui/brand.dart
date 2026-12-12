@@ -101,13 +101,15 @@ class TongYuLogoMark extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: Image.asset(
-        'assets/brand/keenchat_logo.png',
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (_, __, ___) => CustomPaint(painter: _TongYuMarkPainter()),
+      child: ClipOval(
+        child: Image.asset(
+          'assets/brand/keenchat_logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.high,
+          errorBuilder: (_, __, ___) => CustomPaint(painter: _TongYuMarkPainter()),
+        ),
       ),
     );
   }
@@ -511,9 +513,9 @@ class ConsoleIconRail extends StatelessWidget {
     final targetWidth = isCollapsed
         ? RelayTheme.agentRailWidth
         : RelayTheme.agentSidebarWidth;
-    final surface = dark ? const Color(0xFF151922) : Colors.white;
-    final border = dark ? const Color(0xFF283142) : const Color(0xFFE7EAF6);
-    final activeBg = dark ? const Color(0xFF1F2740) : const Color(0xFFEEF0FF);
+    final surface = dark ? const Color(0xFF151922) : const Color(0xFFF6F7FC);
+    final border = dark ? const Color(0xFF283142) : const Color(0xFFE5E9F5);
+    final activeBg = dark ? const Color(0xFF1F2740) : Colors.white;
     final primary = dark ? const Color(0xFF8B84FF) : RelayTheme.indigo;
 
     return AnimatedContainer(
@@ -523,15 +525,6 @@ class ConsoleIconRail extends StatelessWidget {
       decoration: BoxDecoration(
         color: surface,
         border: Border(right: BorderSide(color: border)),
-        boxShadow: dark
-            ? null
-            : [
-                BoxShadow(
-                  color: const Color(0xFF131B2E).withAlpha(8),
-                  blurRadius: 18,
-                  offset: const Offset(2, 0),
-                ),
-              ],
       ),
       child: SafeArea(
         child: Column(
@@ -539,52 +532,56 @@ class ConsoleIconRail extends StatelessWidget {
           children: [
             _buildBrandHeader(context, dark, isCollapsed, border),
             Expanded(
-              child: ListView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isCollapsed ? 8 : 10,
-                  vertical: 6,
-                ),
-                children: [
-                  for (var i = 0; i < items.length; i++) ...[
-                    if (!isCollapsed &&
-                        items[i].group.isNotEmpty &&
-                        (i == 0 || items[i].group != items[i - 1].group))
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          10,
-                          i == 0 ? 4 : 14,
-                          8,
-                          6,
-                        ),
-                        child: Text(
-                          items[i].group,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
-                            color: dark
-                                ? const Color(0xFF7D87A3)
-                                : const Color(0xFF8B92AD),
+              child: ScrollConfiguration(
+                behavior: ScrollConfiguration.of(context)
+                    .copyWith(scrollbars: false),
+                child: ListView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isCollapsed ? 8 : 10,
+                    vertical: 6,
+                  ),
+                  children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (!isCollapsed &&
+                          items[i].group.isNotEmpty &&
+                          (i == 0 || items[i].group != items[i - 1].group))
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            10,
+                            i == 0 ? 4 : 14,
+                            8,
+                            6,
+                          ),
+                          child: Text(
+                            items[i].group,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.4,
+                              color: dark
+                                  ? const Color(0xFF7D87A3)
+                                  : const Color(0xFF8B92AD),
+                            ),
                           ),
                         ),
+                      _buildNavItem(
+                        context: context,
+                        item: items[i],
+                        index: i,
+                        selected: i == selectedIndex,
+                        isCollapsed: isCollapsed,
+                        dark: dark,
+                        activeBg: activeBg,
+                        primary: primary,
                       ),
-                    _buildNavItem(
-                      context: context,
-                      item: items[i],
-                      index: i,
-                      selected: i == selectedIndex,
-                      isCollapsed: isCollapsed,
-                      dark: dark,
-                      activeBg: activeBg,
-                      primary: primary,
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-            if (footer != null || avatar != null)
+            if (footer != null || avatar != null || onToggleCollapse != null)
               _buildFooterArea(context, dark, isCollapsed, border),
           ],
         ),
@@ -600,43 +597,23 @@ class ConsoleIconRail extends StatelessWidget {
   ) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: EdgeInsets.fromLTRB(
-        isCollapsed ? 8 : 14,
-        12,
-        isCollapsed ? 8 : 10,
-        10,
+      height: 60,
+      padding: EdgeInsets.symmetric(
+        horizontal: isCollapsed ? 8 : 14,
       ),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: border.withAlpha(180))),
       ),
       child: isCollapsed
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (showBrand) const TongYuLogoMark(size: 32),
-                if (onToggleCollapse != null) ...[
-                  const SizedBox(height: 6),
-                  Tooltip(
-                    message: AppLocale.tr('展开侧边栏', 'Expand sidebar'),
-                    child: InkWell(
-                      onTap: onToggleCollapse,
-                      borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(
-                          Icons.keyboard_double_arrow_right_rounded,
-                          size: 16,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+          ? Center(
+              child: showBrand
+                  ? const TongYuLogoMark(size: 32)
+                  : const SizedBox(height: 32),
             )
           : Row(
               children: [
-                if (showBrand) const TongYuLogoMark(size: 30),
+                if (showBrand) const TongYuLogoMark(size: 32),
                 if (showBrand) const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -666,22 +643,6 @@ class ConsoleIconRail extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (onToggleCollapse != null)
-                  Tooltip(
-                    message: AppLocale.tr('收起侧边栏', 'Collapse sidebar'),
-                    child: InkWell(
-                      onTap: onToggleCollapse,
-                      borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(5),
-                        child: Icon(
-                          Icons.keyboard_double_arrow_left_rounded,
-                          size: 17,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
               ],
             ),
     );
@@ -705,62 +666,55 @@ class ConsoleIconRail extends StatelessWidget {
 
     if (isCollapsed) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 5),
+        padding: const EdgeInsets.only(bottom: 6),
         child: Tooltip(
           message: item.label,
+          preferBelow: false,
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               onTap: () => onSelected(index),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+                height: 44,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: selected ? activeBg : activeBg.withAlpha(0),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   border: selected
                       ? Border.all(
                           color: primary.withAlpha(dark ? 90 : 48),
                         )
+                      : null,
+                  boxShadow: selected && !dark
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFF131B2E).withAlpha(12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
                       : null,
                 ),
                 child: Stack(
                   alignment: Alignment.center,
                   clipBehavior: Clip.none,
                   children: [
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        KeenChatColorBadge(
-                          icon: item.icon,
-                          glyph: glyph,
-                          palette: palette,
-                          size: 30,
-                          iconSize: 16,
-                          radius: 9,
-                          filled: true,
-                          elevated: selected,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _railLabel(item.label),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            height: 1.2,
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w500,
-                            color: labelColor,
-                          ),
-                        ),
-                      ],
+                    KeenChatColorBadge(
+                      icon: item.icon,
+                      glyph: glyph,
+                      palette: palette,
+                      size: 32,
+                      iconSize: 16,
+                      radius: 9,
+                      filled: true,
+                      elevated: selected,
                     ),
                     if (item.count > 0)
                       Positioned(
-                        top: -2,
-                        right: 2,
+                        top: -4,
+                        right: -4,
                         child: _buildCountBadge(item.count),
                       ),
                   ],
@@ -784,9 +738,18 @@ class ConsoleIconRail extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
             decoration: BoxDecoration(
               color: selected ? activeBg : activeBg.withAlpha(0),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               border: selected
-                  ? Border.all(color: primary.withAlpha(dark ? 95 : 42))
+                  ? Border.all(color: primary.withAlpha(dark ? 95 : 36))
+                  : null,
+              boxShadow: selected && !dark
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF131B2E).withAlpha(13),
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
                   : null,
             ),
             child: Row(
@@ -794,7 +757,7 @@ class ConsoleIconRail extends StatelessWidget {
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
                   width: 3,
-                  height: selected ? 20 : 0,
+                  height: selected ? 16 : 0,
                   margin: const EdgeInsets.only(right: 7),
                   decoration: BoxDecoration(
                     color: primary,
@@ -805,9 +768,9 @@ class ConsoleIconRail extends StatelessWidget {
                   icon: item.icon,
                   glyph: glyph,
                   palette: palette,
-                  size: 28,
-                  iconSize: 15,
-                  radius: 8.5,
+                  size: 26,
+                  iconSize: 14,
+                  radius: 8,
                   filled: true,
                   elevated: selected,
                 ),
@@ -902,6 +865,8 @@ class ConsoleIconRail extends StatelessWidget {
     bool isCollapsed,
     Color border,
   ) {
+    final scheme = Theme.of(context).colorScheme;
+    final hasTools = footer != null || avatar != null;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: isCollapsed ? 6 : 10,
@@ -910,22 +875,85 @@ class ConsoleIconRail extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: border.withAlpha(180))),
       ),
-      child: isCollapsed
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (footer != null) footer!,
-                if (footer != null && avatar != null) const SizedBox(height: 4),
-                if (avatar != null) avatar!,
-              ],
-            )
-          : Row(
-              children: [
-                if (footer != null) footer!,
-                const Spacer(),
-                if (avatar != null) avatar!,
-              ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (hasTools)
+            isCollapsed
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (footer != null) footer!,
+                      if (footer != null && avatar != null)
+                        const SizedBox(height: 4),
+                      if (avatar != null) avatar!,
+                    ],
+                  )
+                : Row(
+                    children: [
+                      if (footer != null) footer!,
+                      const Spacer(),
+                      if (avatar != null) avatar!,
+                    ],
+                  ),
+          if (hasTools && onToggleCollapse != null) const SizedBox(height: 6),
+          if (onToggleCollapse != null)
+            Tooltip(
+              message: isCollapsed
+                  ? AppLocale.tr('展开侧栏', 'Expand sidebar')
+                  : AppLocale.tr('收起侧栏', 'Collapse sidebar'),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onToggleCollapse,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    height: 36,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isCollapsed ? 0 : 10,
+                    ),
+                    alignment: isCollapsed
+                        ? Alignment.center
+                        : Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize:
+                          isCollapsed ? MainAxisSize.min : MainAxisSize.max,
+                      children: [
+                        Icon(
+                          isCollapsed
+                              ? Icons.keyboard_double_arrow_right_rounded
+                              : Icons.keyboard_double_arrow_left_rounded,
+                          size: 18,
+                          color: dark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
+                        ),
+                        if (!isCollapsed) ...[
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              AppLocale.tr('收起侧栏', 'Collapse'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: dark
+                                    ? const Color(0xFF94A3B8)
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
+        ],
+      ),
     );
   }
 }

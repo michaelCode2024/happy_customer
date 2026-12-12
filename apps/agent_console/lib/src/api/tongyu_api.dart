@@ -401,6 +401,16 @@ class TongYuApi {
     );
   }
 
+  /// 获取当前坐席本人最近 10 条中文操作日志。
+  Future<List<Map<String, dynamic>>> myAuditLogs() async {
+    final body = await _send('GET', '/api/v1/console/me/logs');
+    final raw = body['items'];
+    if (raw is List) {
+      return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    return const [];
+  }
+
   Future<void> updateProfile(String displayName) async {
     await _send(
       'PATCH',

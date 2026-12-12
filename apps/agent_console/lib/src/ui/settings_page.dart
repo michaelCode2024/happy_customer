@@ -18,6 +18,7 @@ import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/app_platform.dart';
 import 'package:tongyu_agent_console/src/util/app_update.dart';
+import 'package:tongyu_agent_console/src/util/format.dart';
 import 'package:tongyu_agent_console/src/util/website.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -72,6 +73,8 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _obscureCurrent = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
+  List<Map<String, dynamic>> _myLogs = const [];
+  bool _loadingMyLogs = true;
 
   InputDecoration _field(
     String label, {
@@ -99,6 +102,23 @@ class _SettingsPageState extends State<SettingsPage> {
     _displayName.text = widget.session.agent?.displayName ?? '';
     unawaited(_loadVersionLabel());
     unawaited(widget.session.refreshProfile());
+    unawaited(_loadMyLogs());
+  }
+
+  /// 加载当前坐席本人最近 10 条中文操作日志。
+  Future<void> _loadMyLogs() async {
+    if (!mounted) return;
+    setState(() => _loadingMyLogs = true);
+    try {
+      final rows = await widget.session.api.myAuditLogs();
+      if (mounted) {
+        setState(() => _myLogs = rows);
+      }
+    } catch (_) {
+      // 接口暂不可用时静默展示空态，不阻断设置页主流程
+    } finally {
+      if (mounted) setState(() => _loadingMyLogs = false);
+    }
   }
 
   Future<void> _copyTenantSlug(String slug) async {
@@ -1027,7 +1047,16 @@ class _SettingsPageState extends State<SettingsPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 6, child: profileAndSecurityCard),
+                        Expanded(
+                          flex: 6,
+                          child: Column(
+                            children: [
+                              profileAndSecurityCard,
+                              const SizedBox(height: 16),
+                              _buildMyLogsCard(context, dark, scheme),
+                            ],
+                          ),
+                        ),
                         const SizedBox(width: 16),
                         Expanded(
                           flex: 6,
@@ -1046,6 +1075,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       children: [
                         profileAndSecurityCard,
                         const SizedBox(height: 14),
+                        _buildMyLogsCard(context, dark, scheme),
+                        const SizedBox(height: 14),
                         languageAndAlertCard,
                         const SizedBox(height: 14),
                         versionAndSupportCard,
@@ -1056,6 +1087,139 @@ class _SettingsPageState extends State<SettingsPage> {
             );
           });
         },
+      ),
+    );
+  }
+
+  /// 构建本人近期操作日志卡片（展示最近 10 条中文操作记录）。
+  Widget _buildMyLogsCard(
+    BuildContext context,
+    bool dark,
+    ColorScheme scheme,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: dark ? scheme.surface : Colors.white.withAlpha(245),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: dark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                AppLocale.tr('本人近期操作日志（近 10 条）', 'My Recent Activity'),
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _loadingMyLogs ? null : _loadMyLogs,
+                icon: const Icon(Icons.refresh_rounded, size: 15),
+                label: Text(AppLocale.tr('刷新', 'Refresh')),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (_loadingMyLogs && _myLogs.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            )
+          else if (_myLogs.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Center(
+                child: Text(
+                  AppLocale.tr('暂无近期操作记录', 'No recent activity'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            )
+          else
+            Column(
+              children: [
+                for (var i = 0; i < _myLogs.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      color: scheme.outlineVariant.withAlpha(110),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2.5),
+                          decoration: BoxDecoration(
+                            color: dark
+                                ? const Color(0xFF283148)
+                                : const Color(0xFFF2F3FF),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${_myLogs[i]['actionLabel'] ?? '工作台操作'}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: dark
+                                  ? const Color(0xFFA5B4FC)
+                                  : const Color(0xFF5347EE),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${_myLogs[i]['summary'] ?? '-'}',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                () {
+                                  final raw = _myLogs[i]['createdAt'];
+                                  final dt = raw == null
+                                      ? null
+                                      : DateTime.tryParse('$raw');
+                                  final t = dt == null
+                                      ? '-'
+                                      : beijingTime(dt);
+                                  final ip = '${_myLogs[i]['ip'] ?? ''}'.trim();
+                                  return ip.isEmpty ? t : '$t · $ip';
+                                }(),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+        ],
       ),
     );
   }

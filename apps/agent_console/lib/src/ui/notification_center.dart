@@ -334,15 +334,16 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                   } else if (val == 'sound') {
                                     showDialog<void>(
                                         context: ctx,
-                                        builder: (c) => AlertDialog(
-                                                title: const Text('声音与发送者播报'),
+                                        builder: (c) => LuminousDialog(
+                                                title: '声音与发送者播报',
+                                                subtitle: '配置桌面提示音与语音播报提醒规则',
                                                 content: SizedBox(
                                                     width: 430,
                                                     child: SingleChildScrollView(
                                                         child: messageAlertSettings(
                                                             api: widget.api))),
                                                 actions: [
-                                                  TextButton(
+                                                  FilledButton(
                                                       onPressed: () =>
                                                           Navigator.pop(c),
                                                       child: const Text('完成'))

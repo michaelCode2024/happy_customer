@@ -59,39 +59,27 @@ func (f *fakePlatformAdminStore) CreateSessionAndTouch(context.Context, uuid.UUI
 	return nil
 }
 
-// TestPlatformPasswordEndpointsDisabled 验证平台账号密码登录、口令换票与密码修改接口均已停用并返回 410。
+// TestPlatformLegacyTokenEndpointDisabled 验证历史平台令牌口令换票接口仍返回 410。
 func TestPlatformPasswordEndpointsDisabled(t *testing.T) {
 	a := &API{logger: slog.Default()}
 	mux := http.NewServeMux()
 	a.registerPlatform(mux)
 
-	for _, tc := range []struct {
-		name string
-		path string
-		body string
-	}{
-		{name: "password login", path: "/api/v1/platform/login", body: `{"email":"admin@example.com","password":"secret"}`},
-		{name: "legacy token", path: "/api/v1/platform/token", body: `{}`},
-		{name: "password change", path: "/api/v1/platform/me/password", body: `{"currentPassword":"old","newPassword":"newpassword123"}`},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(tc.body))
-			req.Header.Set("Content-Type", "application/json")
-			rec := httptest.NewRecorder()
-			mux.ServeHTTP(rec, req)
-			if rec.Code != http.StatusGone {
-				t.Fatalf("expected 410 for %s, got %d (%s)", tc.path, rec.Code, rec.Body.String())
-			}
-			var payload struct {
-				Code string `json:"code"`
-			}
-			if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
-				t.Fatalf("decode response: %v", err)
-			}
-			if payload.Code != "SSO_ONLY" {
-				t.Fatalf("expected code SSO_ONLY, got %q", payload.Code)
-			}
-		})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/platform/token", strings.NewReader(`{}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusGone {
+		t.Fatalf("expected 410 for /api/v1/platform/token, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	var payload struct {
+		Code string `json:"code"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if payload.Code != "SSO_ONLY" {
+		t.Fatalf("expected code SSO_ONLY, got %q", payload.Code)
 	}
 }
 

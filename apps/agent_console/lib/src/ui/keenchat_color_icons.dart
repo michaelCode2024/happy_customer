@@ -264,33 +264,40 @@ abstract final class KeenChatIconPalettes {
     softBackground: Color(0xFFFFF7ED),
   );
 
-  /// 按工作台侧栏或平台栏目 ID 返回匹配的语义色板。
+  /// 按工作台侧栏或平台栏目 ID 返回匹配的语义色板，确保各模块托盘分色鲜明。
   static KeenChatIconPalette forSectionId(String id) {
     switch (id) {
       case 'messages':
       case 'inbox':
         return inbox;
       case 'groups':
+      case 'revenue':
         return groups;
       case 'overview':
         return overview;
       case 'knowledge':
+      case 'plans':
         return knowledge;
       case 'automation':
+      case 'admins':
         return ai;
       case 'stats':
       case 'analytics':
+      case 'auditAnalytics':
         return analytics;
       case 'integrations':
       case 'widget':
+      case 'history':
         return integration;
       case 'channels':
         return channels;
       case 'enterprise':
+      case 'tenants':
       case 'org':
       case 'billing':
         return enterprise;
       case 'settings':
+      case 'about':
       default:
         return settings;
     }
@@ -308,22 +315,33 @@ abstract final class KeenChatIconPalettes {
         return KeenChatGlyph.overview;
       case 'knowledge':
         return KeenChatGlyph.knowledge;
+      case 'plans':
+        return KeenChatGlyph.crownPro;
+      case 'revenue':
+        return KeenChatGlyph.stats;
       case 'stats':
       case 'analytics':
+      case 'auditAnalytics':
         return KeenChatGlyph.stats;
       case 'integrations':
       case 'widget':
         return KeenChatGlyph.integrations;
+      case 'history':
+        return KeenChatGlyph.file;
       case 'automation':
         return KeenChatGlyph.automation;
+      case 'admins':
+        return KeenChatGlyph.profile;
       case 'channels':
         return KeenChatGlyph.channels;
       case 'enterprise':
+      case 'tenants':
       case 'org':
       case 'billing':
         return KeenChatGlyph.enterprise;
       case 'settings':
-        return KeenChatGlyph.profile;
+      case 'about':
+        return KeenChatGlyph.settings;
       default:
         return null;
     }
@@ -525,8 +543,12 @@ class _KeenChatVectorPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
+    // 强化双层半透填充与纯白高光笔触，在彩色托盘上呈现清晰立体层次。
+    final boostedOpacity = color == Colors.white
+        ? math.max(duotoneOpacity, 0.42).clamp(0.0, 1.0)
+        : duotoneOpacity.clamp(0.0, 1.0);
     final fill = Paint()
-      ..color = color.withOpacity(duotoneOpacity.clamp(0.0, 1.0))
+      ..color = color.withOpacity(boostedOpacity)
       ..style = PaintingStyle.fill;
 
     final solidFill = Paint()

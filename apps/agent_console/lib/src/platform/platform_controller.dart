@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
+import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/platform/platform_api.dart';
 import 'package:tongyu_agent_console/src/platform/platform_models.dart';
 import 'package:tongyu_agent_console/src/state/credential_store.dart';
@@ -20,6 +21,7 @@ enum PlatformSection {
   ai,
   about,
   account,
+  admins,
   history,
   auditAnalytics,
 }
@@ -50,8 +52,48 @@ class PlatformController extends ChangeNotifier {
   Map<String, dynamic> _profile = {};
   bool get isSuperAdmin => _profile['role'] == 'SUPER_ADMIN';
   String get operatorName => (_profile['displayName'] ?? '平台管理员').toString();
+  String get operatorEmail => (_profile['email'] ?? '').toString();
   /// 平台管理员的 Google 头像地址；未绑定时为空字符串。
   String get operatorAvatarUrl => (_profile['avatarUrl'] ?? '').toString();
+  /// 待审批的平台管理员申请数量，供侧栏角标展示。
+  int get pendingAdminsCount {
+    final raw = _profile['pendingAdmins'];
+    if (raw is int) return raw;
+    return int.tryParse('$raw') ?? 0;
+  }
+
+  /// 刷新当前登录平台管理员资料与待审批计数。
+  Future<void> refreshProfile() async {
+    final api = _api;
+    if (api == null) return;
+    try {
+      _profile = await api.profile();
+      _notify();
+    } catch (_) {}
+  }
+
+  /// 提交公开的平台管理员注册申请，返回服务端中文提示消息。
+  Future<String> registerApply({
+    required String server,
+    required String email,
+    required String displayName,
+    required String password,
+    String applyNote = '',
+  }) async {
+    final normalized = TongYuApi.normalizeServer(server);
+    final api = _makeApi(normalized);
+    try {
+      final res = await api.registerApply(
+        email: email,
+        displayName: displayName,
+        password: password,
+        applyNote: applyNote,
+      );
+      return (res['message'] ?? '注册申请已提交，请等待管理员审批通过后登录').toString();
+    } finally {
+      api.close();
+    }
+  }
   String _server = '';
   PlatformOverview? _overview;
   List<TenantSummary> _tenants = const <TenantSummary>[];
@@ -340,6 +382,7 @@ class PlatformController extends ChangeNotifier {
       case PlatformSection.history:
       case PlatformSection.auditAnalytics:
       case PlatformSection.revenue:
+      case PlatformSection.admins:
         break;
       case PlatformSection.account:
       case PlatformSection.plans:

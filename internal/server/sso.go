@@ -462,22 +462,42 @@ func (s pgPlatformAdminStore) EnsureAvatarSchema(ctx context.Context) {
 	s.api.ensureSSOAvatarSchema(ctx)
 }
 
-// LookupActiveAdmin 按白名单验证后的邮箱查询启用的平台超管记录，未单独建行时回落至默认启用的 SUPER_ADMIN。
+// LookupActiveAdmin 按白名单验证后的邮箱查询或自动幂等建档并激活为 SUPER_ADMIN。
 func (s pgPlatformAdminStore) LookupActiveAdmin(ctx context.Context, email string) (platformAdminRecord, error) {
+	s.api.ensurePlatformAdminSchema(ctx)
+	cleanEmail := strings.ToLower(strings.TrimSpace(email))
 	var rec platformAdminRecord
 	err := s.api.db.QueryRow(ctx, `
-		select id, email, display_name, coalesce(avatar_url, '') from platform_admin
-		where lower(email) = $1 and status = 'ACTIVE'
-		limit 1
-	`, email).Scan(&rec.ID, &rec.Email, &rec.Name, &rec.AvatarURL)
-	if err != nil {
-		err = s.api.db.QueryRow(ctx, `
-			select id, email, display_name, coalesce(avatar_url, '') from platform_admin
-			where status = 'ACTIVE'
-			order by (case when role = 'SUPER_ADMIN' then 0 else 1 end), created_at asc
-			limit 1
-		`).Scan(&rec.ID, &rec.Email, &rec.Name, &rec.AvatarURL)
+		update platform_admin
+		set role = 'SUPER_ADMIN', status = 'ACTIVE', updated_at = now()
+		where lower(email) = $1
+		returning id, email, display_name, coalesce(avatar_url, '')
+	`, cleanEmail).Scan(&rec.ID, &rec.Email, &rec.Name, &rec.AvatarURL)
+	if err == nil {
+		return rec, nil
 	}
+
+	// 白名单主号首次登录时自动幂等建档为 SUPER_ADMIN + ACTIVE，初始密码置为不可猜测随机哈希。
+	rawToken, _, tokenErr := auth.NewOpaqueToken()
+	if tokenErr != nil {
+		return rec, tokenErr
+	}
+	pwdHash, hashErr := auth.HashPassword(rawToken[:16])
+	if hashErr != nil {
+		return rec, hashErr
+	}
+	displayName := cleanEmail
+	if idx := strings.Index(cleanEmail, "@"); idx > 0 {
+		displayName = cleanEmail[:idx]
+	}
+	newID := uuid.New()
+	err = s.api.db.QueryRow(ctx, `
+		insert into platform_admin(id, email, display_name, password_hash, role, status, apply_note, source, approved_by, approved_at, has_custom_password)
+		values($1, $2, $3, $4, 'SUPER_ADMIN', 'ACTIVE', 'Google 白名单主账号自动建档', 'sso_whitelist', 'system', now(), false)
+		on conflict (email) do update
+		set role = 'SUPER_ADMIN', status = 'ACTIVE', updated_at = now()
+		returning id, email, display_name, coalesce(avatar_url, '')
+	`, newID, cleanEmail, displayName, pwdHash).Scan(&rec.ID, &rec.Email, &rec.Name, &rec.AvatarURL)
 	return rec, err
 }
 

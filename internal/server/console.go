@@ -23,6 +23,7 @@ func (a *API) registerConsole(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/console/signup", a.limit(a.loginRate, a.consoleSignup))
 	mux.HandleFunc("POST /api/v1/console/logout", a.requireAgent(a.consoleLogout))
 	mux.HandleFunc("GET /api/v1/console/me", a.requireAgent(a.consoleMe))
+	mux.HandleFunc("GET /api/v1/console/me/logs", a.requireAgent(a.consoleMyLogs))
 	mux.HandleFunc("PATCH /api/v1/console/me", a.requireAgent(a.consoleUpdateMe))
 	mux.HandleFunc("POST /api/v1/console/me/password", a.requireAgent(a.consoleChangePassword))
 	mux.HandleFunc("POST /api/v1/console/me/presence", a.requireAgent(a.consolePresence))
@@ -235,6 +236,50 @@ func (a *API) consoleMe(w http.ResponseWriter, r *http.Request, p auth.Principal
 		"subscription":       subPayload,
 		"inboxes":            inboxes,
 	})
+}
+
+// consoleMyLogs 返回当前登录坐席最近 10 条中文操作审计记录。
+func (a *API) consoleMyLogs(w http.ResponseWriter, r *http.Request, p auth.Principal) {
+	rows, err := a.db.Query(r.Context(), `
+		select id, action, coalesce(detail->>'summary', ''), coalesce(host(ip), coalesce(detail->>'clientIp', '')), created_at
+		from audit_log
+		where tenant_id = $1
+		  and (actor_id = $2 or lower(coalesce(detail->>'actorLabel', '')) = lower($3))
+		order by created_at desc
+		limit 10
+	`, p.TenantID, p.AgentID, p.Email)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "读取操作日志失败")
+		return
+	}
+	defer rows.Close()
+
+	items := make([]map[string]any, 0, 10)
+	for rows.Next() {
+		var id uuid.UUID
+		var action, summary, ip string
+		var createdAt time.Time
+		if rows.Scan(&id, &action, &summary, &ip, &createdAt) == nil {
+			label := "工作台操作"
+			switch strings.TrimSpace(action) {
+			case "console.login", "console.sso_login":
+				label = "登录工作台"
+			case "console.password_change":
+				label = "更新登录密码"
+			case "console.profile_update":
+				label = "更新个人资料"
+			}
+			items = append(items, map[string]any{
+				"id":          id,
+				"action":      action,
+				"actionLabel": label,
+				"summary":     summary,
+				"ip":          ip,
+				"createdAt":   createdAt,
+			})
+		}
+	}
+	respond(w, http.StatusOK, map[string]any{"items": items})
 }
 
 var yearEndPromoTableOnce sync.Once

@@ -15,6 +15,7 @@ import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/notice_hub.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/platform_account_page.dart';
+import 'package:tongyu_agent_console/src/ui/platform_admins_page.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 
@@ -56,9 +57,35 @@ class PlatformPage extends StatefulWidget {
 }
 
 class _PlatformPageState extends State<PlatformPage> {
+  static const String _sidebarCollapsePrefKey = 'kc_platform_sb_collapsed';
+
   final NoticeHubController _noticeHub = NoticeHubController();
   final GlobalKey<_PlatformNoticeBellState> _noticeBellKey =
       GlobalKey<_PlatformNoticeBellState>();
+  bool _sidebarCollapsed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSidebarCollapse();
+  }
+
+  /// 读取本地持久化的平台侧栏折叠状态。
+  Future<void> _restoreSidebarCollapse() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getBool(_sidebarCollapsePrefKey) ?? false;
+    if (mounted && saved != _sidebarCollapsed) {
+      setState(() => _sidebarCollapsed = saved);
+    }
+  }
+
+  /// 切换平台侧栏折叠状态并写入本地偏好存储。
+  Future<void> _toggleSidebarCollapse() async {
+    final next = !_sidebarCollapsed;
+    setState(() => _sidebarCollapsed = next);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_sidebarCollapsePrefKey, next);
+  }
 
   @override
   void dispose() {
@@ -71,13 +98,14 @@ class _PlatformPageState extends State<PlatformPage> {
     PlatformSection.tenants,
     PlatformSection.revenue,
     PlatformSection.plans,
+    PlatformSection.admins,
     PlatformSection.history,
     PlatformSection.auditAnalytics,
     PlatformSection.about
   ];
   int _navIndex(PlatformSection section) {
     final i = _nav.indexOf(section);
-    return i < 0 ? _nav.length - 1 : i;
+    return i;
   }
 
   String _sectionTitle(PlatformSection section) {
@@ -90,12 +118,14 @@ class _PlatformPageState extends State<PlatformPage> {
         return AppLocale.tr('营收与订单', 'Revenue & Orders');
       case PlatformSection.plans:
         return AppLocale.tr('套餐与额度', 'Plans & Quotas');
+      case PlatformSection.admins:
+        return AppLocale.tr('账号与审批', 'Admins & Approvals');
       case PlatformSection.ai:
         return AppLocale.tr('智能服务', 'AI Services');
       case PlatformSection.about:
         return AppLocale.tr('平台设置', 'Platform Settings');
       case PlatformSection.account:
-        return AppLocale.tr('账号安全', 'Account Security');
+        return AppLocale.tr('个人中心', 'Personal Center');
       case PlatformSection.history:
         return AppLocale.tr('操作记录', 'Audit Log');
       case PlatformSection.auditAnalytics:
@@ -118,7 +148,9 @@ class _PlatformPageState extends State<PlatformPage> {
                   color: theme.navigationBarTheme.backgroundColor ??
                       theme.colorScheme.surface,
                   child: NavigationBar(
-                    selectedIndex: _navIndex(controller.section),
+                    selectedIndex: _navIndex(controller.section) < 0
+                        ? 0
+                        : _navIndex(controller.section),
                     onDestinationSelected: (index) =>
                         controller.selectSection(_nav[index]),
                     destinations: [
@@ -134,6 +166,9 @@ class _PlatformPageState extends State<PlatformPage> {
                       NavigationDestination(
                           icon: const Icon(Icons.workspace_premium_outlined),
                           label: AppLocale.tr('额度', 'Plans')),
+                      NavigationDestination(
+                          icon: const Icon(Icons.verified_user_outlined),
+                          label: AppLocale.tr('审批', 'Admins')),
                       NavigationDestination(
                           icon: const Icon(Icons.receipt_long_outlined),
                           label: AppLocale.tr('记录', 'Logs')),
@@ -165,17 +200,59 @@ class _PlatformPageState extends State<PlatformPage> {
                         if (wide)
                           ConsoleIconRail(
                             selectedIndex: _navIndex(controller.section),
+                            collapsed: _sidebarCollapsed,
+                            onToggleCollapse: _toggleSidebarCollapse,
                             onSelected: (index) =>
                                 controller.selectSection(_nav[index]),
                             items: [
-                              WorkspaceNavItem(AppLocale.tr('平台概览', 'Overview'), Icons.dashboard_outlined),
-                              WorkspaceNavItem(AppLocale.tr('企业与账号', 'Tenants'), Icons.apartment_outlined),
-                              WorkspaceNavItem(AppLocale.tr('营收与订单', 'Revenue'), Icons.payments_outlined),
                               WorkspaceNavItem(
-                                  AppLocale.tr('套餐与额度', 'Plans'), Icons.workspace_premium_outlined),
-                              WorkspaceNavItem(AppLocale.tr('操作记录', 'Logs'), Icons.receipt_long_outlined),
-                              WorkspaceNavItem(AppLocale.tr('日志分析', 'Analytics'), Icons.analytics_outlined),
-                              WorkspaceNavItem(AppLocale.tr('平台设置', 'Settings'), Icons.settings_outlined),
+                                AppLocale.tr('平台概览', 'Overview'),
+                                Icons.dashboard_outlined,
+                                id: 'overview',
+                              ),
+                              WorkspaceNavItem(
+                                AppLocale.tr('企业与账号', 'Tenants'),
+                                Icons.apartment_outlined,
+                                id: 'tenants',
+                                group: AppLocale.tr('租户与营收', 'Tenants & Billing'),
+                              ),
+                              WorkspaceNavItem(
+                                AppLocale.tr('营收与订单', 'Revenue'),
+                                Icons.payments_outlined,
+                                id: 'revenue',
+                                group: AppLocale.tr('租户与营收', 'Tenants & Billing'),
+                              ),
+                              WorkspaceNavItem(
+                                AppLocale.tr('套餐与额度', 'Plans'),
+                                Icons.workspace_premium_outlined,
+                                id: 'plans',
+                                group: AppLocale.tr('租户与营收', 'Tenants & Billing'),
+                              ),
+                              WorkspaceNavItem(
+                                AppLocale.tr('账号与审批', 'Admins'),
+                                Icons.verified_user_outlined,
+                                id: 'admins',
+                                count: controller.pendingAdminsCount,
+                                group: AppLocale.tr('风控与设置', 'Audit & Settings'),
+                              ),
+                              WorkspaceNavItem(
+                                AppLocale.tr('操作记录', 'Logs'),
+                                Icons.receipt_long_outlined,
+                                id: 'history',
+                                group: AppLocale.tr('风控与设置', 'Audit & Settings'),
+                              ),
+                              WorkspaceNavItem(
+                                AppLocale.tr('日志分析', 'Analytics'),
+                                Icons.analytics_outlined,
+                                id: 'analytics',
+                                group: AppLocale.tr('风控与设置', 'Audit & Settings'),
+                              ),
+                              WorkspaceNavItem(
+                                AppLocale.tr('平台设置', 'Settings'),
+                                Icons.settings_outlined,
+                                id: 'settings',
+                                group: AppLocale.tr('风控与设置', 'Audit & Settings'),
+                              ),
                             ],
                             footer: _PlatformSessionFooter(
                               server: controller.server,
@@ -238,6 +315,7 @@ class _PlatformPageState extends State<PlatformPage> {
         await widget.controller.refreshTenants();
       case PlatformSection.revenue:
       case PlatformSection.plans:
+      case PlatformSection.admins:
       case PlatformSection.history:
       case PlatformSection.auditAnalytics:
         widget.controller.bumpRefreshTick();
@@ -253,9 +331,9 @@ class _PlatformPageState extends State<PlatformPage> {
   Future<void> _signOut() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('退出运营后台'),
-        content: const Text('退出后将返回平台登录页，需重新输入密码才能进入。'),
+      builder: (context) => LuminousDialog(
+        title: '退出平台控制台',
+        subtitle: '退出后将清除当前会话并返回登录页，可随时使用账号密码或 Google 重新登录。',
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -263,7 +341,7 @@ class _PlatformPageState extends State<PlatformPage> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('退出'),
+            child: const Text('确认退出'),
           ),
         ],
       ),
@@ -286,11 +364,14 @@ class _PlatformPageState extends State<PlatformPage> {
         return PlatformAuditAnalyticsPage(
             key: const ValueKey('audit-analytics'),
             controller: widget.controller);
+      case PlatformSection.admins:
+        return PlatformAdminsPage(
+            key: const ValueKey('admins'), controller: widget.controller);
       case PlatformSection.account:
-        return _PlatformSettings(
+        return PlatformAccountPage(
             key: const ValueKey('account'),
             controller: widget.controller,
-            index: 2);
+            onSignOut: _signOut);
       case PlatformSection.overview:
         return ManualQuotaPage(
             key: const ValueKey('overview'),
@@ -1012,165 +1093,200 @@ class _PlatformTopBar extends StatelessWidget {
       PlatformSection.tenants: AppLocale.tr('管理企业工作空间、客服账号与服务状态', 'Manage tenant workspaces, agent seats, and service status'),
       PlatformSection.revenue: AppLocale.tr('查看全平台实收趋势、套餐占比、试用转化率与全量订单', 'Track platform revenue, plan mix, trial conversion, and orders'),
       PlatformSection.plans: AppLocale.tr('查看企业套餐、可用额度与服务期限', 'Manage tenant plans, quotas, and expirations'),
+      PlatformSection.admins: AppLocale.tr('管理平台管理员账号、审批新注册申请与重置密码', 'Manage platform admins, approvals, and passwords'),
       PlatformSection.history: AppLocale.tr('追溯平台操作、额度变更与调整原因', 'Audit platform operations and quota changes'),
       PlatformSection.auditAnalytics: AppLocale.tr('分析跨租户安全风控拦截、登录认证与异常日志', 'Analyze security blocks, logins, and anomalies'),
       PlatformSection.about: AppLocale.tr('管理服务配置、智能服务、账号安全与系统公告', 'Configure service settings, AI, security, and announcements'),
-      PlatformSection.account: AppLocale.tr('管理平台管理员资料与登录安全', 'Manage platform administrator profile and security'),
+      PlatformSection.account: AppLocale.tr('查看个人档案、独立密码与本人操作日志', 'Manage personal profile, password, and activity logs'),
     };
     const icons = <PlatformSection, IconData>{
       PlatformSection.overview: Icons.dashboard_outlined,
       PlatformSection.tenants: Icons.apartment_outlined,
       PlatformSection.revenue: Icons.payments_outlined,
       PlatformSection.plans: Icons.workspace_premium_outlined,
+      PlatformSection.admins: Icons.verified_user_outlined,
       PlatformSection.history: Icons.receipt_long_outlined,
       PlatformSection.auditAnalytics: Icons.analytics_outlined,
       PlatformSection.about: Icons.settings_outlined,
-      PlatformSection.account: Icons.security_outlined,
+      PlatformSection.account: Icons.person_outline_rounded,
     };
     const palettes = <PlatformSection, KeenChatIconPalette>{
       PlatformSection.overview: KeenChatIconPalettes.overview,
       PlatformSection.tenants: KeenChatIconPalettes.enterprise,
-      PlatformSection.revenue: KeenChatIconPalettes.analytics,
+      PlatformSection.revenue: KeenChatIconPalettes.groups,
       PlatformSection.plans: KeenChatIconPalettes.knowledge,
-      PlatformSection.history: KeenChatIconPalettes.analytics,
+      PlatformSection.admins: KeenChatIconPalettes.ai,
+      PlatformSection.history: KeenChatIconPalettes.integration,
       PlatformSection.auditAnalytics: KeenChatIconPalettes.analytics,
       PlatformSection.about: KeenChatIconPalettes.settings,
       PlatformSection.account: KeenChatIconPalettes.inbox,
     };
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    // 平台管理端磨砂顶栏：展示当前栏目彩色微立体图标、管理员身份及高频操作按钮。
+    final inProfile = section == PlatformSection.account;
+    // 平台管理端 60px 贴顶通栏，与左侧品牌顶栏底边严格齐线。
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      height: 60,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF1A202E) : Colors.white.withAlpha(235),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: dark
-              ? scheme.outlineVariant.withAlpha(120)
-              : const Color(0xFFE2E7FF),
+        color: dark ? const Color(0xFF1A202E) : Colors.white.withAlpha(242),
+        border: Border(
+          bottom: BorderSide(
+            color: dark
+                ? scheme.outlineVariant.withAlpha(120)
+                : const Color(0xFFE5E9F5),
+          ),
         ),
-        boxShadow: dark
-            ? null
-            : const [
-                BoxShadow(
-                  color: Color(0x16635BFF),
-                  blurRadius: 24,
-                  offset: Offset(0, 8),
+      ),
+      child: Row(
+        children: [
+          KeenChatColorBadge(
+            icon: icons[section] ?? Icons.admin_panel_settings_outlined,
+            palette: palettes[section] ?? KeenChatIconPalettes.inbox,
+            size: 32,
+            iconSize: 16,
+            radius: 9,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                Text(
+                  descriptions[section] ?? ProductBrand.platformTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 14,
-        runSpacing: 12,
-        children: [
+            ),
+          ),
+          const SizedBox(width: 10),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              KeenChatColorBadge(
-                icon: icons[section] ?? Icons.admin_panel_settings_outlined,
-                palette: palettes[section] ?? KeenChatIconPalettes.inbox,
-                size: 40,
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    descriptions[section] ?? ProductBrand.platformTitle,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
               const LanguageSwitchButton(compact: true),
+              const SizedBox(width: 6),
               KsRefreshIconButton(
                 tooltip: AppLocale.tr('刷新', 'Refresh'),
                 loading: busy,
                 onPressed: busy ? null : onRefresh,
               ),
+              const SizedBox(width: 6),
               _PlatformNoticeBell(
                 key: noticeBellKey,
                 controller: controller,
                 noticeHub: noticeHub,
               ),
-              if (onCreateTenant != null)
+              if (onCreateTenant != null) ...[
+                const SizedBox(width: 8),
                 LuminousGradientButton(
                   label: AppLocale.tr('开通企业', 'New Tenant'),
                   icon: Icons.add_rounded,
                   compact: true,
                   onPressed: busy ? null : onCreateTenant,
                 ),
-              if (onSignOut != null)
-                LuminousActionPill(
-                  label: AppLocale.tr('退出', 'Sign Out'),
-                  icon: Icons.logout_rounded,
-                  danger: true,
-                  compact: true,
-                  onPressed: onSignOut,
-                ),
-              if (operatorName.isNotEmpty || operatorAvatarUrl.isNotEmpty)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: dark
-                        ? const Color(0xFF232B3E)
-                        : const Color(0xFFF5F3FF),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: dark
-                          ? scheme.outlineVariant.withAlpha(120)
-                          : const Color(0xFFE2E7FF),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (operatorAvatarUrl.isNotEmpty)
-                        ClipOval(
-                          child: Image.network(
-                            operatorAvatarUrl,
-                            width: 22,
-                            height: 22,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                const SizedBox.shrink(),
+              ],
+              if (operatorName.isNotEmpty || operatorAvatarUrl.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: AppLocale.tr('打开个人中心', 'Open Personal Center'),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () =>
+                          controller.selectSection(PlatformSection.account),
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        height: 34,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: inProfile
+                              ? const Color(0xFFEEF0FF)
+                              : (dark
+                                  ? const Color(0xFF232B3E)
+                                  : const Color(0xFFF5F3FF)),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: inProfile
+                                ? const Color(0xFF635BFF)
+                                : (dark
+                                    ? scheme.outlineVariant.withAlpha(120)
+                                    : const Color(0xFFE2E7FF)),
                           ),
                         ),
-                      if (operatorAvatarUrl.isNotEmpty &&
-                          operatorName.isNotEmpty)
-                        const SizedBox(width: 6),
-                      if (operatorName.isNotEmpty)
-                        Text(
-                          operatorName,
-                          style: const TextStyle(
-                              fontSize: 12.5, fontWeight: FontWeight.w600),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (operatorAvatarUrl.isNotEmpty)
+                              ClipOval(
+                                child: Image.network(
+                                  operatorAvatarUrl,
+                                  width: 22,
+                                  height: 22,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              )
+                            else
+                              Container(
+                                width: 22,
+                                height: 22,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Color(0xFF635BFF),
+                                      Color(0xFF7928CA),
+                                    ],
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  operatorName.isNotEmpty
+                                      ? operatorName
+                                          .substring(0, 1)
+                                          .toUpperCase()
+                                      : 'A',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            if (operatorName.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                operatorName,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
-                    ],
+                      ),
+                    ),
                   ),
                 ),
+              ],
             ],
           ),
         ],
@@ -2110,17 +2226,17 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
                                       ? (
                                           const Color(0xFFE11D48),
                                           const Color(0xFFFFF1F2),
-                                          'ERROR',
+                                          '异常告警',
                                         )
                                       : (
                                           const Color(0xFFD97706),
                                           const Color(0xFFFFFBEB),
-                                          'WARN',
+                                          '风险预警',
                                         ),
                                 _PlatformNoticeCategory.info => (
                                     const Color(0xFF475569),
                                     const Color(0xFFF1F5F9),
-                                    'INFO',
+                                    '常规动态',
                                   ),
                               };
                               return InkWell(

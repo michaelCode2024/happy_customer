@@ -1,7 +1,90 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+
+/// 表格翻页或筛选异步加载时的半透明磨砂旋转加载遮罩容器。
+///
+/// 在原有数据行之上叠加柔和磨砂玻璃层与紫靛旋转指示器，避免翻页抖动并阻断重复点击。
+class KsTableLoadingOverlay extends StatelessWidget {
+  /// 构造表格磨砂加载遮罩。
+  const KsTableLoadingOverlay({
+    super.key,
+    required this.loading,
+    required this.child,
+    this.label = '正在加载数据…',
+  });
+
+  final bool loading;
+  final Widget child;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        child,
+        if (loading)
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
+                child: ColoredBox(
+                  color: const Color(0xB8FAF8FF),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0xFFE2E7FF)),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x18635BFF),
+                            blurRadius: 16,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.1,
+                              color: Color(0xFF635BFF),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF5347EE),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// 通用列表与表格分页控件，遵循 Luminous 浅色紫靛视觉规范。
 ///
@@ -139,42 +222,30 @@ class _KsTablePaginationState extends State<KsTablePagination> {
               ),
               if (widget.onPageSizeChanged != null) ...<Widget>[
                 const SizedBox(width: 12),
-                Container(
-                  height: 30,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: busy ? const Color(0xFFF6F7FB) : Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE2E7FF)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<int>(
+                IgnorePointer(
+                  ignoring: busy,
+                  child: Opacity(
+                    opacity: busy ? 0.55 : 1.0,
+                    child: LuminousCompactDropdown<int>(
                       value: widget.pageSizeOptions.contains(safeSize)
                           ? safeSize
                           : widget.pageSizeOptions.first,
-                      isDense: true,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: busy
-                            ? const Color(0xFFA0A8B8)
-                            : const Color(0xFF131B2E),
-                        fontWeight: FontWeight.w600,
-                      ),
-                      items: widget.pageSizeOptions
+                      tooltip: '选择每页展示条数',
+                      options: widget.pageSizeOptions
                           .map(
-                            (size) => DropdownMenuItem<int>(
+                            (size) => LuminousDropdownOption<int>(
                               value: size,
-                              child: Text('$size 条/页'),
+                              label: '$size 条/页',
+                              icon: Icons.view_list_rounded,
+                              palette: KeenChatIconPalettes.inbox,
                             ),
                           )
                           .toList(),
-                      onChanged: busy
-                          ? null
-                          : (next) {
-                              if (next != null && next != safeSize) {
-                                widget.onPageSizeChanged!(next);
-                              }
-                            },
+                      onChanged: (next) {
+                        if (next != safeSize) {
+                          widget.onPageSizeChanged!(next);
+                        }
+                      },
                     ),
                   ),
                 ),
