@@ -252,13 +252,21 @@ func (a *API) notifySelfOperatedVisitorOps(
 	if summary == "" {
 		summary = "（多媒体消息）"
 	}
+	translatedZh := telegram.TranslateForeignToChinese(context.Background(), summary)
 	lines := []string{
 		fmt.Sprintf("• <b>所属系统：</b>%s", html.EscapeString(siteLabel)),
 		fmt.Sprintf("• <b>访客标识：</b>%s", html.EscapeString(displayVisitor)),
 		fmt.Sprintf("• <b>接入通道：</b><code>%s</code>", html.EscapeString(channelLabel)),
-		fmt.Sprintf("• <b>消息内容：</b>%s", html.EscapeString(summary)),
-		fmt.Sprintf("• <b>咨询时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
 	}
+	if translatedZh != "" {
+		lines = append(lines,
+			fmt.Sprintf("• <b>中文翻译：</b>%s", html.EscapeString(translatedZh)),
+			fmt.Sprintf("• <b>客户原文：</b>%s", html.EscapeString(summary)),
+		)
+	} else {
+		lines = append(lines, fmt.Sprintf("• <b>消息内容：</b>%s", html.EscapeString(summary)))
+	}
+	lines = append(lines, fmt.Sprintf("• <b>咨询时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()))
 
 	a.notifyOpsAsync(telegram.OpsAlert{
 		Title:           title,

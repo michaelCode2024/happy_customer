@@ -227,9 +227,19 @@ func (b *Bridge) NotifyVisitor(ctx context.Context, creds BotCredentials, notice
 		sb.WriteString(fmt.Sprintf("• <b>所在页面：</b><code>%s</code>\n", html.EscapeString(ref)))
 	}
 	sb.WriteString(fmt.Sprintf("• <b>咨询时间：</b><code>%s</code>（北京时间）\n\n", bjTimeString()))
-	sb.WriteString("📝 <b>咨询内容：</b>\n")
-	sb.WriteString(html.EscapeString(strings.TrimSpace(notice.Content)))
-	sb.WriteString("\n\n")
+	rawMsg := strings.TrimSpace(notice.Content)
+	translatedZh := TranslateForeignToChinese(ctx, rawMsg)
+	if translatedZh != "" {
+		sb.WriteString("🇨🇳 <b>中文翻译：</b>\n")
+		sb.WriteString(html.EscapeString(translatedZh))
+		sb.WriteString("\n\n📝 <b>客户原文：</b>\n")
+		sb.WriteString(html.EscapeString(rawMsg))
+		sb.WriteString("\n\n")
+	} else {
+		sb.WriteString("📝 <b>咨询内容：</b>\n")
+		sb.WriteString(html.EscapeString(rawMsg))
+		sb.WriteString("\n\n")
+	}
 	if active.Bidirectional && !strings.HasPrefix(strings.TrimSpace(active.ChatID), "-100") {
 		sb.WriteString(fmt.Sprintf("💡 <i>直接回复本条消息即可秒回访客（发 /resolve 结束会话）</i>\n<code>#KC:%s</code>", notice.ConversationID.String()))
 	} else {
