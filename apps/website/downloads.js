@@ -2,9 +2,9 @@
   'use strict';
 
   var ARROW_ICON_SVG =
-    '<svg class="ks-icon ks-icon-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg>';
+    '<span class="ks-arr-solid ks-arr-ext"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>';
   var DOWNLOAD_ICON_SVG =
-    '<svg class="ks-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5v9m0 0-3.5-3.5M10 12.5l3.5-3.5M4.5 15.5h11"/></svg>';
+    '<span class="ks-arr-solid ks-arr-dl"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></span>';
 
   var DOWNLOADS_COPY = {
     en: {
@@ -21,9 +21,19 @@
       scanBrand: 'KeenChat <span>AI Support</span>',
       scanTitle: 'Scan with phone to start',
       scanDesc: 'Scan QR with your camera<br>Android 1-tap install · iOS Add to Home Screen',
-      platEyebrow: 'CHOOSE YOUR DEVICE',
-      platTitle: 'Same workbench, faster way to launch.',
+      platEyebrow: 'OFFICIAL CLIENTS & PLUGINS',
+      platTitle: 'Pick the client that fits your workflow.',
       platPill: 'Already have an account? Install and sign in',
+      deskTitle: 'Desktop Workbench',
+      deskSub: 'Windows · macOS · Linux standalone app',
+      deskTag: 'Desktop',
+      deskDesc: 'Install as a standalone desktop window in Chrome or Edge with Ctrl+V screenshot paste, desktop push alerts, and 7-day offline draft caching.',
+      deskMeta: 'Zero Installer · Auto-Update',
+      deskBtn: 'Launch / Install Desktop App',
+      deskHint: 'Open in Chrome or Edge and click the Install icon in the address bar to pin KeenChat to your taskbar or Dock.',
+      deskDet1Sum: 'What desktop capabilities are included?',
+      deskDet1Body: 'Runs in a dedicated chromeless window with clipboard screenshot paste (Ctrl+V / Cmd+V), system sound/push notifications, and multi-tenant workspace switching.',
+      andMetaMode: 'Instant Web App',
       andTitle: 'Android Client',
       andSub: 'Install once, reply anywhere',
       andTag: 'Android',
@@ -135,9 +145,19 @@
       scanBrand: 'KeenChat <span>AI 客服</span>',
       scanTitle: '手机扫一扫，立即开始',
       scanDesc: '使用手机相机扫描二维码<br>安卓一键安装 · 苹果添加到主屏幕',
-      platEyebrow: 'CHOOSE YOUR DEVICE',
-      platTitle: '熟悉的工作台，更轻快的打开方式。',
+      platEyebrow: 'OFFICIAL CLIENTS & PLUGINS',
+      platTitle: '按你的工作终端，选择最顺手的安装方式。',
       platPill: '已有企业账号？安装后直接登录',
+      deskTitle: '电脑桌面端工作台',
+      deskSub: 'Windows · macOS · Linux 独立应用窗口',
+      deskTag: '桌面端',
+      deskDesc: '通过 Chrome / Edge 一键安装为桌面独立应用，支持快捷键 Ctrl+V 直接粘贴截图、桌面消息弹窗与离线 7 天草稿缓存，联网自动热更新。',
+      deskMeta: '免安装包 · 自动更新',
+      deskBtn: '启动 / 安装桌面应用',
+      deskHint: '在 Chrome / Edge 打开工作台后，点地址栏右侧「安装」图标即可固定到任务栏或程序坞。',
+      deskDet1Sum: '桌面端支持哪些快捷能力？',
+      deskDet1Body: '支持无浏览器地址栏的独立窗口运行、截图后直接 Ctrl+V / Cmd+V 发送图片、系统声音与桌面通知播报，以及多租户坐席切换。',
+      andMetaMode: 'Web App 即时安装',
       andTitle: 'Android 客户端',
       andSub: '安装即用，随时接上服务',
       andTag: '安卓',
@@ -258,6 +278,16 @@
       andDesc: 'Descarga o añade la consola móvil KeenChat e inicia sesión con tu cuenta o Google para atender clientes desde el móvil.',
       andDet1Sum: 'Instalación y alertas',
       andDet1Body: 'Tras instalarla, inicia sesión y activa las alertas en segundo plano en el centro de notificaciones.',
+      deskTitle: 'Consola de Escritorio',
+      deskSub: 'Windows · macOS · Linux ventana dedicada',
+      deskTag: 'Escritorio',
+      deskDesc: 'Instala en Chrome o Edge como app de escritorio independiente con pegado Ctrl+V de capturas, alertas nativas y borradores offline por 7 días.',
+      deskMeta: 'Sin instalador · Auto-actualizable',
+      deskBtn: 'Abrir / Instalar App Escritorio',
+      deskHint: 'Abre en Chrome o Edge y pulsa el icono Instalar en la barra de direcciones para fijarlo en tu barra de tareas.',
+      deskDet1Sum: '¿Qué funciones incluye la versión de escritorio?',
+      deskDet1Body: 'Ventana independiente sin barra de direcciones, pegado de capturas Ctrl+V, alertas de sonido y cambio entre múltiples espacios.',
+      andMetaMode: 'Web App Instantánea',
       andDet2Sum: 'Verificación del paquete',
       iosTitle: 'iPhone / iPad',
       iosSub: 'Añadir a pantalla de inicio',
@@ -367,6 +397,16 @@
       platTitle: '使い慣れた画面を、もっと手軽に。',
       platPill: 'アカウントをお持ちの方はインストール後にログイン',
       andTitle: 'Android クライアント',
+      deskTitle: 'デスクトップ管理画面',
+      deskSub: 'Windows · macOS · Linux 専用ウィンドウ',
+      deskTag: 'デスクトップ',
+      deskDesc: 'Chrome / Edge からワンクリックで独立ウィンドウ化。Ctrl+V 画像貼り付け、デスクトップ通知、7日間のオフライン下書き保存に対応します。',
+      deskMeta: '自動更新対応',
+      deskBtn: 'デスクトップ版を起動 / 導入',
+      deskHint: 'Chrome / Edge で開いた後、アドレスバー右側のインストールアイコンからタスクバーや Dock に固定できます。',
+      deskDet1Sum: 'デスクトップ版の主な機能は？',
+      deskDet1Body: '独立アプリウィンドウ、Ctrl+V スクリーンショット送信、システム通知音、複数ワークスペース切替に対応します。',
+      andMetaMode: '即時インストール Web App',
       andSub: '入れてすぐ使えるモバイル対応',
       andTag: 'Android',
       andDesc: 'KeenChat モバイル環境を導入し、企業アカウントまたは Google でログインしていつでも接客できます。',
@@ -481,6 +521,16 @@
       platTitle: '익숙한 워크스페이스를 더 빠르게.',
       platPill: '이미 계정이 있으신가요? 설치 후 바로 로그인',
       andTitle: 'Android 클라이언트',
+      deskTitle: '데스크톱 워크벤치',
+      deskSub: 'Windows · macOS · Linux 독립 앱 창',
+      deskTag: '데스크톱',
+      deskDesc: 'Chrome / Edge에서 독립 데스크톱 앱으로 설치해 Ctrl+V 스크린샷 붙여넣기, 데스크톱 알림, 7일 오프라인 초안을 바로 사용할 수 있습니다.',
+      deskMeta: '자동 업데이트',
+      deskBtn: '데스크톱 앱 실행 / 설치',
+      deskHint: 'Chrome / Edge에서 연 뒤 주소창 오른쪽 설치 아이콘을 누르면 작업 표시줄이나 Dock에 고정됩니다.',
+      deskDet1Sum: '데스크톱 앱은 어떤 기능을 지원하나요?',
+      deskDet1Body: '독립 창 실행, Ctrl+V 스크린샷 바로 전송, 시스템 알림음 및 멀티 테넌트 전환을 지원합니다.',
+      andMetaMode: '즉시 설치 Web App',
       andSub: '설치 후 언제든 바로 응대',
       andTag: 'Android',
       andDesc: 'KeenChat 모바일 앱을 설치하거나 추가하고 기업 계정 또는 Google로 로그인해 고객을 응대하세요.',
@@ -596,6 +646,16 @@
       platPill: 'Já tem conta? Instale e faça login',
       andTitle: 'Cliente Android',
       andSub: 'Instale uma vez, atenda de qualquer lugar',
+      deskTitle: 'Console Desktop',
+      deskSub: 'Windows · macOS · Linux app dedicado',
+      deskTag: 'Desktop',
+      deskDesc: 'Instale no Chrome ou Edge como aplicativo independente com Ctrl+V para colar capturas, alertas nativos e rascunhos offline por 7 dias.',
+      deskMeta: 'Sem instalador · Auto-update',
+      deskBtn: 'Abrir / Instalar App Desktop',
+      deskHint: 'Abra no Chrome ou Edge e clique no ícone Instalar na barra de endereços para fixar na barra de tarefas.',
+      deskDet1Sum: 'Quais recursos estão disponíveis no desktop?',
+      deskDet1Body: 'Janela dedicada sem barra de endereço, colagem rápida Ctrl+V, notificações sonoras e troca entre espaços de trabalho.',
+      andMetaMode: 'Web App Instantâneo',
       andTag: 'Android',
       andDesc: 'Baixe ou adicione o console móvel KeenChat e entre com sua conta ou Google para atender clientes pelo celular.',
       andDet1Sum: 'Instalação e alertas',
@@ -696,6 +756,26 @@
   var currentDict = DOWNLOADS_COPY.en;
   var currentLang = 'en';
   var cachedRelease = null;
+  var deferredInstallPrompt = null;
+
+  /**
+   * 监听浏览器原生 PWA 安装事件，供桌面端卡片按钮直接唤起系统安装对话框。
+   */
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+  });
+
+  var desktopBtn = document.getElementById('desktop-install');
+  if (desktopBtn) {
+    desktopBtn.addEventListener('click', function (event) {
+      if (!deferredInstallPrompt) return;
+      event.preventDefault();
+      var promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      promptEvent.prompt();
+    });
+  }
 
   /**
    * 构造携带当前 `?lang=` 参数的工作台安装链接。
@@ -711,8 +791,9 @@
    * 同步页面与 iPhone 实景引导中的动态域名展示。
    */
   function syncLiveHostPreview() {
-    var hostLabel = location.host || 'chat.kitspry.com';
-    var fullConsole = location.origin + '/console/';
+    var isLocal = /^(127\.0\.0\.1|localhost)$/i.test(location.hostname || '');
+    var hostLabel = isLocal ? 'chat.kitspry.com' : (location.host || 'chat.kitspry.com');
+    var fullConsole = (isLocal ? 'https://chat.kitspry.com' : location.origin) + '/console/';
     document.querySelectorAll('[data-live-host]').forEach(function (el) {
       el.textContent = hostLabel;
     });
@@ -818,9 +899,10 @@
     const copyBtn = document.getElementById('apple-url-copy');
     const openLink = document.getElementById('pwa-install');
     const full = document.getElementById('apple-url-full');
-    let hostLabel = location.host || 'chat.kitspry.com';
+    const isLocalHost = /^(127\.0\.0\.1|localhost)$/i.test(location.hostname || '');
+    let hostLabel = isLocalHost ? 'chat.kitspry.com' : (location.host || 'chat.kitspry.com');
     try {
-      hostLabel = new URL(buildInstallHref()).host;
+      if (!isLocalHost) hostLabel = new URL(buildInstallHref()).host;
     } catch (_) {}
     if (host) {
       host.textContent = hostLabel;

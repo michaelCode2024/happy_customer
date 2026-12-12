@@ -1221,3 +1221,272 @@
     padding: 20px 18px;
   }
 }
+
+
+/* =====================================================================
+   KeenChat 客户端下载页 v2 真实感升级：实拍预览窗、4 端矩阵、iOS 18 磨砂引导
+   ===================================================================== */
+.download-hero-v2 {
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: 36px;
+  padding: 40px 42px;
+}
+
+.hero-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.hero-browser-frame {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #DCE3FF;
+  background: #FFFFFF;
+  box-shadow: 0 18px 40px -16px rgba(19, 27, 46, 0.16);
+}
+
+.hero-browser-bar {
+  height: 30px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E2E7FF;
+  font-family: var(--ks-font-mono);
+  font-size: 11px;
+  color: #64748B;
+}
+
+.hb-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.hb-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.hb-dots i:nth-child(1) { background: #FDA4AF; }
+.hb-dots i:nth-child(2) { background: #FCD34D; }
+.hb-dots i:nth-child(3) { background: #6EE7B7; }
+
+.hb-url {
+  font-weight: 600;
+  color: #334155;
+}
+
+.hb-ver {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #EEF2FF;
+  color: #5347EE;
+  font-weight: 700;
+  font-size: 10px;
+}
+
+.hero-preview-img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.scan-dock-inline {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 1px solid #E2E7FF;
+  box-shadow: 0 10px 26px -14px rgba(99, 91, 255, 0.16);
+}
+
+.qr-thumb {
+  width: 92px;
+  height: 92px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #FAF8FF;
+  border: 1px solid #E2E7FF;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.qr-thumb img {
+  display: block;
+  width: 82px;
+  height: 82px;
+  border-radius: 6px;
+}
+
+.scan-dock-meta {
+  min-width: 0;
+}
+
+.scan-dock-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #131B2E;
+}
+
+.scan-dock-desc {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #475569;
+}
+
+.scan-dock-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scan-dock-tags span {
+  font-family: var(--ks-font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #5347EE;
+  background: #EEF2FF;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* 4 端卡片 2x2 响应式布局 */
+.platform-grid-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.platform-icon.desktop-badge {
+  background: linear-gradient(135deg, #7C74FF 0%, #5347EE 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 10px 20px rgba(83, 71, 238, 0.25);
+}
+
+.platform-icon.android-badge,
+.platform-icon.apple-badge,
+.platform-icon.wp-badge {
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 10px 20px rgba(19, 27, 46, 0.18);
+}
+
+.desktop-tag {
+  background: #EEF2FF;
+  color: #5347EE;
+  border: 1px solid #C7D2FE;
+}
+
+.pkg-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.pkg-meta-bar span {
+  font-family: var(--ks-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  background: #F8FAFC;
+  border: 1px solid #E2E7FF;
+  padding: 3px 9px;
+  border-radius: 8px;
+}
+
+.sha-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #F1F5F9;
+  color: #334155;
+  font-family: var(--ks-font-mono);
+  font-size: 11px;
+}
+
+/* 方案 B 紫靛立体方标箭头（下载页按钮内嵌白底半透明微标，增强按钮对比度） */
+.ks-arr-solid {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ks-btn-ghost .ks-arr-solid {
+  background: linear-gradient(135deg, #635BFF 0%, #7928CA 100%);
+  color: #FFFFFF;
+  box-shadow: 0 3px 8px rgba(99, 91, 255, 0.28);
+}
+
+/* 高拟真 iOS 18 实景引导（真实截图底 + 磨砂分享面板，移除纯灰死板背景） */
+.ios-screen-real {
+  background: #FAF8FF;
+  overflow: hidden;
+}
+
+.ios-real-backdrop {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #F8FAFC;
+}
+
+.ios-real-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+  display: block;
+}
+
+.ios-screen-sheet-real {
+  position: relative;
+  overflow: hidden;
+  justify-content: flex-end;
+  background: #E2E8F0;
+}
+
+.ios-sheet-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  filter: blur(4px) brightness(0.86);
+  transform: scale(1.06);
+}
+
+.ios-sheet-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.24);
+}
+
+.ios-screen-sheet-real .ios-share-sheet {
+  background: rgba(242, 242, 247, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+@media (max-width: 960px) {
+  .download-hero-v2 {
+    grid-template-columns: 1fr;
+    padding: 28px 24px;
+  }
+  .platform-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
