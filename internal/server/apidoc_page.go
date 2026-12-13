@@ -142,8 +142,8 @@ a code{color:var(--brand)}
 .table-wrap{overflow-x:auto;margin:14px 0 22px;border:1px solid var(--line2);border-radius:10px;background:#fff}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{background:#f7f9fd;color:#1a2434;font-weight:600;text-align:left;padding:10px 14px;
-  border-bottom:1px solid var(--line2);white-space:nowrap}
-td{padding:10px 14px;border-bottom:1px solid #eff3f9;vertical-align:top;color:#2b3648;line-height:1.65}
+  border-bottom:1px solid var(--line2);white-space:nowrap;vertical-align:middle}
+td{padding:10px 14px;border-bottom:1px solid #eff3f9;vertical-align:middle;color:#2b3648;line-height:1.65}
 .nb{white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}
 tbody tr:hover{background:#fbfcff}
