@@ -154,16 +154,25 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 		if !bridgeActive || a.telegram == nil {
 			return
 		}
+		// 普通外部 TRIAL 租户的外语自动翻译转发受 7 天 50 条体验额度限制；内部豁免租户与付费套餐不受限。
+		skipAutoTranslate := false
+		autoTranslateLimitHint := ""
+		if trialErr := a.consumeExternalTrialQuota(notifyCtx, tenantID); trialErr != nil {
+			skipAutoTranslate = true
+			autoTranslateLimitHint = trialErr.Error()
+		}
 		a.telegram.NotifyVisitor(notifyCtx, creds, telegram.VisitorNotice{
-			TenantID:       tenantID,
-			ConversationID: conversationID,
-			InboxName:      inboxName,
-			VisitorName:    visitorName,
-			VisitorEmail:   visitorEmail,
-			Source:         source,
-			Referrer:       referrer,
-			Content:        content,
-			ConsoleURL:     a.cfg.PublicBaseURL + "/console/?surface=agent",
+			TenantID:               tenantID,
+			ConversationID:         conversationID,
+			InboxName:              inboxName,
+			VisitorName:            visitorName,
+			VisitorEmail:           visitorEmail,
+			Source:                 source,
+			Referrer:               referrer,
+			Content:                content,
+			ConsoleURL:             a.cfg.PublicBaseURL + "/console/?surface=agent",
+			SkipAutoTranslate:      skipAutoTranslate,
+			AutoTranslateLimitHint: autoTranslateLimitHint,
 		})
 	}()
 }

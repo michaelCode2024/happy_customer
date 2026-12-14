@@ -210,12 +210,21 @@ func (a *API) consoleMe(w http.ResponseWriter, r *http.Request, p auth.Principal
 		if inboxLimit == 0 {
 			inboxLimit = 1
 		}
+		effectiveMsgLimit := int64(q.MessageLimit) + q.MessageBonus
+		// 普通外部 TRIAL 租户在个人工作台展示的有效额度同步按 50 条体验上限封顶。
+		if q.Plan == "TRIAL" && !a.isTrialQuotaExemptTenant(r.Context(), p.TenantID) {
+			baseLimit := int64(q.MessageLimit)
+			if baseLimit <= 0 || baseLimit > externalTrialQuotaLimit {
+				baseLimit = externalTrialQuotaLimit
+			}
+			effectiveMsgLimit = baseLimit + q.MessageBonus
+		}
 		subPayload = map[string]any{
 			"plan":                q.Plan,
 			"status":              q.Status,
 			"seatLimit":           q.SeatLimit,
 			"usedSeats":           q.UsedSeats,
-			"monthlyMessageLimit": int64(q.MessageLimit) + q.MessageBonus,
+			"monthlyMessageLimit": effectiveMsgLimit,
 			"usedMessages":        q.UsedMessages,
 			"monthlyAiLimit":      int64(q.AILimit) + q.AIBonus,
 			"usedAi":              q.UsedAI,

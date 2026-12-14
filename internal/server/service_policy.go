@@ -32,12 +32,16 @@ func failServiceError(w http.ResponseWriter, err error) bool {
 // Quota accounting uses the same rows as the usage screen, including group
 // messages. The tenant lock serialises sends across every conversation/group.
 func (a *API) checkMessageQuota(ctx context.Context, tx pgx.Tx, tenant uuid.UUID) error {
+	if a != nil && a.db != nil && a.isTrialQuotaExemptTenant(ctx, tenant) {
+		return nil
+	}
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1,0))`, tenant.String()); err != nil {
 		return err
 	}
 	var active bool
 	var limit int64
-	err := tx.QueryRow(ctx, `select status='ACTIVE' and (plan<>'TRIAL' or trial_ends_at is null or trial_ends_at>now()) and (service_starts_at is null or service_starts_at<=now()) and (service_ends_at is null or service_ends_at>now()),monthly_message_limit::bigint+coalesce((select messages from tenant_quota_bonus where tenant_id=$1 and month=date_trunc('month',now())::date),0) from tenant_subscription where tenant_id=$1`, tenant).Scan(&active, &limit)
+	var monthKey string
+	err := tx.QueryRow(ctx, subscriptionQuotaSQL, tenant).Scan(&active, &limit, &monthKey)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -45,7 +49,7 @@ func (a *API) checkMessageQuota(ctx context.Context, tx pgx.Tx, tenant uuid.UUID
 		return err
 	}
 	if !active {
-		return serviceError{"SUBSCRIPTION_INACTIVE", "当前体验已到期或套餐未生效，访客留言已为您安全保存，请升级续费后立即回复客户"}
+		return serviceError{"SUBSCRIPTION_INACTIVE", externalTrialExpiredMsg}
 	}
 	var used int64
 	err = tx.QueryRow(ctx, monthlyUsageSQL, tenant).Scan(&used)
@@ -53,7 +57,7 @@ func (a *API) checkMessageQuota(ctx context.Context, tx pgx.Tx, tenant uuid.UUID
 		return err
 	}
 	if limit > 0 && used >= int64(limit) {
-		return serviceError{"MESSAGE_LIMIT_REACHED", "本月消息额度已用完，访客新留言已为您保留，请升级套餐后继续回复客户"}
+		return serviceError{"MESSAGE_LIMIT_REACHED", externalTrialLimitExceededMsg}
 	}
 	return nil
 }

@@ -34,15 +34,19 @@ type BotCredentials struct {
 
 // VisitorNotice describes an incoming visitor message forwarded to Telegram.
 type VisitorNotice struct {
-	TenantID       uuid.UUID
-	ConversationID uuid.UUID
-	InboxName      string
-	VisitorName    string
-	VisitorEmail   string
-	Source         string
-	Referrer       string
-	Content        string
-	ConsoleURL     string
+	TenantID               uuid.UUID
+	ConversationID         uuid.UUID
+	InboxName              string
+	VisitorName            string
+	VisitorEmail           string
+	Source                 string
+	Referrer               string
+	Content                string
+	ConsoleURL             string
+	// SkipAutoTranslate 为 true 时跳过外语自动翻译（用于普通外部试用租户触达 50 条体验额度上限）。
+	SkipAutoTranslate      bool
+	// AutoTranslateLimitHint 当外语自动翻译受限时附加的友好套餐升级引导文案。
+	AutoTranslateLimitHint string
 }
 
 // ReplyFunc injects an agent reply, internal note, or resolution from Telegram into the live chat.
@@ -228,7 +232,10 @@ func (b *Bridge) NotifyVisitor(ctx context.Context, creds BotCredentials, notice
 	}
 	sb.WriteString(fmt.Sprintf("• <b>咨询时间：</b><code>%s</code>（北京时间）\n\n", bjTimeString()))
 	rawMsg := strings.TrimSpace(notice.Content)
-	translatedZh := TranslateForeignToChinese(ctx, rawMsg)
+	translatedZh := ""
+	if !notice.SkipAutoTranslate {
+		translatedZh = TranslateForeignToChinese(ctx, rawMsg)
+	}
 	if translatedZh != "" {
 		sb.WriteString("🇨🇳 <b>中文翻译：</b>\n")
 		sb.WriteString(html.EscapeString(translatedZh))
@@ -239,6 +246,11 @@ func (b *Bridge) NotifyVisitor(ctx context.Context, creds BotCredentials, notice
 		sb.WriteString("📝 <b>咨询内容：</b>\n")
 		sb.WriteString(html.EscapeString(rawMsg))
 		sb.WriteString("\n\n")
+		if hint := strings.TrimSpace(notice.AutoTranslateLimitHint); hint != "" {
+			sb.WriteString("⚠️ <i>")
+			sb.WriteString(html.EscapeString(hint))
+			sb.WriteString("</i>\n\n")
+		}
 	}
 	if active.Bidirectional && !strings.HasPrefix(strings.TrimSpace(active.ChatID), "-100") {
 		sb.WriteString(fmt.Sprintf("💡 <i>直接回复本条消息即可秒回访客（发 /resolve 结束会话）</i>\n<code>#KC:%s</code>", notice.ConversationID.String()))

@@ -609,7 +609,7 @@ type trialProvisionResult struct {
 }
 
 // provisionTrialTenant 在单事务内为外部新用户创建 7 天免费体验企业、主管账号与默认网站接入入口。
-// 免费体验默认分配 1 坐席、100 条月消息与 20 次月 AI 回复额度，并在 tenant.settings 标记 selfSignup=true 以隔离全局 TG 兜底。
+// 免费体验默认分配 1 坐席、50 条外语自动翻译/访客对话额度与 20 次月 AI 回复额度，并在 tenant.settings 标记 selfSignup=true 以隔离全局 TG 兜底。
 func (a *API) provisionTrialTenant(ctx context.Context, in trialProvisionInput) (trialProvisionResult, error) {
 	a.ensureSSOAvatarSchema(ctx)
 	email := strings.ToLower(strings.TrimSpace(in.Email))

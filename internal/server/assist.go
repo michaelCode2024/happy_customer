@@ -97,6 +97,15 @@ func (a *API) consoleAssist(w http.ResponseWriter, r *http.Request, p auth.Princ
 
 	// Pass tenant ID into context so tool handlers can query with proper scoping.
 	ctx := withTenantID(r.Context(), p.TenantID)
+	// 普通外部免费体验租户调用外语翻译时，统一纳入 7 天 50 条访客对话/外语自动翻译体验额度上限。
+	if task == ai.TaskTranslate {
+		if trialErr := a.consumeExternalTrialQuota(ctx, p.TenantID); trialErr != nil {
+			if !failServiceError(w, trialErr) {
+				fail(w, 503, "暂时无法读取体验翻译额度")
+			}
+			return
+		}
+	}
 	finish, quotaErr := a.reserveAIQuota(ctx, p.TenantID)
 	if quotaErr != nil {
 		if !failServiceError(w, quotaErr) {

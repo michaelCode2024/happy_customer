@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -28,16 +29,54 @@ type quotaAlertPending struct {
 	MonthKey string
 }
 
+const (
+	// externalTrialQuotaLimit 普通外部租户 7 天免费体验期间的外语自动翻译与访客对话合计额度上限。
+	externalTrialQuotaLimit int64 = 50
+	// externalTrialLimitExceededMsg 普通外部试用租户触发 50 条体验额度上限时的业务引导提示。
+	externalTrialLimitExceededMsg = "当前 7 天免费体验的 50 条外语自动翻译/访客对话额度已用完，访客新留言已为您安全保留，请升级月付 $29/月 套餐解锁无限额度"
+	// externalTrialExpiredMsg 普通外部试用租户体验到期或套餐未生效时的业务引导提示。
+	externalTrialExpiredMsg = "当前 7 天免费体验已到期或套餐未生效，访客留言已为您安全保存，请升级月付 $29/月 套餐后立即回复客户"
+)
+
+// internalTrialExemptSlugs 属于内部自营豁免租户的固定标识集合，不受外部 50 条免费体验额度限制。
+var internalTrialExemptSlugs = map[string]bool{
+	"kitspry":   true,
+	"official":  true,
+	"default":   true,
+	"keenchat":  true,
+	"maxlhc":    true,
+	"tianwen":   true,
+	"xai-drama": true,
+	"spaceiax":  true,
+	"studio":    true,
+}
+
 const subscriptionQuotaSQL = `
-select status = 'ACTIVE'
-   and (plan <> 'TRIAL' or trial_ends_at is null or trial_ends_at > now())
-   and (service_starts_at is null or service_starts_at <= now())
-   and (service_ends_at is null or service_ends_at > now()),
-       monthly_message_limit::bigint
-         + coalesce((select messages from tenant_quota_bonus where tenant_id = $1 and month = date_trunc('month', now())::date), 0),
+select s.status = 'ACTIVE'
+   and (s.plan <> 'TRIAL' or s.trial_ends_at is null or s.trial_ends_at > now())
+   and (s.service_starts_at is null or s.service_starts_at <= now())
+   and (s.service_ends_at is null or s.service_ends_at > now()),
+       case
+         when s.plan = 'TRIAL'
+          and not (
+            coalesce((t.settings ->> 'trialQuotaExempt')::boolean, false)
+            or (
+              coalesce((t.settings ->> 'selfSignup')::boolean, false) = false
+              and lower(coalesce(t.slug, '')) in ('kitspry', 'official', 'default', 'keenchat', 'maxlhc', 'tianwen', 'xai-drama', 'spaceiax', 'studio')
+            )
+          )
+         then least(
+                case when s.monthly_message_limit <= 0 then 50::bigint else s.monthly_message_limit::bigint end,
+                50::bigint
+              )
+              + coalesce((select messages from tenant_quota_bonus where tenant_id = $1 and month = date_trunc('month', now())::date), 0)
+         else s.monthly_message_limit::bigint
+              + coalesce((select messages from tenant_quota_bonus where tenant_id = $1 and month = date_trunc('month', now())::date), 0)
+       end,
        to_char(date_trunc('month', now()), 'YYYY-MM')
-  from tenant_subscription
- where tenant_id = $1`
+  from tenant_subscription s
+  left join tenant t on t.id = s.tenant_id
+ where s.tenant_id = $1`
 
 const bumpMonthlyUsageSQL = `
 insert into tenant_monthly_usage (tenant_id, month_key, message_count, updated_at)
@@ -56,10 +95,81 @@ func (a *API) checkAndBumpMonthlyQuota(ctx context.Context, tx pgx.Tx, tenantID 
 	return err
 }
 
+// isTrialQuotaExemptTenant 判断指定租户是否属于内部豁免租户或包含管理员白名单坐席。
+// 命中豁免规则时不受普通外部租户 7 天 50 条体验额度收紧限制。
+func (a *API) isTrialQuotaExemptTenant(ctx context.Context, tenantID uuid.UUID) bool {
+	if a == nil || a.db == nil || tenantID == uuid.Nil {
+		return false
+	}
+	var slug string
+	var selfSignup, explicitExempt bool
+	if err := a.db.QueryRow(ctx, `
+		select lower(coalesce(slug, '')),
+		       coalesce((settings ->> 'selfSignup')::boolean, false),
+		       coalesce((settings ->> 'trialQuotaExempt')::boolean, false)
+		  from tenant
+		 where id = $1`, tenantID).Scan(&slug, &selfSignup, &explicitExempt); err == nil {
+		if explicitExempt || (!selfSignup && internalTrialExemptSlugs[strings.TrimSpace(slug)]) {
+			return true
+		}
+	}
+	rows, err := a.db.Query(ctx, `
+		select email from agent
+		 where tenant_id = $1 and status = 'ACTIVE'`, tenantID)
+	if err != nil {
+		return false
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var email string
+		if rows.Scan(&email) == nil && isAdminAllowedEmail(email) {
+			return true
+		}
+	}
+	return false
+}
+
+// consumeExternalTrialQuota 为普通外部 TRIAL 租户的外语自动翻译等能力扣减 50 条月度体验额度。
+// 内部豁免租户、白名单管理员及付费套餐租户直接放行。
+func (a *API) consumeExternalTrialQuota(ctx context.Context, tenantID uuid.UUID) error {
+	if a == nil || a.db == nil || tenantID == uuid.Nil {
+		return nil
+	}
+	if a.isTrialQuotaExemptTenant(ctx, tenantID) {
+		return nil
+	}
+	var plan string
+	if err := a.db.QueryRow(ctx, `select coalesce(plan, '') from tenant_subscription where tenant_id = $1`, tenantID).Scan(&plan); err != nil {
+		return nil
+	}
+	if plan != "TRIAL" {
+		return nil
+	}
+	tx, err := a.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	pending, quotaErr := a.checkAndBumpMonthlyQuotaWithAlert(ctx, tx, tenantID)
+	if quotaErr != nil {
+		_ = tx.Rollback(ctx)
+		a.dispatchQuotaOpsAlert(pending)
+		return quotaErr
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	a.dispatchQuotaOpsAlert(pending)
+	return nil
+}
+
 // checkAndBumpMonthlyQuotaWithAlert executes subscription validation and monthly
 // usage incrementing inside tx and returns any pending quota ops alert without
 // performing network I/O or sleeping inside the open transaction.
 func (a *API) checkAndBumpMonthlyQuotaWithAlert(ctx context.Context, q quotaQueryRower, tenantID uuid.UUID) (*quotaAlertPending, error) {
+	if a != nil && a.db != nil && a.isTrialQuotaExemptTenant(ctx, tenantID) {
+		return nil, nil
+	}
 	limit, updatedCount, monthKey, err := checkAndBumpMonthlyQuotaDetail(ctx, q, tenantID)
 	if err != nil {
 		var se serviceError
@@ -116,12 +226,12 @@ func checkAndBumpMonthlyQuotaDetail(ctx context.Context, q quotaQueryRower, tena
 		return 0, 0, "", err
 	}
 	if !active {
-		return limit, limit, monthKey, serviceError{"SUBSCRIPTION_INACTIVE", "当前体验已到期或套餐未生效，访客留言已为您安全保存，请升级续费后立即回复客户"}
+		return limit, limit, monthKey, serviceError{"SUBSCRIPTION_INACTIVE", externalTrialExpiredMsg}
 	}
 	var updatedCount int64
 	err = q.QueryRow(ctx, bumpMonthlyUsageSQL, tenantID, monthKey, limit).Scan(&updatedCount)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return limit, limit, monthKey, serviceError{"MESSAGE_LIMIT_REACHED", "本月消息额度已用完，访客新留言已为您保留，请升级套餐后继续回复客户"}
+		return limit, limit, monthKey, serviceError{"MESSAGE_LIMIT_REACHED", externalTrialLimitExceededMsg}
 	}
 	return limit, updatedCount, monthKey, err
 }
