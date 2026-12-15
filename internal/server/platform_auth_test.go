@@ -291,3 +291,166 @@ func TestPlatformSSOLoginWhitelistBeforeDBAndSuccess(t *testing.T) {
 		}
 	})
 }
+
+// TestPlatformRegisterApplyRejectsAtUsernameAndWhitelistedEmail 验证公开注册拦截包含 @ 的用户名以及命中 ADMIN_ALLOWED_EMAILS 的账号或邮箱。
+func TestPlatformRegisterApplyRejectsAtUsernameAndWhitelistedEmail(t *testing.T) {
+	t.Setenv("ADMIN_ALLOWED_EMAILS", "x1601046@gmail.com, ops@kitspry.com")
+	a := &API{logger: slog.Default()}
+	mux := http.NewServeMux()
+	a.registerPlatform(mux)
+
+	postApply := func(payload map[string]string) *httptest.ResponseRecorder {
+		raw, _ := json.Marshal(payload)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/platform/register-apply", strings.NewReader(string(raw)))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+
+	t.Run("username containing @ is rejected", func(t *testing.T) {
+		rec := postApply(map[string]string{
+			"username": "someone@example.com",
+			"password": "StrongPassword123!",
+		})
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for username with @, got %d (%s)", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("email matching ADMIN_ALLOWED_EMAILS is rejected", func(t *testing.T) {
+		rec := postApply(map[string]string{
+			"email":    "X1601046@GMAIL.COM",
+			"password": "StrongPassword123!",
+		})
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("expected 403 for whitelisted email, got %d (%s)", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("email matching ADMIN_ALLOWED_EMAILS with plain username is rejected", func(t *testing.T) {
+		rec := postApply(map[string]string{
+			"email":    "ops@kitspry.com",
+			"username": "plainuser",
+			"password": "StrongPassword123!",
+		})
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("expected 403 for whitelisted email with plain username, got %d (%s)", rec.Code, rec.Body.String())
+		}
+	})
+}
+
+// TestCanPlatformPasswordLogin 验证空密码哈希、未设独立密码及 SSO/预注册白名单账号均禁止密码登录。
+func TestCanPlatformPasswordLogin(t *testing.T) {
+	t.Setenv("ADMIN_ALLOWED_EMAILS", "x1601046@gmail.com")
+
+	if canPlatformPasswordLogin("normal@example.com", "", "seed", true) {
+		t.Fatal("empty password hash must be rejected")
+	}
+	if canPlatformPasswordLogin("normal@example.com", "$2a$10$hash", "seed", false) {
+		t.Fatal("hasCustomPassword=false must be rejected")
+	}
+	if canPlatformPasswordLogin("x1601046@gmail.com", "$2a$10$hash", "sso_whitelist", true) {
+		t.Fatal("whitelisted SSO account must not allow password login")
+	}
+	if canPlatformPasswordLogin("x1601046@gmail.com", "$2a$10$hash", "register", true) {
+		t.Fatal("whitelisted pre-registered account must not allow password login")
+	}
+	if !canPlatformPasswordLogin("x1601046@gmail.com", "$2a$10$hash", "admin_created", true) {
+		t.Fatal("whitelisted account with explicit non-SSO custom password should be allowed")
+	}
+	if !canPlatformPasswordLogin("normal@example.com", "$2a$10$hash", "register", true) {
+		t.Fatal("regular approved admin with custom password should be allowed")
+	}
+}
+
+// TestResolveRequestPublicOrigin 验证固定源站优先，以及仅在回环/内网代理下才采信 X-Forwarded-Host/Proto。
+func TestResolveRequestPublicOrigin(t *testing.T) {
+	t.Run("prefers PUBLIC_ORIGIN over fallback and forwarded headers", func(t *testing.T) {
+		t.Setenv("PUBLIC_ORIGIN", "https://chat.kitspry.com/")
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/google", nil)
+		req.RemoteAddr = "127.0.0.1:12345"
+		req.Host = "evil.example.com"
+		req.Header.Set("X-Forwarded-Host", "spoof.example.com")
+		req.Header.Set("X-Forwarded-Proto", "http")
+		if got := resolveRequestPublicOrigin(req, "https://fallback.kitspry.com"); got != "https://chat.kitspry.com" {
+			t.Fatalf("expected PUBLIC_ORIGIN, got %q", got)
+		}
+	})
+
+	t.Run("prefers fallback config over spoofed headers when PUBLIC_ORIGIN unset", func(t *testing.T) {
+		t.Setenv("PUBLIC_ORIGIN", "")
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/google", nil)
+		req.RemoteAddr = "127.0.0.1:12345"
+		req.Host = "evil.example.com"
+		req.Header.Set("X-Forwarded-Host", "spoof.example.com")
+		if got := resolveRequestPublicOrigin(req, "https://chat.kitspry.com/"); got != "https://chat.kitspry.com" {
+			t.Fatalf("expected configured fallback origin, got %q", got)
+		}
+	})
+
+	t.Run("ignores forwarded headers from untrusted public peer", func(t *testing.T) {
+		t.Setenv("PUBLIC_ORIGIN", "")
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/google", nil)
+		req.RemoteAddr = "203.0.113.10:54321"
+		req.Host = "chat.kitspry.com"
+		req.Header.Set("X-Forwarded-Host", "attacker.example.com")
+		req.Header.Set("X-Forwarded-Proto", "http")
+		if got := resolveRequestPublicOrigin(req, ""); got != "https://chat.kitspry.com" {
+			t.Fatalf("expected r.Host origin ignoring spoofed headers, got %q", got)
+		}
+	})
+
+	t.Run("trusts forwarded headers from loopback and private proxy peers", func(t *testing.T) {
+		t.Setenv("PUBLIC_ORIGIN", "")
+		for _, remote := range []string{"127.0.0.1:54321", "[::1]:54321", "10.0.0.8:54321", "192.168.1.5:54321"} {
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/google", nil)
+			req.RemoteAddr = remote
+			req.Host = "127.0.0.1:18090"
+			req.Header.Set("X-Forwarded-Host", "chat.kitspry.com")
+			req.Header.Set("X-Forwarded-Proto", "https")
+			if got := resolveRequestPublicOrigin(req, ""); got != "https://chat.kitspry.com" {
+				t.Fatalf("remote=%s: expected forwarded origin, got %q", remote, got)
+			}
+		}
+	})
+}
+
+// TestClientIPAndExtractClientIPTrustProxyOnly 验证公网直连无法伪造 CF-Connecting-IP 或 X-Forwarded-For。
+func TestClientIPAndExtractClientIPTrustProxyOnly(t *testing.T) {
+	t.Run("public peer cannot spoof CF-Connecting-IP or X-Forwarded-For", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/ready", nil)
+		req.RemoteAddr = "198.51.100.20:4444"
+		req.Header.Set("CF-Connecting-IP", "127.0.0.1")
+		req.Header.Set("X-Forwarded-For", "127.0.0.1, 10.0.0.1")
+
+		if got := clientIP(req); got != "198.51.100.20" {
+			t.Fatalf("clientIP must ignore spoofed headers from public peer, got %q", got)
+		}
+		if got := extractClientIP(req); got != "198.51.100.20" {
+			t.Fatalf("extractClientIP must ignore spoofed headers from public peer, got %q", got)
+		}
+	})
+
+	t.Run("loopback and private proxy peers trust valid forwarded headers", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/ready", nil)
+		req.RemoteAddr = "127.0.0.1:4444"
+		req.Header.Set("CF-Connecting-IP", "203.0.113.99")
+		if got := clientIP(req); got != "203.0.113.99" {
+			t.Fatalf("clientIP expected 203.0.113.99 from loopback proxy, got %q", got)
+		}
+		if got := extractClientIP(req); got != "203.0.113.99" {
+			t.Fatalf("extractClientIP expected 203.0.113.99 from loopback proxy, got %q", got)
+		}
+
+		reqXFF := httptest.NewRequest(http.MethodGet, "/ready", nil)
+		reqXFF.RemoteAddr = "10.1.2.3:4444"
+		reqXFF.Header.Set("X-Forwarded-For", "203.0.113.55, 10.1.2.3")
+		if got := extractClientIP(reqXFF); got != "203.0.113.55" {
+			t.Fatalf("extractClientIP expected 203.0.113.55 from private proxy XFF, got %q", got)
+		}
+		if got := clientIP(reqXFF); got != "10.1.2.3" {
+			t.Fatalf("clientIP should ignore XFF and return proxy IP when CF-Connecting-IP absent, got %q", got)
+		}
+	})
+}

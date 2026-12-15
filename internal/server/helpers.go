@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -115,23 +116,53 @@ func (a *API) publish(ctx handlerContext, channels []string, event realtime.Even
 	a.bus.Publish(ctx, channels, event)
 }
 
-// extractClientIP 从 Cloudflare 或反向代理请求头中提取真实访客 IP。
+// isTrustedProxyRemoteAddr 判断请求的直连对端地址是否属于本机回环或内网反向代理网段。
+// 仅当直连来源为受信任代理时，才允许采信 X-Forwarded-* 与 CF-Connecting-IP 等透传请求头。
+func isTrustedProxyRemoteAddr(remoteAddr string) bool {
+	remote := strings.TrimSpace(remoteAddr)
+	if remote == "" {
+		return false
+	}
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		host = strings.Trim(remote, "[]")
+	}
+	ip := net.ParseIP(strings.TrimSpace(host))
+	if ip == nil {
+		return false
+	}
+	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast()
+}
+
+// extractClientIP 从受信任代理的 Cloudflare 或反向代理请求头中提取真实访客 IP。
+// 仅当直连对端（RemoteAddr）属于回环或内网代理时才采信 CF-Connecting-IP 与 X-Forwarded-For，否则回退为 socket RemoteAddr。
 func extractClientIP(r *http.Request) string {
 	if r == nil {
 		return ""
 	}
-	if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" {
-		return cf
-	}
-	if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
-		if idx := strings.Index(xff, ","); idx > 0 {
-			return strings.TrimSpace(xff[:idx])
+	if isTrustedProxyRemoteAddr(r.RemoteAddr) {
+		if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" {
+			if ip := net.ParseIP(cf); ip != nil {
+				return ip.String()
+			}
 		}
-		return xff
+		if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+			first := xff
+			if idx := strings.Index(xff, ","); idx > 0 {
+				first = strings.TrimSpace(xff[:idx])
+			}
+			if ip := net.ParseIP(first); ip != nil {
+				return ip.String()
+			}
+		}
 	}
-	host := strings.TrimSpace(r.RemoteAddr)
-	if idx := strings.LastIndex(host, ":"); idx > 0 {
-		return strings.Trim(host[:idx], "[]")
+	remote := strings.TrimSpace(r.RemoteAddr)
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		host = strings.Trim(remote, "[]")
+	}
+	if ip := net.ParseIP(strings.TrimSpace(host)); ip != nil {
+		return ip.String()
 	}
 	return host
 }

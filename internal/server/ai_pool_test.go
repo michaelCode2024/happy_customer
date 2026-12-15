@@ -24,13 +24,20 @@ func TestRateKeyUsesVerifiedClientIPOnly(t *testing.T) {
 		t.Fatalf("expected remote IP key, got %q", got)
 	}
 
+	// Untrusted public peer must not be allowed to spoof CF-Connecting-IP.
 	req.Header.Set("CF-Connecting-IP", "203.0.113.42")
+	if got := rateKey(req); got != "ip:198.51.100.7" {
+		t.Fatalf("untrusted public RemoteAddr should ignore CF-Connecting-IP, got %q", got)
+	}
+
+	// Trusted loopback proxy peer may forward valid CF-Connecting-IP.
+	req.RemoteAddr = "127.0.0.1:54321"
 	if got := rateKey(req); got != "ip:203.0.113.42" {
-		t.Fatalf("expected CF-Connecting-IP key, got %q", got)
+		t.Fatalf("expected CF-Connecting-IP key from trusted proxy, got %q", got)
 	}
 
 	req.Header.Set("CF-Connecting-IP", "not-an-ip")
-	if got := rateKey(req); got != "ip:198.51.100.7" {
+	if got := rateKey(req); got != "ip:127.0.0.1" {
 		t.Fatalf("invalid CF-Connecting-IP should fall back to RemoteAddr, got %q", got)
 	}
 }

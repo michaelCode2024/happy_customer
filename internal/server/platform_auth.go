@@ -76,6 +76,21 @@ func localizePlatformAuditAction(action string) string {
 	}
 }
 
+// canPlatformPasswordLogin 判断平台管理员记录是否允许使用账号密码方式登录。
+// 当密码哈希为空、未开启独立密码、或命中 ADMIN_ALLOWED_EMAILS 白名单但来源为 SSO/公开注册而非显式非 SSO 独立密码时拒绝登录。
+func canPlatformPasswordLogin(email, pwdHash, source string, hasCustomPassword bool) bool {
+	if strings.TrimSpace(pwdHash) == "" || !hasCustomPassword {
+		return false
+	}
+	if isAdminAllowedEmail(email) {
+		src := strings.ToLower(strings.TrimSpace(source))
+		if src == "" || src == "sso_whitelist" || src == "sso" || src == "register" {
+			return false
+		}
+	}
+	return true
+}
+
 // platformLogin 处理平台管理员账号或邮箱密码登录，拦截待审批与已停用账号并签发 8 小时会话令牌。
 func (a *API) platformLogin(w http.ResponseWriter, r *http.Request) {
 	a.ensurePlatformAdminSchema(r.Context())
@@ -97,14 +112,14 @@ func (a *API) platformLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var id uuid.UUID
-	var email, name, avatarURL, role, status, pwdHash string
+	var email, name, avatarURL, role, status, pwdHash, source string
 	var hasCustomPassword bool
 	err := a.db.QueryRow(r.Context(), `
-		select id, email, display_name, coalesce(avatar_url,''), role, status, password_hash, coalesce(has_custom_password, true)
+		select id, email, display_name, coalesce(avatar_url,''), role, status, coalesce(password_hash,''), coalesce(source,'seed'), coalesce(has_custom_password, false)
 		from platform_admin
 		where lower(email) = $1
 		limit 1
-	`, ident).Scan(&id, &email, &name, &avatarURL, &role, &status, &pwdHash, &hasCustomPassword)
+	`, ident).Scan(&id, &email, &name, &avatarURL, &role, &status, &pwdHash, &source, &hasCustomPassword)
 	if err != nil {
 		failCode(w, http.StatusUnauthorized, "INVALID_CREDENTIALS", "账号或密码错误")
 		return
@@ -117,7 +132,7 @@ func (a *API) platformLogin(w http.ResponseWriter, r *http.Request) {
 		failCode(w, http.StatusForbidden, "ACCOUNT_DISABLED", "当前账号已被停用，请联系管理员")
 		return
 	}
-	if !hasCustomPassword || !auth.VerifyPassword(pwdHash, in.Password) {
+	if !canPlatformPasswordLogin(email, pwdHash, source, hasCustomPassword) || !auth.VerifyPassword(pwdHash, in.Password) {
 		failCode(w, http.StatusUnauthorized, "INVALID_CREDENTIALS", "账号或密码错误")
 		return
 	}
@@ -175,12 +190,22 @@ func (a *API) platformRegisterApply(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	ident := strings.ToLower(strings.TrimSpace(in.Email))
+	rawEmail := strings.ToLower(strings.TrimSpace(in.Email))
+	rawUsername := strings.ToLower(strings.TrimSpace(in.Username))
+	if strings.Contains(rawUsername, "@") {
+		failCode(w, http.StatusBadRequest, "INVALID_ACCOUNT", "用户名不允许包含 @ 符号")
+		return
+	}
+	ident := rawEmail
 	if ident == "" {
-		ident = strings.ToLower(strings.TrimSpace(in.Username))
+		ident = rawUsername
 	}
 	if !platformAccountIdentRe.MatchString(ident) {
 		failCode(w, http.StatusBadRequest, "INVALID_ACCOUNT", "账号或邮箱格式不正确（需 3~160 位）")
+		return
+	}
+	if isAdminAllowedEmail(rawEmail) || isAdminAllowedEmail(rawUsername) || isAdminAllowedEmail(ident) {
+		failCode(w, http.StatusForbidden, "ACCOUNT_RESERVED", "该账号受保护，请使用授权方式登录")
 		return
 	}
 	if len([]rune(in.Password)) < 8 || len([]rune(in.Password)) > 128 {
@@ -410,6 +435,14 @@ func (a *API) platformPassword(w http.ResponseWriter, r *http.Request, p auth.Pr
 	`, p.PlatformAdminID, newHash); err != nil {
 		fail(w, http.StatusInternalServerError, "更新密码失败")
 		return
+	}
+	// 修改密码后吊销该管理员除当前会话外的全部其他活跃会话。
+	if _, err := a.db.Exec(r.Context(), `
+		update platform_session
+		set revoked_at = now()
+		where admin_id = $1 and id <> $2 and revoked_at is null
+	`, p.PlatformAdminID, p.SessionID); err != nil && a.logger != nil {
+		a.logger.Warn("revoke other platform sessions after password update failed", "adminId", p.PlatformAdminID, "error", err)
 	}
 
 	summary := "在个人中心修改登录密码"

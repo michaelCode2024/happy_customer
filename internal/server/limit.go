@@ -30,18 +30,24 @@ func rateKey(r *http.Request) string {
 }
 
 // clientIP extracts the client IP address for rate limiting. It prefers a valid
-// CF-Connecting-IP header when present and otherwise falls back to the socket
-// RemoteAddr, ignoring spoofable X-Forwarded-For and X-Real-IP headers.
+// CF-Connecting-IP header only when the direct peer (RemoteAddr) is a trusted
+// loopback or private proxy, and otherwise falls back to the socket RemoteAddr,
+// ignoring spoofable X-Forwarded-For and X-Real-IP headers.
 func clientIP(r *http.Request) string {
-	if cfIP := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cfIP != "" {
-		if ip := net.ParseIP(cfIP); ip != nil {
-			return ip.String()
+	if r == nil {
+		return ""
+	}
+	if isTrustedProxyRemoteAddr(r.RemoteAddr) {
+		if cfIP := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cfIP != "" {
+			if ip := net.ParseIP(cfIP); ip != nil {
+				return ip.String()
+			}
 		}
 	}
 	remote := strings.TrimSpace(r.RemoteAddr)
 	host, _, err := net.SplitHostPort(remote)
 	if err != nil {
-		host = remote
+		host = strings.Trim(remote, "[]")
 	}
 	if ip := net.ParseIP(strings.TrimSpace(host)); ip != nil {
 		return ip.String()

@@ -87,24 +87,53 @@ func (a *API) registerSSO(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/platform/sso-login", a.limit(a.loginRate, a.platformSSOLogin))
 }
 
-func resolveRequestPublicOrigin(r *http.Request, fallback string) string {
-	host := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Host"), ",")[0])
-	if host == "" {
-		host = strings.TrimSpace(r.Host)
+// normalizePublicOrigin 规范化配置的固定公网源站地址，仅保留 scheme://host 形式并去除尾斜杠。
+func normalizePublicOrigin(raw string) string {
+	trimmed := strings.TrimRight(strings.TrimSpace(raw), "/")
+	if trimmed == "" {
+		return ""
 	}
-	proto := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0])
-	if proto == "" {
-		if strings.HasPrefix(host, "127.0.0.1") || strings.HasPrefix(host, "localhost") {
-			proto = "http"
-		} else {
-			proto = "https"
+	parsed, err := url.Parse(trimmed)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return ""
+	}
+	return parsed.Scheme + "://" + parsed.Host
+}
+
+// resolveRequestPublicOrigin 解析当前请求的公网源站（scheme://host）。
+// 优先使用显式配置的固定公网源站（PUBLIC_ORIGIN 或服务端 PublicBaseURL）；
+// 未配置固定源站时，仅当直连对端为回环或内网代理才采信 X-Forwarded-Host 与 X-Forwarded-Proto。
+func resolveRequestPublicOrigin(r *http.Request, fallback string) string {
+	if configured := normalizePublicOrigin(os.Getenv("PUBLIC_ORIGIN")); configured != "" {
+		return configured
+	}
+	if configured := normalizePublicOrigin(fallback); configured != "" {
+		return configured
+	}
+	var host, proto string
+	if r != nil {
+		if isTrustedProxyRemoteAddr(r.RemoteAddr) {
+			host = strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Host"), ",")[0])
+			proto = strings.ToLower(strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]))
+			if proto != "http" && proto != "https" {
+				proto = ""
+			}
+		}
+		if host == "" {
+			host = strings.TrimSpace(r.Host)
+		}
+		if proto == "" {
+			if r.TLS != nil {
+				proto = "https"
+			} else if strings.HasPrefix(host, "127.0.0.1") || strings.HasPrefix(host, "localhost") {
+				proto = "http"
+			} else {
+				proto = "https"
+			}
 		}
 	}
 	if host != "" {
 		return proto + "://" + host
-	}
-	if fallback != "" {
-		return strings.TrimRight(fallback, "/")
 	}
 	return "https://chat.kitspry.com"
 }
@@ -463,13 +492,14 @@ func (s pgPlatformAdminStore) EnsureAvatarSchema(ctx context.Context) {
 }
 
 // LookupActiveAdmin 按白名单验证后的邮箱查询或自动幂等建档并激活为 SUPER_ADMIN。
+// 激活或更新既有记录时同步清空密码哈希并重置 has_custom_password=false，防止预注册密码被用于劫持 SSO 账号。
 func (s pgPlatformAdminStore) LookupActiveAdmin(ctx context.Context, email string) (platformAdminRecord, error) {
 	s.api.ensurePlatformAdminSchema(ctx)
 	cleanEmail := strings.ToLower(strings.TrimSpace(email))
 	var rec platformAdminRecord
 	err := s.api.db.QueryRow(ctx, `
 		update platform_admin
-		set role = 'SUPER_ADMIN', status = 'ACTIVE', updated_at = now()
+		set role = 'SUPER_ADMIN', status = 'ACTIVE', password_hash = '', has_custom_password = false, updated_at = now()
 		where lower(email) = $1
 		returning id, email, display_name, coalesce(avatar_url, '')
 	`, cleanEmail).Scan(&rec.ID, &rec.Email, &rec.Name, &rec.AvatarURL)
@@ -477,15 +507,7 @@ func (s pgPlatformAdminStore) LookupActiveAdmin(ctx context.Context, email strin
 		return rec, nil
 	}
 
-	// 白名单主号首次登录时自动幂等建档为 SUPER_ADMIN + ACTIVE，初始密码置为不可猜测随机哈希。
-	rawToken, _, tokenErr := auth.NewOpaqueToken()
-	if tokenErr != nil {
-		return rec, tokenErr
-	}
-	pwdHash, hashErr := auth.HashPassword(rawToken[:16])
-	if hashErr != nil {
-		return rec, hashErr
-	}
+	// 白名单主号首次登录时自动幂等建档为 SUPER_ADMIN + ACTIVE，初始密码置为空且禁用密码登录。
 	displayName := cleanEmail
 	if idx := strings.Index(cleanEmail, "@"); idx > 0 {
 		displayName = cleanEmail[:idx]
@@ -493,11 +515,11 @@ func (s pgPlatformAdminStore) LookupActiveAdmin(ctx context.Context, email strin
 	newID := uuid.New()
 	err = s.api.db.QueryRow(ctx, `
 		insert into platform_admin(id, email, display_name, password_hash, role, status, apply_note, source, approved_by, approved_at, has_custom_password)
-		values($1, $2, $3, $4, 'SUPER_ADMIN', 'ACTIVE', 'Google 白名单主账号自动建档', 'sso_whitelist', 'system', now(), false)
+		values($1, $2, $3, '', 'SUPER_ADMIN', 'ACTIVE', 'Google 白名单主账号自动建档', 'sso_whitelist', 'system', now(), false)
 		on conflict (email) do update
-		set role = 'SUPER_ADMIN', status = 'ACTIVE', updated_at = now()
+		set role = 'SUPER_ADMIN', status = 'ACTIVE', password_hash = '', has_custom_password = false, updated_at = now()
 		returning id, email, display_name, coalesce(avatar_url, '')
-	`, newID, cleanEmail, displayName, pwdHash).Scan(&rec.ID, &rec.Email, &rec.Name, &rec.AvatarURL)
+	`, newID, cleanEmail, displayName).Scan(&rec.ID, &rec.Email, &rec.Name, &rec.AvatarURL)
 	return rec, err
 }
 
