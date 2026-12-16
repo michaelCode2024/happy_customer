@@ -1,0 +1,166 @@
+{
+  "presets": {
+    "en": [
+      {
+        "key": "welcome",
+        "title": "Professional Welcome",
+        "content": "Welcome to KeenChat! I'm your AI assistant. How can I help you scale your global customer support today?"
+      },
+      {
+        "key": "pricing",
+        "title": "Pricing & Free Trial",
+        "content": "We offer flexible monthly and annual plans with zero hidden fees. You can start a free trial instantly without a credit card!"
+      },
+      {
+        "key": "crypto_pay",
+        "title": "Crypto Payment Guide",
+        "content": "We accept instant USDT/USDC across Arbitrum, Base, TRON, and BSC. Services activate within 3s of on-chain confirmation, and PDF invoices are available."
+      },
+      {
+        "key": "ticket_handoff",
+        "title": "Human Support Transfer",
+        "content": "I've escalated your issue to our specialist team. Please share your order ID or a screenshot so we can expedite the verification."
+      },
+      {
+        "key": "offline_reply",
+        "title": "Offline Message",
+        "content": "We are currently offline or busy. Please leave your email or Telegram handle, and our team will get back to you ASAP."
+      }
+    ],
+    "zh": [
+      {
+        "key": "welcome",
+        "title": "专业热烈欢迎",
+        "content": "欢迎来到 KeenChat！我是您的专属 AI 客助，请问今天有什么我可以帮您的？"
+      },
+      {
+        "key": "pricing",
+        "title": "价格与免费试用",
+        "content": "我们提供灵活的月付与年付套餐，绝无隐藏费用。支持免信用卡极速开启免费试用！"
+      },
+      {
+        "key": "crypto_pay",
+        "title": "加密货币支付引导",
+        "content": "支持主流网络（Arbitrum/Base/TRON/BSC）USDT/USDC 秒到账。链上确认后 3 秒内自动开通并可下载 PDF 商业发票。"
+      },
+      {
+        "key": "ticket_handoff",
+        "title": "转交专员跟进",
+        "content": "技术/订单问题已为您转交给专属客服团队。请提供您的订单号或相关截图，以便我们为您加急核实处理。"
+      },
+      {
+        "key": "offline_reply",
+        "title": "非工作时段留言",
+        "content": "当前客服团队不在线或较为繁忙，请留下您的邮箱或 Telegram 账号，我们上线后将第一时间与您联系。"
+      }
+    ],
+    "es": [
+      {
+        "key": "welcome",
+        "title": "Bienvenida Profesional",
+        "content": "¡Bienvenido a KeenChat! Soy tu asistente de IA. ¿En qué puedo ayudarte hoy para potenciar tu atención al cliente?"
+      },
+      {
+        "key": "pricing",
+        "title": "Planes y Prueba Gratuita",
+        "content": "Ofrecemos planes mensuales y anuales flexibles sin costos ocultos. ¡Comienza tu prueba gratis sin tarjeta de crédito!"
+      },
+      {
+        "key": "crypto_pay",
+        "title": "Pago con Criptomonedas",
+        "content": "Aceptamos USDT/USDC en Arbitrum, Base, TRON y BSC. Activación en 3s tras la confirmación en cadena y factura PDF disponible."
+      },
+      {
+        "key": "ticket_handoff",
+        "title": "Derivación a Especialista",
+        "content": "He derivado tu caso a un especialista. Por favor, compártenos tu número de pedido o una captura para agilizar la verificación."
+      },
+      {
+        "key": "offline_reply",
+        "title": "Mensaje Fuera de Línea",
+        "content": "Nuestros agentes están ocupados o fuera de línea. Déjanos tu correo o Telegram y te responderemos a la brevedad."
+      }
+    ],
+    "ja": [
+      {
+        "key": "welcome",
+        "title": "丁寧なウェルカム",
+        "content": "KeenChatへようこそ！AIアシスタントです。本日はどのようなサポートをお探しでしょうか？"
+      },
+      {
+        "key": "pricing",
+        "title": "料金プランと無料トライアル",
+        "content": "隠れた費用なしで月額・年額プランをご利用いただけます。クレジットカード不要ですぐに無料トライアルをお試しください！"
+      },
+      {
+        "key": "crypto_pay",
+        "title": "仮想通貨決済案内",
+        "content": "Arbitrum、Base、TRON、BSCのUSDT/USDC決済に対応。オンチェーン確認後3秒で自動有効化され、PDF請求書もダウンロード可能です。"
+      },
+      {
+        "key": "ticket_handoff",
+        "title": "担当者への引き継ぎ",
+        "content": "技術・注文に関するお問い合わせを担当チームに引き継ぎました。迅速な確認のため、注文番号またはスクリーンショットをご提供ください。"
+      },
+      {
+        "key": "offline_reply",
+        "title": "営業時間外のご案内",
+        "content": "現在混み合っているか営業時間外となっております。メールアドレスまたはTelegram IDを残していただければ、確認次第すぐにご連絡いたします。"
+      }
+    ],
+    "ko": [
+      {
+        "key": "welcome",
+        "title": "전문적인 첫 인사",
+        "content": "KeenChat에 오신 것을 환영합니다! AI 어시스턴트입니다. 오늘 어떤 부분에 도움을 드릴까요?"
+      },
+      {
+        "key": "pricing",
+        "title": "요금제 및 무료 체험",
+        "content": "숨겨진 비용 없이 월간 및 연간 요금제를 유연하게 이용하실 수 있습니다. 신용카드 없이 바로 무료 체험을 시작하세요!"
+      },
+      {
+        "key": "crypto_pay",
+        "title": "가상화폐 결제 안내",
+        "content": "Arbitrum, Base, TRON, BSC 등 주요 네트워크의 USDT/USDC 즉시 결제를 지원합니다. 온체인 확인 후 3초 내 자동 활성화되며 PDF 인보이스를 다운로드하실 수 있습니다."
+      },
+      {
+        "key": "ticket_handoff",
+        "title": "담당자 이관 안내",
+        "content": "기술 및 주문 관련 문의를 전담 팀으로 이관하였습니다. 신속한 확인을 위해 주문번호나 스크린샷을 남겨주세요."
+      },
+      {
+        "key": "offline_reply",
+        "title": "부재중 안내",
+        "content": "현재 상담원이 부재중이거나 문의가 많습니다. 이메일이나 Telegram 계정을 남겨주시면 확인 후 빠르게 연락드리겠습니다."
+      }
+    ],
+    "pt": [
+      {
+        "key": "welcome",
+        "title": "Boas-vindas Profissionais",
+        "content": "Bem-vindo ao KeenChat! Sou seu assistente de IA. Como posso ajudar a otimizar seu atendimento ao cliente hoje?"
+      },
+      {
+        "key": "pricing",
+        "title": "Preços e Teste Grátis",
+        "content": "Oferecemos planos mensais e anuais flexíveis, sem taxas ocultas. Comece seu teste gratuito instantaneamente sem cartão de crédito!"
+      },
+      {
+        "key": "crypto_pay",
+        "title": "Guia de Pagamento Crypto",
+        "content": "Aceitamos USDT/USDC em Arbitrum, Base, TRON e BSC. Ativação em 3s após confirmação na blockchain e fatura em PDF disponível."
+      },
+      {
+        "key": "ticket_handoff",
+        "title": "Transferência para Especialista",
+        "content": "Encaminhei seu caso para nossa equipe especializada. Por favor, envie o número do pedido ou print para agilizarmos a verificação."
+      },
+      {
+        "key": "offline_reply",
+        "title": "Mensagem Ausente",
+        "content": "Estamos temporariamente offline ou ocupados. Deixe seu e-mail ou Telegram e retornaremos o mais rápido possível."
+      }
+    ]
+  }
+}

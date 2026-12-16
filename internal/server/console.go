@@ -73,6 +73,8 @@ func (a *API) registerConsole(mux *http.ServeMux) {
 
 	// Productivity
 	mux.HandleFunc("GET /api/v1/console/canned-responses", a.requireAgent(a.consoleCannedResponses))
+	mux.HandleFunc("GET /api/v1/console/canned-responses/presets", a.requireAgent(a.consoleCannedResponsePresets))
+	mux.HandleFunc("POST /api/v1/console/canned-responses/import-presets", a.requireAgent(a.consoleImportCannedResponsePresets))
 	mux.HandleFunc("POST /api/v1/console/canned-responses", a.requireAgent(a.consoleCreateCannedResponse))
 	mux.HandleFunc("PATCH /api/v1/console/canned-responses/{id}", a.requireAgent(a.consoleUpdateCannedResponse))
 	mux.HandleFunc("DELETE /api/v1/console/canned-responses/{id}", a.requireAgent(a.consoleDeleteCannedResponse))

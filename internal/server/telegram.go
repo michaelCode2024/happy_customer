@@ -287,6 +287,41 @@ func (a *API) notifySelfOperatedVisitorOps(
 		CooldownSeconds: 3600,
 		VisitorContext:  vctx,
 	})
+
+	// 5 分钟无人回复自动催办：若 5 分钟后该会话仍无人工坐席回复且未关闭，发送高优催办提醒防止流失线索。
+	msgCreatedAt := time.Now().UTC()
+	time.AfterFunc(5*time.Minute, func() {
+		checkCtx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+		defer cancel()
+		var convStatus string
+		if err := a.db.QueryRow(checkCtx, `select status from conversation where id = $1`, conversationID).Scan(&convStatus); err != nil {
+			return
+		}
+		if strings.EqualFold(strings.TrimSpace(convStatus), "resolved") || strings.EqualFold(strings.TrimSpace(convStatus), "closed") {
+			return
+		}
+		var agentReplyCnt int
+		if err := a.db.QueryRow(checkCtx, `
+			select count(*) from message
+			where conversation_id = $1 and sender_type = 'agent' and created_at > $2
+		`, conversationID, msgCreatedAt).Scan(&agentReplyCnt); err != nil || agentReplyCnt > 0 {
+			return
+		}
+		a.notifyOpsAsync(telegram.OpsAlert{
+			Title:  "⏰🚨 【在线客服｜访客消息超 5 分钟未回复催办】",
+			Banner: fmt.Sprintf("%s 访客等待已超 5 分钟，请及时接待", siteLabel),
+			Lines: []string{
+				fmt.Sprintf("• <b>所属系统：</b>%s", html.EscapeString(siteLabel)),
+				fmt.Sprintf("• <b>等待访客：</b>%s", html.EscapeString(displayVisitor)),
+				fmt.Sprintf("• <b>原消息摘要：</b>%s", html.EscapeString(summary)),
+				fmt.Sprintf("• <b>催办时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
+			},
+			ButtonText:      "⚡ 立即进入客服台回复",
+			ButtonURL:       a.cfg.PublicBaseURL + "/console/?surface=agent&conversationId=" + conversationID.String(),
+			AlertKey:        "keenchat:cs:unanswered5m:" + conversationID.String(),
+			CooldownSeconds: 1800,
+		})
+	})
 }
 
 func (a *API) handleTelegramReply(ctx context.Context, conversationID uuid.UUID, senderName, content string, isPrivate bool, resolve bool) error {
