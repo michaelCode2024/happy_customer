@@ -49,7 +49,7 @@ body.ks-portal-body {
   -webkit-font-smoothing: antialiased;
 }
 
-.ks-portal-body a {
+:where(.ks-portal-body) a {
   color: inherit;
   text-decoration: none;
 }
@@ -388,13 +388,15 @@ body.ks-portal-body {
   font-size: 13px;
 }
 
-.ks-btn-primary {
+.ks-btn-primary,
+.ks-portal-body a.ks-btn-primary {
   color: #FFFFFF;
   background: var(--ks-gradient-cta);
   box-shadow: var(--ks-shadow-cta);
 }
 
-.ks-btn-primary:hover {
+.ks-btn-primary:hover,
+.ks-portal-body a.ks-btn-primary:hover {
   color: #FFFFFF;
   filter: brightness(1.06);
   transform: translateY(-1px);
