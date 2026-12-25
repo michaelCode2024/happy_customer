@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 
