@@ -2,6 +2,7 @@
 // throws ApiError, so callers can tell an expired token (401) from a genuinely
 // missing conversation (404).
 
+import { getActiveWidgetLang, widgetStrings } from './i18n.js';
 import type {
   BootstrapResult,
   Conversation,
@@ -192,11 +193,12 @@ export class VisitorApi {
           resolve(parsed as { id: string; fileName: string; contentType: string; sizeBytes: number; url: string });
           return;
         }
+        const s = widgetStrings(getActiveWidgetLang());
         const error = parsed as { code?: string; message?: string } | undefined;
-        reject(new ApiError(request.status, error?.code ?? 'UPLOAD_FAILED', error?.message ?? '上传失败'));
+        reject(new ApiError(request.status, error?.code ?? 'UPLOAD_FAILED', error?.message ?? s.uploadFailed));
       });
-      request.addEventListener('error', () => reject(new ApiError(0, 'NETWORK_ERROR', '网络异常，上传失败')));
-      request.addEventListener('abort', () => reject(new ApiError(0, 'ABORTED', '上传已取消')));
+      request.addEventListener('error', () => reject(new ApiError(0, 'NETWORK_ERROR', widgetStrings(getActiveWidgetLang()).networkUploadFailed)));
+      request.addEventListener('abort', () => reject(new ApiError(0, 'ABORTED', widgetStrings(getActiveWidgetLang()).uploadAborted)));
       request.send(form);
     });
   }
@@ -215,7 +217,7 @@ export class VisitorApi {
     try {
       response = await fetch(this.#endpoint + path, init);
     } catch {
-      throw new ApiError(0, 'NETWORK_ERROR', '网络异常，请检查网络后重试');
+      throw new ApiError(0, 'NETWORK_ERROR', widgetStrings(getActiveWidgetLang()).networkErrorRetry);
     }
     const text = await response.text();
     let parsed: unknown = undefined;
@@ -228,7 +230,7 @@ export class VisitorApi {
     }
     if (!response.ok) {
       const payload = parsed as { code?: string; message?: string } | undefined;
-      throw new ApiError(response.status, payload?.code ?? 'HTTP_' + response.status, payload?.message ?? '请求失败');
+      throw new ApiError(response.status, payload?.code ?? 'HTTP_' + response.status, payload?.message ?? widgetStrings(getActiveWidgetLang()).requestFailed);
     }
     return parsed as T;
   }

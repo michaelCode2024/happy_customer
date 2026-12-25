@@ -6,6 +6,7 @@ import type { ChannelPresentation, ChannelItem, InboxInfo } from "./types.js";
 
 import { ApiError, VisitorApi } from './api.js';
 import { windowTitle, type ResolvedOptions } from './config.js';
+import { getActiveWidgetLang, widgetStrings } from './i18n.js';
 import { VisitorSocket, type SocketStatus } from './socket.js';
 import { acquireTurnstileToken, preloadTurnstile } from './turnstile.js';
 import {
@@ -237,7 +238,7 @@ export class ChatStore {
       }
       await this.#bootstrap();
     } catch (error) {
-      this.#patch({ status: 'FAILED', error: error instanceof Error ? error.message : '初始化失败' });
+      this.#patch({ status: 'FAILED', error: error instanceof Error ? error.message : widgetStrings(getActiveWidgetLang()).initFailed });
       this.#emit({ type: 'error', data: this.#state.error });
     }
   }
@@ -487,7 +488,7 @@ export class ChatStore {
       if (optimistic) {
         this.#failMessage(optimistic.localId, error);
       }
-      this.#emit({ type: 'error', data: error instanceof Error ? error.message : '创建会话失败' });
+      this.#emit({ type: 'error', data: error instanceof Error ? error.message : widgetStrings(getActiveWidgetLang()).createConversationFailed });
     }
   }
 
@@ -571,7 +572,7 @@ export class ChatStore {
           query: trimmed,
           running: false,
           hits: [],
-          error: error instanceof Error ? error.message : '搜索失败',
+          error: error instanceof Error ? error.message : widgetStrings(getActiveWidgetLang()).searchFailed,
         },
       });
     }
@@ -629,7 +630,7 @@ export class ChatStore {
       // 与乐观消息使用不同标识，造成重复气泡和永久“发送中”。
       id = await this.#ensureAttachmentConversation();
       if (!id) {
-        this.#failMessage(optimistic.localId, new Error('创建会话失败，请重试'));
+        this.#failMessage(optimistic.localId, new Error(widgetStrings(getActiveWidgetLang()).createConversationFailedRetry));
         return;
       }
       optimistic.conversationId = id;
@@ -661,7 +662,7 @@ export class ChatStore {
         await this.#recoverToken();
       }
       this.#failMessage(optimistic.localId, error);
-      this.#emit({ type: 'failed', data: { localId: optimistic.localId, message: error instanceof Error ? error.message : '发送失败' } });
+      this.#emit({ type: 'failed', data: { localId: optimistic.localId, message: error instanceof Error ? error.message : widgetStrings(getActiveWidgetLang()).sendFailed } });
     }
   }
 
@@ -675,9 +676,10 @@ export class ChatStore {
   async sendVoice(blob: Blob, durationMs: number): Promise<void> {
     const id = await this.#ensureAttachmentConversation();
     if (!id) {
-      this.#emit({ type: 'error', data: '请先发送一条消息以开始对话' });
+      this.#emit({ type: 'error', data: widgetStrings(getActiveWidgetLang()).startConversationFirst });
       return;
     }
+    const voiceLabel = widgetStrings(getActiveWidgetLang()).voiceMessageLabel;
     const extension = blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'm4a' : 'webm';
     const file = new File([blob], `voice-${Date.now()}.${extension}`, {
       type: blob.type || 'audio/webm',
@@ -689,7 +691,7 @@ export class ChatStore {
       senderType: 'VISITOR',
       sequence: 0,
       messageType: 'AUDIO',
-      content: '语音消息',
+      content: voiceLabel,
       attachments: [
         {
           id: '',
@@ -711,7 +713,7 @@ export class ChatStore {
       const uploaded = await this.#api.upload(id, file);
       placeholder.attachments = [uploaded];
       const saved = await this.#api.sendMessage(id, {
-        content: '语音消息',
+        content: voiceLabel,
         clientMessageId: placeholder.localId,
         messageType: 'AUDIO',
         attachmentIds: [uploaded.id],
@@ -729,7 +731,7 @@ export class ChatStore {
       }
     } catch (error) {
       this.#failMessage(placeholder.localId, error);
-      this.#emit({ type: 'failed', data: { localId: placeholder.localId, message: error instanceof Error ? error.message : '语音发送失败' } });
+      this.#emit({ type: 'failed', data: { localId: placeholder.localId, message: error instanceof Error ? error.message : widgetStrings(getActiveWidgetLang()).voiceSendFailed } });
     } finally {
       this.#patch({ uploading: Math.max(this.#state.uploading - 1, 0) });
     }

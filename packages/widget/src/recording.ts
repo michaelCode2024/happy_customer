@@ -1,3 +1,5 @@
+import { getActiveWidgetLang, widgetStrings } from './i18n.js';
+
 // 权限请求可能一直悬置；超时后迟到的流必须释放，不能继续录音。
 export async function requestMicrophone(request: () => Promise<MediaStream>, timeoutMs = 15_000): Promise<MediaStream> {
   let expired = false;
@@ -12,7 +14,7 @@ export async function requestMicrophone(request: () => Promise<MediaStream>, tim
       new Promise<MediaStream>((_, reject) => {
         timer = setTimeout(() => {
           expired = true;
-          reject(new Error('麦克风授权未完成，请允许访问或使用支持录音的浏览器'));
+          reject(new Error(widgetStrings(getActiveWidgetLang()).micAuthTimeout));
         }, timeoutMs);
       }),
     ]);

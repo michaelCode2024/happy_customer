@@ -10,7 +10,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="KeenChat AI 客服 · KitSpry">
   <meta property="og:title" content="KeenChat AI 客服 · 工作台入口">
-  <meta property="og:description" content="AI 知识库秒回、Telegram 话题双向移动坐席回复与 6 语种界面一键 AI 辅助翻译的企业客服系统。">
+  <meta property="og:description" content="AI 知识库即时应答、Telegram 话题双向移动坐席回复与 6 语种界面一键 AI 辅助翻译的企业客服系统。">
   <meta property="og:url" content="https://chat.kitspry.com/">
   <meta property="og:image" content="https://kitspry.com/assets/luminous/keenchat-1.jpg">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"KeenChat AI 客服","alternateName":["KeenChat","KeenChat AI","KeenChat AI Live Support","KeenChat 云客服"],"url":"https://chat.kitspry.com/","sameAs":["https://kitspry.com/keenchat/","https://kitspry.com/zh/keenchat/","https://github.com/tia19elena/keenchat-wordpress-live-chat","https://t.me/KitSpryCloud"]},{"@type":"SoftwareApplication","name":"KeenChat AI Live Support","alternateName":["KeenChat AI 客服","KeenChat"],"applicationCategory":"BusinessApplication","operatingSystem":"Web, PWA, Android, WordPress","url":"https://chat.kitspry.com/","description":"Enterprise AI live chat with 2-way Telegram mobile replies, 6 UI languages with 1-click AI translation copilot, and unlimited agent seats."}]}</script>
@@ -380,7 +380,7 @@
         var bar = document.createElement('div');
         bar.style.cssText = 'max-width:1120px;margin:12px auto 0;padding:12px 16px;border-radius:16px;background:linear-gradient(125deg,#F3F0FF 0%,#FFFFFF 65%);border:1px solid #E2E7FF;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 10px 24px -14px rgba(99,91,255,.28)';
         bar.innerHTML = '<div style="font-size:13.5px;font-weight:700;color:#131B2E;">KeenChat 小程序 · 已关联您的 Telegram 身份</div>' +
-          '<a href="/console/?surface=agent" style="display:inline-flex;align-items:center;padding:8px 16px;border-radius:999px;background:linear-gradient(135deg,#635BFF 0%,#7928CA 100%);color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;">进入坐席工作台 →</a>';
+          '<a href="/console/?surface=agent" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;background:linear-gradient(135deg,#635BFF 0%,#7928CA 100%);color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;">进入坐席工作台<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg></a>';
         var main = document.querySelector('main') || document.body;
         if (main && main.parentNode) main.parentNode.insertBefore(bar, main);
       });
@@ -434,9 +434,9 @@
       <div class="kc-promo-strip" id="kcPromoStrip" style="display:none" role="region" aria-label="New User Trial Offer">
         <div class="kc-promo-left">
           <span class="kc-promo-badge" id="kcPromoBadge" data-i18n="promoBadge">年末活动 · 至12月31日</span>
-          <span class="kc-promo-text" id="kcPromoText" data-i18n="promoText">新老商家登录即享 7 天全功能免费试用 · 年末特惠月付仅 29U（约¥210）、云托管 299U/年</span>
+          <span class="kc-promo-text" id="kcPromoText" data-i18n="promoText">新老商家同享 7 天全功能免费试用 · 云托管 $29/月 · $299/年 · 私有部署 $1,499/年</span>
         </div>
-        <a class="kc-promo-cta" id="kcPromoCta" href="/console/?surface=agent" data-i18n="promoCta">立即免费试用 ›</a>
+        <a class="kc-promo-cta" id="kcPromoCta" href="/console/?surface=agent"><span id="kcPromoCtaText" data-i18n="promoCta">立即免费试用</span><svg class="ks-icon ks-icon-arrow" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg></a>
       </div>
 
       <section class="portal-head-card">
@@ -505,7 +505,7 @@
 
       <section class="ks-card visitor-bar">
         <div>
-          <strong data-i18n="visitorTitle">想以「网站访客身份」直接测试 AI 秒回与转人工？</strong>
+          <strong data-i18n="visitorTitle">想以「网站访客身份」直接体验 AI 即时应答与人工转接？</strong>
           <div class="visitor-bar-desc" data-i18n="visitorDesc">点击右侧按钮即可唤起真实运行中的 KeenChat 访客聊天窗口。</div>
         </div>
         <button class="ks-btn-primary" id="visitor-demo-btn" type="button" data-open="business" data-prefill="你好，我正在测试 KeenChat 访客端 AI 自动接待与转人工流程。" data-i18n-prefill="visitorPrefill">
@@ -515,13 +515,13 @@
       </section>
       <section class="ks-card" style="padding:20px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
         <div>
-          <span class="kc-promo-badge" style="margin-bottom:6px;">商家生态年末互推</span>
-          <div style="font-size:15px;font-weight:800;color:#131B2E;">开独立站还缺收银与流量增长？同步享年末特惠</div>
-          <div style="font-size:13px;color:#64748B;margin-top:4px;">星汇 PayKit 7 链 USDT/USDC 收银（新商户首月通道费半价仅 1%）· 天问体育 AI 数据终端（每日 2 场公开限免 + 免注册看球口令）</div>
+          <span class="kc-promo-badge" style="margin-bottom:6px;">KitSpry 商家生态协同方案</span>
+          <div style="font-size:15px;font-weight:800;color:#131B2E;">跨境收银与数据分析协同方案</div>
+          <div style="font-size:13px;color:#64748B;margin-top:4px;">星汇 PayKit 多链 USDT/USDC 收银（新商户首月通道费低至 1%）· 天问体育 AI 数据终端（每日 2 场公开限免与赛事数据分析服务）</div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <a class="kc-promo-cta" href="https://spaceiax.com" target="_blank" rel="noopener">星汇收银首月 1% ›</a>
-          <a class="kc-promo-cta" style="background:#FFFFFF;color:#635BFF;border:1px solid #C7D2FE;box-shadow:none;" href="https://sports.kitspry.com" target="_blank" rel="noopener">天问体育 AI 限免看球 ›</a>
+          <a class="kc-promo-cta" href="https://spaceiax.com" target="_blank" rel="noopener"><span>了解星汇多链收银</span><svg class="ks-icon ks-icon-arrow" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg></a>
+          <a class="kc-promo-cta" style="background:#FFFFFF;color:#635BFF;border:1px solid #C7D2FE;box-shadow:none;" href="https://sports.kitspry.com" target="_blank" rel="noopener"><span>了解天问体育 AI</span><svg class="ks-icon ks-icon-arrow" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg></a>
         </div>
       </section>
     </div>
@@ -589,7 +589,7 @@
           docTitle: 'KeenChat AI Support · Workspace Portal',
           promoBadge: 'Year-End · Dec 31',
           promoText: '7-day full-feature free trial for new & existing merchants · Cloud $29/mo · $299/yr · Self-hosted $1,499/yr',
-          promoCta: 'Start Free Trial ›',
+          promoCta: 'Start Free Trial',
           annDismiss: 'Got it',
           skip: 'Skip to content',
           badge: 'Online Service Ready',
@@ -615,8 +615,8 @@
         zh: {
           docTitle: 'KeenChat AI 客服 · 工作台入口',
           promoBadge: '年末活动 · 至12月31日',
-          promoText: '新老商家同享 7 天全功能免费试用 · 云托管 29U/月 · 299U/年 · 私有部署 1,499U/年',
-          promoCta: '立即免费试用 ›',
+          promoText: '新老商家同享 7 天全功能免费试用 · 云托管 $29/月 · $299/年 · 私有部署 $1,499/年',
+          promoCta: '立即免费试用',
           annDismiss: '我知道了',
           skip: '跳转到正文',
           heading: '请选择你要进入的<span class="ks-text-gradient">具体工作端</span>',
@@ -633,7 +633,7 @@
           docsTitle: '开放接口与嵌入文档',
           docsDesc: '查看一行代码挂载 Web 访客组件、App H5 内嵌参数、已登录用户身份签名与 Webhook 回调说明。',
           docsCta: '查看接口文档',
-          visitorTitle: '想以「网站访客身份」直接测试 AI 秒回与转人工？',
+          visitorTitle: '想以「网站访客身份」直接体验 AI 即时应答与人工转接？',
           visitorDesc: '点击右侧按钮即可唤起真实运行中的 KeenChat 访客聊天窗口。',
           visitorCta: '唤起访客对话窗体验',
           visitorPrefill: '你好，我正在测试 KeenChat 访客端 AI 自动接待与转人工流程。'
@@ -642,7 +642,7 @@
           docTitle: 'KeenChat AI · Portal de Espacios de Trabajo',
           promoBadge: 'Fin de Año · 31 Dic',
           promoText: '7 días de prueba gratis con todas las funciones para todos · Cloud $29/mes · $299/año · Privado $1,499/año',
-          promoCta: 'Probar 7 días gratis ›',
+          promoCta: 'Probar 7 días gratis',
           annDismiss: 'Entendido',
           skip: 'Ir al contenido',
           badge: 'Servicio en Línea Listo',
@@ -668,8 +668,8 @@
         ja: {
           docTitle: 'KeenChat AI サポート · ワークスペース入口',
           promoBadge: '年末キャンペーン · 12/31まで',
-          promoText: '新規・既存事業者ともに7日間全機能無料トライアル · クラウド 29U/月・299U/年 · 専有 1,499U/年',
-          promoCta: '7日間無料で試す ›',
+          promoText: '新規・既存事業者ともに7日間全機能無料トライアル · クラウド $29/月・$299/年 · 専有 $1,499/年',
+          promoCta: '7日間無料で試す',
           annDismiss: '閉じる',
           skip: '本文へスキップ',
           badge: 'オンライン稼働中',
@@ -695,8 +695,8 @@
         ko: {
           docTitle: 'KeenChat AI 고객지원 · 워크스페이스 포털',
           promoBadge: '연말 프로모션 · 12/31까지',
-          promoText: '신규·기존 고객 모두 7일 전체 기능 무료 체험 · 클라우드 29U/월 · 299U/년 · 구축형 1,499U/년',
-          promoCta: '7일 무료 체험 ›',
+          promoText: '신규·기존 고객 모두 7일 전체 기능 무료 체험 · 클라우드 $29/월 · $299/년 · 구축형 $1,499/년',
+          promoCta: '7일 무료 체험',
           annDismiss: '닫기',
           skip: '본문으로 건너뛰기',
           badge: '온라인 서비스 준비 완료',
@@ -723,7 +723,7 @@
           docTitle: 'KeenChat AI · Portal de Trabalho',
           promoBadge: 'Fim de Ano · 31 Dez',
           promoText: '7 dias grátis com todos os recursos para todos · Cloud $29/mês · $299/ano · Privado $1,499/ano',
-          promoCta: 'Testar 7 dias grátis ›',
+          promoCta: 'Testar 7 dias grátis',
           annDismiss: 'Entendi',
           skip: 'Ir para o conteúdo',
           badge: 'Serviço Online Pronto',
@@ -814,13 +814,18 @@
             var b = document.getElementById('kcPromoBadge');
             var t = document.getElementById('kcPromoText');
             var cta = document.getElementById('kcPromoCta');
+            var ctaTextEl = document.getElementById('kcPromoCtaText');
             if (b) b.textContent = c.badge;
             if (t) t.textContent = c.content;
             if (cta) {
               if (item.linkUrl || item.linkText || item.id === 'ann_yearend_trial') {
                 cta.style.display = '';
                 cta.setAttribute('href', c.ctaUrl);
-                cta.textContent = c.ctaText;
+                if (ctaTextEl) {
+                  ctaTextEl.textContent = c.ctaText;
+                } else {
+                  cta.textContent = c.ctaText;
+                }
               } else {
                 cta.style.display = 'none';
               }
@@ -844,10 +849,15 @@
             if (mBody) mBody.textContent = c.content;
             if (modalDismiss) modalDismiss.textContent = c.dismissText;
             if (modalCta) {
+              var modalCtaTextEl = document.getElementById('kcAnnCtaText');
               if (item.linkUrl || item.linkText || item.id === 'ann_yearend_trial') {
                 modalCta.style.display = 'inline-flex';
                 modalCta.setAttribute('href', c.ctaUrl);
-                modalCta.textContent = c.ctaText;
+                if (modalCtaTextEl) {
+                  modalCtaTextEl.textContent = c.ctaText;
+                } else {
+                  modalCta.textContent = c.ctaText;
+                }
               } else {
                 modalCta.style.display = 'none';
               }
@@ -895,7 +905,7 @@
       <p class="kc-ann-body" id="kcAnnBody"></p>
       <div class="kc-ann-actions">
         <button type="button" class="kc-ann-dismiss" id="kcAnnDismiss">我知道了</button>
-        <a class="kc-ann-cta" id="kcAnnCta" href="/console/?surface=agent">立即免费试用 ›</a>
+        <a class="kc-ann-cta" id="kcAnnCta" href="/console/?surface=agent"><span id="kcAnnCtaText">立即免费试用</span><svg class="ks-icon ks-icon-arrow" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg></a>
       </div>
     </div>
   </div>

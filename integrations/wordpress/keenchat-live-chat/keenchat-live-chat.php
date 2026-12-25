@@ -484,8 +484,8 @@ function keenchat_wp_render_settings_page() {
 		<div class="notice notice-info" style="padding:14px 16px;margin:14px 0;border-left-color:#635BFF;">
 			<p style="margin:0 0 8px;"><strong><?php esc_html_e( 'KeenChat AI Cloud (7-Day Free Trial + Self-Service USDT Upgrade)', 'keenchat-live-chat-telegram-support' ); ?></strong></p>
 			<p style="margin:0 0 10px;"><?php esc_html_e( 'Want WebSocket streaming, AI Knowledge Base auto-replies, and team agent seats? Create a free workspace in seconds to get your Inbox Key.', 'keenchat-live-chat-telegram-support' ); ?></p>
-			<a class="button button-primary" style="background:#635BFF;border-color:#635BFF;" href="https://chat.kitspry.com/console/?surface=agent" target="_blank" rel="noopener"><?php esc_html_e( 'Create Free Cloud Workspace & Get Inbox Key ↗', 'keenchat-live-chat-telegram-support' ); ?></a>
-			<a class="button" style="margin-left:8px;" href="https://kitspry.com/keenchat/" target="_blank" rel="noopener"><?php esc_html_e( 'View Plans & Docs ↗', 'keenchat-live-chat-telegram-support' ); ?></a>
+			<a class="button button-primary" style="background:#635BFF;border-color:#635BFF;" href="https://chat.kitspry.com/console/?surface=agent" target="_blank" rel="noopener"><?php esc_html_e( 'Create Free Cloud Workspace & Get Inbox Key', 'keenchat-live-chat-telegram-support' ); ?></a>
+			<a class="button" style="margin-left:8px;" href="https://kitspry.com/keenchat/" target="_blank" rel="noopener"><?php esc_html_e( 'View Plans & Docs', 'keenchat-live-chat-telegram-support' ); ?></a>
 		</div>
 		<?php settings_errors( 'keenchat_messages' ); ?>
 		<form method="post" action="">

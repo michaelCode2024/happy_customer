@@ -1588,8 +1588,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   const SizedBox(width: 6),
                   Text(
                     AppLocale.tr(
-                      'USDT · USDC 秒级自动开通',
-                      'Instant USDT · USDC Activation',
+                      'USDT · USDC 自动核销开通',
+                      'Automated USDT · USDC Activation',
                     ),
                     style: const TextStyle(
                       fontSize: 11.5,
@@ -1830,7 +1830,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             Text(
               planKey == 'ENTERPRISE'
                   ? '${AppLocale.tr('折合约', 'Approx.')} $localMonthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('独立服务器整套交付 · 不限坐席', 'Dedicated server · Unlimited seats')}'
-                  : '${AppLocale.tr('折合约', 'Approx.')} $localMonthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('不限坐席零坐席税 · 云端全托管', 'Unlimited seats · Fully managed cloud')}',
+                  : '${AppLocale.tr('折合约', 'Approx.')} $localMonthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('不限坐席数量 · 云端全托管', 'Unlimited seats · Fully managed cloud')}',
               style: TextStyle(
                 fontSize: 11.5,
                 color: isHighlighted
@@ -2311,25 +2311,25 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         'titleZh': '专业月付版 Pro',
         'titleEn': 'Pro Monthly Plan',
         'billingCycle': 'monthly',
-        'priceUsd': '79',
-        'highlightsZh': ['按月灵活订阅 · 适合中小团队快速试跑', '网站/H5 实时聊天 + AI 知识库与开放 API', 'Telegram 新消息实时推送与双向回复'],
-        'highlightsEn': ['Flexible monthly billing · fast team onboarding', 'Web/H5 live chat, AI knowledge base & Open API', 'Instant Telegram notifications & 2-way replies'],
+        'priceUsd': '29',
+        'highlightsZh': ['年末特惠方案 · 按月灵活订阅', '网站/H5 实时聊天 + AI 知识库与开放 API', 'Telegram 新消息实时推送与双向回复'],
+        'highlightsEn': ['Year-end special offer · flexible monthly billing', 'Web/H5 live chat, AI knowledge base & Open API', 'Instant Telegram notifications & 2-way replies'],
       },
       {
         'plan': 'GROWTH',
         'titleZh': '云托管年付版 Cloud',
         'titleEn': 'Managed Cloud (Annual)',
         'billingCycle': 'annual',
-        'priceUsd': '799',
-        'highlightsZh': ['不限坐席零坐席税 · 折合仅 \$66.6/月', 'AI 知识库全天候自动接待 + 坐席助手', 'Telegram 双向秒回、多渠道引导与 3 个域名'],
-        'highlightsEn': ['Unlimited seats · \$0 per-seat tax (~\$66.6/mo)', '24/7 AI Knowledge Base Auto-Reply & Agent Copilot', '2-Way Telegram live replies & up to 3 domains'],
+        'priceUsd': '299',
+        'highlightsZh': ['不限坐席数量（免按坐席加收费用）· 折合约 \$24.9/月', 'AI 知识库全天候自动接待 + 坐席助手', 'Telegram 双向实时回复、多渠道引导与 3 个域名'],
+        'highlightsEn': ['Unlimited agent seats · \$0 per-agent fee (~\$24.9/mo)', '24/7 AI Knowledge Base Auto-Reply & Agent Copilot', '2-Way Telegram live replies & up to 3 domains'],
       },
       {
         'plan': 'ENTERPRISE',
         'titleZh': '私有化部署版 Private',
         'titleEn': 'Private VPS (Annual)',
         'billingCycle': 'annual',
-        'priceUsd': '2499',
+        'priceUsd': '1499',
         'highlightsZh': ['独立服务器整套部署 · 100% 数据主权', '不限坐席与域名 · 服务端访客 SSO 票据', '全量白标去版权、S3 归档与 1v1 交付运维'],
         'highlightsEn': ['Dedicated Private VPS deployment · 100% data ownership', 'Unlimited seats & domains · Verified Visitor SSO', '100% White-Label, S3 storage & dedicated onboarding'],
       },

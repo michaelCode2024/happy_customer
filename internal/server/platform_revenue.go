@@ -293,9 +293,9 @@ func (a *API) platformRevenue(w http.ResponseWriter, r *http.Request, _ auth.Pri
 	dailyMap := make(map[string]*platformRevenueTrendPoint)
 	monthlyMap := make(map[string]*platformRevenueTrendPoint)
 	planMap := map[string]*platformRevenuePlanStat{
-		"STARTER":    {Plan: "STARTER", Label: "云托管月付版（29U/月）"},
-		"GROWTH":     {Plan: "GROWTH", Label: "云托管年付版（299U/年）"},
-		"ENTERPRISE": {Plan: "ENTERPRISE", Label: "私有部署版（1,499U/年）"},
+		"STARTER":    {Plan: "STARTER", Label: "云托管月付版（$29/月）"},
+		"GROWTH":     {Plan: "GROWTH", Label: "云托管年付版（$299/年）"},
+		"ENTERPRISE": {Plan: "ENTERPRISE", Label: "私有化部署版（$1,499/年）"},
 	}
 
 	// 初始化最近 N 天与最近 12 个月的时间桶，确保无成交日也有真实零值刻度。

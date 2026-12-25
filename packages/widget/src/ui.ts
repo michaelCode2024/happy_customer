@@ -907,11 +907,11 @@ function widgetFlagSvg(lang: WidgetLang): string {
         ${!this.#options.hidePoweredBy && !this.#options.embedded ? `<div class="rd-powered"><a href="${escapeAttr(this.#options.poweredByUrl || 'https://kitspry.com/keenchat/')}" target="_blank" rel="noopener noreferrer">⚡ ${escapeHtml(s.poweredByPrefix)} <b>${escapeHtml(s.brandName)}</b></a></div>` : ''}
       </form>
       <div class="rd-voice-toast" hidden role="status"><b>!</b><span></span></div>
-      <div class="rd-msg-menu" hidden role="menu" aria-label="消息操作">
+      <div class="rd-msg-menu" hidden role="menu" aria-label="${escapeAttr(s.messageActions)}">
         <button type="button" role="menuitem" data-msg-action="copy">${escapeHtml(s.copy)}</button>
         <button type="button" role="menuitem" data-msg-action="quote">${escapeHtml(s.quote)}</button>
       </div>
-      <div class="rd-lightbox" hidden role="dialog" aria-modal="true" aria-label="查看图片">
+      <div class="rd-lightbox" hidden role="dialog" aria-modal="true" aria-label="${escapeAttr(s.viewImage)}">
         <div class="rd-lightbox-toolbar">
           <a class="rd-lightbox-download" href="#" download target="_blank" rel="noopener noreferrer">${escapeHtml(s.download)}</a>
           <button type="button" class="rd-lightbox-close" title="${escapeAttr(s.close)}" aria-label="${escapeAttr(s.close)}">${ICONS.close}</button>
@@ -1826,7 +1826,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
         if (!wrap.querySelector('.rd-image-fallback')) {
           const fallback = document.createElement('span');
           fallback.className = 'rd-image-fallback';
-          fallback.textContent = '加载失败，点击重试';
+          fallback.textContent = widgetStrings(this.#lang).loadFailedRetry;
           wrap.appendChild(fallback);
         }
       });
@@ -2253,7 +2253,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
   #beginHold(pointerId: number, clientY: number, source: 'mouse' | 'touch'): void {
     if (this.#fingerDown || this.#recording) return;
     if (!this.#canRecord()) {
-      this.#flashRecordingError('此浏览器不支持录音，请使用Chrome或Edge，并通过HTTPS或localhost访问');
+      this.#flashRecordingError(widgetStrings(this.#lang).micNotSupported);
       return;
     }
     this.#fingerDown = true;

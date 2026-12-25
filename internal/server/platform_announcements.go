@@ -83,11 +83,11 @@ func (a *API) ensurePlatformAnnouncementsTable(ctx context.Context) error {
 			`,
 				"ann_yearend_trial",
 				"年末活动 · 至12月31日",
-				"新老商家同享 7 天全功能免费试用 · 云托管 29U/月 · 299U/年 · 私有部署 1,499U/年",
+				"新老商家同享 7 天全功能免费试用 · 云托管 $29/月 · $299/年 · 私有化部署 $1,499/年",
 				"promo",
 				"popup",
 				"/console/?surface=agent",
-				"立即免费试用 ›",
+				"立即免费试用",
 			)
 		}
 	})

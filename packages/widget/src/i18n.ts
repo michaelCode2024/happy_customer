@@ -151,6 +151,26 @@ export interface WidgetStrings {
   micCannotStart: string;
   micTooShort: string;
   micNoAudio: string;
+  messageActions: string;
+  uploadFailed: string;
+  networkUploadFailed: string;
+  uploadAborted: string;
+  networkErrorRetry: string;
+  requestFailed: string;
+  turnstileLoadFailed: string;
+  turnstileNotReady: string;
+  turnstileTimeout: string;
+  turnstileIncomplete: string;
+  turnstileExpired: string;
+  turnstileInitFailed: string;
+  micAuthTimeout: string;
+  initFailed: string;
+  createConversationFailed: string;
+  createConversationFailedRetry: string;
+  searchFailed: string;
+  startConversationFirst: string;
+  voiceMessageLabel: string;
+  voiceSendFailed: string;
   reactionLabels: Record<string, string>;
 }
 
@@ -257,7 +277,7 @@ const ZH: WidgetStrings = {
   ratingPrompt: '本次服务是否解决了您的问题？',
   conversationEnded: '本次会话已结束',
   restartConversation: '重新发起',
-  micNotSupported: '此浏览器不支持录音，请使用 Chrome 或 Edge，并通过 HTTPS 或 localhost 访问',
+  micNotSupported: '当前浏览器环境不支持语音录制，请使用 HTTPS 安全连接下的主流浏览器访问',
   micCancelled: '已取消',
   micNotStarted: '录音没开始，请重新按住说话',
   micHoldUntilRecording: '请按住，直到显示正在录音',
@@ -273,6 +293,26 @@ const ZH: WidgetStrings = {
   micCannotStart: '无法开始录音',
   micTooShort: '说话时间太短',
   micNoAudio: '没有录到声音，请检查麦克风',
+  messageActions: '消息操作',
+  uploadFailed: '上传失败',
+  networkUploadFailed: '网络异常，上传失败',
+  uploadAborted: '上传已取消',
+  networkErrorRetry: '网络异常，请检查网络后重试',
+  requestFailed: '请求失败',
+  turnstileLoadFailed: '安全验证组件加载失败',
+  turnstileNotReady: '安全验证组件未就绪，请重试',
+  turnstileTimeout: '安全验证超时，请重试',
+  turnstileIncomplete: '安全验证未完成，请重试',
+  turnstileExpired: '安全验证已过期，请重试',
+  turnstileInitFailed: '安全验证初始化失败，请重试',
+  micAuthTimeout: '麦克风授权未完成，请允许访问或使用支持录音的浏览器',
+  initFailed: '初始化失败',
+  createConversationFailed: '创建会话失败',
+  createConversationFailedRetry: '创建会话失败，请重试',
+  searchFailed: '搜索失败',
+  startConversationFirst: '请先发送一条消息以开始对话',
+  voiceMessageLabel: '语音消息',
+  voiceSendFailed: '语音发送失败',
   reactionLabels: {
     '👍': '赞',
     '👎': '踩',
@@ -391,7 +431,7 @@ const EN: WidgetStrings = {
   ratingPrompt: 'Did this conversation solve your issue?',
   conversationEnded: 'Conversation ended',
   restartConversation: 'Start New Chat',
-  micNotSupported: 'Voice recording is not supported in this browser. Please use Chrome or Edge over HTTPS or localhost.',
+  micNotSupported: 'Voice recording requires a supported browser over a secure HTTPS connection.',
   micCancelled: 'Cancelled',
   micNotStarted: 'Recording did not start, please hold again',
   micHoldUntilRecording: 'Keep holding until recording starts',
@@ -407,6 +447,26 @@ const EN: WidgetStrings = {
   micCannotStart: 'Unable to start recording',
   micTooShort: 'Recording is too short',
   micNoAudio: 'No audio captured, check your microphone',
+  messageActions: 'Message actions',
+  uploadFailed: 'Upload failed',
+  networkUploadFailed: 'Network error, upload failed',
+  uploadAborted: 'Upload cancelled',
+  networkErrorRetry: 'Network error. Please check your connection and try again.',
+  requestFailed: 'Request failed',
+  turnstileLoadFailed: 'Security verification failed to load',
+  turnstileNotReady: 'Security verification is not ready. Please try again.',
+  turnstileTimeout: 'Security verification timed out. Please try again.',
+  turnstileIncomplete: 'Security verification was not completed. Please try again.',
+  turnstileExpired: 'Security verification expired. Please try again.',
+  turnstileInitFailed: 'Security verification could not start. Please try again.',
+  micAuthTimeout: 'Microphone authorization timed out. Please allow access or use a supported browser.',
+  initFailed: 'Initialization failed',
+  createConversationFailed: 'Failed to start conversation',
+  createConversationFailedRetry: 'Failed to start conversation. Please try again.',
+  searchFailed: 'Search failed',
+  startConversationFirst: 'Please send a message first to start the conversation.',
+  voiceMessageLabel: 'Voice message',
+  voiceSendFailed: 'Failed to send voice message',
   reactionLabels: {
     '👍': 'Like',
     '👎': 'Dislike',
@@ -522,6 +582,27 @@ const ES: WidgetStrings = {
   ratingPrompt: '¿Esta conversación resolvió tu consulta?',
   conversationEnded: 'Conversación finalizada',
   restartConversation: 'Iniciar nuevo chat',
+  micNotSupported: 'La grabación de voz requiere un navegador compatible bajo una conexión HTTPS segura.',
+  messageActions: 'Acciones de mensaje',
+  uploadFailed: 'Error al subir',
+  networkUploadFailed: 'Error de red, fallo al subir',
+  uploadAborted: 'Subida cancelada',
+  networkErrorRetry: 'Error de red. Verifica tu conexión e inténtalo de nuevo.',
+  requestFailed: 'Error en la solicitud',
+  turnstileLoadFailed: 'No se pudo cargar la verificación de seguridad',
+  turnstileNotReady: 'La verificación de seguridad no está lista. Inténtalo de nuevo.',
+  turnstileTimeout: 'La verificación de seguridad expiró. Inténtalo de nuevo.',
+  turnstileIncomplete: 'La verificación de seguridad no se completó. Inténtalo de nuevo.',
+  turnstileExpired: 'La verificación de seguridad caducó. Inténtalo de nuevo.',
+  turnstileInitFailed: 'No se pudo iniciar la verificación de seguridad. Inténtalo de nuevo.',
+  micAuthTimeout: 'La autorización del micrófono expiró. Permite el acceso o usa un navegador compatible.',
+  initFailed: 'Error de inicialización',
+  createConversationFailed: 'No se pudo iniciar la conversación',
+  createConversationFailedRetry: 'No se pudo iniciar la conversación. Inténtalo de nuevo.',
+  searchFailed: 'Error en la búsqueda',
+  startConversationFirst: 'Envía un mensaje primero para iniciar la conversación.',
+  voiceMessageLabel: 'Mensaje de voz',
+  voiceSendFailed: 'Error al enviar el mensaje de voz',
 };
 
 const JA: WidgetStrings = {
@@ -624,6 +705,27 @@ const JA: WidgetStrings = {
   ratingPrompt: '今回の対応で問題は解決しましたか？',
   conversationEnded: '会話が終了しました',
   restartConversation: '新しい会話を始める',
+  micNotSupported: '音声録音は安全な HTTPS 接続下の対応ブラウザでご利用いただけます。',
+  messageActions: 'メッセージ操作',
+  uploadFailed: 'アップロードに失敗しました',
+  networkUploadFailed: 'ネットワークエラーによりアップロードに失敗しました',
+  uploadAborted: 'アップロードをキャンセルしました',
+  networkErrorRetry: 'ネットワークエラーが発生しました。接続を確認して再試行してください。',
+  requestFailed: 'リクエストに失敗しました',
+  turnstileLoadFailed: 'セキュリティ検証の読み込みに失敗しました',
+  turnstileNotReady: 'セキュリティ検証の準備ができていません。再試行してください。',
+  turnstileTimeout: 'セキュリティ検証がタイムアウトしました。再試行してください。',
+  turnstileIncomplete: 'セキュリティ検証が完了しませんでした。再試行してください。',
+  turnstileExpired: 'セキュリティ検証の有効期限が切れました。再試行してください。',
+  turnstileInitFailed: 'セキュリティ検証の初期化に失敗しました。再試行してください。',
+  micAuthTimeout: 'マイクの許可が完了しませんでした。アクセスを許可するか対応ブラウザをご利用ください。',
+  initFailed: '初期化に失敗しました',
+  createConversationFailed: '会話の作成に失敗しました',
+  createConversationFailedRetry: '会話の作成に失敗しました。再試行してください。',
+  searchFailed: '検索に失敗しました',
+  startConversationFirst: '会話を開始するには、まずメッセージを送信してください。',
+  voiceMessageLabel: '音声メッセージ',
+  voiceSendFailed: '音声メッセージの送信に失敗しました',
 };
 
 const KO: WidgetStrings = {
@@ -726,6 +828,27 @@ const KO: WidgetStrings = {
   ratingPrompt: '이번 상담으로 문제가 해결되었나요?',
   conversationEnded: '대화가 종료되었습니다',
   restartConversation: '새 대화 시작',
+  micNotSupported: '음성 녹음은 안전한 HTTPS 연결의 지원 브라우저에서 이용할 수 있습니다.',
+  messageActions: '메시지 작업',
+  uploadFailed: '업로드 실패',
+  networkUploadFailed: '네트워크 오류로 업로드에 실패했습니다',
+  uploadAborted: '업로드가 취소되었습니다',
+  networkErrorRetry: '네트워크 오류입니다. 연결을 확인한 후 다시 시도해 주세요.',
+  requestFailed: '요청 실패',
+  turnstileLoadFailed: '보안 인증을 불러오지 못했습니다',
+  turnstileNotReady: '보안 인증이 준비되지 않았습니다. 다시 시도해 주세요.',
+  turnstileTimeout: '보안 인증 시간이 초과되었습니다. 다시 시도해 주세요.',
+  turnstileIncomplete: '보안 인증이 완료되지 않았습니다. 다시 시도해 주세요.',
+  turnstileExpired: '보안 인증이 만료되었습니다. 다시 시도해 주세요.',
+  turnstileInitFailed: '보안 인증을 초기화하지 못했습니다. 다시 시도해 주세요.',
+  micAuthTimeout: '마이크 권한 승인 시간이 초과되었습니다. 접근을 허용하거나 지원 브라우저를 사용해 주세요.',
+  initFailed: '초기화 실패',
+  createConversationFailed: '대화 생성 실패',
+  createConversationFailedRetry: '대화 생성에 실패했습니다. 다시 시도해 주세요.',
+  searchFailed: '검색 실패',
+  startConversationFirst: '대화를 시작하려면 먼저 메시지를 보내 주세요.',
+  voiceMessageLabel: '음성 메시지',
+  voiceSendFailed: '음성 메시지 전송 실패',
 };
 
 const PT: WidgetStrings = {
@@ -829,6 +952,27 @@ const PT: WidgetStrings = {
   ratingPrompt: 'Esta conversa resolveu sua solicitação?',
   conversationEnded: 'Conversa encerrada',
   restartConversation: 'Iniciar novo chat',
+  micNotSupported: 'A gravação de voz requer um navegador compatível em uma conexão HTTPS segura.',
+  messageActions: 'Ações da mensagem',
+  uploadFailed: 'Falha no envio',
+  networkUploadFailed: 'Erro de rede, falha no envio',
+  uploadAborted: 'Envio cancelado',
+  networkErrorRetry: 'Erro de rede. Verifique sua conexão e tente novamente.',
+  requestFailed: 'Falha na solicitação',
+  turnstileLoadFailed: 'Falha ao carregar a verificação de segurança',
+  turnstileNotReady: 'A verificação de segurança não está pronta. Tente novamente.',
+  turnstileTimeout: 'A verificação de segurança expirou. Tente novamente.',
+  turnstileIncomplete: 'A verificação de segurança não foi concluída. Tente novamente.',
+  turnstileExpired: 'A verificação de segurança expirou. Tente novamente.',
+  turnstileInitFailed: 'Não foi possível iniciar a verificação de segurança. Tente novamente.',
+  micAuthTimeout: 'A autorização do microfone expirou. Permita o acesso ou use um navegador compatível.',
+  initFailed: 'Falha na inicialização',
+  createConversationFailed: 'Falha ao iniciar conversa',
+  createConversationFailedRetry: 'Falha ao iniciar conversa. Tente novamente.',
+  searchFailed: 'Falha na pesquisa',
+  startConversationFirst: 'Envie uma mensagem primeiro para iniciar a conversa.',
+  voiceMessageLabel: 'Mensagem de voz',
+  voiceSendFailed: 'Falha ao enviar mensagem de voz',
 };
 
 const DICT_MAP: Record<WidgetLang, WidgetStrings> = {
@@ -857,6 +1001,25 @@ export function normalizeLang(raw?: string): WidgetLang {
   return 'zh';
 }
 
+let activeWidgetLang: WidgetLang | null = null;
+
+/** 记录当前活跃的访客端界面语言，供非 UI 模块（API / 录音 / 安全验证）获取对应提示文案。 */
+export function setActiveWidgetLang(lang: WidgetLang): void {
+  activeWidgetLang = lang;
+}
+
+/** 获取当前活跃的访客端界面语言，未显式设置时按页面或浏览器语言推断。 */
+export function getActiveWidgetLang(): WidgetLang {
+  if (activeWidgetLang) return activeWidgetLang;
+  if (typeof document !== 'undefined' && document.documentElement?.lang) {
+    return normalizeLang(document.documentElement.lang);
+  }
+  if (typeof navigator !== 'undefined' && navigator.language) {
+    return normalizeLang(navigator.language);
+  }
+  return 'zh';
+}
+
 /**
  * 解析组件初始语言：当宿主页面显式指定 locale 且与上一页不同时以当前页面语言为准，
  * 同一页面内手动点击切换按钮则保存在 sessionStorage 供刷新沿用。
@@ -871,31 +1034,42 @@ export function loadSavedWidgetLang(storagePrefix: string, explicitLocale?: stri
         if (prevExplicit !== normalizedExplicit) {
           window.sessionStorage.setItem(`${storagePrefix}.explicit`, normalizedExplicit);
           window.sessionStorage.removeItem(`${storagePrefix}.lang`);
+          setActiveWidgetLang(normalizedExplicit);
           return normalizedExplicit;
         }
       }
       const saved = window.sessionStorage.getItem(`${storagePrefix}.lang`);
-      if (isSupportedWidgetLang(saved)) return saved;
+      if (isSupportedWidgetLang(saved)) {
+        setActiveWidgetLang(saved);
+        return saved;
+      }
     } catch {
       // ignore storage errors
     }
   }
   if (normalizedExplicit) {
+    setActiveWidgetLang(normalizedExplicit);
     return normalizedExplicit;
   }
   if (typeof window !== 'undefined') {
     try {
       const urlLang = new URLSearchParams(window.location.search).get('lang');
-      if (urlLang) return normalizeLang(urlLang);
+      if (urlLang) {
+        const resolved = normalizeLang(urlLang);
+        setActiveWidgetLang(resolved);
+        return resolved;
+      }
     } catch {
       // ignore
     }
   }
+  setActiveWidgetLang('zh');
   return 'zh';
 }
 
 /** 保存用户在当前会话内手动切换的语言偏好。 */
 export function saveWidgetLang(storagePrefix: string, lang: WidgetLang): void {
+  setActiveWidgetLang(lang);
   if (!storagePrefix || typeof window === 'undefined') return;
   try {
     window.sessionStorage.setItem(`${storagePrefix}.lang`, lang);

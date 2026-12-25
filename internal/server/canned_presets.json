@@ -14,7 +14,7 @@
       {
         "key": "crypto_pay",
         "title": "Crypto Payment Guide",
-        "content": "We accept instant USDT/USDC across Arbitrum, Base, TRON, and BSC. Services activate within 3s of on-chain confirmation, and PDF invoices are available."
+        "content": "We accept USDT/USDC across Arbitrum, Base, TRON, and BSC. Services activate automatically upon on-chain confirmation, with PDF commercial invoices available."
       },
       {
         "key": "ticket_handoff",
@@ -30,8 +30,8 @@
     "zh": [
       {
         "key": "welcome",
-        "title": "专业热烈欢迎",
-        "content": "欢迎来到 KeenChat！我是您的专属 AI 客助，请问今天有什么我可以帮您的？"
+        "title": "标准欢迎接待",
+        "content": "您好，欢迎咨询 KeenChat！我是您的专属 AI 客服助手，请问有什么可以帮您？"
       },
       {
         "key": "pricing",
@@ -41,7 +41,7 @@
       {
         "key": "crypto_pay",
         "title": "加密货币支付引导",
-        "content": "支持主流网络（Arbitrum/Base/TRON/BSC）USDT/USDC 秒到账。链上确认后 3 秒内自动开通并可下载 PDF 商业发票。"
+        "content": "支持 Arbitrum、Base、TRON、BSC 等主流网络 USDT/USDC 结算。链上区块确认后自动开通服务，并支持下载 PDF 商业发票。"
       },
       {
         "key": "ticket_handoff",
@@ -68,7 +68,7 @@
       {
         "key": "crypto_pay",
         "title": "Pago con Criptomonedas",
-        "content": "Aceptamos USDT/USDC en Arbitrum, Base, TRON y BSC. Activación en 3s tras la confirmación en cadena y factura PDF disponible."
+        "content": "Aceptamos USDT/USDC en Arbitrum, Base, TRON y BSC. Activación automática inmediata tras la confirmación en cadena y factura comercial en PDF disponible."
       },
       {
         "key": "ticket_handoff",
@@ -95,7 +95,7 @@
       {
         "key": "crypto_pay",
         "title": "仮想通貨決済案内",
-        "content": "Arbitrum、Base、TRON、BSCのUSDT/USDC決済に対応。オンチェーン確認後3秒で自動有効化され、PDF請求書もダウンロード可能です。"
+        "content": "Arbitrum、Base、TRON、BSCのUSDT/USDC決済に対応。オンチェーン確認後に自動で有効化され、PDF請求書もダウンロード可能です。"
       },
       {
         "key": "ticket_handoff",
@@ -122,7 +122,7 @@
       {
         "key": "crypto_pay",
         "title": "가상화폐 결제 안내",
-        "content": "Arbitrum, Base, TRON, BSC 등 주요 네트워크의 USDT/USDC 즉시 결제를 지원합니다. 온체인 확인 후 3초 내 자동 활성화되며 PDF 인보이스를 다운로드하실 수 있습니다."
+        "content": "Arbitrum, Base, TRON, BSC 등 주요 네트워크의 USDT/USDC 결제를 지원합니다. 온체인 확인 즉시 자동 활성화되며 PDF 인보이스를 다운로드하실 수 있습니다."
       },
       {
         "key": "ticket_handoff",
@@ -149,12 +149,12 @@
       {
         "key": "crypto_pay",
         "title": "Guia de Pagamento Crypto",
-        "content": "Aceitamos USDT/USDC em Arbitrum, Base, TRON e BSC. Ativação em 3s após confirmação na blockchain e fatura em PDF disponível."
+        "content": "Aceitamos USDT/USDC em Arbitrum, Base, TRON e BSC. Ativação automática imediata após confirmação na blockchain e fatura comercial em PDF disponível."
       },
       {
         "key": "ticket_handoff",
         "title": "Transferência para Especialista",
-        "content": "Encaminhei seu caso para nossa equipe especializada. Por favor, envie o número do pedido ou print para agilizarmos a verificação."
+        "content": "Encaminhei seu caso para nossa equipe especializada. Por favor, envie o número do pedido ou uma captura de tela para agilizarmos a verificação."
       },
       {
         "key": "offline_reply",

@@ -26,7 +26,7 @@
       placeholder: cfg.placeholder || 'Type a message…',
       send: 'Send',
       toggle: '中文',
-      powered: '⚡ Powered by KeenChat'
+      powered: 'Powered by KeenChat'
     },
     zh: {
       title: cfg.title === 'Live Support' ? '在线客服' : (cfg.title || '在线客服'),
@@ -35,7 +35,7 @@
       placeholder: '请输入消息…',
       send: '发送',
       toggle: 'EN',
-      powered: '⚡ 技术支持 KeenChat'
+      powered: '技术支持 KeenChat'
     }
   };
 

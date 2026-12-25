@@ -1396,7 +1396,7 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
   final _titleCtrl = TextEditingController();
   final _contentCtrl = TextEditingController();
   final _linkUrlCtrl = TextEditingController(text: '/console/?surface=agent');
-  final _linkTextCtrl = TextEditingController(text: '立即免费试用 ›');
+  final _linkTextCtrl = TextEditingController(text: '立即免费试用');
   List<Map<String, dynamic>> _items = const [];
   int _page = 1;
   int _pageSize = 10;

@@ -426,6 +426,7 @@ class _PlatformAdminsPageState extends State<PlatformAdminsPage> {
                           DataColumn(label: Text('角色')),
                           DataColumn(label: Text('状态')),
                           DataColumn(label: Text('来源与申请说明')),
+                          DataColumn(label: Text('申请 / 审批时间')),
                           DataColumn(label: Text('最近登录')),
                           DataColumn(label: Text('操作')),
                         ],
@@ -464,6 +465,23 @@ class _PlatformAdminsPageState extends State<PlatformAdminsPage> {
                                           ),
                                       ],
                                     ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '申请：${_fmtIso(row['createdAt'])}',
+                                        style: const TextStyle(fontSize: 11.5),
+                                      ),
+                                      Text(
+                                        '审批：${row['approvedAt'] != null && '${row['approvedAt']}'.isNotEmpty ? _fmtIso(row['approvedAt']) : ('${row['status']}' == 'PENDING' ? '待审批' : '-')}',
+                                        style: const TextStyle(
+                                            fontSize: 11, color: Color(0xFF64748B)),
+                                      ),
+                                    ],
                                   ),
                                 ),
                                 DataCell(Text(_fmtIso(row['lastLoginAt']),

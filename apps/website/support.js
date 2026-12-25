@@ -28,7 +28,7 @@
       subtitle: 'AI 即时解答 · 可转人工顾问',
       placeholder: '请简述您的咨询或接入问题…',
       guest: '官网咨询访客',
-      unavailable: '在线咨询暂时打不开，请稍后再试。',
+      unavailable: '在线咨询暂不可用，请稍后重试。',
       locale: 'zh-CN'
     },
     es: {

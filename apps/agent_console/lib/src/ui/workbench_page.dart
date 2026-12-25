@@ -1605,17 +1605,32 @@ class _AgentAccountMenu extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        AppLocale.tr('管理 ›', 'Manage ›'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isTrial
-                              ? const Color(0xFFC2410C)
-                              : (dark
-                                  ? const Color(0xFFA5B4FC)
-                                  : const Color(0xFF635BFF)),
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            AppLocale.tr('管理', 'Manage'),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: isTrial
+                                  ? const Color(0xFFC2410C)
+                                  : (dark
+                                      ? const Color(0xFFA5B4FC)
+                                      : const Color(0xFF635BFF)),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 14,
+                            color: isTrial
+                                ? const Color(0xFFC2410C)
+                                : (dark
+                                    ? const Color(0xFFA5B4FC)
+                                    : const Color(0xFF635BFF)),
+                          ),
+                        ],
                       ),
                     ],
                   ),

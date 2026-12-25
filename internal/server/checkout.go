@@ -52,15 +52,15 @@ func (a *API) checkoutCatalog() []planCatalogItem {
 			Plan: "STARTER", TitleZh: "专业月付版 Pro", TitleEn: "Pro Monthly Plan",
 			BillingCycle: "monthly",
 			PriceUSD: starter, SeatLimit: 10, MonthlyMessageLimit: 100000, MonthlyAILimit: 10000,
-			HighlightsZh: []string{"年末走量特惠 · 按月灵活订阅", "网站/H5 实时聊天 + AI 知识库与开放 API", "Telegram 新消息实时推送与双向回复"},
-			HighlightsEn: []string{"Year-end volume promo · flexible monthly billing", "Web/H5 live chat, AI knowledge base & Open API", "Instant Telegram notifications & 2-way replies"},
+			HighlightsZh: []string{"年末特惠方案 · 按月灵活订阅", "网站/H5 实时聊天 + AI 知识库与开放 API", "Telegram 新消息实时推送与双向回复"},
+			HighlightsEn: []string{"Year-end special offer · flexible monthly billing", "Web/H5 live chat, AI knowledge base & Open API", "Instant Telegram notifications & 2-way replies"},
 		},
 		{
 			Plan: "GROWTH", TitleZh: "云托管年付版 Cloud", TitleEn: "Managed Cloud (Annual)",
 			BillingCycle: "annual",
 			PriceUSD: growth, SeatLimit: 9999, MonthlyMessageLimit: 1000000, MonthlyAILimit: 100000,
-			HighlightsZh: []string{"不限坐席零坐席税 · 折合仅 $24.9/月", "AI 知识库全天候自动接待 + 坐席助手", "Telegram 双向秒回、多渠道引导与 3 个域名"},
-			HighlightsEn: []string{"Unlimited seats · $0 per-seat tax (~$24.9/mo)", "24/7 AI Knowledge Base Auto-Reply & Agent Copilot", "2-Way Telegram live replies & up to 3 domains"},
+			HighlightsZh: []string{"不限坐席数量（免按坐席加收费用）· 折合约 $24.9/月", "AI 知识库全天候自动接待 + 坐席助手", "Telegram 双向实时回复、多渠道引导与 3 个域名"},
+			HighlightsEn: []string{"Unlimited agent seats · $0 per-agent fee (~$24.9/mo)", "24/7 AI Knowledge Base Auto-Reply & Agent Copilot", "2-Way Telegram live replies & up to 3 domains"},
 		},
 		{
 			Plan: "ENTERPRISE", TitleZh: "私有化部署版 Private", TitleEn: "Private VPS (Annual)",
@@ -106,7 +106,7 @@ func unifiedPayChains() []map[string]string {
 		{"key": "bsc", "label": "BSC (BEP-20)", "badgeZh": "低费", "badgeEn": "Low Fee"},
 		{"key": "base", "label": "Base", "badgeZh": "极速", "badgeEn": "Fast"},
 		{"key": "polygon", "label": "Polygon", "badgeZh": "低费", "badgeEn": "Low Fee"},
-		{"key": "solana", "label": "Solana (SPL)", "badgeZh": "秒级确认", "badgeEn": "<1s"},
+		{"key": "solana", "label": "Solana (SPL)", "badgeZh": "快速确认", "badgeEn": "<1s"},
 		{"key": "eth", "label": "Ethereum (ERC-20)", "badgeZh": "主网", "badgeEn": "Mainnet"},
 	}
 }
@@ -129,7 +129,7 @@ func (a *API) publicCheckoutPlans(w http.ResponseWriter, r *http.Request) {
 // adminCreateCheckout creates a multi-chain USDT/USDC checkout session on NexaVault and returns pure-address QR fields.
 func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	if a.checkout == nil || !a.checkout.Enabled() {
-		failCode(w, 503, "CHECKOUT_NOT_CONFIGURED", "尚未配置自有收银台参数（CHECKOUT_BASE_URL / CHECKOUT_MERCHANT_KEY）")
+		failCode(w, 503, "CHECKOUT_NOT_CONFIGURED", "在线收银服务暂未启用，请联系客服协助开通")
 		return
 	}
 	var in struct {

@@ -1,3 +1,5 @@
+import { getActiveWidgetLang, widgetStrings } from './i18n.js';
+
 const TURNSTILE_SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 interface TurnstileApi {
@@ -31,7 +33,7 @@ function ensureTurnstileScript(): Promise<void> {
     const existing = document.querySelector<HTMLScriptElement>('script[data-keenchat-turnstile-js]');
     if (existing) {
       existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('安全验证组件加载失败')), { once: true });
+      existing.addEventListener('error', () => reject(new Error(widgetStrings(getActiveWidgetLang()).turnstileLoadFailed)), { once: true });
       return;
     }
     const script = document.createElement('script');
@@ -42,7 +44,7 @@ function ensureTurnstileScript(): Promise<void> {
     script.onload = () => resolve();
     script.onerror = () => {
       scriptPromise = undefined;
-      reject(new Error('安全验证组件加载失败'));
+      reject(new Error(widgetStrings(getActiveWidgetLang()).turnstileLoadFailed));
     };
     (document.head ?? document.documentElement).appendChild(script);
   });
@@ -70,7 +72,7 @@ export async function acquireTurnstileToken(siteKey: string, action = 'chat_star
   await ensureTurnstileScript();
   const api = window.turnstile;
   if (!api || typeof api.render !== 'function') {
-    throw new Error('安全验证组件未就绪，请重试');
+    throw new Error(widgetStrings(getActiveWidgetLang()).turnstileNotReady);
   }
 
   const hostBox = document.createElement('div');
@@ -98,7 +100,7 @@ export async function acquireTurnstileToken(siteKey: string, action = 'chat_star
       if (settled) return;
       settled = true;
       cleanup();
-      reject(new Error('安全验证超时，请重试'));
+      reject(new Error(widgetStrings(getActiveWidgetLang()).turnstileTimeout));
     }, 15_000);
 
     const finish = (token?: string, errMessage?: string): void => {
@@ -127,11 +129,11 @@ export async function acquireTurnstileToken(siteKey: string, action = 'chat_star
             'position:fixed;right:24px;bottom:96px;z-index:2147483647;background:transparent;pointer-events:auto;';
         },
         callback: (token: string) => finish(token),
-        'error-callback': () => finish(undefined, '安全验证未完成，请重试'),
-        'expired-callback': () => finish(undefined, '安全验证已过期，请重试'),
+        'error-callback': () => finish(undefined, widgetStrings(getActiveWidgetLang()).turnstileIncomplete),
+        'expired-callback': () => finish(undefined, widgetStrings(getActiveWidgetLang()).turnstileExpired),
       });
     } catch {
-      finish(undefined, '安全验证初始化失败，请重试');
+      finish(undefined, widgetStrings(getActiveWidgetLang()).turnstileInitFailed);
     }
   });
 }
