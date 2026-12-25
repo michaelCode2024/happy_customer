@@ -328,28 +328,21 @@ class _PlatformPageState extends State<PlatformPage> {
     }
   }
 
+  /// 弹窗二次确认并清除当前平台控制台会话。
   Future<void> _signOut() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLuminousConfirmDialog(
       context: context,
-      builder: (context) => LuminousDialog(
-        title: '退出平台控制台',
-        subtitle: '退出后将清除当前会话并返回登录页，可随时使用账号密码或 Google 重新登录。',
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('确认退出'),
-          ),
-        ],
-      ),
+      title: '退出平台控制台',
+      message: '退出后将清除当前会话并返回登录页，可随时使用账号密码或 Google 重新登录。',
+      confirmLabel: '确认退出',
+      cancelLabel: '取消',
+      danger: true,
+      icon: Icons.logout_rounded,
     );
     if (confirmed != true) {
       return;
     }
-    // 只清会话；根路由看到 locked 后留在平台登录页，不跳去客服登录。
+    // 清除会话后由根路由保持在平台登录页，不跳转至坐席登录页。
     await widget.controller.signOut();
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 
 /// 平台运营后台独立双栏「个人中心」正式视图。
@@ -129,27 +130,20 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
     }
   }
 
+  /// 弹窗二次确认并退出当前平台管理员登录态。
   Future<void> _confirmSignOut() async {
     if (widget.onSignOut != null) {
       widget.onSignOut!();
       return;
     }
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLuminousConfirmDialog(
       context: context,
-      builder: (ctx) => LuminousDialog(
-        title: '退出平台控制台',
-        subtitle: '退出后将清除当前会话并返回登录页，可随时使用账号密码或 Google 重新登录。',
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('确认退出'),
-          ),
-        ],
-      ),
+      title: '退出平台控制台',
+      message: '退出后将清除当前会话并返回登录页，可随时使用账号密码或 Google 重新登录。',
+      confirmLabel: '确认退出',
+      cancelLabel: '取消',
+      danger: true,
+      icon: Icons.logout_rounded,
     );
     if (confirmed == true) {
       await widget.controller.signOut();
