@@ -2,6 +2,49 @@
   'use strict';
 
   var STORAGE_KEY = 'tongyu.site.lang';
+  var CURRENCY_BY_LANG = {
+    en: { code: 'USD', symbol: '$', rate: 1.0, zeroDecimals: false },
+    zh: { code: 'CNY', symbol: '¥', rate: 7.25, zeroDecimals: true },
+    es: { code: 'EUR', symbol: '€', rate: 0.92, zeroDecimals: false },
+    ja: { code: 'JPY', symbol: '¥', rate: 152.0, zeroDecimals: true },
+    ko: { code: 'KRW', symbol: '₩', rate: 1400.0, zeroDecimals: true },
+    pt: { code: 'BRL', symbol: 'R$', rate: 5.80, zeroDecimals: false }
+  };
+
+  /**
+   * 按指定语种将美元基准金额换算并格式化为对应本地货币字符串。
+   * @param {number|string} usdAmount 美元基准金额
+   * @param {string} [lang='en'] 目标语种代码
+   * @returns {string} 格式化后的本地货币字符串
+   */
+  function formatUsd(usdAmount, lang) {
+    var spec = CURRENCY_BY_LANG[lang] || CURRENCY_BY_LANG.en;
+    var n = Number(usdAmount);
+    if (!Number.isFinite(n)) return String(usdAmount || '');
+    var converted = n * spec.rate;
+    if (spec.code === 'USD') {
+      return spec.symbol + Number(converted.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+    if (spec.zeroDecimals || Math.abs(converted) >= 15) {
+      return spec.symbol + Math.round(converted).toLocaleString('en-US');
+    }
+    return spec.symbol + Number(converted.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
+
+  /**
+   * 将非英语文案中内嵌的美元金额（如 $29、$299、$1,499）自动替换为当前语种对应本地货币。
+   * @param {string} text 待处理文本
+   * @param {string} [lang='en'] 当前激活语种
+   * @returns {string} 本地化后的文本
+   */
+  function localizeUsdText(text, lang) {
+    if (!text || lang === 'en' || String(text).indexOf('$') === -1) return String(text || '');
+    return String(text).replace(/\$(\d[\d,]*(?:\.\d+)?)(k)?/g, function (full, rawNum, suffixK) {
+      var base = Number(String(rawNum).replace(/,/g, ''));
+      if (!Number.isFinite(base)) return full;
+      return formatUsd(suffixK ? base * 1000 : base, lang);
+    });
+  }
   var LANGS = [
     { code: 'en', label: 'English', htmlLang: 'en' },
     { code: 'zh', label: '简体中文', htmlLang: 'zh-CN' },
@@ -380,6 +423,12 @@
           if (key && dict[key] != null) el.setAttribute('data-prefill', dict[key]);
         });
       }
+      document.querySelectorAll('[data-usd-price]').forEach(function (el) {
+        var rawUsd = el.getAttribute('data-usd-price');
+        if (rawUsd != null && rawUsd !== '') {
+          el.textContent = formatUsd(rawUsd, meta.code);
+        }
+      });
       propagateLinks(meta.code);
       if (typeof onApply === 'function') onApply(meta.code, dict);
       try {
@@ -417,6 +466,8 @@
     detectLang: detectLang,
     normalizeLang: normalizeLang,
     getLang: detectLang,
+    formatUsd: formatUsd,
+    localizeUsdText: localizeUsdText,
     init: initSiteLang
   };
 })();

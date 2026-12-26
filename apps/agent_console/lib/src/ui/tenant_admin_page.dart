@@ -2369,7 +2369,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
           ? AppLocale.tr(zhItem, enItem.isNotEmpty ? enItem : zhItem)
           : enItem;
       text = text.replaceAll(
-        RegExp(r'(?:~)?\$333\.25?'),
+        RegExp(r'(?:~)?\$(?:333\.25?|24\.9)'),
         localMonthlyEquivText,
       );
       if (AppLocale.currencyCode != 'USD') {

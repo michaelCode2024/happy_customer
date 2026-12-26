@@ -383,7 +383,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    '按 \$29/月 · \$299/年 · \$1,499/年 三档套餐统计实收与订单数',
+                    '按 ¥210/月 · ¥2,168/年 · ¥10,868/年 三档套餐统计实收与订单数',
                     style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                   ),
                   const SizedBox(height: 14),
@@ -491,9 +491,9 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                         ),
                       for (final pl in const [
                         ('ALL', '全部套餐'),
-                        ('STARTER', '\$29/月'),
-                        ('GROWTH', '\$299/年'),
-                        ('ENTERPRISE', '\$1,499/年'),
+                        ('STARTER', '¥210/月'),
+                        ('GROWTH', '¥2,168/年'),
+                        ('ENTERPRISE', '¥10,868/年'),
                       ])
                         ChoiceChip(
                           label: Text(pl.$2),
