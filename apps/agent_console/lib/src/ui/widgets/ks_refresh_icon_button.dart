@@ -18,6 +18,7 @@ class KsRefreshIconButton extends StatefulWidget {
     this.tooltip = '刷新',
     this.size = 36,
     this.iconSize = 16,
+    this.borderless = false,
   });
 
   final FutureOr<void> Function()? onPressed;
@@ -25,6 +26,8 @@ class KsRefreshIconButton extends StatefulWidget {
   final String tooltip;
   final double size;
   final double iconSize;
+  /// 是否采用方案 A 顶栏极简无框风格（默认透明底无边框，悬停浮浅灰圆角底）。
+  final bool borderless;
 
   @override
   State<KsRefreshIconButton> createState() => _KsRefreshIconButtonState();
@@ -107,14 +110,20 @@ class _KsRefreshIconButtonState extends State<KsRefreshIconButton>
     final enabled = widget.onPressed != null && !_effectiveLoading;
     final activeHighlight = _effectiveLoading || (_hovered && enabled);
 
-    final bgColor = activeHighlight
-        ? (dark ? const Color(0xFF232046) : const Color(0xFFF4F5FF))
-        : (dark ? scheme.surfaceContainerHigh : const Color(0xFFFFFFFF));
-    final borderColor = activeHighlight
-        ? const Color(0xFF635BFF)
-        : (dark
-            ? scheme.outlineVariant.withAlpha(140)
-            : const Color(0xFFE2E7FF));
+    final bgColor = widget.borderless
+        ? (activeHighlight
+            ? (dark ? const Color(0xFF232046) : const Color(0xFFF1F3FA))
+            : Colors.transparent)
+        : (activeHighlight
+            ? (dark ? const Color(0xFF232046) : const Color(0xFFF4F5FF))
+            : (dark ? scheme.surfaceContainerHigh : const Color(0xFFFFFFFF)));
+    final borderColor = widget.borderless
+        ? Colors.transparent
+        : (activeHighlight
+            ? const Color(0xFF635BFF)
+            : (dark
+                ? scheme.outlineVariant.withAlpha(140)
+                : const Color(0xFFE2E7FF)));
     final iconColor = activeHighlight
         ? const Color(0xFF635BFF)
         : (dark ? scheme.onSurfaceVariant : const Color(0xFF475569));

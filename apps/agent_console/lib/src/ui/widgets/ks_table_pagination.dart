@@ -403,7 +403,6 @@ class _NavButton extends StatelessWidget {
       child: Container(
         height: 30,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: enabled ? Colors.white : const Color(0xFFF6F7FB),
           borderRadius: BorderRadius.circular(8),
@@ -411,13 +410,19 @@ class _NavButton extends StatelessWidget {
             color: enabled ? const Color(0xFFE2E7FF) : const Color(0xFFECEFF8),
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: enabled ? const Color(0xFF131B2E) : const Color(0xFFA0A8B8),
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: enabled ? const Color(0xFF131B2E) : const Color(0xFFA0A8B8),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -445,8 +450,8 @@ class _PagePill extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: Container(
         constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+        height: 30,
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           gradient: active
               ? const LinearGradient(
@@ -457,13 +462,19 @@ class _PagePill extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: active ? null : Border.all(color: const Color(0xFFE2E7FF)),
         ),
-        child: Text(
-          '$page',
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: active ? Colors.white : const Color(0xFF131B2E),
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '$page',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: active ? Colors.white : const Color(0xFF131B2E),
+              ),
+            ),
+          ],
         ),
       ),
     );

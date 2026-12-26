@@ -994,7 +994,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                 Expanded(
                     child: Column(children: [
                   Container(
-                      height: 60,
+                      height: 52,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surface,

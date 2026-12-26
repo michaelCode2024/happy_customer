@@ -597,7 +597,7 @@ class ConsoleIconRail extends StatelessWidget {
   ) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      height: 60,
+      height: 52,
       padding: EdgeInsets.symmetric(
         horizontal: isCollapsed ? 8 : 14,
       ),
@@ -922,8 +922,8 @@ class ConsoleIconRail extends StatelessWidget {
                       children: [
                         Icon(
                           isCollapsed
-                              ? Icons.keyboard_double_arrow_right_rounded
-                              : Icons.keyboard_double_arrow_left_rounded,
+                              ? Icons.last_page_rounded
+                              : Icons.first_page_rounded,
                           size: 18,
                           color: dark
                               ? const Color(0xFF94A3B8)

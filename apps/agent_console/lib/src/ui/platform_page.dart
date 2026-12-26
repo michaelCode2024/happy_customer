@@ -254,12 +254,6 @@ class _PlatformPageState extends State<PlatformPage> {
                                 group: AppLocale.tr('风控与设置', 'Audit & Settings'),
                               ),
                             ],
-                            footer: _PlatformSessionFooter(
-                              server: controller.server,
-                              onRefresh: controller.busy ? null : _refreshCurrent,
-                              onSignOut: _signOut,
-                              onAgentLogin: widget.onAgentLogin,
-                            ),
                           ),
                         Expanded(
                           child: Column(
@@ -563,6 +557,7 @@ class _TenantsSection extends StatelessWidget {
   }
 }
 
+/// 企业列表未选中时的空状态提示卡片，采用 Luminous 磨砂层叠卡片风格。
 class _EmptyDetail extends StatelessWidget {
   const _EmptyDetail();
 
@@ -570,22 +565,91 @@ class _EmptyDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(
-            Icons.apartment_outlined,
-            size: 40,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            '从左侧选择一家企业查看详情',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 320),
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 26),
+        decoration: BoxDecoration(
+          color: Colors.white.withAlpha(235),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE2E7FF)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x12635BFF),
+              blurRadius: 24,
+              offset: Offset(0, 10),
             ),
-          ),
-        ],
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            SizedBox(
+              width: 68,
+              height: 54,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: 2,
+                    child: Container(
+                      width: 52,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F3FF),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFD6DCFF)),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 2,
+                    child: Container(
+                      width: 60,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFFFFF), Color(0xFFF6F7FF)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFC7D2FE)),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x16635BFF),
+                            blurRadius: 10,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.apartment_rounded,
+                        size: 20,
+                        color: Color(0xFF635BFF),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              '从左侧选择一家企业查看详情',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF131B2E),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '选中后可查看套餐额度、坐席配置与服务状态',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: const Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1092,37 +1156,15 @@ class _PlatformTopBar extends StatelessWidget {
       PlatformSection.about: AppLocale.tr('管理服务配置、智能服务、账号安全与系统公告', 'Configure service settings, AI, security, and announcements'),
       PlatformSection.account: AppLocale.tr('查看个人档案、独立密码与本人操作日志', 'Manage personal profile, password, and activity logs'),
     };
-    const icons = <PlatformSection, IconData>{
-      PlatformSection.overview: Icons.dashboard_outlined,
-      PlatformSection.tenants: Icons.apartment_outlined,
-      PlatformSection.revenue: Icons.payments_outlined,
-      PlatformSection.plans: Icons.workspace_premium_outlined,
-      PlatformSection.admins: Icons.verified_user_outlined,
-      PlatformSection.history: Icons.receipt_long_outlined,
-      PlatformSection.auditAnalytics: Icons.analytics_outlined,
-      PlatformSection.about: Icons.settings_outlined,
-      PlatformSection.account: Icons.person_outline_rounded,
-    };
-    const palettes = <PlatformSection, KeenChatIconPalette>{
-      PlatformSection.overview: KeenChatIconPalettes.overview,
-      PlatformSection.tenants: KeenChatIconPalettes.enterprise,
-      PlatformSection.revenue: KeenChatIconPalettes.groups,
-      PlatformSection.plans: KeenChatIconPalettes.knowledge,
-      PlatformSection.admins: KeenChatIconPalettes.ai,
-      PlatformSection.history: KeenChatIconPalettes.integration,
-      PlatformSection.auditAnalytics: KeenChatIconPalettes.analytics,
-      PlatformSection.about: KeenChatIconPalettes.settings,
-      PlatformSection.account: KeenChatIconPalettes.inbox,
-    };
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
     final inProfile = section == PlatformSection.account;
-    // 平台管理端 60px 贴顶通栏，与左侧品牌顶栏底边严格齐线。
+    // 平台管理端 52px 方案 A 极简无框收紧通栏，与左侧品牌区底边严格齐线。
     return Container(
-      height: 60,
+      height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF1A202E) : Colors.white.withAlpha(242),
+        color: dark ? const Color(0xFF1A202E) : Colors.white.withAlpha(245),
         border: Border(
           bottom: BorderSide(
             color: dark
@@ -1133,36 +1175,32 @@ class _PlatformTopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          KeenChatColorBadge(
-            icon: icons[section] ?? Icons.admin_panel_settings_outlined,
-            palette: palettes[section] ?? KeenChatIconPalettes.inbox,
-            size: 32,
-            iconSize: 16,
-            radius: 9,
-          ),
-          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurface,
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
                   ),
                 ),
-                Text(
-                  descriptions[section] ?? ProductBrand.platformTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: scheme.onSurfaceVariant,
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 2,
+                  child: Text(
+                    '· ${descriptions[section] ?? ProductBrand.platformTitle}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -1173,29 +1211,39 @@ class _PlatformTopBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const LanguageSwitchButton(compact: true),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               KsRefreshIconButton(
                 tooltip: AppLocale.tr('刷新', 'Refresh'),
                 loading: busy,
+                size: 32,
+                iconSize: 17,
+                borderless: true,
                 onPressed: busy ? null : onRefresh,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 2),
               _PlatformNoticeBell(
                 key: noticeBellKey,
                 controller: controller,
                 noticeHub: noticeHub,
               ),
+              Container(
+                width: 1,
+                height: 18,
+                margin: const EdgeInsets.symmetric(horizontal: 10),
+                color: dark
+                    ? scheme.outlineVariant.withAlpha(120)
+                    : const Color(0xFFE2E7F5),
+              ),
               if (onCreateTenant != null) ...[
-                const SizedBox(width: 8),
                 LuminousGradientButton(
                   label: AppLocale.tr('开通企业', 'New Tenant'),
                   icon: Icons.add_rounded,
                   compact: true,
                   onPressed: busy ? null : onCreateTenant,
                 ),
+                const SizedBox(width: 10),
               ],
               if (operatorName.isNotEmpty || operatorAvatarUrl.isNotEmpty) ...[
-                const SizedBox(width: 8),
                 Tooltip(
                   message: AppLocale.tr('打开个人中心', 'Open Personal Center'),
                   child: Material(
@@ -1203,24 +1251,15 @@ class _PlatformTopBar extends StatelessWidget {
                     child: InkWell(
                       onTap: () =>
                           controller.selectSection(PlatformSection.account),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(10),
                       child: Container(
-                        height: 34,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        height: 32,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
                         decoration: BoxDecoration(
                           color: inProfile
                               ? const Color(0xFFEEF0FF)
-                              : (dark
-                                  ? const Color(0xFF232B3E)
-                                  : const Color(0xFFF5F3FF)),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: inProfile
-                                ? const Color(0xFF635BFF)
-                                : (dark
-                                    ? scheme.outlineVariant.withAlpha(120)
-                                    : const Color(0xFFE2E7FF)),
-                          ),
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -1229,8 +1268,8 @@ class _PlatformTopBar extends StatelessWidget {
                               ClipOval(
                                 child: Image.network(
                                   operatorAvatarUrl,
-                                  width: 22,
-                                  height: 22,
+                                  width: 24,
+                                  height: 24,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) =>
                                       const SizedBox.shrink(),
@@ -1238,8 +1277,8 @@ class _PlatformTopBar extends StatelessWidget {
                               )
                             else
                               Container(
-                                width: 22,
-                                height: 22,
+                                width: 24,
+                                height: 24,
                                 decoration: const BoxDecoration(
                                   shape: BoxShape.circle,
                                   gradient: LinearGradient(
@@ -1258,18 +1297,18 @@ class _PlatformTopBar extends StatelessWidget {
                                       : 'A',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 10.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ),
                             if (operatorName.isNotEmpty) ...[
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 7),
                               Text(
                                 operatorName,
                                 style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
@@ -2366,9 +2405,6 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
   Widget build(BuildContext context) {
     final hasUnread = _unreadCount > 0;
     final dark = Theme.of(context).colorScheme.brightness == Brightness.dark;
-    final bg = hasUnread
-        ? (dark ? const Color(0xFF3B121D) : const Color(0xFFFFF1F2))
-        : Colors.transparent;
     return Tooltip(
       message: AppLocale.tr(
         '超管通知中心 · $_unreadCount 条未读',
@@ -2378,44 +2414,47 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
         color: Colors.transparent,
         child: InkWell(
           key: const ValueKey('platform-notifications-open'),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           onTap: _openDialog,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: 30,
-            padding: EdgeInsets.symmetric(horizontal: hasUnread ? 4 : 0),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+          child: SizedBox(
+            width: 34,
+            height: 32,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
               children: [
-                KeenChat3dGlassIcon(
-                  asset: KeenChat3dAsset.bellNotify,
-                  size: 30,
-                  active: hasUnread,
+                Icon(
+                  Icons.notifications_none_rounded,
+                  size: 19,
+                  color: dark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
                 ),
-                if (hasUnread) ...[
-                  const SizedBox(width: 5),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE11D48),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      _unreadCount > 99 ? '99+' : '$_unreadCount',
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        height: 1.15,
+                if (hasUnread)
+                  Positioned(
+                    top: 2,
+                    right: 1,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 16, minHeight: 15),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE11D48),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: dark ? const Color(0xFF1A202E) : Colors.white,
+                          width: 1.5,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _unreadCount > 99 ? '99+' : '$_unreadCount',
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          height: 1.05,
+                        ),
                       ),
                     ),
                   ),
-                ],
               ],
             ),
           ),
