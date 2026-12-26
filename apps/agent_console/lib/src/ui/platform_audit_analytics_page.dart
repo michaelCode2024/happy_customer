@@ -199,64 +199,67 @@ class _PlatformAuditAnalyticsPageState
 
   Widget _buildHeader(BuildContext context) {
     final theme = Theme.of(context);
-    return Wrap(
-      spacing: 16,
-      runSpacing: 12,
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    final heading = Row(
       children: [
-        Flexible(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+        const KeenChatColorBadge(
+          icon: Icons.shield_outlined,
+          palette: KeenChatIconPalettes.ai,
+          size: 40,
+          iconSize: 20,
+          radius: 12,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const KeenChatColorBadge(
-                icon: Icons.shield_outlined,
-                palette: KeenChatIconPalettes.ai,
-                size: 42,
-                iconSize: 21,
-                radius: 12,
+              Text(
+                '安全与运营日志分析',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF131B2E),
+                ),
               ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '安全与运营日志分析',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF131B2E),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '跨租户风控拦截、登录鉴权、Webhook 异常与平台运维实时聚合',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: WbTokens.muted(context),
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 2),
+              Text(
+                '跨租户风控拦截、登录鉴权、Webhook 异常与平台运维实时聚合',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: WbTokens.muted(context),
                 ),
               ),
             ],
           ),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _TimeWindowPillBar(
-              selectedDays: _days,
-              onSelect: _selectDays,
-            ),
-            const SizedBox(width: 8),
-            KsRefreshIconButton(
-              loading: _loading,
-              tooltip: '刷新日志分析',
-              onPressed: _loading ? null : _load,
-            ),
-          ],
-        ),
       ],
+    );
+    final controls = _TimeWindowPillBar(
+      selectedDays: _days,
+      onSelect: _selectDays,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 680) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading,
+              const SizedBox(height: 12),
+              controls,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: heading),
+            const SizedBox(width: 16),
+            controls,
+          ],
+        );
+      },
     );
   }
 
@@ -829,7 +832,8 @@ class _AuditLogRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final category = (item['category'] ?? 'admin').toString();
-    final action = (item['action'] ?? '').toString();
+    final rawAction = (item['action'] ?? '').toString();
+    final action = _humanizeAuditAction(rawAction);
     final actor = (item['actorLabel'] ?? '').toString();
     final actorType = (item['actorType'] ?? '').toString();
     final tenantName = (item['tenantName'] ?? '').toString();
@@ -1000,6 +1004,49 @@ class _AuditLogRow extends StatelessWidget {
         },
       ),
     );
+  }
+
+  static String _humanizeAuditAction(String rawAction) {
+    final a = rawAction.trim().toLowerCase();
+    return switch (a) {
+      'checkout.created' => '新建订阅收银订单',
+      'checkout.paid' => '订阅订单已支付到账',
+      'agent.sso_signup' => '授权注册新企业租户',
+      'tenant.self_signup' => '邮箱自助注册新租户',
+      'tenant.create' => '开通新企业租户',
+      'tenant.update' => '企业资料或配置变更',
+      'tenant.owner_reset' => '重置企业管理员密码',
+      'tenant.telegram.update' => '更新 Telegram 客服配置',
+      'quota.adjust' || 'quota.set' => '调整企业套餐与额度',
+      'quota.add' => '一次性追加企业额度',
+      'webhook.failed' => 'Webhook 回调投递失败',
+      'signup.rate_limited' => '高频注册限流拦截',
+      'signup.invalid_email' => '无效或测试邮箱拦截',
+      'turnstile.blocked' => '人机校验拦截请求',
+      'platform.sso_login' => '超管登录控制台',
+      'platform.sso_forbidden' => '非授权访问超管台被拒',
+      'platform.login' => '超管账密登录',
+      'platform.login_failed' => '超管登录校验失败',
+      'agent.sso_login' || 'agent.login' => '坐席登录工作台',
+      'agent.login_failed' => '坐席登录校验失败',
+      _ => a.contains('checkout') || a.contains('order') || a.contains('renew')
+          ? '订阅订单状态更新'
+          : a.contains('signup') || a.contains('tenant')
+              ? '企业租户状态变更'
+              : a.contains('quota')
+                  ? '企业服务额度变更'
+                  : a.contains('webhook')
+                      ? 'Webhook 投递动态'
+                      : a.contains('login') || a.contains('sso')
+                          ? '账号登录认证动态'
+                          : a.contains('rate_limited') ||
+                                  a.contains('blocked') ||
+                                  a.contains('forbidden')
+                              ? '安全风控拦截告警'
+                              : a.contains('failed') || a.contains('error')
+                                  ? '系统异常告警'
+                                  : '平台运营操作记录',
+    };
   }
 
   static (String, Color, Color) _categoryBadge(String category) {

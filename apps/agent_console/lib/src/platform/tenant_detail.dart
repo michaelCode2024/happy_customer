@@ -2,6 +2,8 @@ import '../ui/manual_quota_page.dart';
 import 'package:tongyu_agent_console/src/platform/create_agent_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/platform/platform_models.dart';
@@ -229,7 +231,14 @@ class TenantDetailPane extends StatelessWidget {
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.web_asset_outlined, size: 18),
+                  leading: const KeenChatColorBadge(
+                    icon: Icons.web_asset_outlined,
+                    palette: KeenChatIconPalettes.channels,
+                    size: 28,
+                    iconSize: 15,
+                    radius: 8,
+                    elevated: false,
+                  ),
                   title: Text(inbox.name),
                   subtitle: Text('入口公钥：${inbox.publicKey}'),
                   trailing: TextButton(
@@ -266,27 +275,14 @@ class TenantDetailPane extends StatelessWidget {
 
   Future<void> _setStatus(BuildContext context, String status) async {
     if (status == 'SUSPENDED') {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showLuminousConfirmDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('停用企业'),
-          content: const Text(
-            '停用会立即注销该企业全部坐席的登录状态，访客组件也会停止收发消息。',
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('确认停用'),
-            ),
-          ],
-        ),
+        title: '停用企业',
+        message: '停用会立即注销该企业全部坐席的登录状态，访客组件也会停止收发消息。',
+        confirmLabel: '确认停用',
+        cancelLabel: '取消',
+        danger: true,
+        icon: Icons.block_rounded,
       );
       if (confirmed != true || !context.mounted) {
         return;
@@ -395,29 +391,37 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D635BFF),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Wrap(
             spacing: 12,
-            runSpacing: 4,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               Text(
                 title,
                 style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               if (trailing != null) trailing!,
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           child,
         ],
       ),

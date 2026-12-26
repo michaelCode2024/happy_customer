@@ -108,13 +108,39 @@ class PlatformPlansPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const Text('美元/稳定币计价（支持 USDT / USDC 自动核销），提供 7 天全功能免费试用及月付 / 年付 / 私有化部署三档商业方案。'),
-        const Card(
-            child: Padding(
-          padding: EdgeInsets.all(18),
-          child: Text(
-              '菜单开放范围\n体验版：工作概览、收件箱、数据统计、知识库、个人设置、企业管理\n专业版：增加群聊、应用接入\n旗舰版 / 企业版：增加自动回复、渠道管理与 AI 辅助\n企业管理及应用接入仅面向管理员，数据统计仍按角色授权。'),
-        )),
+        WorkspaceCard(
+          title: '计费与菜单开放范围',
+          subtitle: '支持 USDT / USDC 自动核销，提供 7 天免费试用及三档商业方案',
+          icon: Icons.layers_outlined,
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  WorkspaceTag(
+                    text: '体验版：工作概览 · 收件箱 · 统计 · 知识库 · 设置 · 企业管理',
+                    tone: Color(0xFF64748B),
+                  ),
+                  WorkspaceTag(
+                    text: '月付版：增加群聊 · 应用接入',
+                    tone: Color(0xFF635BFF),
+                  ),
+                  WorkspaceTag(
+                    text: '年付版 / 私有部署版：增加自动回复 · 渠道管理 · AI 辅助',
+                    tone: Color(0xFF059669),
+                  ),
+                ],
+              ),
+              SizedBox(height: 10),
+              Text(
+                '企业管理及应用接入仅面向管理员开放，数据统计仍按账号角色授权。',
+                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 20),
         _PromoStrip(
           onOpenTenant: () => controller.selectSection(PlatformSection.tenants),

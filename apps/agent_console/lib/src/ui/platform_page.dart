@@ -424,6 +424,9 @@ class _TenantsSection extends StatelessWidget {
       selectedId: detail?.id ?? '',
       onOpen: (tenant) => controller.openTenant(tenant.id),
       onRefresh: controller.refreshTenants,
+      onCreateTenant: controller.isSuperAdmin && !controller.busy
+          ? () => _create(context)
+          : null,
       onAssignPlan:
           controller.busy ? null : (tenant) => _assignPlan(context, tenant.id),
     );
@@ -431,40 +434,28 @@ class _TenantsSection extends StatelessWidget {
     final listPane = Column(
       children: <Widget>[
         if (controller.assignmentPlan != null)
-          Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(children: [
-                Expanded(
-                    child: Text(
-                        '已选择${planLabel(controller.assignmentPlan!)}，请为目标企业点击「分配套餐」。')),
-                TextButton(
-                    onPressed: controller.clearPlanAssignment,
-                    child: const Text('取消')),
-              ])),
-        Expanded(child: list),
-        const Divider(height: 1),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-          child: Row(
-            children: <Widget>[
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF2F3FF),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E7FF)),
+            ),
+            child: Row(children: [
               Expanded(
                 child: Text(
-                  '开通新企业会同时创建管理员账号、客服入口与分配规则。',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                  '已选择${planLabel(controller.assignmentPlan!)}，请为目标企业点击「分配套餐」。',
+                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF4338CA)),
                 ),
               ),
-              FilledButton.icon(
-                onPressed: controller.busy || !controller.isSuperAdmin
-                    ? null
-                    : () => _create(context),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('开通企业'),
+              TextButton(
+                onPressed: controller.clearPlanAssignment,
+                child: const Text('取消'),
               ),
-            ],
+            ]),
           ),
-        ),
+        Expanded(child: list),
       ],
     );
 
@@ -904,75 +895,212 @@ class _AiSection extends StatelessWidget {
       };
 }
 
-/// 实例自身信息。只确认版本和 AI 是否启用，不展示厂商或模型名。
+/// 实例自身信息。只确认版本和 AI 是否启用，不展示厂商、模型名或服务器内部路径。
 class _AboutSection extends StatelessWidget {
   const _AboutSection({required this.controller});
 
   final PlatformController controller;
 
+  String _friendlyStorage(String raw) {
+    final lower = raw.toLowerCase();
+    if (lower.contains('s3') || lower.contains('r2') || lower.contains('oss')) {
+      return '云端对象存储';
+    }
+    if (lower.contains('local')) {
+      return '服务器本地安全存储';
+    }
+    return raw.isEmpty ? '已就绪' : '平台托管存储';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final meta = controller.meta;
     if (meta == null) {
       return Center(
         child: controller.busy
             ? const CircularProgressIndicator(strokeWidth: 2)
-            : const Text('暂无数据'),
+            : const WorkspaceEmptyState(
+                title: '暂无实例配置信息',
+                description: '请点击右上角刷新按钮重新同步当前平台状态。',
+                icon: Icons.settings_outlined,
+              ),
       );
     }
+    final metrics = [
+      (
+        '服务版本',
+        meta.version.replaceAll('-dev', ''),
+        Icons.verified_outlined,
+        KeenChatIconPalettes.overview,
+      ),
+      (
+        '智能服务',
+        meta.aiAvailable ? '已启用' : '未配置',
+        Icons.auto_awesome_outlined,
+        meta.aiAvailable
+            ? KeenChatIconPalettes.groups
+            : KeenChatIconPalettes.warning,
+      ),
+      (
+        '文件存储',
+        _friendlyStorage(meta.storage),
+        Icons.cloud_done_outlined,
+        KeenChatIconPalettes.inbox,
+      ),
+      (
+        '单文件上限',
+        meta.uploadMaxMB <= 0 ? '不限制' : '${meta.uploadMaxMB} MB',
+        Icons.upload_file_outlined,
+        KeenChatIconPalettes.analytics,
+      ),
+      (
+        'Webhook 重试',
+        '${meta.webhookAttempts} 次',
+        Icons.sync_rounded,
+        KeenChatIconPalettes.ai,
+      ),
+    ];
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
       children: <Widget>[
-        const WorkspaceHeading('平台设置', '查看当前实例配置与服务能力'),
-        _Panel(
+        WorkspaceCard(
           title: ProductBrand.nameZh,
-          child: Wrap(
-            spacing: 32,
-            runSpacing: 14,
-            children: <Widget>[
-              _Metric(label: '服务端版本', value: meta.version),
-              _Metric(
-                label: 'AI',
-                value: meta.aiAvailable ? '已启用' : '未配置',
-              ),
-              _Metric(label: '存储', value: meta.storage),
-              _Metric(
-                label: '单文件上限',
-                value: meta.uploadMaxMB <= 0 ? '不限制' : '${meta.uploadMaxMB} MB',
-              ),
-              _Metric(label: 'Webhook 重试', value: '${meta.webhookAttempts} 次'),
-            ],
+          subtitle: '当前实例运行参数与服务能力总览',
+          icon: Icons.dns_outlined,
+          palette: KeenChatIconPalettes.settings,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth >= 920
+                  ? 5
+                  : constraints.maxWidth >= 560
+                      ? 3
+                      : 2;
+              final gap = 12.0;
+              final itemW = (constraints.maxWidth - gap * (cols - 1)) / cols;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final m in metrics)
+                    SizedBox(
+                      width: itemW,
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF8FF),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E7FF)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                KeenChatColorBadge(
+                                  icon: m.$3,
+                                  palette: m.$4,
+                                  size: 24,
+                                  iconSize: 13,
+                                  radius: 7,
+                                  elevated: false,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    m.$1,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              m.$2,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF131B2E),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
-        const SizedBox(height: 16),
-        _Panel(
+        const SizedBox(height: 14),
+        WorkspaceCard(
           title: '平台能力',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              for (final feature in meta.platformFeatures)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Text(
-                    '· $feature',
-                    style: theme.textTheme.bodyMedium,
-                  ),
+          subtitle: '当前实例已开放的核心业务模块',
+          icon: Icons.layers_outlined,
+          palette: KeenChatIconPalettes.ai,
+          child: meta.platformFeatures.isEmpty
+              ? const Text(
+                  '暂无能力清单',
+                  style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                )
+              : Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: <Widget>[
+                    for (final feature in meta.platformFeatures)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF4F5FF),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFE2E7FF)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              size: 15,
+                              color: Color(0xFF635BFF),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              feature,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-            ],
-          ),
         ),
-        const SizedBox(height: 16),
-        _Panel(
-          title: '当前连接',
+        const SizedBox(height: 14),
+        WorkspaceCard(
+          title: '当前连接与会话策略',
+          subtitle: '管理端安全访问与会话有效期说明',
+          icon: Icons.shield_outlined,
+          palette: KeenChatIconPalettes.enterprise,
           child: Wrap(
-            spacing: 32,
+            spacing: 24,
             runSpacing: 14,
             children: <Widget>[
-              _Metric(label: '服务器', value: controller.server),
+              _Metric(label: '服务端地址', value: controller.server),
               const _Metric(
                 label: '会话有效期',
-                value: '8 小时；退出或修改密码后立即失效',
+                value: '8 小时；退出登录或修改密码后立即失效',
               ),
             ],
           ),
@@ -1019,27 +1147,11 @@ class _Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.dividerColor.withAlpha(80)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
-      ),
+    return WorkspaceCard(
+      title: title,
+      icon: Icons.analytics_outlined,
+      palette: KeenChatIconPalettes.ai,
+      child: child,
     );
   }
 }
@@ -1210,8 +1322,6 @@ class _PlatformTopBar extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const LanguageSwitchButton(compact: true),
-              const SizedBox(width: 4),
               KsRefreshIconButton(
                 tooltip: AppLocale.tr('刷新', 'Refresh'),
                 loading: busy,
@@ -1234,15 +1344,6 @@ class _PlatformTopBar extends StatelessWidget {
                     ? scheme.outlineVariant.withAlpha(120)
                     : const Color(0xFFE2E7F5),
               ),
-              if (onCreateTenant != null) ...[
-                LuminousGradientButton(
-                  label: AppLocale.tr('开通企业', 'New Tenant'),
-                  icon: Icons.add_rounded,
-                  compact: true,
-                  onPressed: busy ? null : onCreateTenant,
-                ),
-                const SizedBox(width: 10),
-              ],
               if (operatorName.isNotEmpty || operatorAvatarUrl.isNotEmpty) ...[
                 Tooltip(
                   message: AppLocale.tr('打开个人中心', 'Open Personal Center'),
@@ -1498,48 +1599,79 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('发布官网公告与活动横幅', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 12),
-                TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: '公告角标标题 *', hintText: '如：年末活动 · 至12月31日')),
-                const SizedBox(height: 10),
-                TextField(controller: _contentCtrl, decoration: const InputDecoration(labelText: '公告正文 *', hintText: '输入展示给官网访客的内容...')),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(child: TextField(controller: _linkUrlCtrl, decoration: const InputDecoration(labelText: '跳转链接（选填）'))),
-                    const SizedBox(width: 10),
-                    Expanded(child: TextField(controller: _linkTextCtrl, decoration: const InputDecoration(labelText: '按钮文案（选填）'))),
-                  ],
+        WorkspaceCard(
+          title: '发布官网公告与活动横幅',
+          subtitle: '发布后将在官网顶部与产品活动位同步展示',
+          icon: Icons.campaign_outlined,
+          palette: KeenChatIconPalettes.ai,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: '公告角标标题 *',
+                  hintText: '如：年末活动 · 至12月31日',
                 ),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton(
-                    onPressed: _saving ? null : _publish,
-                    child: Text(_saving ? '发布中...' : '保存并发布'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _contentCtrl,
+                decoration: const InputDecoration(
+                  labelText: '公告正文 *',
+                  hintText: '输入展示给官网访客的内容...',
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _linkUrlCtrl,
+                      decoration: const InputDecoration(labelText: '跳转链接（选填）'),
+                    ),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _linkTextCtrl,
+                      decoration: const InputDecoration(labelText: '按钮文案（选填）'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerRight,
+                child: LuminousGradientButton(
+                  label: _saving ? '发布中…' : '保存并发布',
+                  icon: Icons.send_rounded,
+                  loading: _saving,
+                  compact: true,
+                  onPressed: _saving ? null : _publish,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 14),
         if (_loading)
-          const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(strokeWidth: 2.2),
+            ),
+          )
         else ...[
           if (_items.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('暂无系统公告')),
+            const WorkspaceCard(
+              child: WorkspaceEmptyState(
+                title: '暂无系统公告',
+                description: '在上方填写标题和正文后即可向官网访客发布活动横幅。',
+                icon: Icons.campaign_outlined,
+                compact: true,
               ),
             )
           else ...() {
@@ -1548,57 +1680,112 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
             final paged =
                 KsTablePagination.slice(_items, currentPage, _pageSize);
             return <Widget>[
-              for (final a in paged)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    title: Text('${a['title'] ?? ''}',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 4),
-                        Text('${a['content'] ?? ''}'),
-                        const SizedBox(height: 4),
-                        Text(
-                          '发布/更新时间：${beijingTimeFromRaw(a['updatedAt'])}（北京时间）',
-                          style: const TextStyle(
-                              fontSize: 11.5, color: Color(0xFF64748B)),
+              WorkspaceCard(
+                title: '已发布公告列表',
+                subtitle: '共 ${_items.length} 条，支持实时启停与删除',
+                icon: Icons.article_outlined,
+                palette: KeenChatIconPalettes.overview,
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < paged.length; i++) ...[
+                      if (i > 0)
+                        const Divider(height: 1, color: Color(0xFFEEF1FA)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 14,
                         ),
-                      ],
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          '${paged[i]['title'] ?? ''}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF131B2E),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      WorkspaceTag(
+                                        text: paged[i]['enabled'] == true
+                                            ? '展示中'
+                                            : '已停用',
+                                        tone: paged[i]['enabled'] == true
+                                            ? const Color(0xFF059669)
+                                            : const Color(0xFF64748B),
+                                        dense: true,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${paged[i]['content'] ?? ''}',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '更新于 ${beijingTimeFromRaw(paged[i]['updatedAt'])}（北京时间）',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            LuminousLoadingSwitch(
+                              value: paged[i]['enabled'] == true,
+                              onChanged: (v) async {
+                                await widget.controller.api.toggleAnnouncement(
+                                    '${paged[i]['id'] ?? ''}', v);
+                                await _load();
+                              },
+                            ),
+                            const SizedBox(width: 6),
+                            IconButton(
+                              tooltip: '删除公告',
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 19,
+                                color: Color(0xFFE11D48),
+                              ),
+                              onPressed: () async {
+                                await widget.controller.api.deleteAnnouncement(
+                                    '${paged[i]['id'] ?? ''}');
+                                await _load();
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    KsTablePagination(
+                      total: _items.length,
+                      page: currentPage,
+                      pageSize: _pageSize,
+                      onPageChanged: (next) => setState(() => _page = next),
+                      onPageSizeChanged: (nextSize) => setState(() {
+                        _pageSize = nextSize;
+                        _page = 1;
+                      }),
                     ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Switch(
-                          value: a['enabled'] == true,
-                          onChanged: (v) async {
-                            await widget.controller.api
-                                .toggleAnnouncement('${a['id'] ?? ''}', v);
-                            await _load();
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () async {
-                            await widget.controller.api
-                                .deleteAnnouncement('${a['id'] ?? ''}');
-                            await _load();
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
-              KsTablePagination(
-                total: _items.length,
-                page: currentPage,
-                pageSize: _pageSize,
-                onPageChanged: (next) => setState(() => _page = next),
-                onPageSizeChanged: (nextSize) => setState(() {
-                  _pageSize = nextSize;
-                  _page = 1;
-                }),
               ),
             ];
           }(),

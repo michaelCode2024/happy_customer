@@ -3,6 +3,7 @@ import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 
@@ -39,6 +40,7 @@ class TenantTable extends StatefulWidget {
     required this.onOpen,
     required this.selectedId,
     required this.onRefresh,
+    this.onCreateTenant,
     this.onAssignPlan,
     this.loading = false,
   });
@@ -56,6 +58,7 @@ class TenantTable extends StatefulWidget {
   final ValueChanged<TenantSummary> onOpen;
   final String selectedId;
   final Future<void> Function() onRefresh;
+  final VoidCallback? onCreateTenant;
   final ValueChanged<TenantSummary>? onAssignPlan;
   final bool loading;
 
@@ -92,10 +95,35 @@ class _TenantTableState extends State<TenantTable> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-            child: Text('企业与账号',
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700))),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Row(
+            children: [
+              const KeenChatColorBadge(
+                icon: Icons.apartment_outlined,
+                palette: KeenChatIconPalettes.enterprise,
+                size: 28,
+                iconSize: 15,
+                radius: 8,
+                elevated: false,
+              ),
+              const SizedBox(width: 9),
+              Text(
+                '共 ${widget.total} 家企业',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              if (widget.onCreateTenant != null)
+                LuminousGradientButton(
+                  label: '开通企业',
+                  icon: Icons.add_rounded,
+                  compact: true,
+                  onPressed: widget.onCreateTenant,
+                ),
+            ],
+          ),
+        ),
         Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Wrap(spacing: 8, children: [
@@ -110,26 +138,15 @@ class _TenantTableState extends State<TenantTable> {
                     onSelected: (_) => widget.onStatusChanged(status.key))
             ])),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: TextField(
-                  controller: _query,
-                  onChanged: widget.onQueryChanged,
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    prefixIcon: Icon(Icons.search, size: 18),
-                    hintText: '搜索企业名称或标识',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              KsRefreshIconButton(
-                tooltip: '刷新',
-                onPressed: widget.onRefresh,
-              ),
-            ],
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+          child: TextField(
+            controller: _query,
+            onChanged: widget.onQueryChanged,
+            decoration: const InputDecoration(
+              isDense: true,
+              prefixIcon: Icon(Icons.search, size: 18),
+              hintText: '搜索企业名称或标识',
+            ),
           ),
         ),
         Padding(
@@ -137,7 +154,7 @@ class _TenantTableState extends State<TenantTable> {
           child: Row(
             children: <Widget>[
               Text(
-                '共 ${widget.total} 家企业 · 本页 ${tenants.length} 家',
+                '本页 ${tenants.length} 家',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

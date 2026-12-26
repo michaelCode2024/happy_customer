@@ -415,9 +415,12 @@ class _PlatformAdminsPageState extends State<PlatformAdminsPage> {
                       ),
                     )
                   else
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: DataTable(
+                    LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                          child: DataTable(
                         headingRowHeight: 42,
                         dataRowMinHeight: 50,
                         dataRowMaxHeight: 62,
@@ -533,6 +536,8 @@ class _PlatformAdminsPageState extends State<PlatformAdminsPage> {
                               ],
                             ),
                         ],
+                      ),
+                        ),
                       ),
                     ),
                   KsTablePagination(

@@ -201,83 +201,113 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
       decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
-          border:
-              Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
+          border: Border.all(color: const Color(0xFFE2E7FF)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0D635BFF),
+              blurRadius: 18,
+              offset: Offset(0, 6),
+            ),
+          ]),
       child: child);
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final overview = widget.controller.overview;
-    return ListView(padding: const EdgeInsets.all(24), children: [
-      Row(children: [
-        Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(
-              widget.history
-                  ? '额度变更记录'
-                  : widget.overview
-                      ? '运营概况'
-                      : '企业服务额度',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Text(widget.history ? '追溯额度调整前后、操作者与原因' : '企业服务与额度统一管理',
-              style: theme.textTheme.bodySmall)
-        ])),
-        KsRefreshIconButton(
-            tooltip: '刷新额度',
-            loading: _loading,
-            onPressed: _loading ? null : () => _load())
-      ]),
-      const SizedBox(height: 12),
+    return ListView(padding: const EdgeInsets.all(20), children: [
       if (!widget.history) ...[
         Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer.withOpacity(.4),
-                borderRadius: BorderRadius.circular(16)),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFF4F3FF), Color(0xFFEEF2FF)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                border: Border.all(color: const Color(0xFFE2E7FF)),
+                borderRadius: BorderRadius.circular(14)),
             child: const Row(children: [
-              Icon(Icons.verified_user_outlined),
+              KeenChatColorBadge(
+                icon: Icons.verified_user_outlined,
+                palette: KeenChatIconPalettes.ai,
+                size: 28,
+                iconSize: 15,
+                radius: 8,
+                elevated: false,
+              ),
               SizedBox(width: 12),
               Expanded(
                   child: Text(
-                      'PayKit 多链自动续期 + 超管人工调额双模式 · 企业可在工作台自助付 U 升级续期，超管亦可在此手动调整额度',
-                      style: TextStyle(height: 1.8)))
+                      '支持多链自动续期与人工调额双模式 · 企业可在工作台自助订阅升级，平台管理员亦可在此手动调整服务额度',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF334155),
+                        height: 1.5,
+                      )))
             ])),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         if (widget.overview)
           LayoutBuilder(builder: (context, c) {
+            final cols = c.maxWidth >= 820 ? 4 : 2;
+            final itemW = (c.maxWidth - 12.0 * (cols - 1)) / cols;
             final cards = [
-              ('企业总数', '${overview?.tenants ?? 0}'),
-              ('正常使用', '${overview?.activeTenants ?? 0}'),
-              ('坐席总数', '${overview?.agents ?? 0}'),
-              ('今日消息', '${overview?.messagesToday ?? 0}')
+              (
+                '企业总数',
+                '${overview?.tenants ?? 0}',
+                Icons.apartment_rounded,
+                KeenChatIconPalettes.enterprise,
+              ),
+              (
+                '正常使用',
+                '${overview?.activeTenants ?? 0}',
+                Icons.verified_rounded,
+                KeenChatIconPalettes.groups,
+              ),
+              (
+                '坐席总数',
+                '${overview?.agents ?? 0}',
+                Icons.people_alt_rounded,
+                KeenChatIconPalettes.inbox,
+              ),
+              (
+                '今日消息',
+                '${overview?.messagesToday ?? 0}',
+                Icons.chat_bubble_rounded,
+                KeenChatIconPalettes.overview,
+              ),
             ];
             return Wrap(
                 spacing: 12,
                 runSpacing: 12,
                 children: cards
                     .map((m) => SizedBox(
-                        width: (c.maxWidth - (c.maxWidth >= 800 ? 36 : 12)) /
-                            (c.maxWidth >= 800 ? 4 : 2),
-                        child: _card(Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(m.$1, style: theme.textTheme.bodySmall),
-                              const SizedBox(height: 12),
-                              Text(quotaNumber(m.$2),
-                                  style: const TextStyle(
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.w700))
-                            ]))))
+                        width: itemW,
+                        child: WorkspaceKpiCard(
+                          label: m.$1,
+                          value: quotaNumber(m.$2),
+                          icon: m.$3,
+                          palette: m.$4,
+                        )))
                     .toList());
           }),
-        const SizedBox(height: 20),
+        if (widget.overview) const SizedBox(height: 16),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('企业额度概览',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 16),
+          const Row(
+            children: [
+              KeenChatColorBadge(
+                icon: Icons.workspace_premium_outlined,
+                palette: KeenChatIconPalettes.inbox,
+                size: 28,
+                iconSize: 15,
+                radius: 8,
+                elevated: false,
+              ),
+              SizedBox(width: 10),
+              Text('企业额度概览',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 14),
           TextField(
               onChanged: (v) {
                 _query = v;
@@ -412,13 +442,22 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
         ])),
       ],
       if (widget.overview || widget.history) ...[
-        const SizedBox(height: 20),
+        if (widget.overview) const SizedBox(height: 16),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
+            const KeenChatColorBadge(
+              icon: Icons.receipt_long_outlined,
+              palette: KeenChatIconPalettes.analytics,
+              size: 28,
+              iconSize: 15,
+              radius: 8,
+              elevated: false,
+            ),
+            const SizedBox(width: 10),
             Expanded(
                 child: Text(widget.history ? '额度调整记录' : '最近额度调整',
                     style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w700))),
+                        fontSize: 15, fontWeight: FontWeight.w700))),
             if (widget.overview)
               TextButton(
                   onPressed: () =>
@@ -429,11 +468,45 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
             const SizedBox(height: 8),
             const LinearProgressIndicator(minHeight: 2),
           ],
+          const SizedBox(height: 10),
           if (_logs.isEmpty && !_logsLoading)
-            const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text('暂无额度调整记录')),
-          for (final log in _logs) _log(log),
+            const WorkspaceEmptyState(
+              title: '暂无额度调整记录',
+              description: '对企业进行套餐分配或额度变更后，操作记录将实时沉淀在此。',
+              icon: Icons.receipt_long_outlined,
+              compact: true,
+            )
+          else if (_logs.isNotEmpty)
+            LayoutBuilder(builder: (context, c) {
+              if (c.maxWidth < 860) {
+                return Column(
+                  children: [for (final log in _logs) _log(log)],
+                );
+              }
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: c.maxWidth),
+                  child: DataTable(
+                    headingRowHeight: 40,
+                    dataRowMinHeight: 54,
+                    dataRowMaxHeight: 72,
+                    columnSpacing: 16,
+                    columns: const [
+                      DataColumn(label: Text('企业 / 类型')),
+                      DataColumn(label: Text('套餐与状态变更')),
+                      DataColumn(label: Text('消息 / AI 额度变更')),
+                      DataColumn(label: Text('坐席 / 到期')),
+                      DataColumn(label: Text('调整原因')),
+                      DataColumn(label: Text('操作人与时间')),
+                    ],
+                    rows: [
+                      for (final log in _logs) _logDataRow(log),
+                    ],
+                  ),
+                ),
+              );
+            }),
           KsTablePagination(
             total: _logsTotal,
             page: KsTablePagination.clampPage(
@@ -481,6 +554,87 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
           TextButton(onPressed: () => _edit(q), child: const Text('分配额度')),
         const Divider()
       ]);
+  DataRow _logDataRow(Map<String, dynamic> log) {
+    final b = Map<String, dynamic>.from(log['before'] as Map);
+    final a = Map<String, dynamic>.from(log['after'] as Map);
+    final isAdd = log['mode'] == 'ADD';
+    return DataRow(
+      cells: [
+        DataCell(Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${log['name'] ?? '-'}',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 3),
+            WorkspaceTag(
+              text: isAdd ? '一次性追加' : '修改月额度',
+              tone: isAdd ? const Color(0xFF059669) : const Color(0xFF635BFF),
+              dense: true,
+            ),
+          ],
+        )),
+        DataCell(Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${planLabel('${b['plan']}')} → ${planLabel('${a['plan']}')}',
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            Text(
+              '${billingStatusLabel('${b['status']}')} → ${billingStatusLabel('${a['status']}')}',
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+            ),
+          ],
+        )),
+        DataCell(Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '消息 ${quotaNumber(qi(b, 'monthlyMessageLimit') + qi(b, 'messageBonus'))} → ${quotaNumber(qi(a, 'monthlyMessageLimit') + qi(a, 'messageBonus'))}',
+              style: const TextStyle(fontSize: 12),
+            ),
+            Text(
+              'AI ${quotaNumber(qi(b, 'monthlyAiLimit') + qi(b, 'aiBonus'))} → ${quotaNumber(qi(a, 'monthlyAiLimit') + qi(a, 'aiBonus'))}',
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+            ),
+          ],
+        )),
+        DataCell(Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('坐席 ${b['seatLimit']} → ${a['seatLimit']}',
+                style: const TextStyle(fontSize: 12)),
+            Text(
+              '到期 ${quotaDate(b['serviceEndsAt'] ?? b['trialEndsAt'])} → ${quotaDate(a['serviceEndsAt'] ?? a['trialEndsAt'])}',
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+            ),
+          ],
+        )),
+        DataCell(ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 200),
+          child: Text(
+            '${log['reason'] ?? '-'}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155)),
+          ),
+        )),
+        DataCell(Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${log['actor'] ?? '-'}',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            Text(beijingTimeFromRaw(log['createdAt']),
+                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+          ],
+        )),
+      ],
+    );
+  }
+
   Widget _log(Map<String, dynamic> log) {
     final b = Map<String, dynamic>.from(log['before'] as Map),
         a = Map<String, dynamic>.from(log['after'] as Map);

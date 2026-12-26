@@ -360,9 +360,12 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
                   ),
                 )
               else
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: DataTable(
+                LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                      child: DataTable(
                     headingRowHeight: 38,
                     dataRowMinHeight: 42,
                     dataRowMaxHeight: 52,
@@ -391,6 +394,8 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
                           ],
                         ),
                     ],
+                  ),
+                    ),
                   ),
                 ),
             ],
