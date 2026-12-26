@@ -13,9 +13,9 @@ var openAPIPage = template.Must(template.New("openapi").Parse(`<!doctype html>
 <meta name="color-scheme" content="light">
 <title>{{.Title}}</title>
 <link rel="canonical" href="https://chat.kitspry.com/docs">
-<link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261204b">
-<link rel="icon" type="image/svg+xml" href="/website/logo.svg?v=20261204b">
-<link rel="shortcut icon" href="/favicon.ico?v=20261204b">
+<link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261226c">
+<link rel="icon" type="image/svg+xml" href="/website/logo.svg?v=20261226c">
+<link rel="shortcut icon" href="/favicon.ico?v=20261226c">
 <script src="https://kitspry.com/api/pulse/sdk.js" defer></script>
 <style>
 :root{
@@ -39,7 +39,7 @@ header.top{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.88);
 .bar{max-width:1400px;margin:0 auto;padding:0 24px;height:62px;display:flex;align-items:center;gap:18px}
 .brand{display:flex;align-items:center;gap:11px;color:inherit;min-width:0}
 .brand:hover{text-decoration:none}
-.mark{width:32px;height:32px;flex:none;display:block;border-radius:8px;object-fit:contain}
+.mark{width:32px;height:32px;flex:none;display:block;border-radius:50%;object-fit:cover}
 .brand-name{font-size:16px;font-weight:700;letter-spacing:.4px;white-space:nowrap}
 .doc-pick{position:relative;display:flex;align-items:center}
 .doc-pick select{appearance:none;-webkit-appearance:none;height:32px;padding:0 30px 0 11px;
@@ -286,7 +286,7 @@ footer a{color:var(--muted)}
 <body>
 <header class="top"><div class="bar">
   <a class="brand" href="/docs">
-    <img class="mark" src="/website/logo.png?v=20261204b" width="32" height="32" alt="">
+    <img class="mark" src="/website/logo.png?v=20261226c" width="32" height="32" alt="">
     <span class="brand-name">KeenChat</span>
   </a>
   <div class="doc-pick">

@@ -116,14 +116,8 @@ class _ConversationContextPanelState extends State<ConversationContextPanel> {
                                 ? const Color(0x00283148)
                                 : const Color(0x00FFFFFF)),
                         borderRadius: BorderRadius.circular(9),
-                        boxShadow: _tab == i && !dark
-                            ? [
-                                BoxShadow(
-                                  color: const Color(0xFF131B2E).withAlpha(14),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ]
+                        border: _tab == i && !dark
+                            ? Border.all(color: const Color(0xFFE2E7FF))
                             : null,
                       ),
                       child: Row(

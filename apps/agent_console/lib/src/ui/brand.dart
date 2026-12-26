@@ -687,15 +687,6 @@ class ConsoleIconRail extends StatelessWidget {
                           color: primary.withAlpha(dark ? 90 : 48),
                         )
                       : null,
-                  boxShadow: selected && !dark
-                      ? [
-                          BoxShadow(
-                            color: const Color(0xFF131B2E).withAlpha(12),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
                 ),
                 child: Stack(
                   alignment: Alignment.center,
@@ -741,15 +732,6 @@ class ConsoleIconRail extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: selected
                   ? Border.all(color: primary.withAlpha(dark ? 95 : 36))
-                  : null,
-              boxShadow: selected && !dark
-                  ? [
-                      BoxShadow(
-                        color: const Color(0xFF131B2E).withAlpha(13),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
                   : null,
             ),
             child: Row(
@@ -840,13 +822,6 @@ class ConsoleIconRail extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: RelayTheme.actionGradient,
         borderRadius: BorderRadius.circular(99),
-        boxShadow: [
-          BoxShadow(
-            color: RelayTheme.indigo.withAlpha(64),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Text(
         count > 99 ? '99+' : '$count',

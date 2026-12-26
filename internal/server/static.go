@@ -21,9 +21,9 @@ var h5Page = template.Must(template.New("h5").Parse(`<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 	<title>KeenChat AI 客服</title>
-  <link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261204b">
-  <link rel="icon" type="image/svg+xml" href="/website/logo.svg?v=20261204b">
-  <link rel="shortcut icon" href="/favicon.ico?v=20261204b">
+  <link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261226c">
+  <link rel="icon" type="image/svg+xml" href="/website/logo.svg?v=20261226c">
+  <link rel="shortcut icon" href="/favicon.ico?v=20261226c">
   <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;position:fixed;inset:0;background:#f5f6f8;overscroll-behavior:none}</style>
 </head>
 <body>

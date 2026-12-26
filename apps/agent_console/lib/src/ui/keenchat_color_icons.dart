@@ -1102,7 +1102,8 @@ class KeenChatColorBadge extends StatelessWidget {
   /// 创建一个彩色微立体图标徽章。
   ///
   /// 优先绘制 [glyph]；未显式传入时自动依据 [icon] 映射，无匹配时回退系统图标。
-  /// [filled] 为 true 时展示高饱和微立体渐变底配纯白图标；为 false 时展示清透柔底配主色图标。
+  /// [filled] 为 true 时展示高饱和微立体渐变底配纯白图标（不叠加外圈彩色弥散阴影，保持界面干净利落）；
+  /// 为 false 时展示清透柔底配主色图标。[elevated] 保留入参以兼容既有调用方。
   const KeenChatColorBadge({
     super.key,
     required this.icon,
@@ -1111,7 +1112,7 @@ class KeenChatColorBadge extends StatelessWidget {
     this.size = 32,
     this.iconSize,
     this.radius,
-    this.elevated = true,
+    this.elevated = false,
     this.filled = true,
   });
 
@@ -1150,15 +1151,6 @@ class KeenChatColorBadge extends StatelessWidget {
               : palette.gradientEnd.withAlpha(36),
           width: 0.9,
         ),
-        boxShadow: filled && elevated
-            ? [
-                BoxShadow(
-                  color: palette.glowColor,
-                  blurRadius: size * 0.34,
-                  offset: const Offset(0, 3),
-                ),
-              ]
-            : null,
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -1372,18 +1364,9 @@ class KeenChat3dGlassIcon extends StatelessWidget {
           border: Border.all(
             color: active
                 ? Colors.white.withAlpha(235)
-                : asset.palette.borderColor.withAlpha(185),
-            width: active ? 1.4 : 1.0,
+                : asset.palette.borderColor.withAlpha(165),
+            width: active ? 1.25 : 0.9,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: active
-                  ? asset.palette.glowColor.withAlpha(135)
-                  : asset.palette.glowColor.withAlpha(82),
-              blurRadius: active ? 12 : 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular((radius - 0.5).clamp(5.0, 11.5)),
@@ -1455,13 +1438,6 @@ class KeenChat3dMobileDownloadBadge extends StatelessWidget {
           color: const Color(0xFFBAE6FD).withAlpha(180),
           width: 0.9,
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x3D4F46E5),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
       ),
       child: Stack(
         alignment: Alignment.center,

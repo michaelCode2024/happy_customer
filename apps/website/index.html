@@ -3,28 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="KeenChat AI 客服云系统功能直达入口：坐席接待工作台、客户端下载与开放接口文档。">
+  <meta name="description" content="KeenChat AI 客服商业云系统：固定价格无限坐席、AI 知识库自动应答与辅助拟稿、Telegram 话题双向翻译回复、WordPress 官方插件与私有容器部署。">
   <meta name="theme-color" content="#635BFF">
-  <title>KeenChat AI 客服 · 工作台入口 | KeenChat AI Live Support</title>
+  <title>KeenChat AI 客服 · 无限坐席全球智能客服系统 | KeenChat AI Live Support</title>
   <link rel="canonical" href="https://chat.kitspry.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="KeenChat AI 客服 · KitSpry">
-  <meta property="og:title" content="KeenChat AI 客服 · 工作台入口">
-  <meta property="og:description" content="AI 知识库即时应答、Telegram 话题双向移动坐席回复与 6 语种界面一键 AI 辅助翻译的企业客服系统。">
+  <meta property="og:title" content="KeenChat AI 客服 · 无限坐席全球智能客服系统">
+  <meta property="og:description" content="固定价格无限坐席，支持网页悬浮窗、WordPress 插件、Telegram 话题双向自动翻译回复与独立服务器私有化部署。">
   <meta property="og:url" content="https://chat.kitspry.com/">
   <meta property="og:image" content="https://kitspry.com/assets/luminous/keenchat-1.jpg">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"KeenChat AI 客服","alternateName":["KeenChat","KeenChat AI","KeenChat AI Live Support","KeenChat 云客服"],"url":"https://chat.kitspry.com/","sameAs":["https://kitspry.com/keenchat/","https://kitspry.com/zh/keenchat/","https://github.com/tia19elena/keenchat-wordpress-live-chat","https://t.me/KitSpryCloud"]},{"@type":"SoftwareApplication","name":"KeenChat AI Live Support","alternateName":["KeenChat AI 客服","KeenChat"],"applicationCategory":"BusinessApplication","operatingSystem":"Web, PWA, Android, WordPress","url":"https://chat.kitspry.com/","description":"Enterprise AI live chat with 2-way Telegram mobile replies, 6 UI languages with 1-click AI translation copilot, and unlimited agent seats."}]}</script>
-  <link rel="icon" type="image/png" sizes="192x192" href="/website/logo.png?v=20261204f">
-  <link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261204f">
-  <link rel="shortcut icon" href="/website/favicon.ico?v=20261204f">
-  <link rel="apple-touch-icon" href="/website/apple-touch-icon.png?v=20261204f">
-  <link rel="stylesheet" href="/website/luminous-portal.css?v=20261216a">
-  <link rel="stylesheet" href="/website/support.css?v=20261204f">
-  <script src="/website/site-lang.js?v=20261204f" defer></script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"KeenChat AI 客服","alternateName":["KeenChat","KeenChat AI","KeenChat AI Live Support","KeenChat 云客服"],"url":"https://chat.kitspry.com/","sameAs":["https://kitspry.com/keenchat/","https://kitspry.com/zh/keenchat/","https://github.com/tia19elena/keenchat-wordpress-live-chat","https://t.me/KitSpryCloud"]},{"@type":"SoftwareApplication","name":"KeenChat AI Live Support","alternateName":["KeenChat AI 客服","KeenChat"],"applicationCategory":"BusinessApplication","operatingSystem":"Web, PWA, Android, iOS, Windows, macOS, WordPress","url":"https://chat.kitspry.com/","description":"Enterprise AI live chat with 2-way Telegram mobile replies, 6 UI languages with 1-click AI translation copilot, and unlimited agent seats."}]}</script>
+  <link rel="icon" type="image/png" sizes="192x192" href="/website/logo.png?v=20261226c">
+  <link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261226c">
+  <link rel="shortcut icon" href="/website/favicon.ico?v=20261226c">
+  <link rel="apple-touch-icon" href="/website/apple-touch-icon.png?v=20261226c">
+  <link rel="stylesheet" href="/website/luminous-portal.css?v=20261226c">
+  <link rel="stylesheet" href="/website/support.css?v=20261226c">
+  <script src="/website/site-lang.js?v=20261226c" defer></script>
   <script src="https://kitspry.com/api/pulse/sdk.js" defer></script>
-  <script src="/website/support.js?v=20261204f" defer></script>
+  <script src="/website/support.js?v=20261226c" defer></script>
   <style>
-    /* 顶部限时拉新免费体验横幅样式（Luminous 紫靛浅色体系） */
+    /* 顶部限时活动横幅（由后台 /api/v1/public/announcements 动态控制） */
     .kc-promo-strip {
       display: flex;
       align-items: center;
@@ -35,7 +35,7 @@
       border-radius: 18px;
       background: linear-gradient(125deg, #F3F0FF 0%, #FFFFFF 56%, #EEF2FF 100%);
       border: 1px solid #E2E7FF;
-      box-shadow: 0 12px 28px -18px rgba(99, 91, 255, 0.34);
+      box-shadow: 0 12px 28px -18px rgba(99, 91, 255, 0.28);
     }
     .kc-promo-left {
       display: flex;
@@ -44,6 +44,7 @@
       gap: 10px;
     }
     .kc-promo-badge {
+      display: inline-block;
       padding: 4px 11px;
       border-radius: 999px;
       background: linear-gradient(135deg, #635BFF 0%, #7928CA 100%);
@@ -61,7 +62,7 @@
     .ks-portal-body a.kc-promo-cta {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       padding: 8px 16px;
       border-radius: 999px;
       background: linear-gradient(135deg, #635BFF 0%, #7928CA 100%);
@@ -69,9 +70,9 @@
       font-size: 13px;
       font-weight: 700;
       text-decoration: none;
-      box-shadow: 0 8px 18px -6px rgba(99, 91, 255, 0.45);
     }
-    /* 门户居中公告弹窗样式（Luminous 紫靛浅色体系） */
+
+    /* 门户居中公告弹窗样式 */
     .kc-ann-overlay {
       position: fixed;
       inset: 0;
@@ -94,7 +95,7 @@
       border: 1px solid #E2E7FF;
       border-radius: 24px;
       padding: 28px;
-      box-shadow: 0 28px 64px -20px rgba(99, 91, 255, 0.36);
+      box-shadow: 0 28px 64px -20px rgba(99, 91, 255, 0.32);
       position: relative;
       animation: kcAnnPop 0.22s ease-out;
     }
@@ -175,44 +176,200 @@
       font-size: 13.5px;
       font-weight: 700;
       text-decoration: none;
-      box-shadow: 0 10px 24px -8px rgba(99, 91, 255, 0.5);
     }
 
+    /* 主画布分段节奏 */
     .portal-main {
-      padding-top: 38px;
-      padding-bottom: 56px;
+      padding-top: 34px;
+      padding-bottom: 64px;
       display: flex;
       flex-direction: column;
-      gap: 28px;
+      gap: 44px;
     }
 
-    .portal-head-card {
-      padding: 40px 44px;
-      background: rgba(255, 255, 255, 0.88);
+    /* 1. 首屏双栏商业 Hero（左价值主张 + 右真实工作台与嵌入代码卡） */
+    .kc-hero-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      gap: 38px;
+      align-items: center;
+      padding: 44px 46px;
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid #E2E7FF;
-      border-radius: 24px;
-      box-shadow: 0 20px 50px -18px rgba(19, 27, 46, 0.08);
+      border-radius: 26px;
+      box-shadow: 0 20px 50px -22px rgba(19, 27, 46, 0.08);
     }
 
-    .portal-head-card h1 {
-      margin: 16px 0 12px;
-      font-size: clamp(28px, 3.6vw, 40px);
+    .kc-hero-copy h1 {
+      margin: 16px 0 14px;
+      font-size: clamp(30px, 3.6vw, 44px);
       font-weight: 800;
-      line-height: 1.24;
+      line-height: 1.22;
       letter-spacing: -0.025em;
       color: #131B2E;
     }
 
-    .portal-sub {
+    .kc-hero-sub {
       margin: 0;
-      max-width: 680px;
+      max-width: 560px;
       font-size: 15.5px;
-      line-height: 1.8;
+      line-height: 1.78;
       color: #475569;
     }
 
+    .kc-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 26px;
+    }
+
+    .kc-hero-stats {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid #E8ECFF;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      max-width: 520px;
+    }
+
+    .kc-stat-val {
+      font-family: var(--ks-font-mono);
+      font-size: clamp(22px, 2.4vw, 28px);
+      font-weight: 800;
+      line-height: 1.15;
+      color: #131B2E;
+    }
+
+    .kc-stat-val.is-indigo { color: #5347EE; }
+    .kc-stat-val.is-emerald { color: #059669; }
+
+    .kc-stat-lbl {
+      margin-top: 4px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #64748B;
+    }
+
+    .kc-hero-visual {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .kc-browser-frame {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid #DCE3FF;
+      background: #FFFFFF;
+      box-shadow: 0 18px 42px -20px rgba(19, 27, 46, 0.14);
+    }
+
+    .kc-browser-bar {
+      height: 32px;
+      padding: 0 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #F8FAFC;
+      border-bottom: 1px solid #E2E7FF;
+      font-family: var(--ks-font-mono);
+      font-size: 11px;
+      color: #64748B;
+    }
+
+    .kc-browser-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .kc-browser-dots i {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: block;
+    }
+
+    .kc-browser-dots i:nth-child(1) { background: #FDA4AF; }
+    .kc-browser-dots i:nth-child(2) { background: #FCD34D; }
+    .kc-browser-dots i:nth-child(3) { background: #6EE7B7; }
+
+    .kc-browser-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+    }
+
+    .kc-snippet-dock {
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: #FAF8FF;
+      border: 1px solid #E2E7FF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .kc-snippet-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .kc-snippet-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #131B2E;
+    }
+
+    .kc-snippet-code {
+      font-family: var(--ks-font-mono);
+      font-size: 11.5px;
+      color: #5347EE;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* 公共区块标题 */
+    .kc-sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .kc-sec-head h2 {
+      margin: 8px 0 0;
+      font-size: clamp(22px, 2.6vw, 30px);
+      font-weight: 800;
+      line-height: 1.28;
+      letter-spacing: -0.02em;
+      color: #131B2E;
+    }
+
+    .kc-sec-sub {
+      margin: 6px 0 0;
+      font-size: 14.5px;
+      color: #475569;
+      max-width: 620px;
+    }
+
+    /* 2. 三大工作端直达入口 */
     .portal-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -245,31 +402,6 @@
       margin-bottom: 16px;
     }
 
-    .entry-icon {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
-      display: grid;
-      place-items: center;
-      color: #FFFFFF;
-      flex-shrink: 0;
-    }
-
-    .entry-icon-indigo {
-      background: linear-gradient(135deg, #635BFF 0%, #4F46E5 100%);
-      box-shadow: 0 10px 20px rgba(99, 91, 255, 0.24);
-    }
-
-    .entry-icon-emerald {
-      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
-      box-shadow: 0 10px 20px rgba(5, 150, 105, 0.24);
-    }
-
-    .entry-icon-sky {
-      background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%);
-      box-shadow: 0 10px 20px rgba(2, 132, 199, 0.24);
-    }
-
     .role-tag {
       display: inline-block;
       padding: 4px 10px;
@@ -281,7 +413,7 @@
       font-weight: 700;
     }
 
-    .entry-card h2 {
+    .entry-card h3 {
       margin: 0 0 8px;
       font-size: 18px;
       font-weight: 700;
@@ -307,46 +439,238 @@
     .entry-go {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       font-size: 13.5px;
       font-weight: 700;
       color: #5347EE;
     }
 
-    .entry-card:hover .entry-go .ks-icon-arrow {
-      transform: translateX(3px);
+    /* 3. Apple Bento 非对称核心能力矩阵（7:5 / 5:7 错落构图） */
+    .kc-bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 20px;
     }
 
-    .visitor-bar {
-      padding: 24px 28px;
+    .kc-bento-card {
+      padding: 28px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
       justify-content: space-between;
-      gap: 18px;
-      background: linear-gradient(135deg, #F2F3FF 0%, #FFFFFF 100%);
+      gap: 16px;
     }
 
-    .visitor-bar strong {
-      display: block;
-      font-size: 16px;
-      font-weight: 700;
+    .kc-bento-7 {
+      grid-column: span 7;
+      background: linear-gradient(155deg, #FFFFFF 0%, #F6F7FF 100%);
+    }
+
+    .kc-bento-5 {
+      grid-column: span 5;
+    }
+
+    .kc-bento-card h3 {
+      margin: 14px 0 8px;
+      font-size: 18.5px;
+      font-weight: 800;
       color: #131B2E;
     }
 
-    .visitor-bar-desc {
-      margin-top: 4px;
+    .kc-bento-card p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.75;
+      color: #475569;
+    }
+
+    .kc-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .kc-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #F2F3FF;
+      border: 1px solid #E2E7FF;
+      font-size: 12px;
+      font-weight: 600;
+      color: #4338CA;
+    }
+
+    /* 4. 透明固定价格矩阵与免费 WP 插件横条 */
+    .kc-plan-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .kc-plan-card {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 22px;
+    }
+
+    .kc-plan-card.is-popular {
+      border: 2px solid #635BFF;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F8F7FF 100%);
+    }
+
+    .kc-plan-card.is-private {
+      background: #0F172A;
+      border-color: #1E293B;
+      color: #F8FAFC;
+    }
+
+    .kc-plan-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #F1F5F9;
+      color: #475569;
+    }
+
+    .kc-plan-card.is-popular .kc-plan-tag {
+      background: #EEF2FF;
+      color: #5347EE;
+    }
+
+    .kc-plan-card.is-private .kc-plan-tag {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7DD3FC;
+    }
+
+    .kc-plan-name {
+      margin: 12px 0 8px;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .kc-plan-price {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .kc-plan-amount {
+      font-family: var(--ks-font-mono);
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .kc-plan-unit {
+      font-size: 13px;
+      color: #64748B;
+    }
+
+    .kc-plan-card.is-private .kc-plan-unit {
+      color: #94A3B8;
+    }
+
+    .kc-plan-desc {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #475569;
+    }
+
+    .kc-plan-card.is-private .kc-plan-desc {
+      color: #CBD5E1;
+    }
+
+    .kc-plan-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+      color: #334155;
+    }
+
+    .kc-plan-card.is-private .kc-plan-list {
+      color: #E2E8F0;
+    }
+
+    .kc-plan-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kc-plan-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #635BFF;
+      flex-shrink: 0;
+    }
+
+    .kc-plan-card.is-private .kc-plan-dot {
+      background: #38BDF8;
+    }
+
+    .kc-wp-bar {
+      margin-top: 20px;
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 18px;
+      background: linear-gradient(135deg, #F6F5FF 0%, #FFFFFF 65%);
+    }
+
+    .kc-wp-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      max-width: 700px;
+    }
+
+    .kc-wp-title {
+      margin: 4px 0 4px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #131B2E;
+    }
+
+    .kc-wp-desc {
+      margin: 0;
       font-size: 13.5px;
       color: #475569;
     }
 
-    @media (max-width: 960px) {
-      .portal-grid {
+    /* 5. 生态协同卡片 */
+    .kc-synergy-card {
+      padding: 22px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      .kc-hero-card {
+        grid-template-columns: 1fr;
+        padding: 32px 26px;
+      }
+      .portal-grid,
+      .kc-plan-grid {
         grid-template-columns: 1fr;
       }
-
-      .portal-head-card {
-        padding: 30px 24px;
+      .kc-bento-7,
+      .kc-bento-5 {
+        grid-column: span 12;
       }
     }
 
@@ -354,12 +678,19 @@
       .kc-promo-strip {
         padding: 12px 14px;
       }
-
       .portal-main {
         padding-top: 20px;
+        gap: 32px;
       }
-
-      .visitor-bar {
+      .kc-hero-card {
+        padding: 24px 18px;
+      }
+      .kc-hero-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kc-wp-bar,
+      .kc-synergy-card {
         padding: 20px 18px;
       }
     }
@@ -378,9 +709,9 @@
       if (!tg.initData && !/(?:^|[?&])tg_app=1(?:&|$)/.test(location.search || '')) return;
       document.addEventListener('DOMContentLoaded', function () {
         var bar = document.createElement('div');
-        bar.style.cssText = 'max-width:1120px;margin:12px auto 0;padding:12px 16px;border-radius:16px;background:linear-gradient(125deg,#F3F0FF 0%,#FFFFFF 65%);border:1px solid #E2E7FF;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 10px 24px -14px rgba(99,91,255,.28)';
+        bar.style.cssText = 'max-width:1192px;margin:12px auto 0;padding:12px 16px;border-radius:16px;background:linear-gradient(125deg,#F3F0FF 0%,#FFFFFF 65%);border:1px solid #E2E7FF;display:flex;align-items:center;justify-content:space-between;gap:12px;';
         bar.innerHTML = '<div style="font-size:13.5px;font-weight:700;color:#131B2E;">KeenChat 小程序 · 已关联您的 Telegram 身份</div>' +
-          '<a href="/console/?surface=agent" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;background:linear-gradient(135deg,#635BFF 0%,#7928CA 100%);color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;">进入坐席工作台<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg></a>';
+          '<a href="/console/?surface=agent" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;background:linear-gradient(135deg,#635BFF 0%,#7928CA 100%);color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;">进入坐席工作台</a>';
         var main = document.querySelector('main') || document.body;
         if (main && main.parentNode) main.parentNode.insertBefore(bar, main);
       });
@@ -390,12 +721,12 @@
 <body class="ks-portal-body" data-tongyu-dock>
   <a class="ks-skip-link" href="#main" data-i18n="skip">跳转到正文</a>
 
-  <!-- 磨砂玻璃吸顶顶栏（对齐 KitSpry 官网） -->
+  <!-- 磨砂玻璃吸顶顶栏（对齐 KitSpry 官网 Luminous 规范） -->
   <header class="ks-header">
     <div class="ks-header-inner">
       <div class="ks-header-left">
         <a class="ks-brand" href="/">
-          <img class="ks-brand-logo" src="/website/logo.svg?v=20261204f" width="38" height="38" alt="KeenChat">
+          <img class="ks-brand-logo" src="/website/logo.png?v=20261226c" width="38" height="38" alt="KeenChat">
           <span class="ks-brand-title">
             <span class="ks-brand-name">KeenChat</span>
             <span class="ks-brand-badge">AI SUPPORT</span>
@@ -406,14 +737,14 @@
           <a class="ks-nav-link" href="/downloads/" data-ks-shell="navDownloads">客户端下载</a>
           <a class="ks-nav-link" href="/docs" data-ks-shell="navDocs">接口文档</a>
           <a class="ks-nav-link" href="/website/help.html" data-ks-shell="navHelp">帮助支持</a>
-          <a class="ks-nav-link" href="https://kitspry.com/zh/keenchat/" target="_blank" rel="noopener" data-ks-shell="navSuite">方案与报价</a>
+          <a class="ks-nav-link" href="#pricing" data-ks-shell="navSuite">方案与报价</a>
         </nav>
       </div>
       <div class="ks-header-actions">
         <span data-site-lang-mount></span>
         <a class="ks-btn-primary ks-btn-sm" href="/console/?surface=agent">
           <span data-ks-shell="navConsole">进入工作台</span>
-          <svg class="ks-icon ks-icon-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg>
+          <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
         </a>
       </div>
     </div>
@@ -423,105 +754,370 @@
         <a class="ks-mobile-link" href="/downloads/" data-ks-shell="navDownloads">客户端下载</a>
         <a class="ks-mobile-link" href="/docs" data-ks-shell="navDocs">接口文档</a>
         <a class="ks-mobile-link" href="/website/help.html" data-ks-shell="navHelp">帮助支持</a>
-        <a class="ks-mobile-link" href="https://kitspry.com/zh/keenchat/" target="_blank" rel="noopener" data-ks-shell="navSuite">方案与报价</a>
+        <a class="ks-mobile-link" href="#pricing" data-ks-shell="navSuite">方案与报价</a>
       </div>
     </div>
   </header>
 
   <main id="main" class="ks-mesh-hero">
     <div class="ks-wrap portal-main">
-      <!-- 限时拉新免费体验横幅（由后台 /api/v1/public/announcements 动态控制显隐与文案，默认隐藏） -->
-      <div class="kc-promo-strip" id="kcPromoStrip" style="display:none" role="region" aria-label="New User Trial Offer">
+      <!-- 限时活动横幅（由后台 /api/v1/public/announcements 动态控制显隐与文案，默认隐藏） -->
+      <div class="kc-promo-strip" id="kcPromoStrip" style="display:none" role="region" aria-label="Trial Offer">
         <div class="kc-promo-left">
           <span class="kc-promo-badge" id="kcPromoBadge" data-i18n="promoBadge">年末活动 · 至12月31日</span>
           <span class="kc-promo-text" id="kcPromoText" data-i18n="promoText">新老商家同享 7 天全功能免费试用 · 云托管 $29/月 · $299/年 · 私有部署 $1,499/年</span>
         </div>
-        <a class="kc-promo-cta" id="kcPromoCta" href="/console/?surface=agent"><span id="kcPromoCtaText" data-i18n="promoCta">立即免费试用</span><svg class="ks-icon ks-icon-arrow" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg></a>
+        <a class="kc-promo-cta" id="kcPromoCta" href="/console/?surface=agent">
+          <span id="kcPromoCtaText" data-i18n="promoCta">立即免费试用</span>
+          <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+        </a>
       </div>
 
-      <section class="portal-head-card">
-        <h1 data-i18n-html="heading">请选择你要进入的<span class="ks-text-gradient">具体工作端</span></h1>
-        <p class="portal-sub" data-i18n="sub">产品功能详情与商业版订阅报价请访问 KitSpry 总官网，本页提供各工作端快捷直达入口。</p>
-      </section>
+      <!-- 1. 商业首屏 Hero：左价值主张 + 右真实对话实拍与一键嵌入代码 -->
+      <section class="kc-hero-card" aria-labelledby="hero-heading">
+        <div class="kc-hero-copy">
+          <p class="ks-eyebrow">
+            <span class="ks-eyebrow-dot" aria-hidden="true"></span>
+            <span data-i18n="heroEyebrow">KEENCHAT AI · 7 天免费试用 · 不限坐席</span>
+          </p>
+          <h1 id="hero-heading" data-i18n-html="heading">固定价格无限坐席，让 <span class="ks-text-gradient">AI 与人工客服</span> 协同接待全球访客。</h1>
+          <p class="kc-hero-sub" data-i18n="sub">告别按客服人头叠加计费。支持一行代码嵌入网页悬浮窗、WordPress 官方插件（v1.1.1）、桌面与手机坐席工作台；外语访客消息自动译为中文同步至 Telegram 话题，坐席随时双向回复。</p>
 
-      <section class="portal-grid" aria-label="Workspace Destinations">
-        <a class="ks-card entry-card is-featured" id="console-link" href="/console/?surface=agent&amp;lang=zh">
-          <div>
-            <div class="entry-top">
-              <div class="entry-icon entry-icon-indigo" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 12H3v5a2 2 0 0 0 2 2h1v-7H4Zm16 0h-2v7h1a2 2 0 0 0 2-2v-5h-1Z"/><path d="M18 19a4 4 0 0 1-4 4h-2"/></svg>
-              </div>
-              <span class="role-tag" data-i18n="agentTag">客服坐席端</span>
+          <div class="kc-hero-actions">
+            <a class="ks-btn-primary" href="/console/?surface=agent">
+              <span data-i18n="heroPrimaryCta">进入坐席接待工作台</span>
+              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+            </a>
+            <button class="ks-btn-ghost" id="visitor-demo-btn" type="button" data-open="business" data-prefill="你好，我正在测试 KeenChat 访客端 AI 自动接待与转人工流程。" data-i18n-prefill="visitorPrefill">
+              <span data-i18n="visitorCta">唤起访客对话窗体验</span>
+              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+            </button>
+          </div>
+
+          <div class="kc-hero-stats">
+            <div>
+              <div class="kc-stat-val" data-i18n="stat1Val">不限</div>
+              <div class="kc-stat-lbl" data-i18n="stat1Lbl">固定价格无限坐席</div>
             </div>
-            <h2 data-i18n="agentTitle">进入坐席接待工作台</h2>
-            <p data-i18n="agentDesc">一线客服登录入口：实时处理访客咨询、查看 AI 知识库应答记录、6 语种界面与坐席 AI 一键辅助翻译/拟稿及人工接管。</p>
-          </div>
-          <div class="entry-foot">
-            <span class="entry-go">
-              <span data-i18n="agentCta">进入工作台</span>
-              <svg class="ks-icon ks-icon-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg>
-            </span>
-          </div>
-        </a>
-
-        <a class="ks-card entry-card" id="downloads-link" href="/downloads/">
-          <div>
-            <div class="entry-top">
-              <div class="entry-icon entry-icon-emerald" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>
-              </div>
-              <span class="role-tag" data-i18n="downloadTag">App 客户端</span>
+            <div>
+              <div class="kc-stat-val is-indigo" data-i18n="stat2Val">7 天</div>
+              <div class="kc-stat-lbl" data-i18n="stat2Lbl">云托管自助免费试用</div>
             </div>
-            <h2 data-i18n="downloadTitle">桌面与安卓客户端下载</h2>
-            <p data-i18n="downloadDesc">下载 Android 坐席端签名安装包（APK）、WordPress 插件或安装桌面/手机 PWA 端，随时接收新消息推送。</p>
-          </div>
-          <div class="entry-foot">
-            <span class="entry-go">
-              <span data-i18n="downloadCta">前往下载页</span>
-              <svg class="ks-icon ks-icon-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg>
-            </span>
-          </div>
-        </a>
-
-        <a class="ks-card entry-card" href="/docs">
-          <div>
-            <div class="entry-top">
-              <div class="entry-icon entry-icon-sky" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9-3 3 3 3m8-6 3 3-3 3m-3-9-2 12"/></svg>
-              </div>
-              <span class="role-tag" data-i18n="docsTag">技术接入端</span>
+            <div>
+              <div class="kc-stat-val is-emerald" data-i18n="stat3Val">6 语种</div>
+              <div class="kc-stat-lbl" data-i18n="stat3Lbl">界面与 AI 辅助翻译</div>
             </div>
-            <h2 data-i18n="docsTitle">开放接口与嵌入文档</h2>
-            <p data-i18n="docsDesc">查看一行代码挂载 Web 访客组件、App H5 内嵌参数、已登录用户身份签名与 Webhook 回调说明。</p>
           </div>
-          <div class="entry-foot">
-            <span class="entry-go">
-              <span data-i18n="docsCta">查看接口文档</span>
-              <svg class="ks-icon ks-icon-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg>
-            </span>
-          </div>
-        </a>
-      </section>
-
-      <section class="ks-card visitor-bar">
-        <div>
-          <strong data-i18n="visitorTitle">想以「网站访客身份」直接体验 AI 即时应答与人工转接？</strong>
-          <div class="visitor-bar-desc" data-i18n="visitorDesc">点击右侧按钮即可唤起真实运行中的 KeenChat 访客聊天窗口。</div>
         </div>
-        <button class="ks-btn-primary" id="visitor-demo-btn" type="button" data-open="business" data-prefill="你好，我正在测试 KeenChat 访客端 AI 自动接待与转人工流程。" data-i18n-prefill="visitorPrefill">
-          <span data-i18n="visitorCta">唤起访客对话窗体验</span>
-          <svg class="ks-icon ks-icon-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg>
-        </button>
+
+        <aside class="kc-hero-visual">
+          <div class="kc-browser-frame">
+            <div class="kc-browser-bar">
+              <span class="kc-browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>chat.kitspry.com · KeenChat Live Widget</span>
+              <span>WebSocket</span>
+            </div>
+            <img class="kc-browser-img" src="/website/workbench-preview.webp?v=20261226c" width="1280" height="800" alt="KeenChat 实时客服对话窗与多端工作台实拍">
+          </div>
+          <div class="kc-snippet-dock">
+            <div class="kc-snippet-meta">
+              <span class="kc-snippet-label" data-i18n="snippetTitle">一行代码挂载至任意独立站或 Web 应用</span>
+              <code class="kc-snippet-code">&lt;script src="https://chat.kitspry.com/widget.js" async&gt;&lt;/script&gt;</code>
+            </div>
+            <a class="ks-btn-ghost ks-btn-sm" href="/docs">
+              <span data-i18n="snippetCta">接入指南</span>
+              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+            </a>
+          </div>
+        </aside>
       </section>
-      <section class="ks-card" style="padding:20px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+
+      <!-- 2. 三大业务工作端快捷入口（全部采用深饱和彩色托盘 + 立体纯白实心分层图标） -->
+      <section aria-labelledby="workspaces-heading">
+        <div class="kc-sec-head">
+          <div>
+            <span class="ks-eyebrow" data-i18n="wsEyebrow">WORKSPACE DESTINATIONS</span>
+            <h2 id="workspaces-heading" data-i18n="wsHeading">按你的角色直达对应工作端</h2>
+            <p class="kc-sec-sub" data-i18n="wsSub">同一套企业账号在网页工作台、桌面/手机客户端与开放接口之间实时同步会话与知识库。</p>
+          </div>
+        </div>
+
+        <div class="portal-grid">
+          <a class="ks-card entry-card is-featured" id="console-link" href="/console/?surface=agent">
+            <div>
+              <div class="entry-top">
+                <span class="ks-tray-3d ks-tray-indigo" aria-hidden="true">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+                    <rect x="7" y="4" width="13" height="9.5" rx="3.5" fill="#FFFFFF" fill-opacity="0.42"/>
+                    <path d="M5.5 7.5h10A3.5 3.5 0 0 1 19 11v4a3.5 3.5 0 0 1-3.5 3.5H9.2L5.4 21v-2.6A3.5 3.5 0 0 1 2 15v-4a3.5 3.5 0 0 1 3.5-3.5Z" fill="#FFFFFF"/>
+                    <circle cx="7.6" cy="13" r="1.15" fill="#5347EE"/>
+                    <circle cx="10.7" cy="13" r="1.15" fill="#5347EE"/>
+                    <circle cx="13.8" cy="13" r="1.15" fill="#5347EE"/>
+                  </svg>
+                </span>
+                <span class="role-tag" data-i18n="agentTag">客服坐席端</span>
+              </div>
+              <h3 data-i18n="agentTitle">进入坐席接待工作台</h3>
+              <p data-i18n="agentDesc">一线客服与主管登录入口：实时处理多渠道访客咨询、查看 AI 知识库应答记录、调用坐席 AI 一键翻译拟稿与人工接管。</p>
+            </div>
+            <div class="entry-foot">
+              <span class="entry-go">
+                <span data-i18n="agentCta">进入坐席工作台</span>
+                <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+              </span>
+            </div>
+          </a>
+
+          <a class="ks-card entry-card" id="downloads-link" href="/downloads/">
+            <div>
+              <div class="entry-top">
+                <span class="ks-tray-3d ks-tray-emerald" aria-hidden="true">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="4" width="13" height="10.5" rx="2.4" fill="#FFFFFF" fill-opacity="0.45"/>
+                    <rect x="10.5" y="6.5" width="9.5" height="14.5" rx="2.4" fill="#FFFFFF"/>
+                    <rect x="13.8" y="18.3" width="3" height="1.3" rx="0.65" fill="#059669"/>
+                  </svg>
+                </span>
+                <span class="role-tag" data-i18n="downloadTag">多端客户端</span>
+              </div>
+              <h3 data-i18n="downloadTitle">桌面、手机客户端与 WP 插件下载</h3>
+              <p data-i18n="downloadDesc">获取 Windows / macOS 桌面工作台、Android 坐席签名安装包（APK）、iPhone 主屏应用及 WordPress 官方插件。</p>
+            </div>
+            <div class="entry-foot">
+              <span class="entry-go">
+                <span data-i18n="downloadCta">前往客户端下载页</span>
+                <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></span>
+              </span>
+            </div>
+          </a>
+
+          <a class="ks-card entry-card" href="/docs">
+            <div>
+              <div class="entry-top">
+                <span class="ks-tray-3d ks-tray-sky" aria-hidden="true">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="4" width="18" height="16" rx="3.4" fill="#FFFFFF" fill-opacity="0.38"/>
+                    <rect x="3" y="7.2" width="18" height="12.8" rx="2.8" fill="#FFFFFF"/>
+                    <path d="m9.4 11.2-2.4 2.4 2.4 2.4m5.2-4.8 2.4 2.4-2.4 2.4m-1.9-5.4-1.4 6" stroke="#0284C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span class="role-tag" data-i18n="docsTag">技术接入端</span>
+              </div>
+              <h3 data-i18n="docsTitle">开放接口与嵌入文档</h3>
+              <p data-i18n="docsDesc">查看一行代码挂载 Web 访客挂件、App H5 内嵌参数、已登录会员身份签名校验与 Webhook 事件回调说明。</p>
+            </div>
+            <div class="entry-foot">
+              <span class="entry-go">
+                <span data-i18n="docsCta">查看接口文档</span>
+                <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+              </span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- 3. 核心产品能力（Apple Bento 非对称错落网格） -->
+      <section aria-labelledby="features-heading">
+        <div class="kc-sec-head">
+          <div>
+            <span class="ks-eyebrow" data-i18n="featEyebrow">CORE CAPABILITIES</span>
+            <h2 id="features-heading" data-i18n="featHeading">为出海独立站与跨境团队打造的 AI 客服底座</h2>
+            <p class="kc-sec-sub" data-i18n="featSub">云端 5 分钟即可开通接待，也支持整套加密容器部署至自有服务器，数据完全隔离。</p>
+          </div>
+        </div>
+
+        <div class="kc-bento-grid">
+          <article class="ks-card kc-bento-card kc-bento-7">
+            <div>
+              <span class="ks-tray-3d ks-tray-sky" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <circle cx="17" cy="7" r="4" fill="#FFFFFF" fill-opacity="0.42"/>
+                  <path d="M20.8 4.6 3.4 11.3c-1.1.4-1.1 1.2-.1 1.5l4.4 1.4 1.7 5.2c.2.7.9.8 1.4.3l2.6-2.5 4.5 3.3c.8.5 1.4.2 1.6-.7l2.7-13.7c.2-1-.4-1.8-1.4-1.5Z" fill="#FFFFFF"/>
+                </svg>
+              </span>
+              <h3 data-i18n="feat1Title">Telegram 话题双向同步 + 外语自动翻译</h3>
+              <p data-i18n="feat1Desc">每位网站访客自动对应独立 Telegram 话题，外语留言自动翻译成中文推送提醒；外出不在电脑前时，直接在 Telegram 话题中回复即可实时同步回网站访客。</p>
+            </div>
+            <div class="kc-chip-row">
+              <span class="kc-chip" data-i18n="feat1Chip1">独立访客话题</span>
+              <span class="kc-chip" data-i18n="feat1Chip2">来信自动译中文</span>
+              <span class="kc-chip" data-i18n="feat1Chip3">手机随时双向秒回</span>
+            </div>
+          </article>
+
+          <article class="ks-card kc-bento-card kc-bento-5">
+            <div>
+              <span class="ks-tray-3d ks-tray-violet" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <rect x="4" y="4.5" width="14" height="15" rx="3" fill="#FFFFFF" fill-opacity="0.4"/>
+                  <path d="M13.5 3.5 15.2 8l4.5 1.7-4.5 1.7-1.7 4.5-1.7-4.5-4.5-1.7L11.8 8l1.7-4.5Z" fill="#FFFFFF"/>
+                </svg>
+              </span>
+              <h3 data-i18n="feat2Title">FAQ 知识库与坐席 AI 辅助拟稿</h3>
+              <p data-i18n="feat2Desc">后台集中维护常见问答、快捷菜单与离线兜底规则；复杂咨询一键转人工，坐席可调用 AI 快速生成外语回复草稿并确认发送。</p>
+            </div>
+            <div class="kc-chip-row">
+              <span class="kc-chip" data-i18n="feat2Chip1">知识库自动应答</span>
+              <span class="kc-chip" data-i18n="feat2Chip2">6 语种润色拟稿</span>
+            </div>
+          </article>
+
+          <article class="ks-card kc-bento-card kc-bento-5">
+            <div>
+              <span class="ks-tray-3d ks-tray-indigo" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <rect x="3.5" y="4" width="17" height="16" rx="3.5" fill="#FFFFFF" fill-opacity="0.4"/>
+                  <rect x="6.5" y="8" width="11" height="9" rx="2.2" fill="#FFFFFF"/>
+                </svg>
+              </span>
+              <h3 data-i18n="feat3Title">Shadow-DOM 挂件与会员身份识别</h3>
+              <p data-i18n="feat3Desc">挂件样式完全隔离不污染宿主站点，通过 WebSocket 长连接实时收发图片、语音与消息已读回执，支持传入已登录会员签名。</p>
+            </div>
+            <div class="kc-chip-row">
+              <span class="kc-chip" data-i18n="feat3Chip1">样式零冲突</span>
+              <span class="kc-chip" data-i18n="feat3Chip2">图文语音与已读回执</span>
+            </div>
+          </article>
+
+          <article class="ks-card kc-bento-card kc-bento-7">
+            <div>
+              <span class="ks-tray-3d ks-tray-emerald" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <ellipse cx="12" cy="6.5" rx="7.5" ry="3" fill="#FFFFFF" fill-opacity="0.48"/>
+                  <path d="M12 3.2 5 6.1v5.7c0 4.8 3 9.1 7 10.4 4-1.3 7-5.6 7-10.4V6.1l-7-2.9Z" fill="#FFFFFF"/>
+                  <path d="m9.3 12.2 1.9 1.9 3.7-3.8" stroke="#059669" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <h3 data-i18n="feat4Title">独立服务器私有容器部署（数据 100% 自持）</h3>
+              <p data-i18n="feat4Desc">除免运维云托管即开即用外，支持将完整服务端与数据库通过加密容器交付至您自有的 Linux 云主机（AWS、GCP 或独立 VPS），绑定自有域名并享受全年版本升级。</p>
+            </div>
+            <div class="kc-chip-row">
+              <span class="kc-chip" data-i18n="feat4Chip1">自有 Linux 主机</span>
+              <span class="kc-chip" data-i18n="feat4Chip2">独立域名白标</span>
+              <span class="kc-chip" data-i18n="feat4Chip3">聊天数据完全自持</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4. 透明固定定价 + WordPress 官方免费插件下载 -->
+      <section id="pricing" aria-labelledby="pricing-heading">
+        <div class="kc-sec-head">
+          <div>
+            <span class="ks-eyebrow" data-i18n="priceEyebrow">TRANSPARENT PRICING</span>
+            <h2 id="pricing-heading" data-i18n="priceHeading">固定价格无限坐席，含 7 天免费试用</h2>
+            <p class="kc-sec-sub" data-i18n="priceSub">无论团队有 3 名还是 30 名客服，全部档位均不按坐席人数加价，支持稳定币与全球主流支付方式。</p>
+          </div>
+        </div>
+
+        <div class="kc-plan-grid">
+          <div class="ks-card kc-plan-card">
+            <div>
+              <span class="kc-plan-tag" data-i18n="plan1Tag">按月灵活体验</span>
+              <h3 class="kc-plan-name" data-i18n="plan1Name">云托管月付版</h3>
+              <div class="kc-plan-price">
+                <span class="kc-plan-amount">$29</span>
+                <span class="kc-plan-unit" data-i18n="plan1Unit">/ 月</span>
+              </div>
+              <p class="kc-plan-desc" data-i18n="plan1Desc">适合新上线独立站与跨境小团队快速验证客服转化流程。</p>
+              <ul class="kc-plan-list">
+                <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan1F1">不限客服坐席账号数</span></li>
+                <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan1F2">含 7 天云托管免费试用</span></li>
+                <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan1F3">网页挂件、WP 插件与 Telegram 同步</span></li>
+              </ul>
+            </div>
+            <a class="ks-btn-ghost ks-btn-full" href="/console/?surface=agent">
+              <span data-i18n="plan1Cta">开启 7 天免费试用</span>
+              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+            </a>
+          </div>
+
+          <div class="ks-card kc-plan-card is-popular">
+            <div>
+              <span class="kc-plan-tag" data-i18n="plan2Tag">主力推荐 · 折合 $24.9/月</span>
+              <h3 class="kc-plan-name" data-i18n="plan2Name">云托管年付版</h3>
+              <div class="kc-plan-price">
+                <span class="kc-plan-amount">$299</span>
+                <span class="kc-plan-unit" data-i18n="plan2Unit">/ 年</span>
+              </div>
+              <p class="kc-plan-desc" data-i18n="plan2Desc">免服务器运维，全套多语 AI 客服工作台与多端推送开箱即用。</p>
+              <ul class="kc-plan-list">
+                <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan2F1">无限坐席 + 6 语种界面与 AI 辅助拟稿</span></li>
+                <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan2F2">FAQ 知识库、快捷菜单与自动回复</span></li>
+                <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan2F3">桌面端、Android 与 iOS 多端实时提醒</span></li>
+              </ul>
+            </div>
+            <a class="ks-btn-primary ks-btn-full" href="/console/?surface=agent">
+              <span data-i18n="plan2Cta">立即开通云托管</span>
+              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+            </a>
+          </div>
+
+          <div class="ks-card kc-plan-card is-private">
+            <div>
+              <span class="kc-plan-tag" data-i18n="plan3Tag">数据 100% 留存自有主机</span>
+              <h3 class="kc-plan-name" data-i18n="plan3Name">独立服务器私有部署</h3>
+              <div class="kc-plan-price">
+                <span class="kc-plan-amount">$1,499</span>
+                <span class="kc-plan-unit" data-i18n="plan3Unit">/ 年</span>
+              </div>
+              <p class="kc-plan-desc" data-i18n="plan3Desc">加密容器部署至客户自有 Linux VPS，独立域名白标与全年升级支持。</p>
+              <ul class="kc-plan-list">
+                <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan3F1">完整容器交付至自有 AWS / GCP / VPS</span></li>
+                <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan3F2">绑定自有业务域名与品牌标识</span></li>
+                <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan3F3">包含全年版本迭代与技术联调保障</span></li>
+              </ul>
+            </div>
+            <button type="button" class="ks-btn-ghost ks-btn-full" data-open="business" data-prefill="你好，我想咨询 KeenChat 独立服务器私有容器部署（$1,499/年）。" data-i18n-prefill="plan3Prefill">
+              <span data-i18n="plan3Cta">咨询私有化部署</span>
+              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="ks-card kc-wp-bar">
+          <div class="kc-wp-left">
+            <span class="ks-tray-3d ks-tray-indigo" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="8.5" fill="#FFFFFF" fill-opacity="0.35"/>
+                <path d="M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15Zm-4.2 4.3h2.1l1.6 5.1 1.5-5.1h1.7l1.5 5.1 1.6-5.1h2l-2.6 7.4h-1.8L13.9 11l-1.5 5.2h-1.8L7.8 8.8Z" fill="#FFFFFF"/>
+              </svg>
+            </span>
+            <div>
+              <span class="role-tag" data-i18n="wpBadge">免费官方插件 v1.1.1 · 13 KB</span>
+              <h3 class="kc-wp-title" data-i18n="wpTitle">WordPress / WooCommerce 官方客服插件</h3>
+              <p class="kc-wp-desc" data-i18n="wpDesc">零 PHP 轮询负担，通过独立 WebSocket 直连集群，不拖慢您的 WordPress 数据库；上传启用填入公钥即可上线。</p>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <a class="ks-btn-primary ks-btn-sm" href="/website/keenchat-live-chat.zip" download="keenchat-live-chat.zip">
+              <span data-i18n="wpDownloadCta">下载免费插件 (.zip)</span>
+              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></span>
+            </a>
+            <a class="ks-btn-ghost ks-btn-sm" href="https://kitspry.com/zh/keenchat/" target="_blank" rel="noopener">
+              <span data-i18n="wpSuiteCta">查看总官网完整方案</span>
+              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. KitSpry 商家生态协同方案 -->
+      <section class="ks-card kc-synergy-card" aria-label="KitSpry Suite Synergy">
         <div>
-          <span class="kc-promo-badge" style="margin-bottom:6px;">KitSpry 商家生态协同方案</span>
-          <div style="font-size:15px;font-weight:800;color:#131B2E;">跨境收银与数据分析协同方案</div>
-          <div style="font-size:13px;color:#64748B;margin-top:4px;">星汇 PayKit 多链 USDT/USDC 收银（新商户首月通道费低至 1%）· 天问体育 AI 数据终端（每日 2 场公开限免与赛事数据分析服务）</div>
+          <span class="kc-promo-badge" style="margin-bottom:6px;" data-i18n="synBadge">KitSpry 商家生态协同方案</span>
+          <div style="font-size:15.5px;font-weight:800;color:#131B2E;" data-i18n="synTitle">跨境多链收银与赛事数据分析协同方案</div>
+          <div style="font-size:13px;color:#64748B;margin-top:4px;" data-i18n="synDesc">星汇 PayKit 8 链 USDT/USDC 非托管收银（新商户首月通道费低至 1%）· 天问体育 AI 数据终端（每日公开限免与量化赛事分析）</div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <a class="kc-promo-cta" href="https://spaceiax.com" target="_blank" rel="noopener"><span>了解星汇多链收银</span><svg class="ks-icon ks-icon-arrow" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg></a>
-          <a class="kc-promo-cta" style="background:#FFFFFF;color:#635BFF;border:1px solid #C7D2FE;box-shadow:none;" href="https://sports.kitspry.com" target="_blank" rel="noopener"><span>了解天问体育 AI</span><svg class="ks-icon ks-icon-arrow" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg></a>
+          <a class="ks-btn-primary ks-btn-sm" href="https://spaceiax.com" target="_blank" rel="noopener">
+            <span data-i18n="synPaykitCta">了解星汇多链收银</span>
+            <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+          </a>
+          <a class="ks-btn-ghost ks-btn-sm" href="https://sports.kitspry.com" target="_blank" rel="noopener">
+            <span data-i18n="synSportsCta">了解天问体育 AI</span>
+            <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+          </a>
         </div>
       </section>
     </div>
@@ -533,7 +1129,7 @@
       <div class="ks-footer-grid">
         <div>
           <div class="ks-footer-brand">
-            <img src="/website/logo.svg?v=20261204f" width="36" height="36" alt="KeenChat">
+            <img src="/website/logo.png?v=20261226c" width="36" height="36" alt="KeenChat">
             <span>KeenChat</span>
           </div>
           <p class="ks-footer-tagline" data-ks-shell="footerTagline">专注商业级 AI 客服系统的云端托管开通、客户服务器私有化部署与品牌白标合作，提供全年版本升级与 7×24 运维保障。</p>
@@ -563,7 +1159,7 @@
           <div>
             <button type="button" class="ks-btn-primary ks-btn-sm" data-open="support">
               <span data-ks-shell="footerSalesBtn">打开在线商务咨询</span>
-              <svg class="ks-icon ks-icon-arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg>
+              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
             </button>
           </div>
           <div class="ks-footer-hours" data-ks-shell="footerHours">响应时效: 10:00 - 22:00 (UTC+8) · 在线咨询由 KeenChat AI 客服实时驱动</div>
@@ -586,165 +1182,580 @@
       if (!window.TongyuSiteLang) return;
       var PORTAL_COPY = {
         en: {
-          docTitle: 'KeenChat AI Support · Workspace Portal',
+          docTitle: 'KeenChat AI Live Support · Unlimited Seats & Global AI Inbox',
           promoBadge: 'Year-End · Dec 31',
           promoText: '7-day full-feature free trial for new & existing merchants · Cloud $29/mo · $299/yr · Self-hosted $1,499/yr',
           promoCta: 'Start Free Trial',
           annDismiss: 'Got it',
           skip: 'Skip to content',
-          badge: 'Online Service Ready',
-          heading: 'Select <span class="ks-text-gradient">Workspace Destination</span>',
-          sub: 'Explore full product details and pricing on KitSpry.com, or jump directly to your workspace below.',
+          heroEyebrow: 'KEENCHAT AI · 7-DAY FREE TRIAL · UNLIMITED SEATS',
+          heading: 'Flat-rate unlimited seats — let <span class="ks-text-gradient">AI & human agents</span> support global visitors together.',
+          sub: 'Stop paying per agent seat. Embed a Shadow-DOM web chat widget in one line, install the official WordPress plugin (v1.1.1), and reply from desktop, mobile, or 2-way auto-translated Telegram topics.',
+          heroPrimaryCta: 'Open Agent Workbench',
+          visitorCta: 'Try Live Visitor Chat',
+          visitorPrefill: 'Hello, I am testing the KeenChat visitor AI reception and human handoff flow.',
+          stat1Val: 'Unlimited',
+          stat1Lbl: 'Flat-rate agent seats',
+          stat2Val: '7 Days',
+          stat2Lbl: 'Self-serve cloud free trial',
+          stat3Val: '6 Langs',
+          stat3Lbl: 'UI & AI translation copilot',
+          snippetTitle: 'Embed on any website or web app with a single line',
+          snippetCta: 'Docs',
+          wsEyebrow: 'WORKSPACE DESTINATIONS',
+          wsHeading: 'Jump straight into your workspace',
+          wsSub: 'One business account syncs live threads, knowledge base, and alerts across Web, desktop/mobile apps, and OpenAPI.',
           agentTag: 'Agent Console',
           agentTitle: 'Agent Reception Workbench',
-          agentDesc: 'Live chat inbox for support agents: handle visitor threads, AI handoffs, and real-time translation.',
-          agentCta: 'Open Console',
+          agentDesc: 'Live omnichannel inbox for support agents & supervisors: handle visitor threads, inspect AI answers, and draft translated replies in 1 click.',
+          agentCta: 'Open Agent Console',
           downloadTag: 'Client Apps',
-          downloadTitle: 'Android & Desktop Downloads',
-          downloadDesc: 'Download signed Android agent APK, WordPress plugin, or install mobile/desktop PWA with instant push alerts.',
+          downloadTitle: 'Desktop, Mobile Apps & WP Plugin',
+          downloadDesc: 'Get Windows/macOS desktop consoles, signed Android agent APK, iPhone web app, and the official WordPress plugin.',
           downloadCta: 'Go to Downloads',
           docsTag: 'Developer Docs',
           docsTitle: 'Web SDK & OpenAPI Docs',
-          docsDesc: 'Integration reference for Web widget snippet, mobile WebView, visitor SSO, and webhooks.',
-          docsCta: 'Read Docs',
-          visitorTitle: 'Want to test live AI reception & Telegram handoff as a visitor?',
-          visitorDesc: 'Click the button to launch the live visitor chat widget right on this page.',
-          visitorCta: 'Launch Visitor Chat Demo',
-          visitorPrefill: 'Hello, I am testing the KeenChat visitor AI reception and human handoff flow.'
+          docsDesc: 'Integration guide for 1-line Web widget, mobile WebView params, signed member identity verification, and webhooks.',
+          docsCta: 'Read API Docs',
+          featEyebrow: 'CORE CAPABILITIES',
+          featHeading: 'Built for global storefronts and cross-border support teams',
+          featSub: 'Go live on managed cloud in 5 minutes, or deploy the encrypted container onto your own Linux VPS for 100% data ownership.',
+          feat1Title: '2-Way Telegram Topic Sync + Auto-Translation',
+          feat1Desc: 'Every visitor thread maps to a dedicated Telegram topic with incoming foreign messages translated automatically. Reply right inside Telegram while on the go.',
+          feat1Chip1: 'Per-Visitor Topics',
+          feat1Chip2: 'Auto-Translated Alerts',
+          feat1Chip3: 'Instant 2-Way Replies',
+          feat2Title: 'FAQ Knowledge Base & Agent AI Reply Copilot',
+          feat2Desc: 'Maintain FAQs, quick menus, and offline rules centrally; escalate complex chats to humans and draft polished multilingual replies with AI.',
+          feat2Chip1: 'Instant FAQ Answers',
+          feat2Chip2: '6-Language AI Drafting',
+          feat3Title: 'Shadow-DOM Widget & Signed Member Identity',
+          feat3Desc: 'Zero CSS collision with your storefront. Streams text, images, voice clips, and read receipts over WebSocket with signed user SSO.',
+          feat3Chip1: 'Zero Style Conflict',
+          feat3Chip2: 'Media, Voice & Read Receipts',
+          feat4Title: 'Private Container Deployment (100% Self-Hosted Data)',
+          feat4Desc: 'Deploy the full server and database onto your own AWS, GCP, or Linux VPS via encrypted containers with custom domain white-labeling and annual updates.',
+          feat4Chip1: 'Your Own Linux VPS',
+          feat4Chip2: 'Custom Domain White-Label',
+          feat4Chip3: '100% Data Ownership',
+          priceEyebrow: 'TRANSPARENT PRICING',
+          priceHeading: 'Fixed pricing with unlimited seats & 7-day free trial',
+          priceSub: 'Whether your team has 3 or 30 agents, every plan includes unlimited seats with no per-agent surcharges.',
+          plan1Tag: 'Flexible Monthly',
+          plan1Name: 'Cloud Monthly',
+          plan1Unit: '/ month',
+          plan1Desc: 'Ideal for new storefronts validating live AI reception and conversion workflows.',
+          plan1F1: 'Unlimited support agent seats',
+          plan1F2: 'Includes 7-day free cloud trial',
+          plan1F3: 'Web widget, WP plugin & Telegram sync',
+          plan1Cta: 'Start 7-Day Free Trial',
+          plan2Tag: 'Most Popular · $24.9/mo equiv.',
+          plan2Name: 'Cloud Annual',
+          plan2Unit: '/ year',
+          plan2Desc: 'Zero server maintenance — full multilingual AI workbench and mobile push notifications ready out of the box.',
+          plan2F1: 'Unlimited seats + 6-lang UI & AI copilot',
+          plan2F2: 'FAQ knowledge base, menus & auto-replies',
+          plan2F3: 'Desktop, Android & iOS real-time alerts',
+          plan2Cta: 'Activate Cloud Annual',
+          plan3Tag: '100% Data on Your Own Host',
+          plan3Name: 'Private Server Container',
+          plan3Unit: '/ year',
+          plan3Desc: 'Encrypted container deployed to your Linux VPS with custom domain white-label and full-year version updates.',
+          plan3F1: 'Delivered to your AWS / GCP / Linux VPS',
+          plan3F2: 'Custom domain & brand white-label',
+          plan3F3: 'Full-year updates & integration support',
+          plan3Cta: 'Inquire Private Deployment',
+          plan3Prefill: 'Hello, I would like to inquire about KeenChat Private Server Container Deployment ($1,499/yr).',
+          wpBadge: 'Free Official Plugin v1.1.1 · 13 KB',
+          wpTitle: 'Official WordPress / WooCommerce Live Chat Plugin',
+          wpDesc: 'Zero PHP polling overhead — connects directly via WebSocket without slowing down your WordPress database.',
+          wpDownloadCta: 'Download Free Plugin (.zip)',
+          wpSuiteCta: 'Full Overview on KitSpry',
+          synBadge: 'KitSpry Merchant Ecosystem',
+          synTitle: 'Multi-Chain Checkout & Sports Analytics Synergy',
+          synDesc: 'PayKit 8-chain non-custodial USDT/USDC checkout (1% first-month fee for new merchants) · Tianwen Sports AI terminal (daily free match insights).',
+          synPaykitCta: 'Explore PayKit Checkout',
+          synSportsCta: 'Explore Tianwen Sports AI'
         },
         zh: {
-          docTitle: 'KeenChat AI 客服 · 工作台入口',
+          docTitle: 'KeenChat AI 客服 · 无限坐席全球智能客服系统',
           promoBadge: '年末活动 · 至12月31日',
           promoText: '新老商家同享 7 天全功能免费试用 · 云托管 $29/月 · $299/年 · 私有部署 $1,499/年',
           promoCta: '立即免费试用',
           annDismiss: '我知道了',
           skip: '跳转到正文',
-          heading: '请选择你要进入的<span class="ks-text-gradient">具体工作端</span>',
-          sub: '产品功能详情与商业版订阅报价请访问 KitSpry 总官网，本页提供各工作端快捷直达入口。',
+          heroEyebrow: 'KEENCHAT AI · 7 天免费试用 · 不限坐席',
+          heading: '固定价格无限坐席，让 <span class="ks-text-gradient">AI 与人工客服</span> 协同接待全球访客。',
+          sub: '告别按客服人头叠加计费。支持一行代码嵌入网页悬浮窗、WordPress 官方插件（v1.1.1）、桌面与手机坐席工作台；外语访客消息自动译为中文同步至 Telegram 话题，坐席随时双向回复。',
+          heroPrimaryCta: '进入坐席接待工作台',
+          visitorCta: '唤起访客对话窗体验',
+          visitorPrefill: '你好，我正在测试 KeenChat 访客端 AI 自动接待与转人工流程。',
+          stat1Val: '不限',
+          stat1Lbl: '固定价格无限坐席',
+          stat2Val: '7 天',
+          stat2Lbl: '云托管自助免费试用',
+          stat3Val: '6 语种',
+          stat3Lbl: '界面与 AI 辅助翻译',
+          snippetTitle: '一行代码挂载至任意独立站或 Web 应用',
+          snippetCta: '接入指南',
+          wsEyebrow: 'WORKSPACE DESTINATIONS',
+          wsHeading: '按你的角色直达对应工作端',
+          wsSub: '同一套企业账号在网页工作台、桌面/手机客户端与开放接口之间实时同步会话与知识库。',
           agentTag: '客服坐席端',
           agentTitle: '进入坐席接待工作台',
-          agentDesc: '一线客服登录入口：实时处理访客咨询、查看 AI 知识库应答记录、6 语种界面与坐席 AI 一键辅助翻译/拟稿及人工接管。',
-          agentCta: '进入工作台',
-          downloadTag: 'App 客户端',
-          downloadTitle: 'Web / PWA 工作台与 Android 客户端下载',
-          downloadDesc: '下载 Android 坐席端签名安装包（APK）、WordPress 插件或安装桌面/手机 PWA 端，随时接收新消息推送。',
-          downloadCta: '前往下载页',
+          agentDesc: '一线客服与主管登录入口：实时处理多渠道访客咨询、查看 AI 知识库应答记录、调用坐席 AI 一键翻译拟稿与人工接管。',
+          agentCta: '进入坐席工作台',
+          downloadTag: '多端客户端',
+          downloadTitle: '桌面、手机客户端与 WP 插件下载',
+          downloadDesc: '获取 Windows / macOS 桌面工作台、Android 坐席签名安装包（APK）、iPhone 主屏应用及 WordPress 官方插件。',
+          downloadCta: '前往客户端下载页',
           docsTag: '技术接入端',
           docsTitle: '开放接口与嵌入文档',
-          docsDesc: '查看一行代码挂载 Web 访客组件、App H5 内嵌参数、已登录用户身份签名与 Webhook 回调说明。',
+          docsDesc: '查看一行代码挂载 Web 访客挂件、App H5 内嵌参数、已登录会员身份签名校验与 Webhook 事件回调说明。',
           docsCta: '查看接口文档',
-          visitorTitle: '想以「网站访客身份」直接体验 AI 即时应答与人工转接？',
-          visitorDesc: '点击右侧按钮即可唤起真实运行中的 KeenChat 访客聊天窗口。',
-          visitorCta: '唤起访客对话窗体验',
-          visitorPrefill: '你好，我正在测试 KeenChat 访客端 AI 自动接待与转人工流程。'
+          featEyebrow: 'CORE CAPABILITIES',
+          featHeading: '为出海独立站与跨境团队打造的 AI 客服底座',
+          featSub: '云端 5 分钟即可开通接待，也支持整套加密容器部署至自有服务器，数据完全隔离。',
+          feat1Title: 'Telegram 话题双向同步 + 外语自动翻译',
+          feat1Desc: '每位网站访客自动对应独立 Telegram 话题，外语留言自动翻译成中文推送提醒；外出不在电脑前时，直接在 Telegram 话题中回复即可实时同步回网站访客。',
+          feat1Chip1: '独立访客话题',
+          feat1Chip2: '来信自动译中文',
+          feat1Chip3: '手机随时双向秒回',
+          feat2Title: 'FAQ 知识库与坐席 AI 辅助拟稿',
+          feat2Desc: '后台集中维护常见问答、快捷菜单与离线兜底规则；复杂咨询一键转人工，坐席可调用 AI 快速生成外语回复草稿并确认发送。',
+          feat2Chip1: '知识库自动应答',
+          feat2Chip2: '6 语种润色拟稿',
+          feat3Title: 'Shadow-DOM 挂件与会员身份识别',
+          feat3Desc: '挂件样式完全隔离不污染宿主站点，通过 WebSocket 长连接实时收发图片、语音与消息已读回执，支持传入已登录会员签名。',
+          feat3Chip1: '样式零冲突',
+          feat3Chip2: '图文语音与已读回执',
+          feat4Title: '独立服务器私有容器部署（数据 100% 自持）',
+          feat4Desc: '除免运维云托管即开即用外，支持将完整服务端与数据库通过加密容器交付至您自有的 Linux 云主机（AWS、GCP 或独立 VPS），绑定自有域名并享受全年版本升级。',
+          feat4Chip1: '自有 Linux 主机',
+          feat4Chip2: '独立域名白标',
+          feat4Chip3: '聊天数据完全自持',
+          priceEyebrow: 'TRANSPARENT PRICING',
+          priceHeading: '固定价格无限坐席，含 7 天免费试用',
+          priceSub: '无论团队有 3 名还是 30 名客服，全部档位均不按坐席人数加价，支持稳定币与全球主流支付方式。',
+          plan1Tag: '按月灵活体验',
+          plan1Name: '云托管月付版',
+          plan1Unit: '/ 月',
+          plan1Desc: '适合新上线独立站与跨境小团队快速验证客服转化流程。',
+          plan1F1: '不限客服坐席账号数',
+          plan1F2: '含 7 天云托管免费试用',
+          plan1F3: '网页挂件、WP 插件与 Telegram 同步',
+          plan1Cta: '开启 7 天免费试用',
+          plan2Tag: '主力推荐 · 折合 $24.9/月',
+          plan2Name: '云托管年付版',
+          plan2Unit: '/ 年',
+          plan2Desc: '免服务器运维，全套多语 AI 客服工作台与多端推送开箱即用。',
+          plan2F1: '无限坐席 + 6 语种界面与 AI 辅助拟稿',
+          plan2F2: 'FAQ 知识库、快捷菜单与自动回复',
+          plan2F3: '桌面端、Android 与 iOS 多端实时提醒',
+          plan2Cta: '立即开通云托管',
+          plan3Tag: '数据 100% 留存自有主机',
+          plan3Name: '独立服务器私有部署',
+          plan3Unit: '/ 年',
+          plan3Desc: '加密容器部署至客户自有 Linux VPS，独立域名白标与全年升级支持。',
+          plan3F1: '完整容器交付至自有 AWS / GCP / VPS',
+          plan3F2: '绑定自有业务域名与品牌标识',
+          plan3F3: '包含全年版本迭代与技术联调保障',
+          plan3Cta: '咨询私有化部署',
+          plan3Prefill: '你好，我想咨询 KeenChat 独立服务器私有容器部署（$1,499/年）。',
+          wpBadge: '免费官方插件 v1.1.1 · 13 KB',
+          wpTitle: 'WordPress / WooCommerce 官方客服插件',
+          wpDesc: '零 PHP 轮询负担，通过独立 WebSocket 直连集群，不拖慢您的 WordPress 数据库；上传启用填入公钥即可上线。',
+          wpDownloadCta: '下载免费插件 (.zip)',
+          wpSuiteCta: '查看总官网完整方案',
+          synBadge: 'KitSpry 商家生态协同方案',
+          synTitle: '跨境多链收银与赛事数据分析协同方案',
+          synDesc: '星汇 PayKit 8 链 USDT/USDC 非托管收银（新商户首月通道费低至 1%）· 天问体育 AI 数据终端（每日公开限免与量化赛事分析）',
+          synPaykitCta: '了解星汇多链收银',
+          synSportsCta: '了解天问体育 AI'
         },
         es: {
-          docTitle: 'KeenChat AI · Portal de Espacios de Trabajo',
+          docTitle: 'KeenChat AI · Soporte Inteligente con Agentes Ilimitados',
           promoBadge: 'Fin de Año · 31 Dic',
-          promoText: '7 días de prueba gratis con todas las funciones para todos · Cloud $29/mes · $299/año · Privado $1,499/año',
+          promoText: '7 días de prueba gratis con todas las funciones · Cloud $29/mes · $299/año · Privado $1,499/año',
           promoCta: 'Probar 7 días gratis',
           annDismiss: 'Entendido',
           skip: 'Ir al contenido',
-          badge: 'Servicio en Línea Listo',
-          heading: 'Selecciona tu <span class="ks-text-gradient">Espacio de Trabajo</span>',
-          sub: 'Consulta funciones y precios en KitSpry.com, o accede directamente a cada herramienta abajo.',
+          heroEyebrow: 'KEENCHAT AI · PRUEBA GRATIS 7 DÍAS · AGENTES ILIMITADOS',
+          heading: 'Tarifa fija con agentes ilimitados: <span class="ks-text-gradient">IA y equipo humano</span> atendiendo clientes globales.',
+          sub: 'Olvídate de pagar por cada agente. Inserta el widget web en una línea, usa el plugin oficial de WordPress (v1.1.1) y responde desde escritorio, móvil o temas de Telegram con traducción automática.',
+          heroPrimaryCta: 'Abrir Consola de Agentes',
+          visitorCta: 'Probar Chat de Visitante',
+          visitorPrefill: 'Hola, estoy probando la atención automática con IA y el pase a agente de KeenChat.',
+          stat1Val: 'Ilimitados',
+          stat1Lbl: 'Agentes a precio fijo',
+          stat2Val: '7 Días',
+          stat2Lbl: 'Prueba gratis en la nube',
+          stat3Val: '6 Idiomas',
+          stat3Lbl: 'Interfaz y copiloto IA',
+          snippetTitle: 'Integra en cualquier tienda o web con una sola línea',
+          snippetCta: 'Guía',
+          wsEyebrow: 'ESPACIOS DE TRABAJO',
+          wsHeading: 'Accede directamente a tu herramienta',
+          wsSub: 'Una sola cuenta sincroniza conversaciones, base de conocimiento y alertas en Web, apps y API.',
           agentTag: 'Consola de Agentes',
           agentTitle: 'Mesa de Atención en Vivo',
-          agentDesc: 'Bandeja en tiempo real para agentes: gestiona chats de visitantes, respuestas IA y traducción automática.',
-          agentCta: 'Abrir Consola',
+          agentDesc: 'Bandeja omnicanal para agentes y supervisores: atiende chats, revisa respuestas IA y redacta traducciones en un clic.',
+          agentCta: 'Entrar a la Consola',
           downloadTag: 'Aplicaciones',
-          downloadTitle: 'Descargas Android y Escritorio',
-          downloadDesc: 'Descarga el APK firmado de Android, plugin WordPress o instala la PWA de escritorio/móvil con alertas push.',
+          downloadTitle: 'Apps de Escritorio, Móvil y Plugin WP',
+          downloadDesc: 'Descarga clientes para Windows/macOS, APK firmado para Android, app iPhone y plugin oficial para WordPress.',
           downloadCta: 'Ir a Descargas',
           docsTag: 'Desarrolladores',
-          docsTitle: 'SDK Web y Documentación API',
-          docsDesc: 'Guía de integración para widget web en una línea, WebView móvil, SSO de visitantes y webhooks.',
+          docsTitle: 'SDK Web y Documentación OpenAPI',
+          docsDesc: 'Referencia para widget en una línea, parámetros WebView, firma de identidad de usuarios y webhooks.',
           docsCta: 'Ver Documentación',
-          visitorTitle: '¿Quieres probar la atención IA en vivo y el pase a humano como visitante?',
-          visitorDesc: 'Haz clic en el botón para abrir el widget de chat en vivo de KeenChat en esta página.',
-          visitorCta: 'Probar Chat de Visitante',
-          visitorPrefill: 'Hola, estoy probando la atención automática con IA y el pase a agente de KeenChat.'
+          featEyebrow: 'CAPACIDADES CLAVE',
+          featHeading: 'Infraestructura de soporte IA para comercio internacional',
+          featSub: 'Activa en la nube en 5 minutos o despliega el contenedor cifrado en tu propio VPS Linux.',
+          feat1Title: 'Sincronización Bidireccional con Telegram + Traducción',
+          feat1Desc: 'Cada visitante crea un tema propio en Telegram con traducción automática. Responde directamente desde Telegram estés donde estés.',
+          feat1Chip1: 'Temas por Visitante',
+          feat1Chip2: 'Traducción Automática',
+          feat1Chip3: 'Respuesta Móvil al Instante',
+          feat2Title: 'Base FAQ y Copiloto IA para Agentes',
+          feat2Desc: 'Gestiona preguntas frecuentes, menús rápidos y respuestas fuera de horario; pasa a humano y genera borradores multilingües con IA.',
+          feat2Chip1: 'Respuestas FAQ al Instante',
+          feat2Chip2: 'Borradores IA en 6 Idiomas',
+          feat3Title: 'Widget Shadow-DOM e Identidad Firmada',
+          feat3Desc: 'Aislamiento total de estilos sin afectar tu web, con envío de imágenes, voz y confirmación de lectura vía WebSocket.',
+          feat3Chip1: 'Cero Conflicto CSS',
+          feat3Chip2: 'Multimedia, Voz y Lectura',
+          feat4Title: 'Despliegue Privado en tu Servidor (100% Datos Propios)',
+          feat4Desc: 'Entrega en contenedor cifrado sobre tu propio VPS Linux (AWS, GCP o dedicado) con dominio propio y actualizaciones todo el año.',
+          feat4Chip1: 'Tu Propio VPS Linux',
+          feat4Chip2: 'Marca Blanca con tu Dominio',
+          feat4Chip3: 'Datos 100% en tu Base',
+          priceEyebrow: 'PRECIOS TRANSPARENTES',
+          priceHeading: 'Precio fijo sin límite de agentes y 7 días gratis',
+          priceSub: 'Tengas 3 o 30 agentes, ningún plan cobra recargos por asiento.',
+          plan1Tag: 'Mensual Flexible',
+          plan1Name: 'Cloud Mensual',
+          plan1Unit: '/ mes',
+          plan1Desc: 'Ideal para tiendas nuevas que validan su flujo de conversión y soporte.',
+          plan1F1: 'Agentes de soporte ilimitados',
+          plan1F2: 'Incluye 7 días de prueba gratis',
+          plan1F3: 'Widget web, plugin WP y Telegram',
+          plan1Cta: 'Iniciar Prueba de 7 Días',
+          plan2Tag: 'Recomendado · equiv. $24.9/mes',
+          plan2Name: 'Cloud Anual',
+          plan2Unit: '/ año',
+          plan2Desc: 'Sin mantenimiento de servidores: consola IA multilingüe y alertas push listas al instante.',
+          plan2F1: 'Agentes ilimitados + UI 6 idiomas y copiloto IA',
+          plan2F2: 'Base FAQ, menús rápidos y auto-respuestas',
+          plan2F3: 'Alertas en escritorio, Android e iOS',
+          plan2Cta: 'Activar Cloud Anual',
+          plan3Tag: 'Datos 100% en tu Servidor',
+          plan3Name: 'Contenedor Privado en VPS',
+          plan3Unit: '/ año',
+          plan3Desc: 'Contenedor cifrado en tu VPS Linux con dominio propio y actualizaciones anuales incluidas.',
+          plan3F1: 'Despliegue en tu AWS / GCP / VPS',
+          plan3F2: 'Dominio propio y marca blanca',
+          plan3F3: 'Actualizaciones y soporte anual',
+          plan3Cta: 'Consultar Despliegue Privado',
+          plan3Prefill: 'Hola, deseo información sobre el despliegue privado en servidor de KeenChat ($1,499/año).',
+          wpBadge: 'Plugin Oficial Gratis v1.1.1 · 13 KB',
+          wpTitle: 'Plugin Oficial para WordPress / WooCommerce',
+          wpDesc: 'Cero carga de sondeo PHP: conexión WebSocket directa que no ralentiza tu base de datos WordPress.',
+          wpDownloadCta: 'Descargar Plugin Gratis (.zip)',
+          wpSuiteCta: 'Ver Detalles en KitSpry',
+          synBadge: 'Ecosistema Comercial KitSpry',
+          synTitle: 'Pasarela Multicadena y Analítica Deportiva IA',
+          synDesc: 'PayKit cobros USDT/USDC en 8 redes (1% el primer mes) · Tianwen Sports IA (análisis cuantitativo diario).',
+          synPaykitCta: 'Conocer PayKit',
+          synSportsCta: 'Conocer Tianwen Sports IA'
         },
         ja: {
-          docTitle: 'KeenChat AI サポート · ワークスペース入口',
+          docTitle: 'KeenChat AI サポート · 席数無制限のグローバル AI 接客基盤',
           promoBadge: '年末キャンペーン · 12/31まで',
-          promoText: '新規・既存事業者ともに7日間全機能無料トライアル · クラウド $29/月・$299/年 · 専有 $1,499/年',
+          promoText: '新規・既存ともに7日間全機能無料体験 · クラウド $29/月・$299/年 · 専有構築 $1,499/年',
           promoCta: '7日間無料で試す',
           annDismiss: '閉じる',
           skip: '本文へスキップ',
-          badge: 'オンライン稼働中',
-          heading: '利用する<span class="ks-text-gradient">ワークスペースを選択</span>',
-          sub: '詳細な機能紹介・料金は KitSpry 公式サイトをご覧ください。以下から各画面へ直接移動できます。',
-          agentTag: 'オペレーター画面',
-          agentTitle: '対応ワークベンチを開く',
-          agentDesc: 'リアルタイムの訪問者対応、AI ナレッジ応答履歴の確認、多言語自動翻訳、有人引き継ぎを一元管理。',
-          agentCta: '管理画面へ',
-          downloadTag: 'クライアントアプリ',
-          downloadTitle: 'Android・デスクトップ版ダウンロード',
-          downloadDesc: '署名済み Android APK や WordPress プラグイン、デスクトップ / モバイル PWA を導入して通知を受信。',
-          downloadCta: 'ダウンロードへ',
-          docsTag: '開発者ドキュメント',
-          docsTitle: 'Web SDK・OpenAPI 仕様',
-          docsDesc: '1 行スクリプトでの Web ウィジェット埋め込み、WebView 連携、SSO 署名、Webhook 仕様を確認。',
-          docsCta: 'API 文書を見る',
-          visitorTitle: '訪問者として AI 即答と有人引き継ぎを体験してみませんか？',
-          visitorDesc: '右のボタンをクリックすると、このページ上で稼働中の KeenChat ウィジェットが起動します。',
+          heroEyebrow: 'KEENCHAT AI · 7日間無料体験 · オペレーター席数無制限',
+          heading: '固定料金で席数無制限。<span class="ks-text-gradient">AI と有人オペレーター</span>で世界中の顧客に即応。',
+          sub: '席数課金は不要。1行コードのWebウィジェット、公式WordPressプラグイン（v1.1.1）、PC・スマホ対応ワークベンチを備え、外国語メッセージは自動翻訳してTelegramトピックから双方向返信できます。',
+          heroPrimaryCta: '接客ワークベンチを開く',
           visitorCta: '訪問者チャットを体験',
-          visitorPrefill: 'こんにちは。KeenChat の AI 自動応答と有人引き継ぎ機能をテストしています。'
+          visitorPrefill: 'こんにちは。KeenChat の AI 自動応答と有人引き継ぎ機能をテストしています。',
+          stat1Val: '無制限',
+          stat1Lbl: '固定料金で席数追加0円',
+          stat2Val: '7日間',
+          stat2Lbl: 'クラウド無料トライアル',
+          stat3Val: '6言語',
+          stat3Lbl: 'UI表示とAI翻訳下書き',
+          snippetTitle: 'わずか1行のタグで任意のEC・Webサイトに設置',
+          snippetCta: '導入手順',
+          wsEyebrow: 'WORKSPACE DESTINATIONS',
+          wsHeading: '役割に合わせて各ワークスペースへ直行',
+          wsSub: '1つの法人アカウントでWeb管理画面、PC/モバイルアプリ、API連携をリアルタイム同期します。',
+          agentTag: 'オペレーター画面',
+          agentTitle: '有人接客ワークベンチを開く',
+          agentDesc: 'リアルタイムの訪問者チャット対応、AI応答履歴の確認、ワンクリック多言語AI下書き・有人引き継ぎを一元管理。',
+          agentCta: 'ワークベンチへ',
+          downloadTag: 'クライアント導入',
+          downloadTitle: 'PC・スマホアプリ＆WPプラグイン',
+          downloadDesc: 'Windows / macOS 版、署名済み Android APK、iPhone ホームアプリ、WordPress 公式プラグインを入手。',
+          downloadCta: 'ダウンロードページへ',
+          docsTag: '開発者向け仕様',
+          docsTitle: 'Web SDK・OpenAPI ドキュメント',
+          docsDesc: '1行スクリプト設置、アプリ内WebViewパラメータ、ログイン会員署名連携、Webhook仕様を掲載。',
+          docsCta: 'API仕様を見る',
+          featEyebrow: 'CORE CAPABILITIES',
+          featHeading: '越境EC・グローバルチームのための AI カスタマーサポート',
+          featSub: 'クラウドなら5分で稼働開始。自社Linuxサーバーへの暗号化コンテナ専有構築にも対応します。',
+          feat1Title: 'Telegram トピック双方向同期＋自動翻訳',
+          feat1Desc: '訪問者ごとに専用Telegramトピックを自動生成し外国語を自動翻訳して通知。外出先でもTelegramからそのまま返信できます。',
+          feat1Chip1: '訪問者別トピック',
+          feat1Chip2: '外国語を自動翻訳通知',
+          feat1Chip3: 'スマホから即座に双方向返信',
+          feat2Title: 'FAQ ナレッジベース＆AI返信下書き支援',
+          feat2Desc: 'よくある質問・案内メニュー・時間外応答を一元管理。有人切替後もAIが自然な外国語返信案を瞬時に作成します。',
+          feat2Chip1: 'ナレッジ自動即答',
+          feat2Chip2: '6言語AI下書き作成',
+          feat3Title: 'Shadow-DOM ウィジェット＆会員ID署名連携',
+          feat3Desc: '既存サイトのデザインに一切干渉せず、画像・音声メッセージや既読ステータスをWebSocketで高速同期します。',
+          feat3Chip1: 'CSS干渉ゼロ',
+          feat3Chip2: '画像・音声・既読同期',
+          feat4Title: '自社サーバー専有コンテナ構築（データ100%自社保有）',
+          feat4Desc: 'AWS・GCP・独自Linux VPSへ暗号化コンテナで丸ごと導入可能。独自ドメイン運用と年間アップデートを提供します。',
+          feat4Chip1: '自社Linux VPS対応',
+          feat4Chip2: '独自ドメイン運用',
+          feat4Chip3: '履歴データを完全自社管理',
+          priceEyebrow: 'TRANSPARENT PRICING',
+          priceHeading: '全プラン席数無制限・7日間無料トライアル付き',
+          priceSub: 'オペレーターが3名でも30名でも追加の席数課金は一切かかりません。',
+          plan1Tag: '手軽な月額プラン',
+          plan1Name: 'クラウド月額版',
+          plan1Unit: '/ 月',
+          plan1Desc: '新規サイト立ち上げやAI接客フローの短期検証に最適です。',
+          plan1F1: 'オペレーター席数無制限',
+          plan1F2: '7日間無料トライアル付き',
+          plan1F3: 'Webウィジェット・WP・Telegram連携',
+          plan1Cta: '7日間無料体験を始める',
+          plan2Tag: '一番人気 · 月あたり約$24.9',
+          plan2Name: 'クラウド年額版',
+          plan2Unit: '/ 年',
+          plan2Desc: 'サーバー保守不要。多言語AIワークベンチと全端末プッシュ通知をすぐ利用可能。',
+          plan2F1: '席数無制限＋6言語UI＆AI下書き支援',
+          plan2F2: 'FAQナレッジ・案内メニュー・自動応答',
+          plan2F3: 'PC・Android・iOSリアルタイム通知',
+          plan2Cta: 'クラウド年額版を申し込む',
+          plan3Tag: 'データを100%自社サーバーに保管',
+          plan3Name: '専有サーバーコンテナ版',
+          plan3Unit: '/ 年',
+          plan3Desc: 'お客様のLinux VPSへ暗号化コンテナを導入。独自ドメイン白標と年間更新サポート込み。',
+          plan3F1: '自社 AWS / GCP / VPS へコンテナ納品',
+          plan3F2: '独自ドメイン＆自社ブランド表示',
+          plan3F3: '年間バージョン更新＆技術サポート',
+          plan3Cta: '専有構築を相談する',
+          plan3Prefill: 'こんにちは。KeenChat 専有サーバーコンテナ構築（$1,499/年）について相談したいです。',
+          wpBadge: '無料公式プラグイン v1.1.1 · 13 KB',
+          wpTitle: 'WordPress / WooCommerce 公式ライブチャットプラグイン',
+          wpDesc: 'PHPポーリング負荷ゼロ。独立WebSocket直結によりWordPressデータベースを重くしません。',
+          wpDownloadCta: '無料プラグインを入手 (.zip)',
+          wpSuiteCta: '公式サイトで詳細を見る',
+          synBadge: 'KitSpry ビジネス連携ソリューション',
+          synTitle: 'マルチチェーン決済＆スポーツAIデータ分析',
+          synDesc: 'PayKit 8チェーン非カストディアルUSDT/USDC決済（初月手数料1%）・天問スポーツAIデータ端末',
+          synPaykitCta: 'PayKit 決済を見る',
+          synSportsCta: '天問スポーツAIを見る'
         },
         ko: {
-          docTitle: 'KeenChat AI 고객지원 · 워크스페이스 포털',
+          docTitle: 'KeenChat AI 고객지원 · 상담원 수 무제한 글로벌 AI 채팅 솔루션',
           promoBadge: '연말 프로모션 · 12/31까지',
-          promoText: '신규·기존 고객 모두 7일 전체 기능 무료 체험 · 클라우드 $29/월 · $299/년 · 구축형 $1,499/년',
+          promoText: '신규·기존 고객 모두 7일 전체 기능 무료 체험 · 클라우드 $29/월 · $299/년 · 단독 구축 $1,499/년',
           promoCta: '7일 무료 체험',
           annDismiss: '닫기',
           skip: '본문으로 건너뛰기',
-          badge: '온라인 서비스 준비 완료',
-          heading: '이동할 <span class="ks-text-gradient">워크스페이스를 선택하세요</span>',
-          sub: '상세 기능과 요금제는 KitSpry 공식 사이트에서 확인하고, 아래에서 각 업무 화면으로 바로 이동하세요.',
+          heroEyebrow: 'KEENCHAT AI · 7일 무료 체험 · 상담원 좌석 무제한',
+          heading: '고정 요금으로 좌석 무제한, <span class="ks-text-gradient">AI와 상담원</span>이 함께 글로벌 고객을 응대합니다.',
+          sub: '상담원 인원당 추가 요금이 없습니다. 한 줄 웹 위젯, 공식 WordPress 플러그인(v1.1.1), PC·모바일 워크벤치를 지원하며 외국어 문의는 자동 번역되어 Telegram 토픽에서 바로 양방향 답변할 수 있습니다.',
+          heroPrimaryCta: '상담원 워크벤치 열기',
+          visitorCta: '방문자 채팅창 체험하기',
+          visitorPrefill: '안녕하세요. KeenChat 방문자용 AI 자동 응대 및 상담원 전환 기능을 테스트 중입니다.',
+          stat1Val: '무제한',
+          stat1Lbl: '고정 요금 좌석 무제한',
+          stat2Val: '7일',
+          stat2Lbl: '클라우드 셀프 무료 체험',
+          stat3Val: '6개 국어',
+          stat3Lbl: '인터페이스 및 AI 번역 초안',
+          snippetTitle: '단 한 줄의 스크립트로 모든 웹사이트 및 쇼핑몰에 설치',
+          snippetCta: '연동 가이드',
+          wsEyebrow: 'WORKSPACE DESTINATIONS',
+          wsHeading: '업무 역할에 맞는 화면으로 바로 이동',
+          wsSub: '하나의 기업 계정으로 웹 콘솔, 데스크톱·모바일 앱, OpenAPI를 실시간 동기화합니다.',
           agentTag: '상담원 콘솔',
-          agentTitle: '상담원 응대 워크벤치',
-          agentDesc: '실시간 방문자 채팅 처리, AI 지식 베이스 응답 기록 확인, 다국어 자동 번역 및 상담원 전환.',
-          agentCta: '콘솔 열기',
-          downloadTag: '앱 다운로드',
-          downloadTitle: 'Android 및 데스크톱 다운로드',
-          downloadDesc: '서명된 Android APK, WordPress 플러그인 또는 푸시 알림을 지원하는 PWA 앱을 설치하세요.',
+          agentTitle: '상담원 실시간 응대 워크벤치',
+          agentDesc: '실시간 다채널 방문자 상담 처리, AI 지식베이스 응답 내역 확인, 원클릭 다국어 AI 답변 초안 및 상담원 전환.',
+          agentCta: '상담원 콘솔 입장',
+          downloadTag: '클라이언트 앱',
+          downloadTitle: '데스크톱·모바일 앱 및 WP 플러그인',
+          downloadDesc: 'Windows / macOS 데스크톱 앱, 서명된 Android APK, iPhone 홈 앱 및 WordPress 공식 플러그인 다운로드.',
           downloadCta: '다운로드 페이지로',
           docsTag: '개발자 문서',
           docsTitle: 'Web SDK 및 OpenAPI 문서',
-          docsDesc: '한 줄 코드 웹 위젯 삽입, 모바일 WebView 연동, 방문자 SSO 서명 및 Webhook 가이드.',
-          docsCta: '문서 보기',
-          visitorTitle: '방문자 입장에서 AI 즉시 답변과 상담원 연결을 테스트해 보시겠어요?',
-          visitorDesc: '오른쪽 버튼을 클릭하면 이 페이지에서 실제 KeenChat 채팅 창이 열립니다.',
-          visitorCta: '방문자 채팅 체험하기',
-          visitorPrefill: '안녕하세요. KeenChat 방문자용 AI 자동 응대 및 상담원 전환 기능을 테스트 중입니다.'
+          docsDesc: '한 줄 코드 웹 위젯 삽입, 앱 WebView 파라미터, 로그인 회원 서명 인증 및 Webhook 가이드.',
+          docsCta: 'API 문서 보기',
+          featEyebrow: 'CORE CAPABILITIES',
+          featHeading: '글로벌 쇼핑몰과 크로스보더 팀을 위한 AI 고객지원 인프라',
+          featSub: '클라우드에서 5분 만에 시작하거나 자체 Linux 서버에 암호화 컨테이너로 독립 구축할 수 있습니다.',
+          feat1Title: 'Telegram 토픽 양방향 동기화 + 외국어 자동 번역',
+          feat1Desc: '방문자마다 전용 Telegram 토픽이 자동 생성되며 외국어 메시지가 번역되어 알림으로 도착합니다. 외출 중에도 Telegram에서 즉시 답장하세요.',
+          feat1Chip1: '방문자별 독립 토픽',
+          feat1Chip2: '외국어 자동 번역 알림',
+          feat1Chip3: '모바일 실시간 양방향 답장',
+          feat2Title: 'FAQ 지식베이스 및 상담원 AI 초안 작성',
+          feat2Desc: '자주 묻는 질문, 빠른 메뉴, 오프라인 응답을 통합 관리하고 상담원 전환 시 AI로 다국어 답변 초안을 즉시 생성합니다.',
+          feat2Chip1: '지식베이스 자동 응대',
+          feat2Chip2: '6개 국어 AI 초안 작성',
+          feat3Title: 'Shadow-DOM 위젯 및 회원 신원 서명 연동',
+          feat3Desc: '호스트 사이트 스타일과 충돌하지 않으며 WebSocket을 통해 이미지, 음성 및 읽음 확인을 실시간 전송합니다.',
+          feat3Chip1: '스타일 충돌 제로',
+          feat3Chip2: '이미지·음성·읽음 확인',
+          feat4Title: '독립 서버 프라이빗 컨테이너 구축 (데이터 100% 자체 보유)',
+          feat4Desc: '자체 AWS, GCP 또는 Linux VPS에 암호화 컨테이너로 전체 시스템을 배포하고 자체 도메인 화이트라벨과 연간 업데이트를 제공받으세요.',
+          feat4Chip1: '자체 Linux VPS 배포',
+          feat4Chip2: '자체 도메인 화이트라벨',
+          feat4Chip3: '채팅 데이터 100% 자체 보관',
+          priceEyebrow: 'TRANSPARENT PRICING',
+          priceHeading: '좌석 수 제한 없는 고정 요금제 · 7일 무료 체험',
+          priceSub: '상담원이 3명이든 30명이든 인원 추가 비용 없이 모든 좌석을 사용할 수 있습니다.',
+          plan1Tag: '유연한 월간 결제',
+          plan1Name: '클라우드 월간형',
+          plan1Unit: '/ 월',
+          plan1Desc: '신규 쇼핑몰 오픈 및 실시간 AI 상담 전환 흐름 검증에 적합합니다.',
+          plan1F1: '상담원 좌석 수 무제한',
+          plan1F2: '7일 클라우드 무료 체험 포함',
+          plan1F3: '웹 위젯, WP 플러그인 및 Telegram 연동',
+          plan1Cta: '7일 무료 체험 시작',
+          plan2Tag: '추천 플랜 · 월 약 $24.9 수준',
+          plan2Name: '클라우드 연간형',
+          plan2Unit: '/ 년',
+          plan2Desc: '서버 관리 부담 없이 다국어 AI 워크벤치와 모바일 푸시 알림을 즉시 운영합니다.',
+          plan2F1: '무제한 좌석 + 6개 국어 UI 및 AI 코파일럿',
+          plan2F2: 'FAQ 지식베이스, 빠른 메뉴 및 자동 응답',
+          plan2F3: 'PC, Android 및 iOS 실시간 푸시 알림',
+          plan2Cta: '클라우드 연간형 시작하기',
+          plan3Tag: '자체 서버에 데이터 100% 보관',
+          plan3Name: '단독 서버 프라이빗 구축',
+          plan3Unit: '/ 년',
+          plan3Desc: '고객사 Linux VPS에 암호화 컨테이너 배포, 자체 도메인 적용 및 연간 버전 업데이트 지원.',
+          plan3F1: '자체 AWS / GCP / VPS 컨테이너 배포',
+          plan3F2: '자체 도메인 및 브랜드 화이트라벨',
+          plan3F3: '연간 업데이트 및 기술 연동 지원',
+          plan3Cta: '프라이빗 구축 문의',
+          plan3Prefill: '안녕하세요. KeenChat 단독 서버 프라이빗 컨테이너 구축($1,499/년)에 대해 문의드립니다.',
+          wpBadge: '무료 공식 플러그인 v1.1.1 · 13 KB',
+          wpTitle: 'WordPress / WooCommerce 공식 실시간 채팅 플러그인',
+          wpDesc: 'PHP 폴링 부하 없이 독립 WebSocket으로 직결되어 WordPress 데이터베이스 속도를 저하시키지 않습니다.',
+          wpDownloadCta: '무료 플러그인 다운로드 (.zip)',
+          wpSuiteCta: '공식 사이트 전체 소개 보기',
+          synBadge: 'KitSpry 비즈니스 생태계 연동',
+          synTitle: '멀티체인 결제 및 스포츠 데이터 AI 분석 솔루션',
+          synDesc: 'PayKit 8체인 비수탁형 USDT/USDC 결제(신규 가맹점 첫 달 수수료 1%) · 천문 스포츠 AI 데이터 터미널',
+          synPaykitCta: 'PayKit 결제 알아보기',
+          synSportsCta: '천문 스포츠 AI 알아보기'
         },
         pt: {
-          docTitle: 'KeenChat AI · Portal de Trabalho',
+          docTitle: 'KeenChat AI · Atendimento Inteligente com Agentes Ilimitados',
           promoBadge: 'Fim de Ano · 31 Dez',
-          promoText: '7 dias grátis com todos os recursos para todos · Cloud $29/mês · $299/ano · Privado $1,499/ano',
+          promoText: '7 dias grátis com todos os recursos · Cloud $29/mês · $299/ano · Privado $1,499/ano',
           promoCta: 'Testar 7 dias grátis',
           annDismiss: 'Entendi',
           skip: 'Ir para o conteúdo',
-          badge: 'Serviço Online Pronto',
-          heading: 'Selecione seu <span class="ks-text-gradient">Ambiente de Trabalho</span>',
-          sub: 'Veja detalhes e planos no site oficial KitSpry.com ou acesse diretamente cada ferramenta abaixo.',
+          heroEyebrow: 'KEENCHAT AI · 7 DIAS GRÁTIS · AGENTES ILIMITADOS',
+          heading: 'Preço fixo e agentes ilimitados: <span class="ks-text-gradient">IA e equipe humana</span> atendendo visitantes globais.',
+          sub: 'Chega de pagar por atendente. Instale o widget web em uma linha, use o plugin oficial para WordPress (v1.1.1) e responda pelo PC, celular ou tópicos do Telegram com tradução automática.',
+          heroPrimaryCta: 'Abrir Bancada de Atendimento',
+          visitorCta: 'Testar Chat de Visitante',
+          visitorPrefill: 'Olá, estou testando o atendimento automático com IA e transferência humana da KeenChat.',
+          stat1Val: 'Ilimitados',
+          stat1Lbl: 'Agentes a preço fixo',
+          stat2Val: '7 Dias',
+          stat2Lbl: 'Teste grátis na nuvem',
+          stat3Val: '6 Idiomas',
+          stat3Lbl: 'Interface e copiloto IA',
+          snippetTitle: 'Instale em qualquer loja ou aplicação web com uma única linha',
+          snippetCta: 'Guia',
+          wsEyebrow: 'AMBIENTES DE TRABALHO',
+          wsHeading: 'Acesse diretamente o ambiente do seu perfil',
+          wsSub: 'Uma única conta empresarial sincroniza conversas, base de conhecimento e alertas na Web, apps e API.',
           agentTag: 'Console de Agentes',
-          agentTitle: 'Bancada de Atendimento',
-          agentDesc: 'Caixa de entrada em tempo real para agentes: chats de visitantes, base IA e tradução automática.',
-          agentCta: 'Abrir Console',
+          agentTitle: 'Bancada de Atendimento ao Vivo',
+          agentDesc: 'Caixa omnicanal para agentes e supervisores: atenda visitantes, revise respostas da IA e gere traduções em um clique.',
+          agentCta: 'Entrar na Bancada',
           downloadTag: 'Aplicativos',
-          downloadTitle: 'Downloads Android e Desktop',
-          downloadDesc: 'Baixe o APK assinado para Android, plugin WordPress ou instale o PWA com alertas push.',
+          downloadTitle: 'Apps Desktop, Mobile e Plugin WP',
+          downloadDesc: 'Baixe clientes para Windows/macOS, APK assinado para Android, web app iPhone e o plugin oficial para WordPress.',
           downloadCta: 'Ir para Downloads',
           docsTag: 'Desenvolvedores',
-          docsTitle: 'Web SDK e Documentação API',
-          docsDesc: 'Referência de integração para widget web em uma linha, WebView mobile, SSO de visitantes e webhooks.',
+          docsTitle: 'SDK Web e Documentação OpenAPI',
+          docsDesc: 'Guia para widget em uma linha, parâmetros WebView, assinatura de identidade de clientes logados e webhooks.',
           docsCta: 'Ver Documentação',
-          visitorTitle: 'Quer testar o atendimento IA ao vivo e a transferência humana como visitante?',
-          visitorDesc: 'Clique no botão para abrir o widget de chat ao vivo da KeenChat nesta página.',
-          visitorCta: 'Testar Chat de Visitante',
-          visitorPrefill: 'Olá, estou testando o atendimento automático com IA e transferência humana da KeenChat.'
+          featEyebrow: 'RECURSOS PRINCIPAIS',
+          featHeading: 'Base de atendimento com IA para e-commerce global',
+          featSub: 'Comece na nuvem em 5 minutos ou implante o contêiner criptografado em seu próprio VPS Linux.',
+          feat1Title: 'Sincronização Bidirecional com Telegram + Tradução',
+          feat1Desc: 'Cada visitante gera um tópico exclusivo no Telegram com tradução automática. Responda direto pelo Telegram de qualquer lugar.',
+          feat1Chip1: 'Tópicos por Visitante',
+          feat1Chip2: 'Tradução Automática',
+          feat1Chip3: 'Resposta Móvel Imediata',
+          feat2Title: 'Base FAQ e Copiloto IA para Atendentes',
+          feat2Desc: 'Centralize perguntas frequentes, menus rápidos e regras offline; transfira para humanos e crie rascunhos multilíngues com IA.',
+          feat2Chip1: 'Respostas FAQ Imediatas',
+          feat2Chip2: 'Rascunhos IA em 6 Idiomas',
+          feat3Title: 'Widget Shadow-DOM e Identidade Assinada',
+          feat3Desc: 'Isolamento total de CSS sem afetar sua loja, enviando imagens, áudio e confirmação de leitura via WebSocket.',
+          feat3Chip1: 'Zero Conflito CSS',
+          feat3Chip2: 'Mídia, Voz e Confirmação',
+          feat4Title: 'Implantação Privada em Servidor Próprio (100% Seus Dados)',
+          feat4Desc: 'Entregue via contêiner criptografado em seu VPS Linux (AWS, GCP ou dedicado) com domínio próprio e atualizações anuais.',
+          feat4Chip1: 'Seu Próprio VPS Linux',
+          feat4Chip2: 'Domínio Próprio White-Label',
+          feat4Chip3: '100% Posse dos Dados',
+          priceEyebrow: 'PREÇOS TRANSPARENTES',
+          priceHeading: 'Preço fixo com agentes ilimitados e 7 dias grátis',
+          priceSub: 'Com 3 ou 30 atendentes, nenhum plano cobra taxa extra por assento.',
+          plan1Tag: 'Mensal Flexível',
+          plan1Name: 'Cloud Mensal',
+          plan1Unit: '/ mês',
+          plan1Desc: 'Ideal para novas lojas validarem atendimento ao vivo e conversão.',
+          plan1F1: 'Assentos de atendentes ilimitados',
+          plan1F2: 'Inclui 7 dias de teste grátis',
+          plan1F3: 'Widget web, plugin WP e Telegram',
+          plan1Cta: 'Iniciar Teste de 7 Dias',
+          plan2Tag: 'Mais Popular · equiv. $24.9/mês',
+          plan2Name: 'Cloud Anual',
+          plan2Unit: '/ ano',
+          plan2Desc: 'Zero manutenção de servidor: bancada IA multilíngue e alertas push prontos para uso.',
+          plan2F1: 'Agentes ilimitados + UI 6 idiomas e copiloto IA',
+          plan2F2: 'Base FAQ, menus rápidos e respostas automáticas',
+          plan2F3: 'Alertas em tempo real no PC, Android e iOS',
+          plan2Cta: 'Ativar Cloud Anual',
+          plan3Tag: 'Dados 100% no Seu Servidor',
+          plan3Name: 'Contêiner Privado em VPS',
+          plan3Unit: '/ ano',
+          plan3Desc: 'Contêiner criptografado no seu VPS Linux com domínio próprio e atualizações durante todo o ano.',
+          plan3F1: 'Entrega em seu AWS / GCP / VPS Linux',
+          plan3F2: 'Domínio próprio e marca white-label',
+          plan3F3: 'Atualizações anuais e suporte técnico',
+          plan3Cta: 'Consultar Implantação Privada',
+          plan3Prefill: 'Olá, gostaria de consultar sobre a implantação privada em servidor da KeenChat ($1,499/ano).',
+          wpBadge: 'Plugin Oficial Grátis v1.1.1 · 13 KB',
+          wpTitle: 'Plugin Oficial para WordPress / WooCommerce',
+          wpDesc: 'Zero sobrecarga de polling PHP: conexão WebSocket direta sem deixar seu banco WordPress lento.',
+          wpDownloadCta: 'Baixar Plugin Grátis (.zip)',
+          wpSuiteCta: 'Ver Visão Completa na KitSpry',
+          synBadge: 'Ecossistema Comercial KitSpry',
+          synTitle: 'Checkout Multicadeia e Análise Esportiva com IA',
+          synDesc: 'PayKit pagamentos USDT/USDC em 8 redes (taxa de 1% no 1º mês) · Terminal Tianwen Sports IA.',
+          synPaykitCta: 'Conhecer PayKit',
+          synSportsCta: 'Conhecer Tianwen Sports IA'
         }
       };
 
@@ -905,7 +1916,10 @@
       <p class="kc-ann-body" id="kcAnnBody"></p>
       <div class="kc-ann-actions">
         <button type="button" class="kc-ann-dismiss" id="kcAnnDismiss">我知道了</button>
-        <a class="kc-ann-cta" id="kcAnnCta" href="/console/?surface=agent"><span id="kcAnnCtaText">立即免费试用</span><svg class="ks-icon ks-icon-arrow" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10h11m-4.5-4.5L15.5 10 11 14.5"/></svg></a>
+        <a class="kc-ann-cta" id="kcAnnCta" href="/console/?surface=agent">
+          <span id="kcAnnCtaText">立即免费试用</span>
+          <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+        </a>
       </div>
     </div>
   </div>
