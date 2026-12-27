@@ -66,57 +66,54 @@ class _StatsPageState extends State<StatsPage> {
     }
   }
 
-  /// 构造数据统计页的磨砂顶栏控制条（海洋青蓝微立体图标 + 周期胶囊 + 刷新按钮）。
+  /// 构造数据概览顶部紧凑控制条，融合实时待接待队列快捷状态、统计周期与刷新按钮。
   Widget _buildStatsHeader(StatsOverview? overview) {
+    final waiting = widget.workbench.receptionWaiting;
+    final openCount = overview?.openConversations ?? widget.workbench.conversations.length;
     return Container(
-      margin: const EdgeInsets.fromLTRB(22, 18, 22, 4),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      margin: const EdgeInsets.fromLTRB(20, 14, 20, 2),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
       decoration: BoxDecoration(
-        color: Colors.white.withAlpha(235),
-        borderRadius: BorderRadius.circular(18),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE2E7FF)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x16635BFF),
-            blurRadius: 24,
-            offset: Offset(0, 8),
+            color: Color(0x0A131B2E),
+            blurRadius: 12,
+            offset: Offset(0, 4),
           ),
         ],
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 14,
-        runSpacing: 12,
+        spacing: 12,
+        runSpacing: 10,
         children: [
-          const Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              KeenChatColorBadge(
-                icon: Icons.insights_outlined,
-                glyph: KeenChatGlyph.stats,
-                palette: KeenChatIconPalettes.analytics,
-                size: 40,
+              _liveQueueBadge(
+                label: '待接待队列',
+                value: '$waiting 位',
+                color: waiting > 0
+                    ? const Color(0xFFEA580C)
+                    : const Color(0xFF059669),
               ),
-              SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '数据统计',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    '了解会话趋势、响应效率与团队接待工作量',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
-                  ),
-                ],
+              _liveQueueBadge(
+                label: '当前进行中',
+                value: '$openCount 条',
+                color: const Color(0xFF635BFF),
               ),
+              if (widget.workbench.unread > 0)
+                _liveQueueBadge(
+                  label: '未读消息',
+                  value: '${widget.workbench.unread} 条',
+                  color: const Color(0xFFE11D48),
+                ),
             ],
           ),
           Row(
@@ -165,6 +162,44 @@ class _StatsPageState extends State<StatsPage> {
                 onPressed: _loading ? null : _load,
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _liveQueueBadge({
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withAlpha(18),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withAlpha(48)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$label ',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
           ),
         ],
       ),

@@ -377,11 +377,6 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _TenantNoticeBell(
-                api: widget.api,
-                onJumpTab: (tab) => setState(() => _activeTab = tab),
-              ),
-              const SizedBox(width: 8),
               KsRefreshIconButton(
                 tooltip: AppLocale.tr('刷新', 'Refresh'),
                 loading: _loading,
@@ -433,14 +428,6 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         icon: Icons.history_rounded,
         glyph: KeenChatGlyph.stats,
         palette: KeenChatIconPalettes.analytics,
-        badge: null,
-        pro: false,
-      ),
-      (
-        label: AppLocale.tr('团队素材', 'Assets'),
-        icon: Icons.bolt_rounded,
-        glyph: KeenChatGlyph.canned,
-        palette: KeenChatIconPalettes.knowledge,
         badge: null,
         pro: false,
       ),
@@ -590,17 +577,12 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                 message: _error!, onDismiss: _load),
                           )
                         : IndexedStack(
-                            index: _activeTab,
+                            index: _activeTab > 3 ? 0 : _activeTab,
                             children: [
                               _usage(),
                               _memberList(),
                               _inboxList(),
                               _auditList(),
-                              SupportAssetsPage(
-                                api: widget.api,
-                                embedded: true,
-                                refreshTick: _assetsRefreshTick,
-                              ),
                             ],
                           ),
               ),
@@ -1431,8 +1413,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               Expanded(
                 child: Text(
                   AppLocale.tr(
-                    'PayKit 收银台订单已生成 · 请完成链上支付',
-                    'PayKit Checkout Ready · Complete On-Chain Payment',
+                    '收银台订单已生成 · 请完成支付开通',
+                    'Checkout Order Ready · Complete Payment',
                   ),
                   style: const TextStyle(
                       fontSize: 13.5, fontWeight: FontWeight.w700),
@@ -1475,7 +1457,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                     mode: LaunchMode.externalApplication,
                   ),
                   icon: const Icon(Icons.north_east_rounded, size: 16),
-                  label: Text(AppLocale.tr('打开 PayKit 收银台', 'Open PayKit Checkout')),
+                  label: Text(AppLocale.tr('前往在线收银台', 'Open Checkout')),
                 ),
               if (url.isNotEmpty)
                 OutlinedButton.icon(
@@ -1875,9 +1857,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 ? FilledButton.icon(
                     onPressed: _creatingCheckoutPlan != null
                         ? null
-                        : () => _createCheckoutOrder(
-                              planKey,
-                              monthsOverride: isAnnualPlan ? 12 : null,
+                        : () => _openPlanACheckoutDrawer(
+                              planKey: planKey,
+                              monthsOverride: isAnnualPlan ? 12 : _billingMonths,
+                              displayPrice: localPayableText,
                             ),
                     icon: isSubmitting
                         ? const SizedBox(
@@ -1889,9 +1872,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                         : const Icon(Icons.bolt_rounded, size: 17),
                     label: Text(
                       isCurrent
-                          ? AppLocale.tr(
-                              '续期当前套餐 (PayKit)', 'Renew Current Plan')
-                          : AppLocale.tr('立即开通推荐方案', 'Subscribe Now'),
+                          ? AppLocale.tr('续期当前套餐', 'Renew Current Plan')
+                          : AppLocale.tr('立即开通年付', 'Subscribe Now'),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   )
@@ -1911,9 +1893,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                     ),
                     onPressed: _creatingCheckoutPlan != null
                         ? null
-                        : () => _createCheckoutOrder(
-                              planKey,
-                              monthsOverride: isAnnualPlan ? 12 : null,
+                        : () => _openPlanACheckoutDrawer(
+                              planKey: planKey,
+                              monthsOverride: isAnnualPlan ? 12 : _billingMonths,
+                              displayPrice: localPayableText,
                             ),
                     icon: isSubmitting
                         ? const SizedBox(
@@ -2029,8 +2012,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     return WorkspaceCard(
       title: AppLocale.tr('订阅与续费账单记录', 'Subscription & Renewal Orders'),
       subtitle: AppLocale.tr(
-        '记录通过 PayKit 收银台发起的最近订单与链上到账状态',
-        'Recent PayKit checkout orders and on-chain settlement status',
+        '记录最近发起的套餐订阅订单与自动到账状态',
+        'Recent subscription checkout orders and settlement status',
       ),
       icon: Icons.receipt_long_rounded,
       padding: orders.isEmpty
@@ -2041,8 +2024,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               icon: Icons.receipt_long_outlined,
               title: AppLocale.tr('暂无订阅账单记录', 'No subscription orders yet'),
               description: AppLocale.tr(
-                '选择上方任意套餐发起 PayKit 支付后，订单将在此实时留档',
-                'Orders appear here once you initiate a PayKit checkout above',
+                '选择上方任意套餐发起在线支付后，订单将在此实时留档',
+                'Orders appear here once you complete a checkout above',
               ),
             )
           : () {
@@ -2185,7 +2168,454 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     );
   }
 
-  /// 调用 `POST checkout/create` 生成 PayKit 收银台订单，并展示内联/弹窗支付链接与刷新按钮。
+  /// 方案 A 右侧滑出式内联收银抽屉：展示套餐确认、三项并列支付方式选择与 3 秒到账保障条。
+  Future<void> _openPlanACheckoutDrawer({
+    required String planKey,
+    required int monthsOverride,
+    required String displayPrice,
+  }) async {
+    String selectedMethod = 'CARD';
+    bool submitting = false;
+    Map<String, dynamic>? createdOrder;
+
+    final planTitle = switch (planKey.toUpperCase()) {
+      'ENTERPRISE' => '独立服务器方案（¥10,868/年）',
+      'GROWTH' => '云端年付方案（¥2,168/年 · 最推荐）',
+      _ => monthsOverride >= 12 ? '云端月付·年缴优惠' : '云端月付方案（¥210/月）',
+    };
+
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: '关闭收银台',
+      barrierColor: Colors.black.withAlpha(88),
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (ctx, _, __) => Align(
+        alignment: Alignment.centerRight,
+        child: Material(
+          color: Colors.transparent,
+          child: StatefulBuilder(
+            builder: (ctx, setDrawerState) {
+              final checkoutUrl =
+                  createdOrder == null ? '' : asString(createdOrder!['checkoutUrl']);
+              final orderNo = createdOrder == null
+                  ? ''
+                  : firstNonEmpty(
+                      asString(createdOrder!['orderNo']),
+                      asString(createdOrder!['mchOrderNo']),
+                    );
+
+              Widget methodCard({
+                required String value,
+                required String label,
+                required IconData icon,
+                required Color accent,
+              }) {
+                final active = selectedMethod == value;
+                return Expanded(
+                  child: InkWell(
+                    onTap: () => setDrawerState(() => selectedMethod = value),
+                    borderRadius: BorderRadius.circular(14),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        color: active ? const Color(0xFFF6F7FF) : Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: active
+                              ? const Color(0xFF635BFF)
+                              : const Color(0xFFE2E7FF),
+                          width: active ? 1.8 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: accent.withAlpha(24),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(icon, size: 18, color: accent),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight:
+                                  active ? FontWeight.w700 : FontWeight.w600,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              return Container(
+                width: MediaQuery.sizeOf(ctx).width > 460
+                    ? 430
+                    : MediaQuery.sizeOf(ctx).width - 20,
+                height: double.infinity,
+                margin: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFE2E7FF)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x28131B2E),
+                      blurRadius: 32,
+                      offset: Offset(-8, 8),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 12, 16),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: Color(0xFFEEF1FF)),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text(
+                            '收银台 · 立即开通',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          const Spacer(),
+                          const Icon(
+                            Icons.verified_user_outlined,
+                            size: 18,
+                            color: Color(0xFF64748B),
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            tooltip: '关闭收银台',
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            icon: const Icon(Icons.close_rounded, size: 20),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(20),
+                        children: [
+                          const Text(
+                            '订单确认',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF334155),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF6F7FF),
+                              borderRadius: BorderRadius.circular(14),
+                              border:
+                                  Border.all(color: const Color(0xFFE2E7FF)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        planTitle,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      displayPrice,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF635BFF),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  monthsOverride >= 12
+                                      ? '按年结算 · 开通即刻生效并支持电子发票'
+                                      : '按月灵活订阅 · 随时升级至年付不限坐席',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          const Text(
+                            '选择支付方式',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF334155),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              methodCard(
+                                value: 'CARD',
+                                label: 'Apple Pay /\nGoogle Pay',
+                                icon: Icons.credit_card_rounded,
+                                accent: const Color(0xFF0F172A),
+                              ),
+                              const SizedBox(width: 10),
+                              methodCard(
+                                value: 'USDT',
+                                label: 'USDT',
+                                icon: Icons.currency_exchange_rounded,
+                                accent: const Color(0xFF059669),
+                              ),
+                              const SizedBox(width: 10),
+                              methodCard(
+                                value: 'USDC',
+                                label: 'USDC',
+                                icon: Icons.monetization_on_outlined,
+                                accent: const Color(0xFF2563EB),
+                              ),
+                            ],
+                          ),
+                          if (createdOrder != null) ...[
+                            const SizedBox(height: 18),
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFAF8FF),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                    color: const Color(0xFFE2E7FF)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '订单已创建 · 单号 $orderNo',
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    '系统已启动每 3 秒自动到账监听，完成支付后套餐将自动生效。',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  if (checkoutUrl.isNotEmpty) ...[
+                                    const SizedBox(height: 10),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: FilledButton.icon(
+                                            onPressed: () => launchUrl(
+                                              Uri.parse(checkoutUrl),
+                                              mode: LaunchMode
+                                                  .externalApplication,
+                                            ),
+                                            icon: const Icon(
+                                                Icons.north_east_rounded,
+                                                size: 16),
+                                            label: const Text('前往完成支付'),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        OutlinedButton(
+                                          onPressed: () async {
+                                            await Clipboard.setData(
+                                              ClipboardData(text: checkoutUrl),
+                                            );
+                                            if (mounted) {
+                                              _notice('已复制支付链接');
+                                            }
+                                          },
+                                          child: const Text('复制'),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: RelayTheme.actionGradient,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x38635BFF),
+                                  blurRadius: 16,
+                                  offset: Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: submitting
+                                  ? null
+                                  : () async {
+                                      setDrawerState(() => submitting = true);
+                                      try {
+                                        final res = await widget.api.adminWrite(
+                                          'POST',
+                                          'checkout/create',
+                                          {
+                                            'plan': planKey,
+                                            'months': monthsOverride,
+                                            'lang': AppLocale.current.value,
+                                            'paymentMethod': selectedMethod,
+                                          },
+                                        );
+                                        if (!mounted) return;
+                                        setState(() => _latestCheckout = res);
+                                        _startCheckoutPolling(
+                                            asString(res['mchOrderNo']));
+                                        unawaited(_load());
+                                        setDrawerState(() {
+                                          createdOrder = res;
+                                          submitting = false;
+                                        });
+                                        final url =
+                                            asString(res['checkoutUrl']);
+                                        if (url.isNotEmpty) {
+                                          unawaited(launchUrl(
+                                            Uri.parse(url),
+                                            mode: LaunchMode.externalApplication,
+                                          ));
+                                        }
+                                      } on ApiException catch (e) {
+                                        setDrawerState(() => submitting = false);
+                                        if (mounted) _notice(e.message);
+                                      }
+                                    },
+                              child: submitting
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : Text(
+                                      '立即支付 $displayPrice',
+                                      style: const TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(12),
+                              border:
+                                  Border.all(color: const Color(0xFFA7F3D0)),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.verified_rounded,
+                                  size: 16,
+                                  color: Color(0xFF059669),
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  '支付后 3 秒自动到账开通 · 支持电子发票',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF047857),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+      transitionBuilder: (ctx, anim, _, child) => SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+        child: child,
+      ),
+    );
+  }
+
+  /// 调用 `POST checkout/create` 生成在线收银台订单并启动自动到账轮询。
   Future<void> _createCheckoutOrder(String planKey,
       {int? monthsOverride}) async {
     setState(() => _creatingCheckoutPlan = planKey);
@@ -2208,7 +2638,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     }
   }
 
-  /// 弹窗展示新建的 PayKit 收银台链接、外链跳转按钮与到账状态刷新按钮。
+  /// 弹窗展示新建的在线收银台链接与复制按钮。
   Future<void> _showCheckoutCreatedDialog(Map<String, dynamic> order) async {
     final url = asString(order['checkoutUrl']);
     final orderNo = firstNonEmpty(
@@ -2220,7 +2650,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(AppLocale.tr('PayKit 收银台已就绪', 'PayKit Checkout Ready')),
+        title: Text(AppLocale.tr('在线收银台已就绪', 'Checkout Ready')),
         content: SizedBox(
           width: 440,
           child: Column(

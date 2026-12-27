@@ -270,9 +270,11 @@ abstract final class KeenChatIconPalettes {
       case 'messages':
       case 'inbox':
         return inbox;
+      case 'tickets':
       case 'groups':
       case 'revenue':
         return groups;
+      case 'visitors':
       case 'overview':
         return overview;
       case 'knowledge':
@@ -309,6 +311,9 @@ abstract final class KeenChatIconPalettes {
       case 'messages':
       case 'inbox':
         return KeenChatGlyph.messages;
+      case 'tickets':
+        return KeenChatGlyph.file;
+      case 'visitors':
       case 'groups':
         return KeenChatGlyph.groups;
       case 'overview':

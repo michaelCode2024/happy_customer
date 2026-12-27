@@ -47,6 +47,8 @@ import 'package:tongyu_agent_console/src/ui/settings_page.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
 import 'package:tongyu_agent_console/src/ui/tenant_admin_page.dart';
 import 'package:tongyu_agent_console/src/ui/stats_page.dart';
+import 'package:tongyu_agent_console/src/ui/tickets_page.dart';
+import 'package:tongyu_agent_console/src/ui/visitors_crm_page.dart';
 import 'package:tongyu_agent_console/src/ui/visitor_sidebar.dart';
 import 'package:tongyu_agent_console/src/ui/conversation_context_panel.dart';
 import 'package:tongyu_agent_console/src/util/attachment_picker.dart';
@@ -59,12 +61,14 @@ import 'package:tongyu_agent_console/src/util/voice_player.dart';
 enum WorkbenchSection {
   overview,
   conversations,
+  tickets,
+  visitors,
   groups,
   stats,
   knowledge,
   integrations,
 
-  /// 关键词 / 欢迎语等自动回复；需套餐 automation + 主管。
+  /// 关键词 / 欢迎语 / 营业时间与值班；需套餐 automation + 主管。
   automation,
 
   /// H5/App 渠道与图文菜单；需套餐 channels + 主管。
@@ -132,7 +136,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
   /// True while the customer record is open as a pushed page on a narrow window.
   bool _profileOpen = false;
   final _assistDraft = ValueNotifier<AssistResult?>(null);
-  final _contextPanelTab = ValueNotifier<int>(1);
+  final _contextPanelTab = ValueNotifier<int>(0);
   Timer? _planRefresh;
   StreamSubscription<String>? _notificationNavigation;
   Map<String, dynamic> _features = {};
@@ -663,81 +667,79 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
     final canReport = agent?.canViewReports ?? false;
     final admin = agent?.role == 'SUPERVISOR';
     final dailyGroup = AppLocale.tr('日常接待', 'Support');
-    final adminGroup = AppLocale.tr('企业管理', 'Management');
-    final prefGroup = AppLocale.tr('个人设置', 'Preferences');
+    final aiGroup = AppLocale.tr('AI 与话术', 'AI & Scripts');
+    final manageGroup = AppLocale.tr('接入与管理', 'Setup & Admin');
     return <_SectionSpec>[
       _SectionSpec(
         id: 'messages',
         section: WorkbenchSection.conversations,
-        label: AppLocale.tr('客户消息', 'Conversations'),
+        label: AppLocale.tr('客户会话', 'Conversations'),
         group: dailyGroup,
         icon: Icons.forum_outlined,
         selectedIcon: Icons.forum,
       ),
-      if (_has('groups') || ignoreRoleFilter)
-        _SectionSpec(
-          id: 'groups',
-          section: WorkbenchSection.groups,
-          label: AppLocale.tr('群聊', 'Groups'),
-          group: dailyGroup,
-          icon: Icons.groups_outlined,
-          selectedIcon: Icons.groups,
-        ),
       _SectionSpec(
-        id: 'overview',
-        section: WorkbenchSection.overview,
-        label: AppLocale.tr('工作台', 'Workspace'),
+        id: 'tickets',
+        section: WorkbenchSection.tickets,
+        label: AppLocale.tr('工单中心', 'Tickets'),
         group: dailyGroup,
-        icon: Icons.grid_view_outlined,
-        selectedIcon: Icons.grid_view_rounded,
+        icon: Icons.confirmation_number_outlined,
+        selectedIcon: Icons.confirmation_number_rounded,
+      ),
+      _SectionSpec(
+        id: 'visitors',
+        section: WorkbenchSection.visitors,
+        label: AppLocale.tr('客户与群聊', 'Customers & Groups'),
+        group: dailyGroup,
+        icon: Icons.groups_outlined,
+        selectedIcon: Icons.groups_rounded,
       ),
       _SectionSpec(
         id: 'knowledge',
         section: WorkbenchSection.knowledge,
-        label: AppLocale.tr('知识库', 'Knowledge'),
-        group: dailyGroup,
+        label: AppLocale.tr('知识库与话术', 'Knowledge & Scripts'),
+        group: aiGroup,
         icon: Icons.menu_book_outlined,
-        selectedIcon: Icons.menu_book,
+        selectedIcon: Icons.menu_book_rounded,
       ),
-      if (canReport || ignoreRoleFilter)
-        _SectionSpec(
-          id: 'stats',
-          section: WorkbenchSection.stats,
-          label: AppLocale.tr('数据统计', 'Analytics'),
-          group: dailyGroup,
-          icon: Icons.insights_outlined,
-          selectedIcon: Icons.insights,
-          role: 'SUPERVISOR',
-        ),
-      if (admin || ignoreRoleFilter)
-        _SectionSpec(
-          id: 'integrations',
-          section: WorkbenchSection.integrations,
-          label: AppLocale.tr('渠道与接入', 'Channels & Integrations'),
-          group: adminGroup,
-          icon: Icons.send_outlined,
-          selectedIcon: Icons.send_rounded,
-          role: 'SUPERVISOR',
-          feature: 'channels',
-        ),
-      // 与套餐 entitlements 对齐：旗舰/企业版才开放；体验版展示 PRO 引导。
       if (admin || ignoreRoleFilter)
         _SectionSpec(
           id: 'automation',
           section: WorkbenchSection.automation,
-          label: AppLocale.tr('自动回复', 'Automation'),
-          group: adminGroup,
+          label: AppLocale.tr('自动回复与值班', 'Automation & Hours'),
+          group: aiGroup,
           icon: Icons.smart_toy_outlined,
-          selectedIcon: Icons.smart_toy,
+          selectedIcon: Icons.smart_toy_rounded,
           role: 'SUPERVISOR',
           feature: 'automation',
         ),
       if (admin || ignoreRoleFilter)
         _SectionSpec(
+          id: 'integrations',
+          section: WorkbenchSection.integrations,
+          label: AppLocale.tr('网站接入与装修', 'Widget & Setup'),
+          group: manageGroup,
+          icon: Icons.send_outlined,
+          selectedIcon: Icons.send_rounded,
+          role: 'SUPERVISOR',
+          feature: 'channels',
+        ),
+      if (canReport || ignoreRoleFilter)
+        _SectionSpec(
+          id: 'stats',
+          section: WorkbenchSection.stats,
+          label: AppLocale.tr('数据概览', 'Analytics'),
+          group: manageGroup,
+          icon: Icons.insights_outlined,
+          selectedIcon: Icons.insights_rounded,
+          role: 'SUPERVISOR',
+        ),
+      if (admin || ignoreRoleFilter)
+        _SectionSpec(
           id: 'enterprise',
           section: WorkbenchSection.enterprise,
-          label: AppLocale.tr('企业管理', 'Organization'),
-          group: adminGroup,
+          label: AppLocale.tr('团队与套餐', 'Team & Billing'),
+          group: manageGroup,
           icon: Icons.domain_outlined,
           selectedIcon: Icons.domain_rounded,
           role: 'SUPERVISOR',
@@ -766,10 +768,10 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
 
   /// 手机底栏只留 3～4 个主入口，其余进「更多」页，避免十几个 Tab 挤成一团。
   List<_SectionSpec> _phoneDestinations(List<_SectionSpec> sections) {
-    // 手机底栏：消息 / 工作台 / 知识（有权限时）/ 更多。
     final primary = <WorkbenchSection>[
       WorkbenchSection.conversations,
-      WorkbenchSection.overview,
+      if (sections.any((s) => s.section == WorkbenchSection.tickets))
+        WorkbenchSection.tickets,
       if (sections.any((s) => s.section == WorkbenchSection.knowledge))
         WorkbenchSection.knowledge,
     ];
@@ -783,7 +785,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
   List<_SectionSpec> _moreExtras(List<_SectionSpec> sections) => sections
       .where((s) =>
           s.section != WorkbenchSection.conversations &&
-          s.section != WorkbenchSection.overview &&
+          s.section != WorkbenchSection.tickets &&
           s.section != WorkbenchSection.knowledge)
       .toList();
 
@@ -827,6 +829,31 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
   /// 二级页本体；自带 AppBar 的直接推，没有的包一层带返回的壳。
   Widget _moreChildPage(WorkbenchSection section) {
     switch (section) {
+      case WorkbenchSection.tickets:
+        return Scaffold(
+          appBar: AppBar(title: const Text('工单中心')),
+          body: TicketsPage(
+            session: widget.session,
+            workbench: _workbench,
+            onOpenConversation: (id) {
+              Navigator.of(context).pop();
+              _openNotificationConversation(id);
+            },
+          ),
+        );
+      case WorkbenchSection.visitors:
+        return Scaffold(
+          appBar: AppBar(title: const Text('客户与群聊')),
+          body: VisitorsCrmPage(
+            session: widget.session,
+            workbench: _workbench,
+            showGroups: _has('groups'),
+            onOpenConversation: (id) {
+              Navigator.of(context).pop();
+              _openNotificationConversation(id);
+            },
+          ),
+        );
       case WorkbenchSection.groups:
         return Scaffold(
           appBar: AppBar(title: const Text('群聊')),
@@ -916,7 +943,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             final useRail = width >= 900;
-            final effectiveCollapsed = _sidebarCollapsed || width < 1180;
+            final effectiveCollapsed = _sidebarCollapsed || width < 960;
             final sidebarWidth = effectiveCollapsed
                 ? RelayTheme.agentRailWidth
                 : RelayTheme.agentSidebarWidth;
@@ -999,7 +1026,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                           selectedIndex: sections
                               .indexWhere((spec) => spec.section == _section),
                           collapsed: effectiveCollapsed,
-                          onToggleCollapse: width >= 1180
+                          onToggleCollapse: width >= 960
                               ? () => setState(
                                     () => _sidebarCollapsed =
                                         !_sidebarCollapsed,
@@ -1076,7 +1103,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                           ),
                         ] else
                           const Spacer(),
-                        // 顶栏右侧统一收口：连接点 → 官网同款 6 语种 Select → 高对比 3D 铃铛/声音 → 账户芯片与等级勋章。
+                        // 顶栏右侧统一收口：在线状态切换胶囊 → 连接点 → 语种 → 通知中心 → 桌面/声音提醒中心 → 账户芯片。
+                        _PresenceSwitcherPill(workbench: _workbench),
+                        const SizedBox(width: 6),
                         _ConnectionBadge(workbench: _workbench),
                         const SizedBox(width: 6),
                         const LanguageSwitchButton(compact: true),
@@ -1090,9 +1119,10 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                           },
                         ),
                         const SizedBox(width: 6),
-                        messageSoundButton(
-                            api: widget.session.api,
-                            onTestInAppPush: _workbench.previewInAppPush),
+                        _DesktopAlertPopoverButton(
+                          api: widget.session.api,
+                          onTestInAppPush: _workbench.previewInAppPush,
+                        ),
                         Container(
                           width: 1,
                           height: 16,
@@ -1178,6 +1208,19 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                 onTap: () => _openMoreChild(spec.section),
               ),
           ],
+        );
+      case WorkbenchSection.tickets:
+        return TicketsPage(
+          session: widget.session,
+          workbench: _workbench,
+          onOpenConversation: _openNotificationConversation,
+        );
+      case WorkbenchSection.visitors:
+        return VisitorsCrmPage(
+          session: widget.session,
+          workbench: _workbench,
+          showGroups: _has('groups'),
+          onOpenConversation: _openNotificationConversation,
         );
       case WorkbenchSection.groups:
         // 和客户消息一样铺满剩余宽度，不再套一层圆角留白。
@@ -1336,47 +1379,74 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       onOpenAiAssist: openAiAssist,
     );
 
-    // 企点式三栏：会话列表 | 聊天 | 客户资料，使用独立 VerticalDivider 避免被子面板底色遮盖。
-    final dividerColor = Theme.of(context).colorScheme.outlineVariant;
-    return Row(
-      children: <Widget>[
-        SizedBox(
-          width: width >= 1200 ? 286 : 266,
-          child: list,
-        ),
-        VerticalDivider(width: 1, thickness: 1, color: dividerColor),
-        Expanded(
-            child: ColoredBox(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Theme.of(context).colorScheme.surface
-              : RelayTheme.pageBg,
-          child: _ProfileScope(
-            open: width < 1120 && _profileOpen,
-            onClose: () => setState(() => _profileOpen = false),
-            workbench: _workbench,
-            activeTabNotifier: _contextPanelTab,
-            onAdopt: (text) {
-              _assistDraft.value = null;
-              _assistDraft.value = text;
-            },
-            child: chat,
+    // 方案 B Apple Bento 悬浮白卡三栏：#FAF8FF 画布 + 16px 圆角白卡 + 1px #E2E7FF 描边。
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final cardBorder = dark
+        ? Theme.of(context).colorScheme.outlineVariant
+        : const Color(0xFFE2E7FF);
+    Widget bentoCard(Widget child) => Container(
+          decoration: BoxDecoration(
+            color: dark ? Theme.of(context).colorScheme.surface : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: cardBorder),
+            boxShadow: dark
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Color(0x0A131B2E),
+                      blurRadius: 14,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
           ),
-        )),
-        if (inlineProfile) ...<Widget>[
-          VerticalDivider(width: 1, thickness: 1, color: dividerColor),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        );
+
+    return Container(
+      color: dark ? Theme.of(context).scaffoldBackgroundColor : RelayTheme.pageBg,
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: <Widget>[
           SizedBox(
-            width: width >= 1200 ? 332 : 312,
-            child: ConversationContextPanel(
-              workbench: _workbench,
-              activeTabNotifier: _contextPanelTab,
-              onAdopt: (text) {
-                _assistDraft.value = null;
-                _assistDraft.value = text;
-              },
+            width: width >= 1200 ? 286 : 266,
+            child: bentoCard(list),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: bentoCard(
+              _ProfileScope(
+                open: width < 1120 && _profileOpen,
+                onClose: () => setState(() => _profileOpen = false),
+                workbench: _workbench,
+                activeTabNotifier: _contextPanelTab,
+                onAdopt: (text) {
+                  _assistDraft.value = null;
+                  _assistDraft.value = text;
+                },
+                child: chat,
+              ),
             ),
           ),
+          if (inlineProfile) ...<Widget>[
+            const SizedBox(width: 12),
+            SizedBox(
+              width: width >= 1200 ? 332 : 312,
+              child: bentoCard(
+                ConversationContextPanel(
+                  workbench: _workbench,
+                  initialTab: 0,
+                  activeTabNotifier: _contextPanelTab,
+                  onAdopt: (text) {
+                    _assistDraft.value = null;
+                    _assistDraft.value = text;
+                  },
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -1395,16 +1465,18 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
   }
 
   static String _sectionTitle(WorkbenchSection section) => switch (section) {
+        WorkbenchSection.tickets => '工单中心',
+        WorkbenchSection.visitors => '客户与群聊',
         WorkbenchSection.groups => '群聊',
-        WorkbenchSection.overview => '工作概览',
+        WorkbenchSection.overview => '数据概览',
         WorkbenchSection.conversations => '客户会话',
-        WorkbenchSection.stats => '数据统计',
-        WorkbenchSection.knowledge => '知识库',
-        WorkbenchSection.integrations => '渠道与接入',
-        WorkbenchSection.automation => '自动回复',
-        WorkbenchSection.channels => '渠道与接入',
-        WorkbenchSection.settings => '我的设置',
-        WorkbenchSection.enterprise => '企业管理',
+        WorkbenchSection.stats => '数据概览',
+        WorkbenchSection.knowledge => '知识库与话术',
+        WorkbenchSection.integrations => '网站接入与装修',
+        WorkbenchSection.automation => '自动回复与值班',
+        WorkbenchSection.channels => '网站接入与装修',
+        WorkbenchSection.settings => '个人中心',
+        WorkbenchSection.enterprise => '团队与套餐',
         WorkbenchSection.more => '更多',
       };
 
@@ -2208,6 +2280,478 @@ class _ProFeatureGate extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 顶栏一键在线状态切换胶囊（在线接待 / 暂时离开 / 离线）。
+class _PresenceSwitcherPill extends StatelessWidget {
+  /// 构造在线状态切换胶囊。
+  const _PresenceSwitcherPill({required this.workbench});
+
+  /// 工作台全局状态控制器。
+  final WorkbenchController workbench;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = workbench.presence;
+    final (label, dotColor, bgColor, textColor) = switch (status) {
+      'AWAY' => (
+          '暂时离开',
+          const Color(0xFFF59E0B),
+          const Color(0xFFFFFBEB),
+          const Color(0xFFB45309),
+        ),
+      'OFFLINE' => (
+          '离线',
+          const Color(0xFF94A3B8),
+          const Color(0xFFF1F5F9),
+          const Color(0xFF475569),
+        ),
+      _ => (
+          '在线接待',
+          const Color(0xFF10B981),
+          const Color(0xFFECFDF5),
+          const Color(0xFF047857),
+        ),
+    };
+
+    return PopupMenuButton<String>(
+      tooltip: '切换当前接待状态',
+      offset: const Offset(0, 38),
+      elevation: 10,
+      shadowColor: const Color(0x26131B2E),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0xFFE2E7FF)),
+      ),
+      onSelected: (next) async {
+        try {
+          await workbench.setPresence(next);
+          if (context.mounted) {
+            final labelText = switch (next) {
+              'AWAY' => '已切换为「暂时离开」',
+              'OFFLINE' => '已切换为「离线」',
+              _ => '已切换为「在线接待」',
+            };
+            showDeskNotice(context, labelText, icon: Icons.check_rounded);
+          }
+        } catch (error) {
+          if (context.mounted) {
+            showDeskNotice(context, '切换状态失败：$error',
+                icon: Icons.error_outline, accent: const Color(0xFFE11D48));
+          }
+        }
+      },
+      itemBuilder: (_) => [
+        _presenceItem('ONLINE', '在线接待', const Color(0xFF10B981), status == 'ONLINE'),
+        _presenceItem('AWAY', '暂时离开', const Color(0xFFF59E0B), status == 'AWAY'),
+        _presenceItem('OFFLINE', '离线', const Color(0xFF94A3B8), status == 'OFFLINE'),
+      ],
+      child: Container(
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: dotColor.withAlpha(80)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (workbench.updatingPresence)
+              SizedBox(
+                width: 10,
+                height: 10,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.8,
+                  color: dotColor,
+                ),
+              )
+            else
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: textColor,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: textColor),
+          ],
+        ),
+      ),
+    );
+  }
+
+  PopupMenuItem<String> _presenceItem(
+    String value,
+    String label,
+    Color color,
+    bool selected,
+  ) {
+    return PopupMenuItem<String>(
+      value: value,
+      height: 36,
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+          if (selected)
+            const Icon(Icons.check_rounded, size: 15, color: RelayTheme.indigo),
+        ],
+      ),
+    );
+  }
+}
+
+/// 顶栏统一桌面通知与声音提醒浮层入口。
+///
+/// 集中管理浏览器系统桌面通知权限、声音开关与新访客/新消息独立音色、
+/// 标签页标题闪烁、Canvas 红点未读角标及一键测试提醒。
+class _DesktopAlertPopoverButton extends StatelessWidget {
+  /// 构造统一提醒控制入口。
+  const _DesktopAlertPopoverButton({
+    required this.api,
+    this.onTestInAppPush,
+  });
+
+  /// 当前会话接口客户端。
+  final dynamic api;
+
+  /// 触发站内测试弹窗的回调。
+  final VoidCallback? onTestInAppPush;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        messageSoundListenable,
+        deskAlertsListenable,
+        tabFlashListenable,
+        faviconBadgeListenable,
+      ]),
+      builder: (context, _) {
+        final soundOn = messageSoundEnabled;
+        return Tooltip(
+          message: soundOn ? '桌面通知与声音提醒设置' : '声音提醒已静音（点击打开提醒设置）',
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _openAlertSettingsDialog(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: KeenChatColorBadge(
+                  icon: soundOn
+                      ? Icons.volume_up_rounded
+                      : Icons.volume_off_rounded,
+                  glyph: soundOn
+                      ? KeenChatGlyph.soundOn
+                      : KeenChatGlyph.soundMuted,
+                  palette: soundOn
+                      ? KeenChatIconPalettes.inbox
+                      : KeenChatIconPalettes.settings,
+                  size: 28,
+                  iconSize: 15,
+                  radius: 8,
+                  elevated: false,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _openAlertSettingsDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => _UnifiedAlertSettingsDialog(
+        api: api,
+        onTestInAppPush: onTestInAppPush,
+      ),
+    );
+  }
+}
+
+/// 统一桌面通知、声音样式与浏览器标签闪烁配置弹窗。
+class _UnifiedAlertSettingsDialog extends StatefulWidget {
+  /// 构造统一提醒配置弹窗。
+  const _UnifiedAlertSettingsDialog({
+    required this.api,
+    this.onTestInAppPush,
+  });
+
+  final dynamic api;
+  final VoidCallback? onTestInAppPush;
+
+  @override
+  State<_UnifiedAlertSettingsDialog> createState() =>
+      _UnifiedAlertSettingsDialogState();
+}
+
+class _UnifiedAlertSettingsDialogState
+    extends State<_UnifiedAlertSettingsDialog> {
+  String? _statusText;
+  bool _testing = false;
+
+  static const _soundOptions = <LuminousDropdownOption<String>>[
+    LuminousDropdownOption(value: 'tone', label: '经典提示音'),
+    LuminousDropdownOption(value: 'message', label: '语音：你有新的消息来了'),
+    LuminousDropdownOption(value: 'customer', label: '语音：有客户消息，请及时查看'),
+    LuminousDropdownOption(value: 'sender', label: '语音：播报发送者名称'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        messageSoundListenable,
+        deskAlertsListenable,
+        tabFlashListenable,
+        faviconBadgeListenable,
+      ]),
+      builder: (context, _) {
+        final perm = notificationPermission;
+        final permLabel = switch (perm) {
+          'granted' => '已授权浏览器通知',
+          'denied' => '浏览器已拦截（请在地址栏锁图标内设为允许）',
+          'unsupported' => '当前环境不支持系统桌面通知',
+          _ => '尚未授权（点击下方按钮一键申请）',
+        };
+
+        return LuminousDialog(
+          title: '桌面通知与提醒设置',
+          subtitle: '配置声音提示、系统桌面弹窗、标签页标题闪烁与红点角标',
+          icon: Icons.notifications_active_rounded,
+          palette: KeenChatIconPalettes.inbox,
+          width: 520,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _switchRow(
+                title: '桌面系统通知',
+                subtitle: permLabel,
+                value: deskAlertsGranted,
+                onChanged: (v) async {
+                  if (v && perm != 'granted') {
+                    final next = await requestNotificationPermission();
+                    rememberDeskAlerts();
+                    if (mounted) {
+                      setState(() {
+                        _statusText = next == 'granted'
+                            ? '桌面通知已开启'
+                            : '未获得系统通知权限，请在浏览器网站设置中允许通知';
+                      });
+                    }
+                  } else {
+                    rememberDeskAlerts();
+                    if (mounted) setState(() {});
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              _switchRow(
+                title: '声音提醒总开关',
+                subtitle: '开启后在收到新访客或新消息时立即播放提示音',
+                value: messageSoundEnabled,
+                onChanged: (v) {
+                  toggleMessageSoundEnabled(v);
+                  setState(() {});
+                },
+              ),
+              if (messageSoundEnabled) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: LuminousDropdownField<String>(
+                        label: '新访客进线音色',
+                        value: visitorSoundStyle,
+                        options: _soundOptions,
+                        onChanged: (v) {
+                          setVisitorSoundStyle(v);
+                          setState(() {});
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          await previewAlertSound(incomingVisitor: true);
+                          if (mounted) {
+                            setState(() => _statusText = '已试听新访客进线提示音');
+                          }
+                        },
+                        child: const Text('试听'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: LuminousDropdownField<String>(
+                        label: '新消息到达音色',
+                        value: messageSoundStyle,
+                        options: _soundOptions,
+                        onChanged: (v) {
+                          setMessageSoundStyle(v);
+                          setState(() {});
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          await previewAlertSound(incomingVisitor: false);
+                          if (mounted) {
+                            setState(() => _statusText = '已试听新消息提示音');
+                          }
+                        },
+                        child: const Text('试听'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 10),
+              _switchRow(
+                title: '标签页标题闪烁',
+                subtitle: '有未读消息时在浏览器标签页交替闪烁「【N条新消息】KeenChat」',
+                value: tabFlashEnabled,
+                onChanged: (v) {
+                  setTabFlashEnabled(v);
+                  setState(() {});
+                },
+              ),
+              const SizedBox(height: 10),
+              _switchRow(
+                title: '标签页红点未读角标',
+                subtitle: '使用动态画布在浏览器图标右上角实时绘制未读计数红点',
+                value: faviconBadgeEnabled,
+                onChanged: (v) {
+                  setFaviconBadgeEnabled(v);
+                  setState(() {});
+                },
+              ),
+              if (_statusText != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _statusText!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: RelayTheme.indigo,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            OutlinedButton.icon(
+              onPressed: _testing
+                  ? null
+                  : () async {
+                      setState(() => _testing = true);
+                      final msg = await sendTestDesktopAndSoundAlert(
+                        onInApp: widget.onTestInAppPush,
+                      );
+                      if (mounted) {
+                        setState(() {
+                          _testing = false;
+                          _statusText = msg;
+                        });
+                      }
+                    },
+              icon: const Icon(Icons.notifications_none_rounded, size: 16),
+              label: Text(_testing ? '发送中…' : '发送测试提醒'),
+            ),
+            LuminousPrimaryButton(
+              label: '完成',
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _switchRow({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAF8FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          LuminousLoadingSwitch(
+            value: value,
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }

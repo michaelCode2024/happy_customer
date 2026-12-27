@@ -239,7 +239,20 @@ class WorkbenchController extends ChangeNotifier {
   /// The conversation in which the visitor is currently typing, so the composer
   /// can show a "对方正在输入" hint that decays on its own.
   String? _typingConversationId;
+
+  /// 访客正在输入但尚未发送的实时草稿预览文本（仅内存态，不落库）。
+  String? _typingDraft;
   Timer? _typingDecay;
+
+  /// 访客浏览轨迹实时事件版本号，供客户资料侧栏与在线访客列表监听刷新。
+  int _pageviewRevision = 0;
+
+  /// 工单实时事件版本号，供工单中心监听刷新。
+  int _ticketRevision = 0;
+
+  /// 当前坐席在线接待状态：`ONLINE`（在线接待）、`AWAY`（暂时离开）、`OFFLINE`（离线）。
+  String _presence = 'ONLINE';
+  bool _updatingPresence = false;
 
   SocketState _socketState = SocketState.closed;
   bool _closed = false;
@@ -388,6 +401,41 @@ class WorkbenchController extends ChangeNotifier {
       _selectedId != null &&
       _typingConversationId == _selectedId;
 
+  /// 当前选中会话中访客正在输入的实时草稿内容；未在输入或无草稿时返回空串。
+  String get typingDraft =>
+      visitorTyping ? (_typingDraft ?? '').trim() : '';
+
+  /// 访客轨迹变更版本号。
+  int get pageviewRevision => _pageviewRevision;
+
+  /// 工单变更版本号。
+  int get ticketRevision => _ticketRevision;
+
+  /// 当前坐席在线状态（`ONLINE` / `AWAY` / `OFFLINE`）。
+  String get presence => _presence;
+
+  /// 是否正在提交在线状态切换请求。
+  bool get updatingPresence => _updatingPresence;
+
+  /// 切换当前坐席的接待状态并同步至服务端（`ONLINE` / `AWAY` / `OFFLINE`）。
+  Future<void> setPresence(String nextStatus) async {
+    final normalized = nextStatus.trim().toUpperCase();
+    if (_updatingPresence || normalized == _presence) return;
+    final previous = _presence;
+    _presence = normalized;
+    _updatingPresence = true;
+    _notify();
+    try {
+      await api.setPresence(normalized);
+    } catch (_) {
+      _presence = previous;
+      rethrow;
+    } finally {
+      _updatingPresence = false;
+      _notify();
+    }
+  }
+
   /// Canned responses that apply to the open conversation's inbox.
   List<CannedResponse> get cannedForSelection {
     final inboxId = selected?.inboxId ?? '';
@@ -518,13 +566,33 @@ class WorkbenchController extends ChangeNotifier {
     if (event.type == 'message.pinned') {
       _applyPins(event);
     }
-    if (event.type == 'typing' && event.conversationId == _selectedId) {
-      _typingConversationId = event.conversationId;
+    if ((event.type == 'typing' || event.type == 'visitor.typing') &&
+        event.conversationId == _selectedId) {
+      final isTyping = event.data.containsKey('typing')
+          ? asBool(event.data['typing'])
+          : true;
+      final draft = asString(event.data['draft']).trim();
       _typingDecay?.cancel();
-      _typingDecay = Timer(const Duration(seconds: 4), () {
+      if (!isTyping) {
         _typingConversationId = null;
-        _notify();
-      });
+        _typingDraft = null;
+      } else {
+        _typingConversationId = event.conversationId;
+        _typingDraft = draft.isEmpty ? null : draft;
+        _typingDecay = Timer(const Duration(seconds: 6), () {
+          _typingConversationId = null;
+          _typingDraft = null;
+          _notify();
+        });
+      }
+      _notify();
+    }
+    if (event.type == 'visitor.pageview') {
+      _pageviewRevision++;
+      _notify();
+    }
+    if (event.type == 'ticket.created' || event.type == 'ticket.updated') {
+      _ticketRevision++;
       _notify();
     }
     if (event.type == 'conversation.assigned' ||
@@ -852,6 +920,7 @@ class WorkbenchController extends ChangeNotifier {
       await _refreshReceptionQueue(generation);
       if (_closed || generation != _listGeneration) return;
       _unread = page.unread;
+      updateBrowserUnreadBadge(_unread);
       setAppBadge(_unread);
       _listError = null;
       // A conversation that vanished from the filter (because someone else
@@ -1162,6 +1231,7 @@ class WorkbenchController extends ChangeNotifier {
     _hasMoreHistory = false;
     _threadError = null;
     _typingConversationId = null;
+    _typingDraft = null;
     _replyTo = null;
     _pins = const <ChatMessage>[];
     _readBoundary = 0;
@@ -1910,6 +1980,7 @@ class WorkbenchController extends ChangeNotifier {
         );
         // 侧栏未读角标跟服务端汇总对齐：本地已读后立刻扣掉差额，不等整表刷新。
         _unread = math.max(0, _unread - previous + next);
+      updateBrowserUnreadBadge(_unread);
         setAppBadge(_unread);
       }
       _notify();

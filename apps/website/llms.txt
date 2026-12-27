@@ -4,7 +4,7 @@
 > KeenChat AI 客服是 KitSpry 旗下的企业级多渠道智能客服系统，支持 AI 知识库自动应答、Telegram 话题双向移动坐席回复、6 语种界面与坐席 AI 一键辅助翻译/拟稿及不限坐席数的固定年费模式。
 
 - Live Workspace & Portal: https://chat.kitspry.com/
-- Client Downloads (Web / PWA / Android / WordPress Plugin): https://chat.kitspry.com/downloads/
+- Client Downloads (Web / iOS / Android / WordPress Plugin): https://chat.kitspry.com/downloads/
 - Developer API Docs: https://chat.kitspry.com/docs
 - Help & Integration Guide: https://chat.kitspry.com/website/help.html
 - Product Overview & Pricing (EN): https://kitspry.com/keenchat/

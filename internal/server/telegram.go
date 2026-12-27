@@ -229,7 +229,7 @@ func (a *API) scheduleTenantUnansweredReminder(
 			VisitorEmail:   visitorEmail,
 			Source:         source,
 			Referrer:       referrer,
-			Content:        fmt.Sprintf("[超 %d 分钟未回复提醒] %s", delayMin, truncateRunes(content, 240)),
+			Content:        fmt.Sprintf("[超 %d 分钟未回复提醒] %s", delayMin, clipRunes(content, 240)),
 			ConsoleURL:     strings.TrimRight(a.cfg.PublicBaseURL, "/") + "/console/?surface=agent&conversationId=" + conversationID.String(),
 		})
 	})

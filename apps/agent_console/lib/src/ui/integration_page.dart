@@ -1097,23 +1097,182 @@ class _IntegrationPageState extends State<IntegrationPage> {
     );
   }
 
+  /// 弹窗新建或编辑客服入口（名称、自动分配、自动接单与 AI 自动接待开关）。
+  Future<void> _showInboxFormDialog({Map<String, dynamic>? existing}) async {
+    final isEdit = existing != null;
+    final nameCtrl = TextEditingController(
+      text: isEdit ? asString(existing['name']) : '',
+    );
+    bool autoAssign = isEdit ? existing['autoAssign'] != false : true;
+    bool autoAccept = isEdit ? existing['autoAccept'] == true : false;
+    bool aiEnabled = isEdit ? existing['aiEnabled'] != false : true;
+    bool submitting = false;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => LuminousDialog(
+          title: isEdit ? '编辑客服入口' : '新建客服入口',
+          subtitle: isEdit
+              ? '更新当前入口的名称与接待分配策略'
+              : '为新网站、产品线或应用创建独立客服接待入口',
+          icon: Icons.inbox_rounded,
+          palette: KeenChatIconPalettes.inbox,
+          width: 460,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LuminousFormField(
+                label: '入口名称',
+                required: true,
+                child: TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    hintText: '例如：主站官网客服 / 商城售后入口',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('自动分配在线坐席', style: TextStyle(fontSize: 13)),
+                subtitle: const Text('新进线会话按负载均衡自动派单',
+                    style: TextStyle(fontSize: 11.5)),
+                value: autoAssign,
+                onChanged: (v) => setDlgState(() => autoAssign = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('分配后自动接单', style: TextStyle(fontSize: 13)),
+                subtitle: const Text('坐席打开会话时无需再次手动点击领取',
+                    style: TextStyle(fontSize: 11.5)),
+                value: autoAccept,
+                onChanged: (v) => setDlgState(() => autoAccept = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('开启 AI 智能接待', style: TextStyle(fontSize: 13)),
+                subtitle: const Text('结合企业知识库自动回答常见问题',
+                    style: TextStyle(fontSize: 11.5)),
+                value: aiEnabled,
+                onChanged: (v) => setDlgState(() => aiEnabled = v),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: submitting ? null : () => Navigator.of(ctx).pop(false),
+              child: const Text('取消'),
+            ),
+            LuminousPrimaryButton(
+              label: isEdit ? '保存修改' : '创建入口',
+              busy: submitting,
+              busyLabel: '保存中…',
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final name = nameCtrl.text.trim();
+                      if (name.isEmpty) {
+                        showDeskNotice(ctx, '请填写入口名称');
+                        return;
+                      }
+                      setDlgState(() => submitting = true);
+                      try {
+                        if (isEdit) {
+                          final id = asString(existing['id']);
+                          await widget.api.adminWrite(
+                            'PATCH',
+                            'inboxes/$id',
+                            {
+                              'name': name,
+                              'autoAssign': autoAssign,
+                              'autoAccept': autoAccept,
+                              'aiEnabled': aiEnabled,
+                            },
+                          );
+                        } else {
+                          await widget.api.adminWrite('POST', 'inboxes', {
+                            'name': name,
+                            'autoAssign': autoAssign,
+                            'autoAccept': autoAccept,
+                            'aiEnabled': aiEnabled,
+                          });
+                        }
+                        if (ctx.mounted) Navigator.of(ctx).pop(true);
+                      } catch (error) {
+                        setDlgState(() => submitting = false);
+                        if (ctx.mounted) {
+                          showDeskNotice(ctx, '保存失败：$error',
+                              icon: Icons.error_outline,
+                              accent: const Color(0xFFE11D48));
+                        }
+                      }
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+    if (saved == true && mounted) {
+      showDeskNotice(
+        context,
+        isEdit ? '客服入口已更新' : '新客服入口已创建',
+        icon: Icons.check_rounded,
+      );
+      await _load();
+    }
+  }
+
   Widget _inboxSelectorPill(ThemeData theme) {
-    return LuminousCompactDropdown<String>(
-      value: _selectedInbox ?? '',
-      tooltip: AppLocale.tr('切换当前客服入口', 'Switch inbox'),
-      options: [
-        for (final item in _inboxes)
-          LuminousDropdownOption(
-            value: asString(item['id']),
-            label:
-                '${AppLocale.tr('当前入口：', 'Inbox: ')}${asString(item['name'])}',
-            icon: Icons.inbox_rounded,
-            palette: KeenChatIconPalettes.inbox,
+    final currentInbox = _inboxes.cast<Map<String, dynamic>?>().firstWhere(
+          (e) => e != null && asString(e['id']) == _selectedInbox,
+          orElse: () => null,
+        );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        LuminousCompactDropdown<String>(
+          value: _selectedInbox ?? '',
+          tooltip: AppLocale.tr('切换当前客服入口', 'Switch inbox'),
+          options: [
+            for (final item in _inboxes)
+              LuminousDropdownOption(
+                value: asString(item['id']),
+                label:
+                    '${AppLocale.tr('当前入口：', 'Inbox: ')}${asString(item['name'])}',
+                icon: Icons.inbox_rounded,
+                palette: KeenChatIconPalettes.inbox,
+              ),
+          ],
+          onChanged: (id) {
+            if (id.isNotEmpty) _selectInbox(id);
+          },
+        ),
+        OutlinedButton.icon(
+          onPressed: () => _showInboxFormDialog(),
+          icon: const Icon(Icons.add_rounded, size: 15),
+          label: const Text('新建入口', style: TextStyle(fontSize: 12.5)),
+          style: OutlinedButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          ),
+        ),
+        if (currentInbox != null)
+          OutlinedButton.icon(
+            onPressed: () => _showInboxFormDialog(existing: currentInbox),
+            icon: const Icon(Icons.edit_outlined, size: 14),
+            label: const Text('编辑入口', style: TextStyle(fontSize: 12.5)),
+            style: OutlinedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            ),
           ),
       ],
-      onChanged: (id) {
-        if (id.isNotEmpty) _selectInbox(id);
-      },
     );
   }
 

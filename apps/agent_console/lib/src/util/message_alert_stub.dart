@@ -7,6 +7,70 @@ import 'package:flutter/services.dart';
 const _channel = MethodChannel('tongyu/alerts');
 final _enabled = ValueNotifier(true);
 String _style = 'sender';
+String _visitorStyle = 'tone';
+final _tabFlash = ValueNotifier(true);
+final _faviconBadge = ValueNotifier(true);
+
+/// 当前新消息提示音样式键名。
+String get messageSoundStyle => _style;
+
+/// 当前新访客进线提示音样式键名。
+String get visitorSoundStyle => _visitorStyle;
+
+/// 浏览器标签页标题闪烁开关（非 Web 端仅作状态占位）。
+bool get tabFlashEnabled => _tabFlash.value;
+
+/// 浏览器标签页标题闪烁状态可监听对象。
+Listenable get tabFlashListenable => _tabFlash;
+
+/// 浏览器标签页图标红点角标开关（非 Web 端仅作状态占位）。
+bool get faviconBadgeEnabled => _faviconBadge.value;
+
+/// 浏览器标签页图标红点角标状态可监听对象。
+Listenable get faviconBadgeListenable => _faviconBadge;
+
+/// 切换新消息提示音样式。
+void setMessageSoundStyle(String style) {
+  _style = style;
+  _channel.invokeMethod<void>(
+      'saveSettings', {'enabled': _enabled.value, 'style': _style}).catchError((_) {});
+}
+
+/// 切换新访客进线提示音样式。
+void setVisitorSoundStyle(String style) {
+  _visitorStyle = style;
+}
+
+/// 开启或关闭标签页标题闪烁（非 Web 端占位）。
+void setTabFlashEnabled(bool enabled) => _tabFlash.value = enabled;
+
+/// 开启或关闭标签页图标角标（非 Web 端占位）。
+void setFaviconBadgeEnabled(bool enabled) => _faviconBadge.value = enabled;
+
+/// 更新未读角标数量（非 Web 端占位）。
+void updateBrowserUnreadBadge(int unreadCount) {}
+
+/// 切换全局消息声音开关。
+void toggleMessageSoundEnabled(bool enabled) {
+  _enabled.value = enabled;
+  _channel.invokeMethod<void>(
+      'saveSettings', {'enabled': enabled, 'style': _style}).catchError((_) {});
+}
+
+/// 立即试听提示音。
+Future<bool> previewAlertSound({bool incomingVisitor = false}) async {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    await _channel.invokeMethod<void>('test').catchError((_) {});
+  }
+  return true;
+}
+
+/// 触发测试提醒。
+Future<String> sendTestDesktopAndSoundAlert({VoidCallback? onInApp}) async {
+  onInApp?.call();
+  await previewAlertSound();
+  return '已触发测试提醒';
+}
 DateTime? _quietUntil;
 void setMessageQuietUntil(DateTime? until) {
   _quietUntil = until;

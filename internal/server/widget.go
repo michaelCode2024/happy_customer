@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -89,6 +90,8 @@ type conversationView struct {
 
 func (a *API) registerWidget(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/widget/bootstrap", a.limit(a.widgetRate, a.widgetBootstrap))
+	mux.HandleFunc("POST /api/v1/widget/pageview", a.limit(a.widgetRate, a.requireWidget(a.widgetPageview)))
+	mux.HandleFunc("POST /api/v1/widget/tickets", a.limit(a.widgetRate, a.requireWidget(a.widgetCreateTicket)))
 	mux.HandleFunc("POST /api/v1/widget/conversations", a.limit(a.widgetRate, a.requireWidget(a.createConversation)))
 	mux.HandleFunc("GET /api/v1/widget/conversations", a.requireWidget(a.listConversations))
 	mux.HandleFunc("GET /api/v1/widget/conversations/{id}", a.requireWidget(a.getConversation))
@@ -281,16 +284,22 @@ func (a *API) widgetBootstrap(w http.ResponseWriter, r *http.Request) {
 	_ = a.db.QueryRow(r.Context(), `select count(*)::int from conversation
 		where visitor_id=$1 and status <> 'RESOLVED'`, visitorID).Scan(&openConversations)
 
+	autoCfg, _ := a.loadAutomation(r.Context(), inbox.ID)
+	acceptingLiveChat := EvaluateOperatingHours(autoCfg.OperatingHours, nowUTC())
+
 	respond(w, 200, map[string]any{
 		"visitorId":   visitorID,
 		"displayName": in.DisplayName,
 		"token":       token,
 		"expiresIn":   int(a.cfg.WidgetTokenTTL.Seconds()),
 		"inbox": map[string]any{"id": inbox.ID, "name": inbox.Name, "welcomeMessage": inbox.WelcomeMessage, "offlineMessage": inbox.OfflineMessage, "automation": a.publicAutomation(r.Context(), inbox.ID),
+			"acceptingLiveChat": acceptingLiveChat, "operatingHours": autoCfg.OperatingHours,
 			"logoUrl": inbox.LogoURL, "avatarUrl": inbox.AvatarURL, "fontFamily": inbox.FontFamily, "bubbleRadius": inbox.BubbleRadius, "customCss": inbox.CustomCSS, "reopenGraceMinutes": inbox.ReopenGrace,
 			"hidePoweredBy": a.shouldHidePoweredBy(r.Context(), inbox.TenantID), "poweredByUrl": a.resolvePoweredByURL(), "turnstileSiteKey": a.turnstileSiteKeyForInbox(inbox.PublicKey)},
 		"aiEnabled":         inbox.AIEnabled && a.tenantHasFeature(r.Context(), inbox.TenantID, "ai") && a.ai.Available() && a.cfg.AI.AutoReplyEnabled,
 		"agentsOnline":      inbox.AgentsAvailable,
+		"acceptingLiveChat": acceptingLiveChat,
+		"operatingHours":    autoCfg.OperatingHours,
 		"openConversations": openConversations,
 		"serverTime":        nowUTC(),
 	})
@@ -426,8 +435,10 @@ func (a *API) listConversations(w http.ResponseWriter, r *http.Request, p auth.P
 	if online == 0 && a.tenantTelegramOnline(r.Context(), p.TenantID) {
 		online = 1
 	}
+	autoCfg, _ := a.loadAutomation(r.Context(), p.InboxID)
+	acceptingLiveChat := EvaluateOperatingHours(autoCfg.OperatingHours, nowUTC())
 	// 恢复匿名历史及长连接重连时仍读取最新渠道皮肤，不能只在首次bootstrap应用。
-	respond(w, 200, map[string]any{"items": items, "agentsOnline": online, "aiEnabled": aiEnabled && a.tenantHasFeature(r.Context(), p.TenantID, "ai") && a.ai.Available() && a.cfg.AI.AutoReplyEnabled, "welcomeMessage": welcome, "offlineMessage": offline, "automation": a.publicAutomation(r.Context(), p.InboxID),
+	respond(w, 200, map[string]any{"items": items, "agentsOnline": online, "acceptingLiveChat": acceptingLiveChat, "operatingHours": autoCfg.OperatingHours, "aiEnabled": aiEnabled && a.tenantHasFeature(r.Context(), p.TenantID, "ai") && a.ai.Available() && a.cfg.AI.AutoReplyEnabled, "welcomeMessage": welcome, "offlineMessage": offline, "automation": a.publicAutomation(r.Context(), p.InboxID),
 		"inbox": map[string]any{"customCss": css, "logoUrl": logo, "avatarUrl": avatar, "fontFamily": font, "bubbleRadius": radius, "reopenGraceMinutes": reopenGrace, "hidePoweredBy": a.shouldHidePoweredBy(r.Context(), p.TenantID), "poweredByUrl": a.resolvePoweredByURL(), "turnstileSiteKey": a.turnstileSiteKeyForInbox(publicKey)}})
 }
 
@@ -624,14 +635,142 @@ func (a *API) markVisitorDelivered(w http.ResponseWriter, r *http.Request, p aut
 	respond(w, 200, map[string]any{"status": "OK"})
 }
 
+const (
+	visitorRecentPagesCap = 20
+	visitorTypingMaxRunes = 200
+)
+
+// VisitorPageview represents a single browsing footprint entry stored in
+// visitor.recent_pages and streamed to the agent console.
+type VisitorPageview struct {
+	// URL is the visited page URL.
+	URL string `json:"url"`
+	// Title is the document title reported by the browser.
+	Title string `json:"title,omitempty"`
+	// Referrer is the referring page URL if present.
+	Referrer string `json:"referrer,omitempty"`
+	// ViewedAt is the UTC timestamp when the pageview was recorded.
+	ViewedAt time.Time `json:"viewedAt"`
+}
+
+// appendRecentPageview appends next to pages and trims older entries so the
+// ring buffer retains at most maxItems entries.
+func appendRecentPageview(pages []VisitorPageview, next VisitorPageview, maxItems int) []VisitorPageview {
+	if maxItems <= 0 {
+		maxItems = visitorRecentPagesCap
+	}
+	updated := append(pages, next)
+	if len(updated) > maxItems {
+		updated = updated[len(updated)-maxItems:]
+	}
+	return updated
+}
+
+// widgetPageview records a visitor's current page into visitor.recent_pages
+// (capped at 20 items) and broadcasts a live visitor.pageview event to the
+// tenant console (POST /api/v1/widget/pageview).
+func (a *API) widgetPageview(w http.ResponseWriter, r *http.Request, p auth.Principal) {
+	var in struct {
+		VisitorID string `json:"visitorId"`
+		InboxID   string `json:"inboxId"`
+		URL       string `json:"url"`
+		Title     string `json:"title"`
+		Referrer  string `json:"referrer"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	pageURL := clipRunes(in.URL, 1024)
+	if pageURL == "" {
+		fail(w, 400, "缺少页面地址 url")
+		return
+	}
+	title := clipRunes(in.Title, 200)
+	referrer := clipRunes(in.Referrer, 1024)
+	now := nowUTC()
+
+	var rawPages []byte
+	if err := a.db.QueryRow(r.Context(), `
+		select coalesce(recent_pages, '[]'::jsonb)
+		  from visitor
+		 where id = $1 and tenant_id = $2`,
+		p.VisitorID, p.TenantID).Scan(&rawPages); err != nil {
+		fail(w, 404, "访客不存在")
+		return
+	}
+	var pages []VisitorPageview
+	_ = json.Unmarshal(rawPages, &pages)
+
+	entry := VisitorPageview{
+		URL:      pageURL,
+		Title:    title,
+		Referrer: referrer,
+		ViewedAt: now,
+	}
+	pages = appendRecentPageview(pages, entry, visitorRecentPagesCap)
+	encodedPages, _ := json.Marshal(pages)
+
+	if _, err := a.db.Exec(r.Context(), `
+		update visitor
+		   set recent_pages = $3::jsonb,
+		       current_page_url = $4,
+		       current_page_title = $5,
+		       last_seen_at = $6,
+		       updated_at = $6
+		 where id = $1 and tenant_id = $2`,
+		p.VisitorID, p.TenantID, encodedPages, pageURL, title, now); err != nil {
+		fail(w, 500, "记录访客轨迹失败")
+		return
+	}
+
+	if a.bus != nil {
+		a.publish(r.Context(), []string{
+			realtime.TenantChannel(p.TenantID.String()),
+			realtime.InboxChannel(p.InboxID.String()),
+		}, realtime.Event{
+			Type:     "visitor.pageview",
+			TenantID: p.TenantID.String(),
+			Data: map[string]any{
+				"visitorId": p.VisitorID,
+				"inboxId":   p.InboxID,
+				"url":       pageURL,
+				"title":     title,
+				"referrer":  referrer,
+				"viewedAt":  now,
+			},
+		})
+	}
+	respond(w, 200, map[string]any{"status": "OK", "recentCount": len(pages)})
+}
+
+// visitorTyping broadcasts a transient typing indicator and optional unsent
+// draft preview (truncated to 200 runes) over WebSocket without persisting the
+// draft to the database (POST /api/v1/widget/conversations/{id}/typing).
 func (a *API) visitorTyping(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	id, ok := a.visitorConversation(w, r, p)
 	if !ok {
 		return
 	}
+	var draft string
+	isTyping := true
+	if r.Body != nil {
+		raw, err := io.ReadAll(io.LimitReader(r.Body, 8192))
+		if err == nil && len(strings.TrimSpace(string(raw))) > 0 {
+			var in struct {
+				Typing *bool  `json:"typing"`
+				Draft  string `json:"draft"`
+			}
+			if json.Unmarshal(raw, &in) == nil {
+				if in.Typing != nil {
+					isTyping = *in.Typing
+				}
+				draft = clipRunes(in.Draft, visitorTypingMaxRunes)
+			}
+		}
+	}
 	a.publish(r.Context(), a.conversationChannels(r.Context(), id), realtime.Event{
-		Type: "typing", TenantID: p.TenantID.String(), ConversationID: id.String(),
-		Data: map[string]any{"actorType": "VISITOR", "actorId": p.VisitorID},
+		Type: "visitor.typing", TenantID: p.TenantID.String(), ConversationID: id.String(),
+		Data: map[string]any{"actorType": "VISITOR", "actorId": p.VisitorID, "typing": isTyping, "draft": draft},
 	})
 	respond(w, 202, map[string]any{"status": "OK"})
 }

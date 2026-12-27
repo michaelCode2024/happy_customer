@@ -8,6 +8,7 @@ import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 
 import 'package:tongyu_agent_console/src/api/models.dart';
+import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 
@@ -409,7 +410,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
       String? badge,
     })>[
       (
-        label: '知识管理',
+        label: '知识库管理',
         icon: Icons.menu_book_outlined,
         glyph: KeenChatGlyph.knowledge,
         palette: KeenChatIconPalettes.knowledge,
@@ -417,9 +418,17 @@ class _KnowledgePageState extends State<KnowledgePage> {
       ),
       if (canEdit)
         (
-          label: '分类与批量导入',
-          icon: Icons.folder_copy_outlined,
-          glyph: KeenChatGlyph.channels,
+          label: '网址一键抓取',
+          icon: Icons.language_rounded,
+          glyph: KeenChatGlyph.integrations,
+          palette: KeenChatIconPalettes.overview,
+          badge: null,
+        ),
+      if (canEdit)
+        (
+          label: '快捷回复与标签',
+          icon: Icons.bolt_rounded,
+          glyph: KeenChatGlyph.canned,
           palette: KeenChatIconPalettes.channels,
           badge: null,
         ),
@@ -612,25 +621,41 @@ class _KnowledgePageState extends State<KnowledgePage> {
                   _buildKnowledgeTabAndMetricsBar(canEdit),
                   const SizedBox(height: 16),
                   Expanded(
-                    child: _tab != 0
-                        ? SupportAssetsPage(
-                            key: ValueKey(_tab),
+                    child: _tab == 1
+                        ? _UrlCrawlImportPanel(
                             api: widget.workbench.api,
-                            knowledge: true,
-                            embedded: true,
-                            refreshTick: _assetsRefreshTick,
-                            onGapAdd: (q) => _edit(initialQuestion: q),
-                            onGapTest: (q) {
-                              setState(() {
-                                _tab = 0;
-                                _mobileBench = true;
-                                _question.text = q;
-                              });
-                              _runRetrieval();
+                            onImported: () {
+                              _load();
+                              setState(() => _tab = 0);
                             },
-                            initialKnowledgeTab: _tab == 2 ? 1 : 0,
                           )
-                        : !twoCol
+                        : _tab == 2
+                            ? SupportAssetsPage(
+                                key: const ValueKey('canned-and-tags'),
+                                api: widget.workbench.api,
+                                knowledge: false,
+                                embedded: true,
+                                refreshTick: _assetsRefreshTick,
+                              )
+                            : _tab == 3
+                                ? SupportAssetsPage(
+                                    key: const ValueKey('knowledge-gaps'),
+                                    api: widget.workbench.api,
+                                    knowledge: true,
+                                    embedded: true,
+                                    refreshTick: _assetsRefreshTick,
+                                    onGapAdd: (q) => _edit(initialQuestion: q),
+                                    onGapTest: (q) {
+                                      setState(() {
+                                        _tab = 0;
+                                        _mobileBench = true;
+                                        _question.text = q;
+                                      });
+                                      _runRetrieval();
+                                    },
+                                    initialKnowledgeTab: 1,
+                                  )
+                                : !twoCol
                             ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -1884,6 +1909,314 @@ class _KnowledgeDialogState extends State<_KnowledgeDialog> {
             }
           },
         ),
+      ],
+    );
+  }
+}
+
+/// 网址一键抓取与批量导入知识库面板。
+///
+/// 支持输入官网/帮助中心/定价页 URL 及抓取深度（1～5 页），调用服务端抓取预览接口，
+/// 勾选所需结构化草稿条目后一键批量导入至企业知识库。
+class _UrlCrawlImportPanel extends StatefulWidget {
+  /// 构造网址一键抓取面板。
+  const _UrlCrawlImportPanel({
+    required this.api,
+    required this.onImported,
+  });
+
+  /// 控制台接口客户端。
+  final TongYuApi api;
+
+  /// 导入成功后的回调，用于刷新知识库列表并切回主视图。
+  final VoidCallback onImported;
+
+  @override
+  State<_UrlCrawlImportPanel> createState() => _UrlCrawlImportPanelState();
+}
+
+class _UrlCrawlImportPanelState extends State<_UrlCrawlImportPanel> {
+  final TextEditingController _urlCtrl = TextEditingController();
+  final TextEditingController _categoryCtrl = TextEditingController(text: '官网抓取');
+
+  int _maxPages = 2;
+  bool _crawling = false;
+  bool _importing = false;
+  String? _error;
+  CrawlPreviewResult? _result;
+  final Set<int> _selected = <int>{};
+
+  @override
+  void dispose() {
+    _urlCtrl.dispose();
+    _categoryCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _startCrawl() async {
+    final raw = _urlCtrl.text.trim();
+    if (raw.isEmpty) {
+      setState(() => _error = '请输入以 http:// 或 https:// 开头的公开网页地址');
+      return;
+    }
+    setState(() {
+      _crawling = true;
+      _error = null;
+      _result = null;
+      _selected.clear();
+    });
+    try {
+      final res = await widget.api.crawlKnowledgePreview(
+        url: raw,
+        maxPages: _maxPages,
+      );
+      if (!mounted) return;
+      setState(() {
+        _result = res;
+        _selected.addAll(List<int>.generate(res.entries.length, (i) => i));
+        _crawling = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$error';
+        _crawling = false;
+      });
+    }
+  }
+
+  Future<void> _importSelected() async {
+    final res = _result;
+    if (res == null || _selected.isEmpty || _importing) return;
+    setState(() {
+      _importing = true;
+      _error = null;
+    });
+    try {
+      final entries = <Map<String, dynamic>>[];
+      for (final idx in _selected.toList()..sort()) {
+        if (idx >= 0 && idx < res.entries.length) {
+          final item = res.entries[idx];
+          entries.add({
+            'title': item.title,
+            'content': item.content,
+            if (item.questionExamples.isNotEmpty)
+              'questionExamples': item.questionExamples
+                  .split('\n')
+                  .map((s) => s.trim())
+                  .where((s) => s.isNotEmpty)
+                  .toList(growable: false),
+          });
+        }
+      }
+      final resp = await widget.api.adminWrite(
+        'POST',
+        'knowledge/import',
+        {
+          'category': _categoryCtrl.text.trim().isEmpty
+              ? '官网抓取'
+              : _categoryCtrl.text.trim(),
+          'entries': entries,
+        },
+      );
+      if (!mounted) return;
+      final count = resp['imported'] ?? entries.length;
+      showDeskNotice(context, '成功导入 $count 条网页知识，AI 客服即刻生效',
+          icon: Icons.check_rounded);
+      widget.onImported();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = '批量导入失败：$error';
+        _importing = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final res = _result;
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        WorkspaceCard(
+          title: '网址一键抓取入库',
+          subtitle: '输入官网、帮助中心或产品定价页地址，自动解析标题与正文并生成可勾选的知识草稿',
+          icon: Icons.language_rounded,
+          palette: KeenChatIconPalettes.overview,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: LuminousFormField(
+                      label: '目标网页地址',
+                      required: true,
+                      child: TextField(
+                        controller: _urlCtrl,
+                        decoration: const InputDecoration(
+                          hintText: '例如 https://example.com/faq 或产品介绍页',
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 140,
+                    child: LuminousDropdownField<int>(
+                      label: '最多抓取页数',
+                      value: _maxPages,
+                      options: const [
+                        LuminousDropdownOption(value: 1, label: '仅当前页 (1)'),
+                        LuminousDropdownOption(value: 2, label: '最多 2 页'),
+                        LuminousDropdownOption(value: 3, label: '最多 3 页'),
+                        LuminousDropdownOption(value: 5, label: '最多 5 页'),
+                      ],
+                      onChanged: (v) => setState(() => _maxPages = v),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 150,
+                    child: LuminousFormField(
+                      label: '导入归属分类',
+                      child: TextField(
+                        controller: _categoryCtrl,
+                        decoration: const InputDecoration(hintText: '官网抓取'),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  LuminousPrimaryButton(
+                    label: '开始抓取预览',
+                    busy: _crawling,
+                    busyLabel: '抓取解析中…',
+                    onPressed: _crawling ? null : _startCrawl,
+                  ),
+                ],
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFFE11D48),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (res != null) ...[
+          const SizedBox(height: 14),
+          WorkspaceCard(
+            title: '解析结果预览（共 ${res.entries.length} 条 · 已抓取 ${res.pagesCrawled.length} 页）',
+            subtitle: '勾选需要保留的知识条目，点击右侧按钮一键批量导入',
+            icon: Icons.fact_check_outlined,
+            palette: KeenChatIconPalettes.groups,
+            actions: [
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    if (_selected.length == res.entries.length) {
+                      _selected.clear();
+                    } else {
+                      _selected.addAll(
+                        List<int>.generate(res.entries.length, (i) => i),
+                      );
+                    }
+                  });
+                },
+                child: Text(
+                  _selected.length == res.entries.length ? '取消全选' : '全选',
+                ),
+              ),
+              LuminousPrimaryButton(
+                label: '批量导入已选 (${_selected.length})',
+                busy: _importing,
+                busyLabel: '导入中…',
+                onPressed:
+                    _selected.isEmpty || _importing ? null : _importSelected,
+              ),
+            ],
+            child: res.entries.isEmpty
+                ? const WorkspaceEmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: '未提取到有效正文段落',
+                    description: '请确认目标网址为公开可访问的静态或服务端渲染网页。',
+                    compact: true,
+                  )
+                : Column(
+                    children: [
+                      for (var i = 0; i < res.entries.length; i++)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          decoration: BoxDecoration(
+                            color: _selected.contains(i)
+                                ? const Color(0xFFF6F7FF)
+                                : const Color(0xFFFAF8FF),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _selected.contains(i)
+                                  ? const Color(0xFF635BFF).withAlpha(110)
+                                  : const Color(0xFFE2E7FF),
+                            ),
+                          ),
+                          child: CheckboxListTile(
+                            value: _selected.contains(i),
+                            onChanged: (checked) {
+                              setState(() {
+                                if (checked == true) {
+                                  _selected.add(i);
+                                } else {
+                                  _selected.remove(i);
+                                }
+                              });
+                            },
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(
+                              res.entries[i].title,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 4),
+                                Text(
+                                  res.entries[i].content,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    height: 1.45,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '来源：${res.entries[i].sourceUrl}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
       ],
     );
   }

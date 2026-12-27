@@ -16,7 +16,7 @@ class ConversationContextPanel extends StatefulWidget {
     super.key,
     required this.workbench,
     required this.onAdopt,
-    this.initialTab = 1,
+    this.initialTab = 0,
     this.activeTabNotifier,
   });
 
@@ -132,7 +132,7 @@ class _ConversationContextPanelState extends State<ConversationContextPanel> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            i == 0 ? '客户资料' : 'AI 助手',
+                            i == 0 ? '客户资料与轨迹' : 'AI 助手',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: _tab == i

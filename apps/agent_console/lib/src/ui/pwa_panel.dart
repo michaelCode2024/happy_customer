@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../api/tongyu_api.dart';
 import '../util/pwa_bridge.dart';
 import 'desk_bar.dart';
@@ -162,6 +163,17 @@ class _PwaPanelState extends State<PwaPanel> {
       showDeskNotice(context, message);
   }
 
+  void _openIosDownload() {
+    final base = (widget.api?.server ?? '').replaceAll(RegExp(r'/+$'), '');
+    final url = base.isNotEmpty
+        ? '$base/downloads/keenchat.mobileconfig'
+        : '/downloads/keenchat.mobileconfig';
+    final uri = Uri.tryParse(url);
+    if (uri != null) {
+      unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+    }
+  }
+
   void _installation() {
     final status = pwaStatus();
     if (status['installed'] == true) return;
@@ -169,29 +181,28 @@ class _PwaPanelState extends State<PwaPanel> {
     final embedded = status['embedded'] == true;
     final android = status['android'] == true;
     final steps = embedded
-        ? ['点击当前浏览器右上角菜单', '选择在系统浏览器中打开，苹果建议使用 Safari', '在浏览器中重新点击添加到桌面']
+        ? ['点击当前浏览器右上角菜单', '选择在系统浏览器中打开，苹果设备请使用 Safari', '进入系统浏览器后重新下载安装客户端']
         : ios
             ? [
-                '点击浏览器的分享按钮（方框向上箭头）',
-                '选择「添加到主屏幕」，如未看到请向下滚动菜单',
-                '如有「作为 Web App 打开」请保持开启，再点击「添加」',
-                '回到主屏幕，点击「KeenChat」图标打开'
+                '点击下方「iOS 下载」获取官方描述文件',
+                '在系统提示中点击「允许」，随后前往手机「设置 → 已下载描述文件」完成安装',
+                '安装完成后从主屏幕打开「KeenChat」客户端',
               ]
             : android
                 ? [
                     '点击下方「继续安装」，在浏览器弹窗中确认',
-                    '如没有弹窗，打开浏览器右上角菜单，选择「安装应用」或「添加到主屏幕」',
-                    '安装完成后，从主屏幕的「KeenChat」图标打开'
+                    '如没有弹窗，打开浏览器右上角菜单选择「安装应用」',
+                    '安装完成后，从桌面「KeenChat」图标打开',
                   ]
                 : [
                     '点击下方「继续安装」，在浏览器弹窗中确认',
                     '如没有弹窗，使用地址栏安装图标或浏览器菜单中的「安装应用」；建议使用 Chrome 或 Edge',
-                    '安装完成后，从桌面或应用列表打开「KeenChat」'
+                    '安装完成后，从桌面或应用列表打开「KeenChat」',
                   ];
     showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-              title: Text(ios ? '将KeenChat添加到主屏幕' : '安装KeenChat应用'),
+              title: Text(ios ? 'iOS 下载' : '安装 KeenChat 客户端'),
               content: SizedBox(
                   width: 400,
                   child: SingleChildScrollView(
@@ -202,8 +213,8 @@ class _PwaPanelState extends State<PwaPanel> {
                         Text(embedded
                             ? '当前为应用内浏览器，请先切换到系统浏览器。'
                             : ios
-                                ? '苹果需要你在浏览器菜单里确认，网页无法替你完成添加。'
-                                : '由浏览器完成安装，无需下载安装包。'),
+                                ? '点击下方按钮直接下载官方 iOS 客户端描述文件。'
+                                : '一键安装桌面或移动客户端，随时响应客户咨询。'),
                         const SizedBox(height: 16),
                         for (var i = 0; i < steps.length; i++)
                           Padding(
@@ -219,13 +230,19 @@ class _PwaPanelState extends State<PwaPanel> {
                                     const SizedBox(width: 12),
                                     Expanded(child: Text(steps[i])),
                                   ])),
-                        const Text('已添加过？直接从桌面图标打开即可，无需重复安装。'),
+                        const Text('已安装过？直接从桌面图标打开即可，无需重复安装。'),
                       ]))),
               actions: [
+                if (ios && !embedded)
+                  FilledButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _openIosDownload();
+                      },
+                      child: const Text('iOS 下载')),
                 if (!ios && !embedded)
                   FilledButton(
                       onPressed: () async {
-                        // 保留这次点击的用户激活，直接调用浏览器安装；无弹窗时保留操作步骤。
                         final result = await pwaAction('install');
                         if (mounted && ctx.mounted)
                           showDialog<void>(
@@ -251,57 +268,25 @@ class _PwaPanelState extends State<PwaPanel> {
   void _details() => showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-            title: const Text('安装与离线使用'),
+            title: const Text('客户端安装与离线使用'),
             content: const SizedBox(
                 width: 420,
                 child: SingleChildScrollView(
                     child: Text(
-                        'iPhone / iPad：使用 Safari 打开工作台，点「分享 → 添加到主屏幕」，然后从桌面图标打开。\n\n'
+                        'iPhone / iPad：点击「iOS 下载」获取官方描述文件并在系统设置中完成安装。\n\n'
                         '安卓 / 电脑：点击「安装应用」，或使用浏览器菜单中的安装入口。\n\n'
-                        '首次联网打开后，可在个人设置 → 外观与通知中确认「离线资源已就绪」。离线只能查看本账号最近查看过的会话文字；没发出去的消息不会保存本机草稿，未缓存的会话与附件仍需联网。\n\n'
-                        '应用会在联网启动、回到前台和持续使用时自动检查更新，并在后台下载。新版本就绪后会提示；点击「更新应用」后才会重载，无需重新添加桌面图标。也可点击下方「检查更新」。\n\n'
-                        '离线时不会保存草稿，也不会自动补发消息；联网后先同步会话，确认回复仍适用再发送。首次登录、AI、附件上传、群聊和管理操作需要联网。\n\n'
-                        '会话快照最多保留 24 小时，并有容量限制；退出账号会清理本账号离线数据。未发送的文字不会留在本机。浏览器或系统清理存储后，需重新联网准备。\n\n'
-                        '后台通知需登录后在消息中心主动开启，并允许系统通知；iPhone / iPad 需 iOS 16.4 及以上和主屏幕应用。断网期间不能接收新消息。'))),
+                        '首次联网打开后，离线可查看本账号最近查看过的会话文字；未缓存的会话与附件仍需联网。\n\n'
+                        '应用会在联网启动、回到前台和持续使用时自动检查更新，新版本就绪后会提示更新。'))),
             actions: [
               TextButton(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    unawaited(_action('persist'));
+                    _openIosDownload();
                   },
-                  child: const Text('申请保留本机数据')),
-              if (pwaStatus()['installed'] != true)
-                TextButton(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _installation();
-                    },
-                    child: const Text('添加到桌面')),
+                  child: const Text('iOS 下载')),
               TextButton(
                   onPressed: () => _action('checkUpdate'),
                   child: const Text('检查更新')),
-              if (widget.api != null)
-                TextButton(
-                    onPressed: () async {
-                      final confirmed = await showDialog<bool>(
-                          context: ctx,
-                          builder: (c) => AlertDialog(
-                                  title: const Text('清理本账号离线数据？'),
-                                  content:
-                                      const Text('本机的会话快照将删除，服务端消息不受影响。'),
-                                  actions: [
-                                    TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(c, false),
-                                        child: const Text('取消')),
-                                    TextButton(
-                                        onPressed: () => Navigator.pop(c, true),
-                                        child: const Text('清理'))
-                                  ]));
-                      if (confirmed == true)
-                        await widget.api?.offlineStore?.clear(retire: false);
-                    },
-                    child: const Text('清理离线数据')),
               TextButton(
                   onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
             ],

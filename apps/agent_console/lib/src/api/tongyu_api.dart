@@ -257,6 +257,137 @@ class TongYuApi {
               '/api/v1/admin/webhooks/${Uri.encodeComponent(id)}/deliveries'))[
           'items']);
 
+  /// 分页查询工单列表（`GET /api/v1/console/tickets`），默认每页 10 条。
+  Future<TicketPage> tickets({
+    int page = 1,
+    int pageSize = 10,
+    String? status,
+    String? priority,
+    String? assigneeId,
+    String? query,
+  }) async {
+    final params = <String, String>{
+      'page': '$page',
+      'pageSize': '$pageSize',
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (priority != null && priority.isNotEmpty) 'priority': priority,
+      if (assigneeId != null && assigneeId.isNotEmpty) 'assigneeId': assigneeId,
+      if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+    };
+    final body = await _send('GET', '/api/v1/console/tickets', query: params);
+    return TicketPage.fromJson(body);
+  }
+
+  /// 创建新工单或将当前会话转为工单（`POST /api/v1/console/tickets`）。
+  Future<SupportTicket> createTicket({
+    String? conversationId,
+    required String subject,
+    String description = '',
+    String priority = 'NORMAL',
+    String? assigneeId,
+    String contactName = '',
+    String contactEmail = '',
+    String contactPhone = '',
+  }) async {
+    final body = await _send('POST', '/api/v1/console/tickets', body: {
+      if (conversationId != null && conversationId.isNotEmpty)
+        'conversationId': conversationId,
+      'subject': subject,
+      'description': description,
+      'priority': priority,
+      if (assigneeId != null && assigneeId.isNotEmpty) 'assigneeId': assigneeId,
+      if (contactName.isNotEmpty) 'contactName': contactName,
+      if (contactEmail.isNotEmpty) 'contactEmail': contactEmail,
+      if (contactPhone.isNotEmpty) 'contactPhone': contactPhone,
+    });
+    return SupportTicket.fromJson(body);
+  }
+
+  /// 获取单个工单详情及评论时间线（`GET /api/v1/console/tickets/{id}`）。
+  Future<TicketDetail> ticketDetail(String id) async {
+    final body = await _send(
+      'GET',
+      '/api/v1/console/tickets/${Uri.encodeComponent(id)}',
+    );
+    return TicketDetail.fromJson(body);
+  }
+
+  /// 更新工单状态、优先级、负责人或主题描述（`PATCH /api/v1/console/tickets/{id}`）。
+  Future<SupportTicket> updateTicket(
+    String id, {
+    String? status,
+    String? priority,
+    String? assigneeId,
+    String? subject,
+    String? description,
+  }) async {
+    final body = await _send(
+      'PATCH',
+      '/api/v1/console/tickets/${Uri.encodeComponent(id)}',
+      body: {
+        if (status != null) 'status': status,
+        if (priority != null) 'priority': priority,
+        if (assigneeId != null) 'assigneeId': assigneeId,
+        if (subject != null) 'subject': subject,
+        if (description != null) 'description': description,
+      },
+    );
+    return SupportTicket.fromJson(body);
+  }
+
+  /// 为指定工单追加公开跟进回复或内部备注（`POST /api/v1/console/tickets/{id}/comments`）。
+  Future<TicketComment> addTicketComment(
+    String id, {
+    required String bodyText,
+    bool isInternal = false,
+  }) async {
+    final body = await _send(
+      'POST',
+      '/api/v1/console/tickets/${Uri.encodeComponent(id)}/comments',
+      body: {
+        'body': bodyText,
+        'isInternal': isInternal,
+      },
+    );
+    return TicketComment.fromJson(body);
+  }
+
+  /// 分页查询客户名录与实时在线访客（`GET /api/v1/console/visitors`）。
+  Future<ConsoleVisitorPage> visitors({
+    bool onlineOnly = false,
+    String? country,
+    String? query,
+    int page = 1,
+    int pageSize = 10,
+  }) async {
+    final params = <String, String>{
+      'page': '$page',
+      'pageSize': '$pageSize',
+      if (onlineOnly) 'onlineOnly': 'true',
+      if (country != null && country.trim().isNotEmpty)
+        'country': country.trim(),
+      if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+    };
+    final body = await _send('GET', '/api/v1/console/visitors', query: params);
+    return ConsoleVisitorPage.fromJson(body);
+  }
+
+  /// 抓取公开网页并提取结构化知识草稿（`POST /api/v1/admin/knowledge/crawl-preview`）。
+  Future<CrawlPreviewResult> crawlKnowledgePreview({
+    required String url,
+    int maxPages = 1,
+  }) async {
+    final body = await _send(
+      'POST',
+      '/api/v1/admin/knowledge/crawl-preview',
+      body: {
+        'url': url,
+        'maxPages': maxPages,
+      },
+    );
+    return CrawlPreviewResult.fromJson(body);
+  }
+
   /// ------------------------------------------------------------------ session
 
   Future<StoredSession> login({

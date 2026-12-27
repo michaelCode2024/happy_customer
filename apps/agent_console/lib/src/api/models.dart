@@ -911,7 +911,41 @@ class Conversation {
       );
 }
 
+/// 访客单次页面浏览轨迹记录。
+class VisitorPageview {
+  /// 创建访客页面浏览记录实例。
+  const VisitorPageview({
+    required this.url,
+    required this.title,
+    required this.referrer,
+    required this.viewedAt,
+  });
+
+  /// 从接口 JSON 解析单条页面浏览记录。
+  factory VisitorPageview.fromJson(Map<String, dynamic> json) =>
+      VisitorPageview(
+        url: asString(json['url']),
+        title: asString(json['title']),
+        referrer: asString(json['referrer']),
+        viewedAt: asDate(json['viewedAt']),
+      );
+
+  /// 访客浏览的页面完整地址。
+  final String url;
+
+  /// 页面标题；未上报时为空字符串。
+  final String title;
+
+  /// 来源页地址；直接访问时为空字符串。
+  final String referrer;
+
+  /// 访客访问该页面的本地时间。
+  final DateTime? viewedAt;
+}
+
+/// 访客客户档案详情，聚合身份信息、活跃轨迹与会话评分汇总。
 class VisitorProfile {
+  /// 创建访客档案实例。
   const VisitorProfile({
     required this.id,
     required this.displayName,
@@ -923,8 +957,14 @@ class VisitorProfile {
     required this.createdAt,
     required this.conversationCount,
     required this.ratingAverage,
+    this.country = '',
+    this.currentPageUrl = '',
+    this.currentPageTitle = '',
+    this.recentPages = const <VisitorPageview>[],
+    this.isOnline = false,
   });
 
+  /// 从接口 JSON 解析访客档案对象。
   factory VisitorProfile.fromJson(Map<String, dynamic> json) => VisitorProfile(
         id: asString(json['id']),
         displayName: asString(json['displayName']),
@@ -938,6 +978,13 @@ class VisitorProfile {
         ratingAverage: json['ratingAverage'] == null
             ? null
             : asDouble(json['ratingAverage']),
+        country: asString(json['country']),
+        currentPageUrl: asString(json['currentPageUrl']),
+        currentPageTitle: asString(json['currentPageTitle']),
+        recentPages: asMapList(json['recentPages'])
+            .map(VisitorPageview.fromJson)
+            .toList(growable: false),
+        isOnline: asBool(json['isOnline']),
       );
 
   final String id;
@@ -951,8 +998,323 @@ class VisitorProfile {
   final int conversationCount;
   final double? ratingAverage;
 
+  /// 访客所属国家或地区编码。
+  final String country;
+
+  /// 访客当前停留的页面地址。
+  final String currentPageUrl;
+
+  /// 访客当前停留的页面标题。
+  final String currentPageTitle;
+
+  /// 访客最近访问的页面轨迹列表（按时间顺序）。
+  final List<VisitorPageview> recentPages;
+
+  /// 访客最近 5 分钟内是否处于在线状态。
+  final bool isOnline;
+
   String get label =>
       displayName.trim().isNotEmpty ? displayName.trim() : '匿名访客';
+}
+
+/// 客户名录与实时在线访客列表项。
+class ConsoleVisitorItem {
+  /// 创建客户名录条目实例。
+  const ConsoleVisitorItem({
+    required this.id,
+    required this.inboxId,
+    required this.displayName,
+    required this.externalId,
+    required this.email,
+    required this.phone,
+    required this.country,
+    required this.currentPageUrl,
+    required this.currentPageTitle,
+    required this.recentPages,
+    required this.lastSeenAt,
+    required this.isOnline,
+    required this.conversationCount,
+    required this.createdAt,
+  });
+
+  /// 从 `GET /api/v1/console/visitors` 响应项解析客户记录。
+  factory ConsoleVisitorItem.fromJson(Map<String, dynamic> json) =>
+      ConsoleVisitorItem(
+        id: asString(json['id']),
+        inboxId: asString(json['inboxId']),
+        displayName: asString(json['displayName']),
+        externalId: asString(json['externalId']),
+        email: asString(json['email']),
+        phone: asString(json['phone']),
+        country: asString(json['country']),
+        currentPageUrl: asString(json['currentPageUrl']),
+        currentPageTitle: asString(json['currentPageTitle']),
+        recentPages: asMapList(json['recentPages'])
+            .map(VisitorPageview.fromJson)
+            .toList(growable: false),
+        lastSeenAt: asDate(json['lastSeenAt']),
+        isOnline: asBool(json['isOnline']),
+        conversationCount: asInt(json['conversationCount']),
+        createdAt: asDate(json['createdAt']) ?? DateTime.now(),
+      );
+
+  final String id;
+  final String inboxId;
+  final String displayName;
+  final String externalId;
+  final String email;
+  final String phone;
+  final String country;
+  final String currentPageUrl;
+  final String currentPageTitle;
+  final List<VisitorPageview> recentPages;
+  final DateTime? lastSeenAt;
+  final bool isOnline;
+  final int conversationCount;
+  final DateTime createdAt;
+
+  /// 用于界面展示的客户名称，空名称时回退为「匿名访客」。
+  String get label =>
+      displayName.trim().isNotEmpty ? displayName.trim() : '匿名访客';
+}
+
+/// 分页访客列表响应模型。
+class ConsoleVisitorPage {
+  /// 创建分页访客列表实例。
+  const ConsoleVisitorPage({
+    required this.items,
+    required this.total,
+    required this.page,
+    required this.pageSize,
+  });
+
+  /// 从 `GET /api/v1/console/visitors` 响应体解析分页数据。
+  factory ConsoleVisitorPage.fromJson(Map<String, dynamic> json) =>
+      ConsoleVisitorPage(
+        items: asMapList(json['items'])
+            .map(ConsoleVisitorItem.fromJson)
+            .toList(growable: false),
+        total: asInt(json['total']),
+        page: asInt(json['page']),
+        pageSize: asInt(json['pageSize']),
+      );
+
+  final List<ConsoleVisitorItem> items;
+  final int total;
+  final int page;
+  final int pageSize;
+}
+
+/// 客服工单记录模型，覆盖离线留言工单与会话转化工单。
+class SupportTicket {
+  /// 创建工单记录实例。
+  const SupportTicket({
+    required this.id,
+    required this.tenantId,
+    required this.ticketNo,
+    required this.subject,
+    required this.description,
+    required this.contactName,
+    required this.contactEmail,
+    required this.contactPhone,
+    required this.status,
+    required this.priority,
+    required this.source,
+    required this.createdAt,
+    required this.updatedAt,
+    this.inboxId,
+    this.visitorId,
+    this.conversationId,
+    this.assigneeId,
+    this.assigneeName = '',
+    this.resolvedAt,
+  });
+
+  /// 从接口 JSON 解析工单对象。
+  factory SupportTicket.fromJson(Map<String, dynamic> json) => SupportTicket(
+        id: asString(json['id']),
+        tenantId: asString(json['tenantId']),
+        inboxId: asNullableString(json['inboxId']),
+        visitorId: asNullableString(json['visitorId']),
+        conversationId: asNullableString(json['conversationId']),
+        ticketNo: asString(json['ticketNo']),
+        subject: asString(json['subject']),
+        description: asString(json['description']),
+        contactName: asString(json['contactName']),
+        contactEmail: asString(json['contactEmail']),
+        contactPhone: asString(json['contactPhone']),
+        status: asString(json['status']),
+        priority: asString(json['priority']),
+        assigneeId: asNullableString(json['assigneeId']),
+        assigneeName: asString(json['assigneeName']),
+        source: asString(json['source']),
+        createdAt: asDate(json['createdAt']) ?? DateTime.now(),
+        updatedAt: asDate(json['updatedAt']) ?? DateTime.now(),
+        resolvedAt: asDate(json['resolvedAt']),
+      );
+
+  final String id;
+  final String tenantId;
+  final String? inboxId;
+  final String? visitorId;
+  final String? conversationId;
+  final String ticketNo;
+  final String subject;
+  final String description;
+  final String contactName;
+  final String contactEmail;
+  final String contactPhone;
+
+  /// 工单状态：`OPEN`（待处理）、`IN_PROGRESS`（处理中）、`RESOLVED`（已解决）。
+  final String status;
+
+  /// 优先级：`LOW`、`NORMAL`、`HIGH`、`URGENT`。
+  final String priority;
+  final String? assigneeId;
+  final String assigneeName;
+
+  /// 工单来源：`OFFLINE_FORM`（离线表单）或 `CONVERSATION`（会话转化）。
+  final String source;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? resolvedAt;
+}
+
+/// 工单跟进记录或内部备注模型。
+class TicketComment {
+  /// 创建工单评论实例。
+  const TicketComment({
+    required this.id,
+    required this.ticketId,
+    required this.authorType,
+    required this.authorName,
+    required this.body,
+    required this.isInternal,
+    required this.createdAt,
+    this.authorId,
+  });
+
+  /// 从接口 JSON 解析工单评论。
+  factory TicketComment.fromJson(Map<String, dynamic> json) => TicketComment(
+        id: asString(json['id']),
+        ticketId: asString(json['ticketId']),
+        authorType: asString(json['authorType']),
+        authorId: asNullableString(json['authorId']),
+        authorName: asString(json['authorName']),
+        body: asString(json['body']),
+        isInternal: asBool(json['isInternal']),
+        createdAt: asDate(json['createdAt']) ?? DateTime.now(),
+      );
+
+  final String id;
+  final String ticketId;
+
+  /// 评论作者类型：`AGENT`、`VISITOR` 或 `SYSTEM`。
+  final String authorType;
+  final String? authorId;
+  final String authorName;
+  final String body;
+
+  /// 为 true 时表示仅团队内部可见的备注，不对外发送。
+  final bool isInternal;
+  final DateTime createdAt;
+}
+
+/// 工单详情及按时间排序的评论时间线。
+class TicketDetail {
+  /// 创建工单详情实例。
+  const TicketDetail({
+    required this.ticket,
+    required this.comments,
+  });
+
+  /// 从 `GET /api/v1/console/tickets/{id}` 响应解析工单详情。
+  factory TicketDetail.fromJson(Map<String, dynamic> json) => TicketDetail(
+        ticket: SupportTicket.fromJson(json),
+        comments: asMapList(json['comments'])
+            .map(TicketComment.fromJson)
+            .toList(growable: false),
+      );
+
+  final SupportTicket ticket;
+  final List<TicketComment> comments;
+}
+
+/// 分页工单列表响应模型。
+class TicketPage {
+  /// 创建分页工单列表实例。
+  const TicketPage({
+    required this.items,
+    required this.total,
+    required this.page,
+    required this.pageSize,
+  });
+
+  /// 从 `GET /api/v1/console/tickets` 响应解析工单分页结果。
+  factory TicketPage.fromJson(Map<String, dynamic> json) => TicketPage(
+        items: asMapList(json['items'])
+            .map(SupportTicket.fromJson)
+            .toList(growable: false),
+        total: asInt(json['total']),
+        page: asInt(json['page']),
+        pageSize: asInt(json['pageSize']),
+      );
+
+  final List<SupportTicket> items;
+  final int total;
+  final int page;
+  final int pageSize;
+}
+
+/// 网址一键抓取生成的结构化知识草稿条目。
+class CrawlDraftEntry {
+  /// 创建知识草稿条目实例。
+  const CrawlDraftEntry({
+    required this.title,
+    required this.content,
+    required this.questionExamples,
+    required this.sourceUrl,
+  });
+
+  /// 从 `POST /api/v1/admin/knowledge/crawl-preview` 响应项解析知识草稿。
+  factory CrawlDraftEntry.fromJson(Map<String, dynamic> json) =>
+      CrawlDraftEntry(
+        title: asString(json['title']),
+        content: asString(json['content']),
+        questionExamples: asString(json['questionExamples']),
+        sourceUrl: asString(json['sourceUrl']),
+      );
+
+  final String title;
+  final String content;
+  final String questionExamples;
+  final String sourceUrl;
+}
+
+/// 网址抓取预览结果模型。
+class CrawlPreviewResult {
+  /// 创建网址抓取预览结果实例。
+  const CrawlPreviewResult({
+    required this.entries,
+    required this.pagesCrawled,
+    required this.totalEntries,
+  });
+
+  /// 从接口响应解析网址抓取结果。
+  factory CrawlPreviewResult.fromJson(Map<String, dynamic> json) =>
+      CrawlPreviewResult(
+        entries: asMapList(json['entries'])
+            .map(CrawlDraftEntry.fromJson)
+            .toList(growable: false),
+        pagesCrawled: (json['pagesCrawled'] as List<dynamic>? ?? const [])
+            .whereType<String>()
+            .toList(growable: false),
+        totalEntries: asInt(json['totalEntries']),
+      );
+
+  final List<CrawlDraftEntry> entries;
+  final List<String> pagesCrawled;
+  final int totalEntries;
 }
 
 class VisitorNote {

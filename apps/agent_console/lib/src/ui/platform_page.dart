@@ -372,24 +372,7 @@ class _PlatformPageState extends State<PlatformPage> {
         return PlatformRevenuePage(
             key: const ValueKey('revenue'), controller: widget.controller);
       case PlatformSection.plans:
-        return Column(children: [
-          Padding(
-              padding: const EdgeInsets.all(12),
-              child: Align(
-                  alignment: Alignment.centerRight,
-                  child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => Scaffold(
-                                  appBar: AppBar(title: const Text('套餐详情与年费')),
-                                  body: PlatformPlansPage(
-                                      controller: widget.controller)))),
-                      child: const Text('套餐详情与年费')))),
-          Expanded(
-              child: ManualQuotaPage(
-                  key: const ValueKey('quotas'),
-                  controller: widget.controller)),
-        ]);
+        return _PlatformPlansAndQuotasView(controller: widget.controller);
       case PlatformSection.ai:
         return _PlatformSettings(
             key: const ValueKey('ai'), controller: widget.controller, index: 1);
@@ -2697,6 +2680,49 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 平台超管「套餐与额度」分段切换视图，用统一胶囊标签承载额度管理与套餐年费配置。
+class _PlatformPlansAndQuotasView extends StatefulWidget {
+  /// 构造套餐与额度组合视图。
+  const _PlatformPlansAndQuotasView({required this.controller});
+
+  /// 平台控制器实例。
+  final PlatformController controller;
+
+  @override
+  State<_PlatformPlansAndQuotasView> createState() =>
+      _PlatformPlansAndQuotasViewState();
+}
+
+class _PlatformPlansAndQuotasViewState
+    extends State<_PlatformPlansAndQuotasView> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WorkspaceTabs(
+          labels: const ['额度与到期管理', '套餐详情与年费'],
+          selectedIndex: _tab,
+          onSelected: (index) => setState(() => _tab = index),
+        ),
+        Expanded(
+          child: _tab == 0
+              ? ManualQuotaPage(
+                  key: const ValueKey('quotas'),
+                  controller: widget.controller,
+                )
+              : PlatformPlansPage(
+                  key: const ValueKey('plans-detail'),
+                  controller: widget.controller,
+                ),
+        ),
+      ],
     );
   }
 }

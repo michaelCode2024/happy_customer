@@ -50,6 +50,223 @@ String _soundChoice = _soundChoices
         .containsKey(html.window.localStorage['tongyu.messageSoundStyle'])
     ? html.window.localStorage['tongyu.messageSoundStyle']!
     : 'sender';
+
+/// 新访客进线提示音样式键名，独立于常规新消息提示音。
+String _visitorSoundChoice = _soundChoices
+        .containsKey(html.window.localStorage['tongyu.visitorSoundStyle'])
+    ? html.window.localStorage['tongyu.visitorSoundStyle']!
+    : 'tone';
+
+/// 浏览器标签页标题闪烁开关状态（默认开启）。
+final _tabFlashEnabled = ValueNotifier<bool>(
+    html.window.localStorage['tongyu.tabFlash'] != 'off');
+
+/// 浏览器标签页图标红点未读数角标开关状态（默认开启）。
+final _faviconBadgeEnabled = ValueNotifier<bool>(
+    html.window.localStorage['tongyu.faviconBadge'] != 'off');
+
+Timer? _tabFlashTimer;
+bool _tabFlashToggle = false;
+int _currentUnreadBadge = 0;
+String _baseDocumentTitle = 'KeenChat 坐席工作台';
+String? _originalFaviconHref;
+
+/// 当前新消息提示音样式键名。
+String get messageSoundStyle => _soundChoice;
+
+/// 当前新访客进线提示音样式键名。
+String get visitorSoundStyle => _visitorSoundChoice;
+
+/// 浏览器标签页标题闪烁开关。
+bool get tabFlashEnabled => _tabFlashEnabled.value;
+
+/// 浏览器标签页标题闪烁状态可监听对象。
+Listenable get tabFlashListenable => _tabFlashEnabled;
+
+/// 浏览器标签页图标红点角标开关。
+bool get faviconBadgeEnabled => _faviconBadgeEnabled.value;
+
+/// 浏览器标签页图标红点角标状态可监听对象。
+Listenable get faviconBadgeListenable => _faviconBadgeEnabled;
+
+/// 切换新消息提示音样式并持久化到本地存储。
+void setMessageSoundStyle(String style) {
+  if (!_soundChoices.containsKey(style)) return;
+  _speechGeneration++;
+  _playRequested = false;
+  _pendingSound = false;
+  html.window.speechSynthesis?.cancel();
+  _audio.pause();
+  _soundChoice = style;
+  html.window.localStorage['tongyu.messageSoundStyle'] = style;
+}
+
+/// 切换新访客进线提示音样式并持久化到本地存储。
+void setVisitorSoundStyle(String style) {
+  if (!_soundChoices.containsKey(style)) return;
+  _visitorSoundChoice = style;
+  html.window.localStorage['tongyu.visitorSoundStyle'] = style;
+}
+
+/// 开启或关闭浏览器标签页标题闪烁提醒。
+void setTabFlashEnabled(bool enabled) {
+  html.window.localStorage['tongyu.tabFlash'] = enabled ? 'on' : 'off';
+  _tabFlashEnabled.value = enabled;
+  _syncTabFlashAndFavicon();
+}
+
+/// 开启或关闭浏览器标签页动态 Canvas 红点未读角标。
+void setFaviconBadgeEnabled(bool enabled) {
+  html.window.localStorage['tongyu.faviconBadge'] = enabled ? 'on' : 'off';
+  _faviconBadgeEnabled.value = enabled;
+  _syncTabFlashAndFavicon();
+}
+
+/// 同步当前工作台未读消息数量至浏览器标签标题闪烁与动态 Canvas 图标角标。
+void updateBrowserUnreadBadge(int unreadCount) {
+  final next = unreadCount < 0 ? 0 : unreadCount;
+  if (_currentUnreadBadge == next && _tabFlashTimer != null) return;
+  _currentUnreadBadge = next;
+  _syncTabFlashAndFavicon();
+}
+
+void _syncTabFlashAndFavicon() {
+  if (_originalFaviconHref == null) {
+    final existing =
+        html.document.querySelector('link[rel*="icon"]') as html.LinkElement?;
+    _originalFaviconHref = existing?.href ?? '/console/icons/Icon-192.png';
+  }
+  final currentTitle = html.document.title;
+  if (currentTitle.isNotEmpty && !currentTitle.startsWith('【')) {
+    _baseDocumentTitle = currentTitle;
+  }
+
+  _tabFlashTimer?.cancel();
+  _tabFlashTimer = null;
+
+  if (_currentUnreadBadge > 0 && _tabFlashEnabled.value) {
+    _tabFlashToggle = true;
+    html.document.title = '【$_currentUnreadBadge条新消息】KeenChat';
+    _tabFlashTimer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
+      if (_currentUnreadBadge <= 0 || !_tabFlashEnabled.value) {
+        _tabFlashTimer?.cancel();
+        _tabFlashTimer = null;
+        html.document.title = _baseDocumentTitle;
+        return;
+      }
+      _tabFlashToggle = !_tabFlashToggle;
+      html.document.title = _tabFlashToggle
+          ? '【$_currentUnreadBadge条新消息】KeenChat'
+          : _baseDocumentTitle;
+    });
+  } else {
+    html.document.title = _baseDocumentTitle;
+  }
+
+  _renderFaviconBadge(
+      _faviconBadgeEnabled.value ? _currentUnreadBadge : 0);
+}
+
+/// 使用离屏 Canvas 在品牌图标右上角绘制实时红点未读计数并写回 favicon。
+void _renderFaviconBadge(int count) {
+  try {
+    var link =
+        html.document.querySelector('link[rel*="icon"]') as html.LinkElement?;
+    if (link == null) {
+      link = html.LinkElement()..rel = 'icon';
+      html.document.head?.append(link);
+    }
+    if (count <= 0) {
+      if (_originalFaviconHref != null && _originalFaviconHref!.isNotEmpty) {
+        link.href = _originalFaviconHref!;
+      }
+      return;
+    }
+    final canvas = html.CanvasElement(width: 64, height: 64);
+    final ctx = canvas.context2D;
+    // 绘制紫靛圆底与白色几何标识
+    ctx.fillStyle = '#635BFF';
+    ctx.beginPath();
+    ctx.arc(32, 32, 30, 0, 6.2831853);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('K', 26, 35);
+    // 右上角绘制红色未读气泡
+    final badgeText = count > 99 ? '99' : '$count';
+    ctx.fillStyle = '#E11D48';
+    ctx.beginPath();
+    ctx.arc(46, 18, 16, 0, 6.2831853);
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = badgeText.length > 1
+        ? 'bold 17px -apple-system, BlinkMacSystemFont, sans-serif'
+        : 'bold 20px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(badgeText, 46, 19);
+    link.type = 'image/png';
+    link.href = canvas.toDataUrl('image/png');
+  } catch (_) {
+    // 浏览器限制 Canvas 导出时静默回退默认图标。
+  }
+}
+
+/// 立即试听指定场景提示音（[incomingVisitor] 为 true 时试听新访客进线音）。
+Future<bool> previewAlertSound({bool incomingVisitor = false}) async {
+  if (incomingVisitor) {
+    if (_visitorSoundChoice == 'tone') {
+      playClassifiedAlertSound('ORDER');
+      return true;
+    }
+    final prev = _soundChoice;
+    _soundChoice = _visitorSoundChoice;
+    _pendingSender = '新访客';
+    _pendingSpoken = _visitorSoundChoice == 'sender' ? '有新访客进入咨询' : '';
+    await _playSound();
+    _soundChoice = prev;
+    return _ready;
+  }
+  _pendingSender = '张先生';
+  _pendingSpoken = '';
+  await _playSound();
+  return _ready;
+}
+
+/// 一键触发完整的测试提醒（声音 + 桌面系统通知 + 站内弹窗 + 短暂标签闪烁）。
+Future<String> sendTestDesktopAndSoundAlert({VoidCallback? onInApp}) async {
+  onInApp?.call();
+  if (_soundEnabled.value) {
+    await previewAlertSound(incomingVisitor: false);
+  }
+  if (_tabFlashEnabled.value && _currentUnreadBadge == 0) {
+    final prevTitle = _baseDocumentTitle;
+    html.document.title = '【1条新消息】KeenChat';
+    Timer(const Duration(seconds: 3), () {
+      if (_currentUnreadBadge == 0) {
+        html.document.title = prevTitle;
+      }
+    });
+  }
+  if (_desktopNoticeOn()) {
+    _showDesktopNotice(
+      'KeenChat 测试提醒',
+      '桌面通知、声音提示与标签页提醒工作正常',
+      'tongyu-test-${DateTime.now().millisecondsSinceEpoch}',
+    );
+    return '已发送测试提醒（桌面通知 + 声音 + 标签闪烁）';
+  }
+  if (html.Notification.supported && html.Notification.permission != 'granted') {
+    return '已触发声音与页内测试提醒；如需系统桌面通知，请先点击授权浏览器通知权限';
+  }
+  return '已触发声音与标签测试提醒';
+}
+
+/// 切换全局消息声音开关。
+void toggleMessageSoundEnabled(bool enabled) => _setSoundEnabled(enabled);
 String _pendingSender = '';
 String _pendingSpoken = '';
 DateTime? _quietUntil;

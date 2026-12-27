@@ -461,7 +461,7 @@ class _KitSpryLoginCard extends StatelessWidget {
                   onPressed: openDownloads,
                   icon: const Icon(Icons.install_mobile_rounded, size: 15),
                   label: Text(
-                    AppLocale.tr('客户端 / PWA', 'Apps / PWA'),
+                    AppLocale.tr('iOS / 客户端下载', 'iOS & Apps'),
                     style: const TextStyle(
                       fontFamily: 'SportsChinese',
                       fontSize: 12,

@@ -25,7 +25,7 @@
     if (spec.code === 'USD') {
       return spec.symbol + Number(converted.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
     }
-    if (spec.zeroDecimals || Math.abs(converted) >= 15) {
+    if (spec.zeroDecimals || converted === 0 || Math.abs(converted) >= 1) {
       return spec.symbol + Math.round(converted).toLocaleString('en-US');
     }
     return spec.symbol + Number(converted.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -90,7 +90,7 @@
       footerColSuite: 'KitSpry Suite',
       footerSuiteHome: 'KitSpry Official Website',
       footerSuiteKeenchat: 'KeenChat Product Overview',
-      footerSuitePaykit: 'PayKit Multi-Chain Gateway',
+      footerSuitePaykit: 'SpaceIAX Multi-Chain Gateway',
       footerSuitePartners: 'Tianwen Sports AI Terminal',
       footerColSales: 'Sales & Technical Support',
       footerSalesDesc: 'Annual managed cloud onboarding, private VPS deployment & integration support:',
@@ -119,7 +119,7 @@
       footerColSuite: 'KitSpry 产品矩阵',
       footerSuiteHome: 'KitSpry 商业软件总官网',
       footerSuiteKeenchat: 'KeenChat 产品介绍与报价',
-      footerSuitePaykit: 'PayKit 多链免托管收银',
+      footerSuitePaykit: '星汇多链免托管收银',
       footerSuitePartners: '天问体育 AI 数据终端',
       footerColSales: '商务与技术支持',
       footerSalesDesc: '云托管年度开通、独立服务器私有化部署与接入联调支持：',
@@ -148,7 +148,7 @@
       footerColSuite: 'Suite KitSpry',
       footerSuiteHome: 'Sitio Oficial KitSpry',
       footerSuiteKeenchat: 'Resumen KeenChat IA',
-      footerSuitePaykit: 'Pasarela PayKit Multicadena',
+      footerSuitePaykit: 'Pasarela SpaceIAX Multicadena',
       footerSuitePartners: 'Terminal Tianwen Sports IA',
       footerColSales: 'Ventas y Soporte',
       footerSalesDesc: 'Alta anual en nube, despliegue privado en VPS y soporte de integración:',
@@ -177,7 +177,7 @@
       footerColSuite: 'KitSpry 製品群',
       footerSuiteHome: 'KitSpry 公式サイト',
       footerSuiteKeenchat: 'KeenChat 製品詳細',
-      footerSuitePaykit: 'PayKit マルチチェーン決済',
+      footerSuitePaykit: 'SpaceIAX マルチチェーン決済',
       footerSuitePartners: '天問スポーツ AI 端末',
       footerColSales: '営業・技術サポート',
       footerSalesDesc: '年間クラウド契約、プライベート VPS 構築、導入連携のご相談：',
@@ -206,7 +206,7 @@
       footerColSuite: 'KitSpry 제품군',
       footerSuiteHome: 'KitSpry 공식 사이트',
       footerSuiteKeenchat: 'KeenChat 제품 소개',
-      footerSuitePaykit: 'PayKit 멀티체인 결제',
+      footerSuitePaykit: 'SpaceIAX 멀티체인 결제',
       footerSuitePartners: '천문 스포츠 AI 터미널',
       footerColSales: '영업 및 기술 지원',
       footerSalesDesc: '연간 클라우드 도입, 프라이빗 서버 구축 및 연동 기술 지원:',
@@ -235,7 +235,7 @@
       footerColSuite: 'Suíte KitSpry',
       footerSuiteHome: 'Site Oficial KitSpry',
       footerSuiteKeenchat: 'Visão Geral KeenChat',
-      footerSuitePaykit: 'Gateway PayKit Multicadeia',
+      footerSuitePaykit: 'Gateway SpaceIAX Multicadeia',
       footerSuitePartners: 'Terminal Tianwen Sports IA',
       footerColSales: 'Vendas e Suporte',
       footerSalesDesc: 'Ativação anual em nuvem, implantação privada em VPS e suporte de integração:',

@@ -1226,6 +1226,7 @@ class _ChatPanelState extends State<ChatPanel> {
               fileUrl: widget.workbench.api.fileUrl,
               uploadError: _uploadError,
               visitorTyping: workbench.visitorTyping,
+              typingDraft: workbench.typingDraft,
               canned: workbench.cannedForSelection,
               supportsFiles: widget.picker.supportsArbitraryFiles,
               quote: workbench.replyTo,
@@ -4319,6 +4320,7 @@ class _Composer extends StatefulWidget {
     required this.fileUrl,
     required this.uploadError,
     required this.visitorTyping,
+    this.typingDraft = '',
     required this.canned,
     required this.supportsFiles,
     required this.quote,
@@ -4353,6 +4355,9 @@ class _Composer extends StatefulWidget {
   final String Function(String) fileUrl;
   final String? uploadError;
   final bool visitorTyping;
+
+  /// 访客正在输入但尚未发送的实时草稿文本。
+  final String typingDraft;
   final List<CannedResponse> canned;
   final bool supportsFiles;
 
@@ -4397,6 +4402,31 @@ class _Composer extends StatefulWidget {
 class _ComposerState extends State<_Composer> {
   final _emojiPortal = OverlayPortalController();
   final Object _emojiTapGroup = Object();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onTextChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _Composer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onTextChanged);
+      widget.controller.addListener(_onTextChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onTextChanged);
+    super.dispose();
+  }
+
+  void _onTextChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -4453,21 +4483,162 @@ class _ComposerState extends State<_Composer> {
     }
 
     final isDark = theme.brightness == Brightness.dark;
+    // 解析斜杠快捷话术指令（以 "/" 开头时按关键词实时过滤）。
+    final rawText = controller.text;
+    final slashActive = !noteMode &&
+        !lockPublicReply &&
+        canned.isNotEmpty &&
+        rawText.startsWith('/');
+    final slashQuery = slashActive ? rawText.substring(1).trim().toLowerCase() : '';
+    final slashMatches = slashActive
+        ? canned
+            .where((item) =>
+                slashQuery.isEmpty ||
+                item.title.toLowerCase().contains(slashQuery) ||
+                item.content.toLowerCase().contains(slashQuery))
+            .take(6)
+            .toList(growable: false)
+        : const <CannedResponse>[];
+
     return Container(
       color: isDark ? scheme.surface : RelayTheme.canvasLight,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: isDark ? scheme.surfaceContainerLow : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
-          ),
-          boxShadow: RelayTheme.softShadow(theme.brightness),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          child: Column(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (visitorTyping)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF1F2740)
+                    : const Color(0xFFF3F2FF),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF334155)
+                      : const Color(0xFFDCD8FF),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.more_horiz_rounded,
+                    size: 16,
+                    color: RelayTheme.indigo,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      widget.typingDraft.isNotEmpty
+                          ? '访客正在输入：${widget.typingDraft}'
+                          : '访客正在输入…',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? const Color(0xFFC7D2FE)
+                            : const Color(0xFF4338CA),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (slashMatches.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              constraints: const BoxConstraints(maxHeight: 200),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1A202E) : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark
+                      ? scheme.outlineVariant
+                      : const Color(0xFFE2E7FF),
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x18131B2E),
+                    blurRadius: 16,
+                    offset: Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                itemCount: slashMatches.length,
+                separatorBuilder: (_, __) => Divider(
+                  height: 1,
+                  color: scheme.outlineVariant.withAlpha(110),
+                ),
+                itemBuilder: (ctx, idx) {
+                  final item = slashMatches[idx];
+                  return InkWell(
+                    onTap: () {
+                      controller.text = item.content;
+                      controller.selection =
+                          TextSelection.collapsed(offset: item.content.length);
+                      onChanged(controller.text);
+                      focusNode.requestFocus();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEEF0FF),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '/${item.title}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: RelayTheme.indigo,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              item.content,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: isDark ? scheme.surfaceContainerLow : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
+              ),
+              boxShadow: RelayTheme.softShadow(theme.brightness),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+              child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -4768,6 +4939,8 @@ class _ComposerState extends State<_Composer> {
         ],
       ),
     ),
+      ),
+        ],
       ),
     );
   }

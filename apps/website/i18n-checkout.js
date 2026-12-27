@@ -23,7 +23,7 @@
     pt: { code: 'BRL', symbol: 'R$', rate: 5.80, zeroDecimals: false },
   };
 
-  /** 按当前语种将美元金额换算并格式化为本地货币字符串。 */
+  /** 按当前语种将美元金额换算并格式化为本地货币字符串（非美元金额 >= 1 统一取整消除零头）。 */
   function formatLocalPrice(usdAmount, lang) {
     var spec = CURRENCY_BY_LANG[lang] || CURRENCY_BY_LANG.en;
     var n = Number(usdAmount);
@@ -32,7 +32,7 @@
     if (spec.code === 'USD') {
       return spec.symbol + Number(converted.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
     }
-    if (spec.zeroDecimals || Math.abs(converted) >= 100) {
+    if (spec.zeroDecimals || converted === 0 || Math.abs(converted) >= 1) {
       return spec.symbol + Math.round(converted).toLocaleString('en-US');
     }
     return spec.symbol + Number(converted.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -307,11 +307,9 @@
         ? '在线开通 — ' + localPrice + '/' + unitZh
         : 'Subscribe — ' + localPrice + '/' + unitEn;
       var subLine = isZh
-        ? localPrice + ' / ' + unitZh + '（≈ ' + usdtPrice + ' USDT/USDC 自动开通）'
-        : (currentLang === 'en'
-            ? localPrice + ' / ' + (isAnnual ? 'year' : 'month') + ' (USDC · USDT Checkout)'
-            : localPrice + ' / ' + (isAnnual ? 'year' : 'month') + ' (≈ ' + usdtPrice + ' USDT/USDC)');
-      var consoleHref = '/console/?surface=agent&lang=' + currentLang;
+        ? localPrice + ' / ' + unitZh + '（Apple Pay / Google Pay · USDT · USDC · 3 秒自动开通）'
+        : localPrice + ' / ' + (isAnnual ? 'year' : 'month') + ' (Apple Pay / Google Pay · USDT · USDC)';
+      var consoleHref = '/console/?surface=agent&mode=register&lang=' + currentLang;
       return (
         '<article class="plan' + featured + '">' +
         '<h3>' + title + '</h3>' +

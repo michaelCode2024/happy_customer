@@ -48,7 +48,7 @@ Future<bool> pushNeedsEnable(TongYuApi api) async => false;
 
 Future<String> enableBackgroundPush(TongYuApi api) async {
   if (defaultTargetPlatform != TargetPlatform.android) {
-    return '此设备请使用网页版（PWA）开启浏览器通知';
+    return '此设备请使用网页版开启浏览器通知';
   }
   try {
     return await const MethodChannel('tongyu/alerts').invokeMethod<String>(

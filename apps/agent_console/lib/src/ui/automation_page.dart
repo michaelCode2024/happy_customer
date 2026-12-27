@@ -35,6 +35,7 @@ class _AutomationPageState extends State<AutomationPage> {
   PreviewFocusZone _previewFocusZone = PreviewFocusZone.none;
   static const _automationTabs = [
     '话术与防打扰',
+    '营业时间与值班',
     '关键词与转人工',
     '常见问题与引流',
   ];
@@ -282,6 +283,8 @@ class _AutomationPageState extends State<AutomationPage> {
       case 0:
         return _buildSpeechAndAntiDisturbTab();
       case 1:
+        return _buildBusinessHoursAndDutyTab();
+      case 2:
         return _buildKeywordsAndHandoffTab();
       default:
         return _buildGuideAndDiversionTab();
@@ -390,6 +393,366 @@ class _AutomationPageState extends State<AutomationPage> {
         ],
       ),
       child: child,
+    );
+  }
+
+  /// Tab 1：团队营业时间、离线工单与未回复 Telegram 延时提醒。
+  Widget _buildBusinessHoursAndDutyTab() {
+    final opMap = Map<String, dynamic>.from(asMap(_config['operatingHours']));
+    final opEnabled = opMap['enabled'] == true;
+    final opTimezone = asString(opMap['timezone']).isNotEmpty
+        ? asString(opMap['timezone'])
+        : 'Asia/Shanghai';
+    final rawSchedule = Map<String, dynamic>.from(asMap(opMap['schedule']));
+
+    void updateOperatingHours(Map<String, dynamic> next) {
+      _change('operatingHours', next);
+    }
+
+    final remMap =
+        Map<String, dynamic>.from(asMap(_config['unansweredReminder']));
+    final remEnabled = remMap['enabled'] == true;
+    final remDelay = (remMap['delayMinutes'] as num?)?.toInt() ?? 5;
+
+    final offlineTicketEnabled = _config['offlineTicketForm'] != false;
+
+    const weekdays = <(String, String)>[
+      ('mon', '周一'),
+      ('tue', '周二'),
+      ('wed', '周三'),
+      ('thu', '周四'),
+      ('fri', '周五'),
+      ('sat', '周六'),
+      ('sun', '周日'),
+    ];
+    const clockOptions = <String>[
+      '00:00',
+      '06:00',
+      '08:00',
+      '09:00',
+      '09:30',
+      '10:00',
+      '12:00',
+      '14:00',
+      '17:00',
+      '18:00',
+      '18:30',
+      '19:00',
+      '20:00',
+      '21:00',
+      '22:00',
+      '23:00',
+      '24:00',
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _luminousCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const KeenChatColorBadge(
+                    icon: Icons.schedule_rounded,
+                    palette: KeenChatIconPalettes.overview,
+                    size: 32,
+                    iconSize: 16,
+                    radius: 9,
+                    elevated: false,
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '团队营业时间',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          '非营业时间自动切换为离线提示或引导访客提交离线工单',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  LuminousLoadingSwitch(
+                    value: opEnabled,
+                    onChanged: (v) {
+                      final schedule = Map<String, dynamic>.from(rawSchedule);
+                      if (schedule.isEmpty) {
+                        for (final wd in weekdays) {
+                          schedule[wd.$1] = {
+                            'enabled': wd.$1 != 'sat' && wd.$1 != 'sun',
+                            'start': '09:00',
+                            'end': '18:00',
+                          };
+                        }
+                      }
+                      updateOperatingHours({
+                        'enabled': v,
+                        'timezone': opTimezone,
+                        'schedule': schedule,
+                      });
+                    },
+                  ),
+                ],
+              ),
+              if (opEnabled) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: 260,
+                  child: LuminousDropdownField<String>(
+                    label: '服务时区',
+                    value: opTimezone,
+                    options: const [
+                      LuminousDropdownOption(
+                          value: 'Asia/Shanghai', label: '北京时间 (Asia/Shanghai)'),
+                      LuminousDropdownOption(
+                          value: 'Asia/Singapore', label: '新加坡 (Asia/Singapore)'),
+                      LuminousDropdownOption(
+                          value: 'Asia/Tokyo', label: '东京 (Asia/Tokyo)'),
+                      LuminousDropdownOption(value: 'UTC', label: '协调世界时 (UTC)'),
+                      LuminousDropdownOption(
+                          value: 'America/New_York',
+                          label: '美东 (America/New_York)'),
+                      LuminousDropdownOption(
+                          value: 'Europe/London', label: '伦敦 (Europe/London)'),
+                    ],
+                    onChanged: (tz) => updateOperatingHours({
+                      'enabled': true,
+                      'timezone': tz,
+                      'schedule': rawSchedule,
+                    }),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final wd in weekdays)
+                  Builder(builder: (_) {
+                    final day = Map<String, dynamic>.from(
+                      asMap(rawSchedule[wd.$1]),
+                    );
+                    final dayOn = day.containsKey('enabled')
+                        ? day['enabled'] == true
+                        : (wd.$1 != 'sat' && wd.$1 != 'sun');
+                    final start = asString(day['start']).isNotEmpty
+                        ? asString(day['start'])
+                        : '09:00';
+                    final end = asString(day['end']).isNotEmpty
+                        ? asString(day['end'])
+                        : '18:00';
+                    void setDay({bool? enabled, String? s, String? e}) {
+                      final nextSchedule =
+                          Map<String, dynamic>.from(rawSchedule);
+                      nextSchedule[wd.$1] = {
+                        'enabled': enabled ?? dayOn,
+                        'start': s ?? start,
+                        'end': e ?? end,
+                      };
+                      updateOperatingHours({
+                        'enabled': true,
+                        'timezone': opTimezone,
+                        'schedule': nextSchedule,
+                      });
+                    }
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 48,
+                            child: Text(
+                              wd.$2,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          LuminousLoadingSwitch(
+                            value: dayOn,
+                            onChanged: (v) => setDay(enabled: v),
+                          ),
+                          const SizedBox(width: 12),
+                          if (dayOn) ...[
+                            LuminousCompactDropdown<String>(
+                              value: clockOptions.contains(start)
+                                  ? start
+                                  : '09:00',
+                              tooltip: '开始时间',
+                              options: [
+                                for (final t in clockOptions)
+                                  LuminousDropdownOption(value: t, label: t),
+                              ],
+                              onChanged: (v) => setDay(s: v),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 8),
+                              child: Text('至',
+                                  style: TextStyle(color: Color(0xFF64748B))),
+                            ),
+                            LuminousCompactDropdown<String>(
+                              value:
+                                  clockOptions.contains(end) ? end : '18:00',
+                              tooltip: '结束时间',
+                              options: [
+                                for (final t in clockOptions)
+                                  LuminousDropdownOption(value: t, label: t),
+                              ],
+                              onChanged: (v) => setDay(e: v),
+                            ),
+                          ] else
+                            const Text(
+                              '休息日（展示离线提示与工单表单）',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF94A3B8),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  }),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        _luminousCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const KeenChatColorBadge(
+                    icon: Icons.confirmation_number_outlined,
+                    palette: KeenChatIconPalettes.groups,
+                    size: 32,
+                    iconSize: 16,
+                    radius: 9,
+                    elevated: false,
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '非营业时间自动展示离线工单表单',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          '开启后，无人工值班时访客可直接提交工单并自动沉淀到「工单中心」',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  LuminousLoadingSwitch(
+                    value: offlineTicketEnabled,
+                    onChanged: (v) => _change('offlineTicketForm', v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Divider(height: 1, color: Color(0xFFEEF1FF)),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const KeenChatColorBadge(
+                    icon: Icons.send_rounded,
+                    palette: KeenChatIconPalettes.channels,
+                    size: 32,
+                    iconSize: 16,
+                    radius: 9,
+                    elevated: false,
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '访客未回复 Telegram 延时提醒',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          '访客发消息超过指定分钟数仍无人工回复时，自动推送 Telegram 告警提醒团队',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  LuminousLoadingSwitch(
+                    value: remEnabled,
+                    onChanged: (v) => _change('unansweredReminder', {
+                      'enabled': v,
+                      'delayMinutes': remDelay > 0 ? remDelay : 5,
+                    }),
+                  ),
+                ],
+              ),
+              if (remEnabled) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Text(
+                      '超过未回复时长：',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF475569),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    LuminousCompactDropdown<int>(
+                      value: const [3, 5, 10, 15, 30].contains(remDelay)
+                          ? remDelay
+                          : 5,
+                      tooltip: '未回复等待分钟数',
+                      options: const [
+                        LuminousDropdownOption(value: 3, label: '3 分钟'),
+                        LuminousDropdownOption(value: 5, label: '5 分钟'),
+                        LuminousDropdownOption(value: 10, label: '10 分钟'),
+                        LuminousDropdownOption(value: 15, label: '15 分钟'),
+                        LuminousDropdownOption(value: 30, label: '30 分钟'),
+                      ],
+                      onChanged: (mins) => _change('unansweredReminder', {
+                        'enabled': true,
+                        'delayMinutes': mins,
+                      }),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -1856,7 +2219,7 @@ class _AutomationPageState extends State<AutomationPage> {
     );
   }
 
-  /// 构造带 KeenChat 彩色微立体小图标的 3 项胶囊分段切换器。
+  /// 构造带 KeenChat 彩色微立体小图标的 4 项胶囊分段切换器。
   Widget _buildAutomationSegmentedTabs() {
     const specs = [
       (
@@ -1864,6 +2227,12 @@ class _AutomationPageState extends State<AutomationPage> {
         icon: Icons.chat_bubble_outline_rounded,
         glyph: KeenChatGlyph.messages,
         palette: KeenChatIconPalettes.inbox,
+      ),
+      (
+        label: '营业时间与值班',
+        icon: Icons.schedule_rounded,
+        glyph: KeenChatGlyph.overview,
+        palette: KeenChatIconPalettes.overview,
       ),
       (
         label: '关键词与转人工',
