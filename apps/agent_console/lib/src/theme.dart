@@ -151,16 +151,16 @@ class RelayTheme {
         BoxShadow(
           color: brightness == Brightness.dark
               ? Colors.black.withOpacity(0.35)
-              : const Color(0x143263FF),
-          blurRadius: 30,
-          offset: const Offset(0, 10),
+              : const Color(0x0D131B2E),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
         ),
         BoxShadow(
           color: brightness == Brightness.dark
               ? Colors.black.withOpacity(0.2)
-              : const Color(0x0A0C1D40),
-          blurRadius: 8,
-          offset: const Offset(0, 2),
+              : const Color(0x07131B2E),
+          blurRadius: 3,
+          offset: const Offset(0, 1),
         ),
       ];
 
@@ -168,16 +168,16 @@ class RelayTheme {
         BoxShadow(
           color: brightness == Brightness.dark
               ? Colors.black.withOpacity(0.4)
-              : const Color(0x1A3263FF),
-          blurRadius: 36,
-          offset: const Offset(0, 12),
+              : const Color(0x0F131B2E),
+          blurRadius: 14,
+          offset: const Offset(0, 4),
         ),
         BoxShadow(
           color: brightness == Brightness.dark
               ? Colors.black.withOpacity(0.2)
-              : const Color(0x0A0C1D40),
-          blurRadius: 6,
-          offset: const Offset(0, 2),
+              : const Color(0x07131B2E),
+          blurRadius: 3,
+          offset: const Offset(0, 1),
         ),
       ];
 

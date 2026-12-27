@@ -202,6 +202,8 @@ class _PlatformPageState extends State<PlatformPage> {
                             selectedIndex: _navIndex(controller.section),
                             collapsed: _sidebarCollapsed,
                             onToggleCollapse: _toggleSidebarCollapse,
+                            brandSubtitle:
+                                AppLocale.tr('平台超管后台', 'Platform Admin'),
                             onSelected: (index) =>
                                 controller.selectSection(_nav[index]),
                             items: [
@@ -488,10 +490,17 @@ class _TenantsSection extends StatelessWidget {
     }
 
     if (wide) {
+      final listWidth = MediaQuery.sizeOf(context).width >= 1280 ? 520.0 : 460.0;
       return Row(
         children: <Widget>[
-          SizedBox(width: 460, child: listPane),
-          const VerticalDivider(width: 1),
+          Container(
+            width: listWidth,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(right: BorderSide(color: Color(0xFFE2E7FF))),
+            ),
+            child: listPane,
+          ),
           Expanded(
             child: detail == null
                 ? const _EmptyDetail()
@@ -712,19 +721,20 @@ class _AiSection extends StatelessWidget {
         const SizedBox(height: 12),
         if (!usage.available)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 14),
             child: Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: theme.colorScheme.tertiaryContainer,
-                borderRadius: BorderRadius.circular(10),
+                color: const Color(0xFFF4F5FF),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E7FF)),
               ),
               child: Row(
                 children: <Widget>[
-                  Icon(
-                    Icons.info_outline,
+                  const Icon(
+                    Icons.info_outline_rounded,
                     size: 18,
-                    color: theme.colorScheme.onTertiaryContainer,
+                    color: Color(0xFF5347EE),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -732,7 +742,7 @@ class _AiSection extends StatelessWidget {
                       '当前实例没有配置模型提供方，AI 自动回复处于关闭状态，'
                       '下面的计数全部为零。',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onTertiaryContainer,
+                        color: const Color(0xFF334155),
                       ),
                     ),
                   ),
@@ -740,19 +750,54 @@ class _AiSection extends StatelessWidget {
               ),
             ),
           ),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: <Widget>[
-            _StatCard(label: '总调用', value: '${usage.interactions}'),
-            _StatCard(label: 'AI 回答', value: '${usage.answered}'),
-            _StatCard(
-              label: 'AI 解决率',
-              value: percentText(usage.deflectionRate),
-              tone: const Color(0xFF2E7D32),
-            ),
-            _StatCard(label: '统计窗口', value: '${usage.days} 天'),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cols = constraints.maxWidth >= 820 ? 4 : 2;
+            const gap = 12.0;
+            final cardW = (constraints.maxWidth - gap * (cols - 1)) / cols;
+            final items = [
+              (
+                '总调用',
+                '${usage.interactions}',
+                Icons.chat_bubble_outline,
+                KeenChatIconPalettes.inbox,
+              ),
+              (
+                'AI 回答',
+                '${usage.answered}',
+                Icons.auto_awesome_outlined,
+                KeenChatIconPalettes.ai,
+              ),
+              (
+                'AI 解决率',
+                percentText(usage.deflectionRate),
+                Icons.verified_rounded,
+                KeenChatIconPalettes.groups,
+              ),
+              (
+                '统计窗口',
+                '${usage.days} 天',
+                Icons.analytics_outlined,
+                KeenChatIconPalettes.overview,
+              ),
+            ];
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: <Widget>[
+                for (final item in items)
+                  SizedBox(
+                    width: cardW,
+                    child: WorkspaceKpiCard(
+                      label: item.$1,
+                      value: item.$2,
+                      icon: item.$3,
+                      palette: item.$4,
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 20),
         WorkspacePair(
@@ -2601,10 +2646,15 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
         color: Colors.transparent,
         child: InkWell(
           key: const ValueKey('platform-notifications-open'),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(9),
+          hoverColor: dark ? const Color(0xFF232046) : const Color(0xFFF2F3FF),
+          focusColor: Colors.transparent,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          splashFactory: NoSplash.splashFactory,
           onTap: _openDialog,
           child: SizedBox(
-            width: 34,
+            width: 32,
             height: 32,
             child: Stack(
               clipBehavior: Clip.none,

@@ -737,6 +737,49 @@ func (a *API) provisionTrialTenant(ctx context.Context, in trialProvisionInput) 
 		values($1, $2, $3, 'LOAD_BALANCED', 5, true)`, uuid.New(), tenantID, inboxID); err != nil {
 		return trialProvisionResult{}, err
 	}
+	// 为新开通的免费体验空间预置 3 条基础知识库与 4 条常用快捷话术，便于首次试聊直接体验 AI 回答与快捷回复。
+	starterKnowledge := []struct {
+		title    string
+		content  string
+		examples string
+	}{
+		{
+			title:    "在线客服与多语言接待说明",
+			content:  "您好！我们的在线客服支持中文、英语、日语、韩语、西班牙语与葡萄牙语自动识别与辅助回复，全天候由 AI 先行应答并可随时一键转接人工专员。",
+			examples: "支持哪些语言？\nCan you speak English?\n有人工客服吗？",
+		},
+		{
+			title:    "服务时间与人工响应承诺",
+			content:  "AI 智能客服 7×24 小时秒级响应；人工坐席工作时间内通常 1 分钟内接管处理，非工作时间留言将在次日优先回访。",
+			examples: "人工客服几点上班？\n多久能回复？\nWhat are your support hours?",
+		},
+		{
+			title:    "快速接入网站与试用说明",
+			content:  "只需复制两行网页挂件代码粘贴到网站 </body> 标签前，或直接分享专属 H5 客服链接即可立即开始接待，无需安装复杂插件。",
+			examples: "怎么接入我的网站？\nHow do I install the chat widget?\n免费试用包含什么？",
+		},
+	}
+	for _, item := range starterKnowledge {
+		_, _ = tx.Exec(ctx, `
+			insert into knowledge_entry(id, tenant_id, category_id, title, content, question_examples, status)
+			values($1, $2, null, $3, $4, $5, 'PUBLISHED')`,
+			uuid.New(), tenantID, item.title, item.content, item.examples)
+	}
+	starterCanned := []struct {
+		title   string
+		content string
+	}{
+		{title: "欢迎问候", content: "您好！欢迎咨询，请问有什么可以帮您？ / Hi there! How can I help you today?"},
+		{title: "正在核实", content: "收到您的问题，我正在为您核实详情，请稍等片刻。"},
+		{title: "转交专员", content: "您反馈的情况已记录，我现在为您转接专属顾问跟进处理。"},
+		{title: "结束致谢", content: "很高兴为您服务！如后续还有任何疑问，欢迎随时再次联系我们。"},
+	}
+	for _, item := range starterCanned {
+		_, _ = tx.Exec(ctx, `
+			insert into canned_response(id, tenant_id, inbox_id, title, content)
+			values($1, $2, $3, $4, $5)`,
+			uuid.New(), tenantID, inboxID, item.title, item.content)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return trialProvisionResult{}, err
 	}

@@ -112,7 +112,7 @@ class _KsRefreshIconButtonState extends State<KsRefreshIconButton>
 
     final bgColor = widget.borderless
         ? (activeHighlight
-            ? (dark ? const Color(0xFF232046) : const Color(0xFFF1F3FA))
+            ? (dark ? const Color(0xFF232046) : const Color(0xFFF2F3FF))
             : Colors.transparent)
         : (activeHighlight
             ? (dark ? const Color(0xFF232046) : const Color(0xFFF4F5FF))
@@ -127,6 +127,7 @@ class _KsRefreshIconButtonState extends State<KsRefreshIconButton>
     final iconColor = activeHighlight
         ? const Color(0xFF635BFF)
         : (dark ? scheme.onSurfaceVariant : const Color(0xFF475569));
+    final radius = widget.borderless ? 9.0 : 10.0;
 
     final child = MouseRegion(
       cursor: enabled
@@ -148,17 +149,21 @@ class _KsRefreshIconButtonState extends State<KsRefreshIconButton>
             color: Colors.transparent,
             child: InkWell(
               onTap: enabled ? _handleTap : null,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(radius),
               splashFactory: NoSplash.splashFactory,
               splashColor: Colors.transparent,
               highlightColor: Colors.transparent,
+              hoverColor: Colors.transparent,
+              focusColor: Colors.transparent,
+              overlayColor:
+                  const WidgetStatePropertyAll<Color>(Colors.transparent),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 width: widget.size,
                 height: widget.size,
                 decoration: BoxDecoration(
                   color: bgColor,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(radius),
                   border: Border.all(color: borderColor, width: 1),
                 ),
                 alignment: Alignment.center,

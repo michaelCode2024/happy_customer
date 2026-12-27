@@ -27,6 +27,7 @@ import 'package:tongyu_agent_console/src/theme.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/realtime/console_socket.dart';
@@ -233,7 +234,33 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
     if (mounted && id != null) await _workbench.select(id);
   }
 
-  /// 为首次自助开通免费体验空间的新企业展示 30 秒快速嵌入指引与可复制脚本。
+  /// 打开当前空间首个客服入口的真实独立访客聊天页，便于新用户无需修改网站即可立即模拟访客试聊。
+  Future<void> _launchVisitorSandbox() async {
+    final inboxes = widget.session.inboxes;
+    if (inboxes.isEmpty) {
+      if (mounted) {
+        showDeskNotice(context, AppLocale.tr('请先在「企业管理」中创建客服入口', 'Please create an inbox first'));
+      }
+      return;
+    }
+    final endpoint = widget.session.api.server.replaceAll(RegExp(r'/+$'), '');
+    final inboxKey = Uri.encodeComponent(inboxes.first.publicKey);
+    final testUrl = Uri.parse(
+      '$endpoint/h5/$inboxKey?source=WEB&displayName=${Uri.encodeQueryComponent(AppLocale.tr('体验访客', 'Demo Visitor'))}',
+    );
+    final opened = await launchUrl(testUrl, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      await Clipboard.setData(ClipboardData(text: testUrl.toString()));
+      if (!mounted) return;
+      showDeskNotice(
+        context,
+        AppLocale.tr('浏览器拦截了弹窗，已复制访客体验链接，请在新标签页粘贴打开',
+            'Popup blocked. Demo visitor link copied to clipboard.'),
+      );
+    }
+  }
+
+  /// 为首次自助开通免费体验空间的新企业展示 Luminous 30 秒快速体验与嵌入指引弹窗。
   Future<void> _showOnboardingEmbedDialog() async {
     if (!mounted) return;
     final inboxes = widget.session.inboxes;
@@ -246,36 +273,46 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         : '<script src="$endpoint/widget.js" async></script>';
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocale.tr('免费体验空间已开通', '7-Day Free Trial Ready')),
-        content: SizedBox(
-          width: 480,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                AppLocale.tr(
-                  '已为您开通 7 天免费体验（含 1 坐席、100 条月消息与 20 次 AI 自动接待）。将下方两行代码粘贴到您网站的 </body> 前，即可立即测试访客对话：',
-                  'Your 7-day trial is active (1 seat, 100 messages/mo, 20 AI replies). Paste the snippet before </body> on your site to test live chat immediately:',
-                ),
-                style: Theme.of(ctx).textTheme.bodyMedium,
+      builder: (ctx) => LuminousDialog(
+        title: AppLocale.tr('免费体验空间已开通', '7-Day Free Trial Ready'),
+        subtitle: AppLocale.tr(
+          '已自动预置常见 AI 知识库与快捷话术，无需改网站即可先点下方按钮体验真实对话',
+          'Starter AI knowledge & canned replies are ready. Test live chat immediately or copy your snippet.',
+        ),
+        icon: Icons.rocket_launch_rounded,
+        palette: KeenChatIconPalettes.inbox,
+        width: 540,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              AppLocale.tr(
+                '将下方两行代码粘贴到网站 </body> 标签前，或直接点击「立即模拟访客试聊」在当前页面实时体验访客进线与 AI 回复：',
+                'Paste the snippet before </body> on your site, or click "Test Visitor Chat" to experience live chat and AI replies immediately:',
               ),
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: SelectableText(
-                  snippet,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                    color: const Color(0xFF475569),
+                  ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAF8FF),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E7FF)),
+              ),
+              child: SelectableText(
+                snippet,
+                style: RelayTheme.codeText(
+                  fontSize: 12,
+                  color: const Color(0xFF131B2E),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -283,21 +320,26 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
               Navigator.of(ctx).pop();
               setState(() => _section = WorkbenchSection.integrations);
             },
-            child: Text(AppLocale.tr('前往应用接入', 'Open Integrations')),
+            child: Text(AppLocale.tr('前往渠道与接入', 'Open Integrations')),
           ),
-          FilledButton.icon(
+          OutlinedButton.icon(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: snippet));
               if (!ctx.mounted) return;
-              Navigator.of(ctx).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(AppLocale.tr('嵌入代码已复制，粘贴到网页即可体验', 'Embed snippet copied to clipboard')),
-                ),
+              showDeskNotice(
+                context,
+                AppLocale.tr('嵌入代码已复制，粘贴到网页即可体验', 'Embed snippet copied to clipboard'),
               );
             },
-            icon: const Icon(Icons.copy_rounded, size: 16),
-            label: Text(AppLocale.tr('一键复制嵌入代码', 'Copy Embed Code')),
+            icon: const Icon(Icons.copy_rounded, size: 15),
+            label: Text(AppLocale.tr('复制挂件代码', 'Copy Code')),
+          ),
+          LuminousPrimaryButton(
+            label: AppLocale.tr('立即模拟访客试聊', 'Test Visitor Chat'),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              unawaited(_launchVisitorSandbox());
+            },
           ),
         ],
       ),
@@ -802,24 +844,14 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       case WorkbenchSection.integrations:
       case WorkbenchSection.channels:
         return Scaffold(
-          appBar: AppBar(title: Text(AppLocale.tr('渠道与接入', 'Channels & Integrations'))),
-          body: !_has('integrations') && !_has('channels')
-              ? _ProFeatureGate(
-                  title: AppLocale.tr('多渠道与开放接入（PRO）', 'Multi-Channel & Integrations (PRO)'),
-                  description: AppLocale.tr(
-                    '免费体验版仅包含基础网页浮件，升级套餐后解锁多渠道引导、Webhook 与开放 API。',
-                    'Free trial includes basic web widget only. Upgrade to unlock multi-channel links, webhooks, and Open API.',
-                  ),
-                  onUpgrade: () {
-                    Navigator.of(context).pop();
-                    setState(() => _section = WorkbenchSection.enterprise);
-                  },
-                )
-              : IntegrationPage(
-                  api: widget.session.api,
-                  canIdentity: _has('identity'),
-                  canChannels: _has('channels'),
-                ),
+          appBar: AppBar(
+              title: Text(AppLocale.tr('渠道与接入', 'Channels & Integrations'))),
+          body: IntegrationPage(
+            api: widget.session.api,
+            canIntegrations: _has('integrations'),
+            canIdentity: _has('identity'),
+            canChannels: _has('channels'),
+          ),
         );
       case WorkbenchSection.automation:
         return Scaffold(
@@ -1160,7 +1192,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
               setState(() => _section = WorkbenchSection.conversations),
           onKnowledge: () =>
               setState(() => _section = WorkbenchSection.knowledge),
-          onIntegrations: admin && _has('integrations')
+          onIntegrations: admin
               ? () => setState(() => _section = WorkbenchSection.integrations)
               : null,
           onEnterprise: admin
@@ -1181,18 +1213,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         );
       case WorkbenchSection.integrations:
       case WorkbenchSection.channels:
-        if (!_has('integrations') && !_has('channels')) {
-          return _ProFeatureGate(
-            title: AppLocale.tr('多渠道与开放接入（PRO）', 'Multi-Channel & Integrations (PRO)'),
-            description: AppLocale.tr(
-              '免费体验版仅包含基础网页浮件，升级套餐后解锁多渠道引导、Webhook 与开放 API。',
-              'Free trial includes basic web widget only. Upgrade to unlock multi-channel links, webhooks, and Open API.',
-            ),
-            onUpgrade: () => setState(() => _section = WorkbenchSection.enterprise),
-          );
-        }
         return IntegrationPage(
           api: widget.session.api,
+          canIntegrations: _has('integrations'),
           canIdentity: _has('identity'),
           canChannels: _has('channels'),
         );
@@ -1292,11 +1315,23 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       }
     }
 
+    final isAdmin = widget.session.agent?.role == 'SUPERVISOR';
     final chat = ChatPanel(
       workbench: _workbench,
       picker: _picker,
       assistDraft: _assistDraft,
       showInlineAssist: false,
+      showOnboardingGuide:
+          _workbench.conversations.isEmpty && widget.session.inboxes.isNotEmpty,
+      onSimulateVisitor: widget.session.inboxes.isNotEmpty
+          ? () => unawaited(_launchVisitorSandbox())
+          : null,
+      onOpenIntegrations: isAdmin
+          ? () => setState(() => _section = WorkbenchSection.integrations)
+          : null,
+      onOpenKnowledge: _hasSection(WorkbenchSection.knowledge)
+          ? () => setState(() => _section = WorkbenchSection.knowledge)
+          : null,
       onOpenProfile: () => toggleProfile(tab: 0),
       onOpenAiAssist: openAiAssist,
     );

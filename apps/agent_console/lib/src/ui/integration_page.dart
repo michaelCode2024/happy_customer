@@ -27,11 +27,15 @@ class IntegrationPage extends StatefulWidget {
   const IntegrationPage({
     super.key,
     required this.api,
+    this.canIntegrations = true,
     this.canIdentity = false,
     this.canChannels = true,
   });
 
   final TongYuApi api;
+
+  /// 是否具备开放集成能力（Webhook、服务端 API 密钥与 Telegram 桥接）；免费体验版仍开放多端基础挂件代码与预览。
+  final bool canIntegrations;
 
   /// 企业版开放服务端访客身份票据；低套餐仅展示升级指引。
   final bool canIdentity;
@@ -64,6 +68,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
   bool _channelDirty = false;
   bool _channelSaving = false;
 
+  bool _canIntegrations = true;
   bool _canIdentity = false;
   bool _canGroups = false;
   bool _canChannels = true;
@@ -86,6 +91,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
   @override
   void initState() {
     super.initState();
+    _canIntegrations = widget.canIntegrations;
     _canIdentity = widget.canIdentity;
     _canChannels = widget.canChannels;
     _load();
@@ -94,6 +100,9 @@ class _IntegrationPageState extends State<IntegrationPage> {
   @override
   void didUpdateWidget(covariant IntegrationPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.canIntegrations != widget.canIntegrations) {
+      _canIntegrations = widget.canIntegrations;
+    }
     if (oldWidget.canIdentity != widget.canIdentity) {
       _canIdentity = widget.canIdentity;
     }
@@ -122,9 +131,19 @@ class _IntegrationPageState extends State<IntegrationPage> {
       final features = Map<String, dynamic>.from(
         entitlements['features'] as Map? ?? const {},
       );
+      final canIntegrations =
+          features['integrations'] == true && widget.canIntegrations;
       final inboxes = await widget.api.integrationInboxes();
-      final keys = await widget.api.integrationKeys();
-      final hooks = await widget.api.integrationWebhooks();
+      List<Map<String, dynamic>> keys = const [];
+      Map<String, dynamic> hooks = const {};
+      if (canIntegrations) {
+        try {
+          keys = await widget.api.integrationKeys();
+        } catch (_) {}
+        try {
+          hooks = await widget.api.integrationWebhooks();
+        } catch (_) {}
+      }
 
       Map<String, dynamic> tg = const {};
       try {
@@ -137,6 +156,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
       } catch (_) {}
 
       if (!mounted) return;
+      _canIntegrations = canIntegrations;
       _canIdentity = features['identity'] == true || widget.canIdentity;
       _canGroups = features['groups'] == true;
       _canChannels = features['channels'] == true || widget.canChannels;
@@ -1284,6 +1304,21 @@ class _IntegrationPageState extends State<IntegrationPage> {
 
   /// 页签 2：Telegram 双向客服桥接（左配置 + 右连接状态与配置步骤）。
   Widget _telegramTab(ThemeData theme) {
+    if (!_canIntegrations) {
+      return _studioCard(
+        child: WorkspaceEmptyState(
+          icon: Icons.send_outlined,
+          title: AppLocale.tr(
+            'Telegram 双向客服桥接需升级专业版及以上',
+            'Telegram 2-Way Bridge Requires Pro Plan',
+          ),
+          description: AppLocale.tr(
+            '升级至专业月付版或云托管年付版后，可将访客消息实时推送至 Telegram 话题并在群内直接回复。',
+            'Upgrade to Pro or Managed Cloud to sync visitor chats with Telegram topics in real time.',
+          ),
+        ),
+      );
+    }
     final scheme = theme.colorScheme;
     final leftCard = _studioCard(
       child: Column(
@@ -1499,6 +1534,21 @@ class _IntegrationPageState extends State<IntegrationPage> {
 
   /// 页签 3：开发者对接（左服务端密钥与事件回调 + 右身份对接指引与接口文档）。
   Widget _developerTab(ThemeData theme) {
+    if (!_canIntegrations) {
+      return _studioCard(
+        child: WorkspaceEmptyState(
+          icon: Icons.vpn_key_outlined,
+          title: AppLocale.tr(
+            '服务端密钥与 Webhook 回调需升级专业版及以上',
+            'API Keys & Webhooks Require Pro Plan',
+          ),
+          description: AppLocale.tr(
+            '当前体验版已完整开放「多端接入」中的网站挂件代码、H5 链接与实时预览；升级套餐后即可解锁服务端密钥与事件回调。',
+            'Your trial already includes web widget embed code, H5 links and live preview in the Embed tab. Upgrade to unlock API keys and webhooks.',
+          ),
+        ),
+      );
+    }
     final leftColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -57,7 +57,7 @@ func routeFeature(path string) string {
 	if path == "/api/v1/console/knowledge/search" || strings.HasPrefix(path, "/api/v1/console/assist") || strings.HasPrefix(path, "/api/v1/console/ai/") || strings.HasSuffix(path, "/ai") {
 		return "ai"
 	}
-	if strings.HasPrefix(path, "/api/v1/admin/webhooks") || strings.HasPrefix(path, "/api/v1/admin/api-keys") || strings.HasSuffix(path, "/snippet") {
+	if strings.HasPrefix(path, "/api/v1/admin/webhooks") || strings.HasPrefix(path, "/api/v1/admin/api-keys") {
 		return "integrations"
 	}
 	if strings.HasPrefix(path, "/api/v1/admin/inboxes/") && strings.Contains(path, "/conversations") {

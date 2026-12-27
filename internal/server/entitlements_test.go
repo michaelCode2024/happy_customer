@@ -17,8 +17,9 @@ func TestPlanNavigationFeatures(t *testing.T) {
 }
 func TestProtectedPlanRoutes(t *testing.T) {
 	for path, want := range map[string]string{
-		"/api/v1/admin/inboxes/id/routing": "",
-		"/api/v1/groups":                   "groups", "/api/v1/groups/id/rooms": "groups",
+		"/api/v1/admin/inboxes/id/routing":       "",
+		"/api/v1/admin/inboxes/id/snippet":       "",
+		"/api/v1/groups":                         "groups", "/api/v1/groups/id/rooms": "groups",
 		"/api/v1/admin/inboxes/id/automation":    "automation",
 		"/api/v1/admin/inboxes/id/conversations": "channels",
 		"/api/v1/admin/webhooks":                 "integrations",

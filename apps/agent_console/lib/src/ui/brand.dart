@@ -86,10 +86,10 @@ class TongYuBrand extends StatelessWidget {
   }
 }
 
-/// KeenChat 品牌 Logo 图形（3D 磨砂玻璃紫青光翼星核图标）。
+/// KeenChat 品牌 Logo 图形（方案 B 圆环 3D 水晶耳麦气泡正圆图标）。
 ///
-/// 优先加载高分辨率透明圆角资源 `assets/brand/keenchat_logo.png`，在无资源包的测试环境下
-/// 自动回退至轻量矢量星芒方章。
+/// 优先加载版本化高分辨率透明正圆资源 `assets/brand/keenchat_logo_v2.png`，
+/// 在无资源包的测试环境下自动回退至轻量矢量标记。
 class TongYuLogoMark extends StatelessWidget {
   const TongYuLogoMark({super.key, this.size = 36});
 
@@ -103,7 +103,7 @@ class TongYuLogoMark extends StatelessWidget {
       height: size,
       child: ClipOval(
         child: Image.asset(
-          'assets/brand/keenchat_logo.png',
+          'assets/brand/keenchat_logo_v2.png',
           width: size,
           height: size,
           fit: BoxFit.cover,
@@ -475,7 +475,8 @@ class WorkspaceSidebar extends StatelessWidget {
 class ConsoleIconRail extends StatelessWidget {
   /// 构造桌面端左侧导航侧栏。
   ///
-  /// [collapsed] 控制是否收起为 76px 图标轨，[onToggleCollapse] 用于触发折叠切换。
+  /// [collapsed] 控制是否收起为 68px 图标轨，[onToggleCollapse] 用于触发折叠切换，
+  /// [brandSubtitle] 指定品牌区副标题，未传入时默认展示智能客服工作台文案。
   const ConsoleIconRail({
     super.key,
     required this.items,
@@ -487,6 +488,7 @@ class ConsoleIconRail extends StatelessWidget {
     this.collapsed = false,
     this.onToggleCollapse,
     this.showBrand = true,
+    this.brandSubtitle,
   });
 
   final List<WorkspaceNavItem> items;
@@ -498,12 +500,15 @@ class ConsoleIconRail extends StatelessWidget {
   /// 兼容历史参数；为 false 时强制折叠为紧凑图标轨。
   final bool expanded;
 
-  /// 是否收起为 76px 紧凑图标轨。
+  /// 是否收起为 68px 紧凑图标轨。
   final bool collapsed;
 
   /// 点击折叠/展开按钮时的回调。
   final VoidCallback? onToggleCollapse;
   final bool showBrand;
+
+  /// 品牌标题下方显示的控制台副标题。
+  final String? brandSubtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -513,8 +518,8 @@ class ConsoleIconRail extends StatelessWidget {
     final targetWidth = isCollapsed
         ? RelayTheme.agentRailWidth
         : RelayTheme.agentSidebarWidth;
-    final surface = dark ? const Color(0xFF151922) : const Color(0xFFF6F7FC);
-    final border = dark ? const Color(0xFF283142) : const Color(0xFFE5E9F5);
+    final surface = dark ? const Color(0xFF151922) : const Color(0xFFF7F8FC);
+    final border = dark ? const Color(0xFF283142) : const Color(0xFFE2E7FF);
     final activeBg = dark ? const Color(0xFF1F2740) : Colors.white;
     final primary = dark ? const Color(0xFF8B84FF) : RelayTheme.indigo;
 
@@ -632,7 +637,7 @@ class ConsoleIconRail extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        AppLocale.tr('智能客服工作台', 'AI Service Desk'),
+                        brandSubtitle ?? AppLocale.tr('智能客服工作台', 'AI Service Desk'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

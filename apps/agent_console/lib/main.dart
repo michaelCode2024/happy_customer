@@ -426,8 +426,8 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
   }
 }
 
-/// 启动鉴权阶段的无缝品牌加载页，复用与首屏 HTML 相同的 3D 品牌图标与浅紫画布，
-/// 避免首屏与 Flutter 挂载之间出现双加载页或旧图标闪烁。
+/// 启动鉴权阶段的无缝品牌加载页，复用与首屏 HTML 相同的正圆 3D 品牌图标与浅紫画布，
+/// 避免首屏与 Flutter 挂载之间出现双加载页或方底图标闪烁。
 class _Splash extends StatelessWidget {
   const _Splash();
 
@@ -443,37 +443,53 @@ class _Splash extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: 108,
-                height: 108,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Transform.rotate(
-                      angle: -0.157,
-                      child: Container(
-                        width: 94,
-                        height: 94,
-                        decoration: BoxDecoration(
-                          color: dark
-                              ? const Color(0xFF202632)
-                              : const Color(0xFFF2F3FF),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                      ),
+                width: 96,
+                height: 96,
+                child: Center(
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/brand/keenchat_logo_v2.png',
+                      width: 82,
+                      height: 82,
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.high,
                     ),
-                    ClipOval(
-                      child: Image.asset(
-                        'assets/brand/keenchat_logo.png',
-                        width: 76,
-                        height: 76,
-                        fit: BoxFit.cover,
-                        filterQuality: FilterQuality.high,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 18),
+              Text(
+                'KeenChat',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.0,
+                  height: 1.4,
+                  color: dark ? Colors.white : const Color(0xFF131B2E),
+                ),
+              ),
+              const SizedBox(height: 9),
+              const Text(
+                'KITSPRY CLOUD',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 3.0,
+                  color: Color(0xFF5347EE),
+                ),
+              ),
+              const SizedBox(height: 29),
+              Text(
+                '让每一次咨询，都有回应。',
+                style: TextStyle(
+                  fontSize: 13,
+                  letterSpacing: 0.5,
+                  color: dark
+                      ? Colors.white.withAlpha(180)
+                      : const Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 34),
               SizedBox(
                 width: 70,
                 height: 3,

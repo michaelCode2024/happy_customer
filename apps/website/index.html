@@ -767,7 +767,7 @@
           <span class="kc-promo-badge" id="kcPromoBadge" data-i18n="promoBadge">年末活动 · 至12月31日</span>
           <span class="kc-promo-text" id="kcPromoText" data-i18n="promoText">新老商家同享 7 天全功能免费试用 · 云托管 ¥210/月 · ¥2,168/年 · 私有部署 ¥10,868/年</span>
         </div>
-        <a class="kc-promo-cta" id="kcPromoCta" href="/console/?surface=agent">
+        <a class="kc-promo-cta" id="kcPromoCta" href="/console/?surface=agent&mode=signup">
           <span id="kcPromoCtaText" data-i18n="promoCta">立即免费试用</span>
           <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
         </a>
@@ -1026,7 +1026,7 @@
                 <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan1F3">网页挂件、WP 插件与 Telegram 同步</span></li>
               </ul>
             </div>
-            <a class="ks-btn-ghost ks-btn-full" href="/console/?surface=agent">
+            <a class="ks-btn-ghost ks-btn-full" href="/console/?surface=agent&mode=signup">
               <span data-i18n="plan1Cta">开启 7 天免费试用</span>
               <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
             </a>
@@ -1047,7 +1047,7 @@
                 <li><i class="kc-plan-dot" aria-hidden="true"></i><span data-i18n="plan2F3">桌面端、Android 与 iOS 多端实时提醒</span></li>
               </ul>
             </div>
-            <a class="ks-btn-primary ks-btn-full" href="/console/?surface=agent">
+            <a class="ks-btn-primary ks-btn-full" href="/console/?surface=agent&mode=signup">
               <span data-i18n="plan2Cta">立即开通云托管</span>
               <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
             </a>
@@ -1808,7 +1808,7 @@
           title: loc((lang === 'zh' && item.title) ? item.title : (isYearEndSeed ? copy.promoBadge : (item.title || copy.promoBadge))),
           content: loc((lang === 'zh' && item.content) ? item.content : (isYearEndSeed ? copy.promoText : (item.content || copy.promoText))),
           ctaText: (lang === 'zh' && item.linkText) ? item.linkText : (isYearEndSeed ? copy.promoCta : (item.linkText || copy.promoCta)),
-          ctaUrl: item.linkUrl || '/console/?surface=agent',
+          ctaUrl: item.linkUrl || '/console/?surface=agent&mode=signup',
           dismissText: copy.annDismiss || '我知道了'
         };
       }
@@ -1921,7 +1921,7 @@
       <p class="kc-ann-body" id="kcAnnBody"></p>
       <div class="kc-ann-actions">
         <button type="button" class="kc-ann-dismiss" id="kcAnnDismiss">我知道了</button>
-        <a class="kc-ann-cta" id="kcAnnCta" href="/console/?surface=agent">
+        <a class="kc-ann-cta" id="kcAnnCta" href="/console/?surface=agent&mode=signup">
           <span id="kcAnnCtaText">立即免费试用</span>
           <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
         </a>

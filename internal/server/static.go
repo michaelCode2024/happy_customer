@@ -303,15 +303,17 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 
 // consoleCacheControl 为控制台静态资源返回分级缓存头。
 //
-// 引擎、静态中文字体与位图给予 7 天强缓存（配合 stale-while-revalidate）；
-// Flutter 每次构建会重新裁剪 MaterialIcons 与资源清单，此类文件与入口 HTML
-// 统一使用 no-cache（配合 ETag 304 校验），避免发版后新增图标被旧缓存遮蔽。
+// 引擎与静态中文字体给予 7 天强缓存（配合 stale-while-revalidate）；
+// 品牌图标、PWA 图标、MaterialIcons、资源清单与入口 HTML 统一使用 no-cache（配合 ETag 304 校验），
+// 确保品牌升级或发版后浏览器与边缘节点立即可见最新图标与清单。
 func consoleCacheControl(path string) string {
 	lower := strings.ToLower(path)
 	switch {
 	case strings.Contains(lower, "materialicons"),
 		strings.Contains(lower, "assetmanifest"),
 		strings.Contains(lower, "fontmanifest"),
+		strings.HasPrefix(lower, "assets/assets/brand/"),
+		strings.HasPrefix(lower, "icons/"),
 		lower == "index.html",
 		lower == "flutter_bootstrap.js",
 		lower == "flutter_service_worker.js",
@@ -321,7 +323,6 @@ func consoleCacheControl(path string) string {
 		return "no-cache"
 	case strings.HasPrefix(lower, "canvaskit/"),
 		strings.HasPrefix(lower, "assets/"),
-		strings.HasPrefix(lower, "icons/"),
 		strings.HasSuffix(lower, ".otf"),
 		strings.HasSuffix(lower, ".ttf"),
 		strings.HasSuffix(lower, ".woff2"):

@@ -136,7 +136,8 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
   int _intVal(Map<String, dynamic> map, String key) =>
       (map[key] as num?)?.toInt() ?? 0;
 
-  String _usd(double value) => '\$${value.toStringAsFixed(2)}';
+  /// 将美元计价实收换算为人民币展示，保持超管中文台金额口径统一。
+  String _cny(double usdValue) => '¥${(usdValue * 7.25).toStringAsFixed(2)}';
 
   Widget _card({required Widget child}) {
     final theme = Theme.of(context);
@@ -266,9 +267,9 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
             final cardWidth =
                 (constraints.maxWidth - 12 * (cols - 1)) / cols;
             final metrics = [
-              ('累计实收 (USD)', _usd(totalRevenue), '全周期已到账订单汇总', const Color(0xFF635BFF)),
-              ('本月实收 (USD)', _usd(monthRevenue), '按北京时间自然月统计', const Color(0xFF059669)),
-              ('今日实收 (USD)', _usd(todayRevenue), '今日实时链上到账', const Color(0xFF0284C7)),
+              ('累计实收（人民币）', _cny(totalRevenue), '全周期已到账订单汇总', const Color(0xFF635BFF)),
+              ('本月实收（人民币）', _cny(monthRevenue), '按北京时间自然月统计', const Color(0xFF059669)),
+              ('今日实收（人民币）', _cny(todayRevenue), '今日实时链上到账', const Color(0xFF0284C7)),
               ('成交 / 待付订单', '$paidOrders / $pendingOrders', '已确认到账 vs 待支付', const Color(0xFF7C3AED)),
               (
                 '试用转付费率',
@@ -345,7 +346,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                         ),
                         const SizedBox(height: 2),
                         const Text(
-                          '仅统计真实已到账订单金额（USD），无成交日期显示为 0',
+                          '仅统计真实已到账订单金额（折合人民币），无成交日期显示为 0',
                           style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                         ),
                       ],
@@ -391,7 +392,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                     _buildProgressRow(
                       label: '${item['label'] ?? item['plan'] ?? ''}',
                       trailing:
-                          '${_usd(_numVal(item, 'revenueUsd'))} · ${_intVal(item, 'orders')} 单 (${_numVal(item, 'sharePct').toStringAsFixed(1)}%)',
+                          '${_cny(_numVal(item, 'revenueUsd'))} · ${_intVal(item, 'orders')} 单 (${_numVal(item, 'sharePct').toStringAsFixed(1)}%)',
                       pct: _numVal(item, 'sharePct') / 100,
                       color: switch ('${item['plan']}') {
                         'STARTER' => const Color(0xFF635BFF),
@@ -617,7 +618,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                                   '${planLabel('${ord['plan'] ?? ''}')} · ${months > 0 ? '$months 个月' : '—'}',
                                 )),
                                 DataCell(Text(
-                                  '${_usd(amt)} ($coin)',
+                                  '${_cny(amt)} ($coin)',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w600),
                                 )),
@@ -777,7 +778,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: Tooltip(
                   message:
-                      '${item['bucket']} · ${_usd(_numVal(item, 'revenueUsd'))} (${_intVal(item, 'orders')} 单)',
+                      '${item['bucket']} · ${_cny(_numVal(item, 'revenueUsd'))} (${_intVal(item, 'orders')} 单)',
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [

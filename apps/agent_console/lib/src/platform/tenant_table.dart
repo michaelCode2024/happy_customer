@@ -126,16 +126,49 @@ class _TenantTableState extends State<TenantTable> {
         ),
         Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(spacing: 8, children: [
+            child: Wrap(spacing: 8, runSpacing: 6, children: [
               for (final status in {
                 'ALL': '全部',
                 'ACTIVE': '正常使用',
                 'SUSPENDED': '已停用'
               }.entries)
-                ChoiceChip(
-                    label: Text(status.value),
-                    selected: widget.status == status.key,
-                    onSelected: (_) => widget.onStatusChanged(status.key))
+                InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () => widget.onStatusChanged(status.key),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: widget.status == status.key
+                          ? const LinearGradient(
+                              colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                            )
+                          : null,
+                      color: widget.status == status.key
+                          ? null
+                          : const Color(0xFFF4F5FF),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: widget.status == status.key
+                            ? Colors.transparent
+                            : const Color(0xFFE2E7FF),
+                      ),
+                    ),
+                    child: Text(
+                      status.value,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: widget.status == status.key
+                            ? Colors.white
+                            : const Color(0xFF475569),
+                      ),
+                    ),
+                  ),
+                ),
             ])),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),

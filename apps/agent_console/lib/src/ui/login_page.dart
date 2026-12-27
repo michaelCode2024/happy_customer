@@ -5,6 +5,7 @@ import 'package:tongyu_agent_console/src/state/session_controller.dart';
 import 'package:tongyu_agent_console/src/ui/error_banner.dart';
 import 'package:tongyu_agent_console/src/ui/login_shell.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
+import 'package:tongyu_agent_console/src/util/console_surface.dart';
 import 'package:tongyu_agent_console/src/util/server_hint.dart';
 
 /// 客服工作台登录。
@@ -38,6 +39,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     super.initState();
+    _isSignupMode = isInitialSignupModeRequested();
     final hint = initialServerHint(widget.session.serverHint);
     _server = TextEditingController(text: hint);
     // Web 已能从页面 origin 推断地址时默认收起；桌面端空地址则展开，避免找不到字段。
@@ -94,9 +96,17 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return LoginShell(
       icon: Icons.support_agent_rounded,
-      title: AppLocale.tr('登录工作台', 'Sign in to Console'),
-      subtitle: AppLocale.tr('欢迎回来，登录后继续接待你的客户。', 'Welcome back. Sign in to assist your customers.'),
-      badgeLabel: AppLocale.tr('客服 / 企业账号', 'Workspace Account'),
+      title: _isSignupMode
+          ? AppLocale.tr('免费开通 7 天体验', 'Start 7-Day Free Trial')
+          : AppLocale.tr('登录工作台', 'Sign in to Console'),
+      subtitle: _isSignupMode
+          ? AppLocale.tr('免绑卡 30 秒建站，立即体验 AI 自动接待与实时聊天。',
+              'No card required. Launch live chat & AI reception in 30 seconds.')
+          : AppLocale.tr('欢迎回来，登录后继续接待你的客户。',
+              'Welcome back. Sign in to assist your customers.'),
+      badgeLabel: _isSignupMode
+          ? AppLocale.tr('7 天免费体验', '7-Day Free Trial')
+          : AppLocale.tr('客服 / 企业账号', 'Workspace Account'),
       onSurfaceSwitch: widget.session.busy ? null : widget.onPlatformLogin,
       supportOrigin: () => _server.text,
       child: ListenableBuilder(
@@ -111,6 +121,66 @@ class _LoginPageState extends State<LoginPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF2F3FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E7FF)),
+                  ),
+                  child: Row(
+                    children: [
+                      for (final tab in [
+                        (false, AppLocale.tr('登录工作台', 'Sign In')),
+                        (true, AppLocale.tr('免费注册体验', 'Free Trial')),
+                      ])
+                        Expanded(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(9),
+                            onTap: busy || _isSignupMode == tab.$1
+                                ? null
+                                : () {
+                                    widget.session.clearError();
+                                    setState(() => _isSignupMode = tab.$1);
+                                  },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: _isSignupMode == tab.$1
+                                    ? Colors.white
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                                boxShadow: _isSignupMode == tab.$1
+                                    ? const [
+                                        BoxShadow(
+                                          color: Color(0x14131B2E),
+                                          blurRadius: 8,
+                                          offset: Offset(0, 2),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Text(
+                                tab.$2,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: _isSignupMode == tab.$1
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: _isSignupMode == tab.$1
+                                      ? const Color(0xFF635BFF)
+                                      : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
                 LoginFieldSection(
                   label: _isSignupMode
                       ? AppLocale.tr('免费开通 7 天体验空间', 'Create 7-Day Free Trial')

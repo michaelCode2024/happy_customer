@@ -354,19 +354,24 @@ abstract final class KeenChatIconPalettes {
     if (code == Icons.forum_outlined.codePoint ||
         code == Icons.forum.codePoint ||
         code == Icons.forum_rounded.codePoint ||
+        code == Icons.chat_bubble_outline.codePoint ||
+        code == Icons.chat_bubble_rounded.codePoint ||
         code == Icons.chat_bubble_outline_rounded.codePoint ||
         code == Icons.mark_chat_unread_rounded.codePoint) {
       return KeenChatGlyph.messages;
     }
     if (code == Icons.groups_outlined.codePoint ||
         code == Icons.groups.codePoint ||
-        code == Icons.groups_2_outlined.codePoint) {
+        code == Icons.groups_2_outlined.codePoint ||
+        code == Icons.people_outline.codePoint ||
+        code == Icons.people_alt_rounded.codePoint) {
       return KeenChatGlyph.groups;
     }
     if (code == Icons.grid_view_outlined.codePoint ||
         code == Icons.grid_view_rounded.codePoint ||
         code == Icons.dashboard_outlined.codePoint ||
-        code == Icons.dashboard_rounded.codePoint) {
+        code == Icons.dashboard_rounded.codePoint ||
+        code == Icons.layers_outlined.codePoint) {
       return KeenChatGlyph.overview;
     }
     if (code == Icons.menu_book_outlined.codePoint ||
@@ -376,7 +381,9 @@ abstract final class KeenChatIconPalettes {
     }
     if (code == Icons.insights_outlined.codePoint ||
         code == Icons.insights.codePoint ||
-        code == Icons.analytics_outlined.codePoint) {
+        code == Icons.analytics_outlined.codePoint ||
+        code == Icons.payments_outlined.codePoint ||
+        code == Icons.radar_outlined.codePoint) {
       return KeenChatGlyph.stats;
     }
     if (code == Icons.code_rounded.codePoint ||
@@ -398,8 +405,22 @@ abstract final class KeenChatIconPalettes {
     if (code == Icons.domain_outlined.codePoint ||
         code == Icons.domain_rounded.codePoint ||
         code == Icons.apartment_outlined.codePoint ||
+        code == Icons.apartment_rounded.codePoint ||
+        code == Icons.business_outlined.codePoint ||
+        code == Icons.verified_rounded.codePoint ||
+        code == Icons.dns_outlined.codePoint ||
+        code == Icons.shield_outlined.codePoint ||
+        code == Icons.gpp_bad_outlined.codePoint ||
+        code == Icons.warning_amber_rounded.codePoint ||
         code == Icons.workspace_premium_outlined.codePoint) {
       return KeenChatGlyph.enterprise;
+    }
+    if (code == Icons.verified_user_outlined.codePoint ||
+        code == Icons.admin_panel_settings_outlined.codePoint) {
+      return KeenChatGlyph.profile;
+    }
+    if (code == Icons.receipt_long_outlined.codePoint) {
+      return KeenChatGlyph.file;
     }
     if (code == Icons.settings_outlined.codePoint ||
         code == Icons.settings.codePoint) {
@@ -543,9 +564,11 @@ class _KeenChatVectorPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // 强化双层半透填充与纯白高光笔触，在彩色托盘上呈现清晰立体层次。
+    // 在彩色圆角托盘上使用高实度分层白色主体，消除细线框空心观感，对齐 KsIconTray 标准。
     final boostedOpacity = color == Colors.white
-        ? math.max(duotoneOpacity, 0.42).clamp(0.0, 1.0)
+        ? (duotoneOpacity >= 0.40
+            ? math.max(duotoneOpacity, 0.86).clamp(0.0, 1.0)
+            : math.max(duotoneOpacity, 0.56).clamp(0.0, 1.0))
         : duotoneOpacity.clamp(0.0, 1.0);
     final fill = Paint()
       ..color = color.withOpacity(boostedOpacity)
@@ -1183,7 +1206,7 @@ class KeenChatColorBadge extends StatelessWidget {
               color: fg,
               size: effectiveIconSize,
               strokeWidth: size >= 36 ? 1.95 : 1.75,
-              duotoneOpacity: filled ? 0.24 : 0.16,
+              duotoneOpacity: filled ? 0.88 : 0.16,
             )
           else
             Icon(

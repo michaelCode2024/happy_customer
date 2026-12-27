@@ -110,4 +110,10 @@ void clearSsoSessionFlags() {
   } catch (_) {}
 }
 
+/// 判断当前 URL 是否显式指定直接进入免费注册体验模式（`mode=signup` 或 `signup=1`）。
+bool isInitialSignupModeRequested() {
+  final params = Uri.base.queryParameters;
+  return params['mode'] == 'signup' || params['signup'] == '1';
+}
+
 String currentBrowserOrigin() => Uri.base.origin;

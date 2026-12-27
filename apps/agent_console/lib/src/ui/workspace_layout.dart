@@ -362,15 +362,20 @@ class WorkspaceCard extends StatelessWidget {
         border: Border.all(
           color: dark
               ? scheme.outlineVariant.withAlpha(120)
-              : const Color(0xFFECEFFA),
+              : const Color(0xFFE2E7FF),
         ),
         boxShadow: dark
             ? null
-            : [
+            : const [
                 BoxShadow(
-                  color: const Color(0xFF131B2E).withAlpha(10),
-                  blurRadius: 18,
-                  offset: const Offset(0, 4),
+                  color: Color(0x0A131B2E),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+                BoxShadow(
+                  color: Color(0x06131B2E),
+                  blurRadius: 3,
+                  offset: Offset(0, 1),
                 ),
               ],
       ),
@@ -409,8 +414,9 @@ class WorkspaceKpiCard extends StatelessWidget {
     final resolvedPalette =
         palette ?? _paletteForTone(tone) ?? _paletteForIcon(icon);
     final color = tone ?? resolvedPalette.gradientEnd;
+    final dark = theme.brightness == Brightness.dark;
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -421,28 +427,30 @@ class WorkspaceKpiCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: scheme.onSurfaceVariant))),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF64748B)))),
               KeenChatColorBadge(
                 icon: icon,
                 glyph: glyph,
                 palette: resolvedPalette,
-                size: 34,
+                size: 30,
                 iconSize: 17,
-                radius: 10,
+                radius: 9,
               ),
             ]),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(value,
                     style: theme.textTheme.headlineSmall?.copyWith(
-                        fontSize: 23,
+                        fontSize: 26,
                         height: 1.1,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4)),
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        color: dark ? Colors.white : const Color(0xFF131B2E),
+                        fontFeatures: const [FontFeature.tabularFigures()])),
                 if (trend != null) ...[
                   const SizedBox(width: 6),
                   Padding(
@@ -453,50 +461,41 @@ class WorkspaceKpiCard extends StatelessWidget {
               ],
             ),
             if (caption != null) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(caption!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall
-                      ?.copyWith(fontSize: 11, color: scheme.onSurfaceVariant)),
+                      ?.copyWith(fontSize: 12, color: const Color(0xFF64748B))),
             ],
           ]),
     );
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surface.withOpacity(0.96),
+        color: dark ? scheme.surface : Colors.white,
         borderRadius: BorderRadius.circular(WbTokens.cardRadius),
-        border: Border.all(color: scheme.outlineVariant.withOpacity(0.95)),
-        boxShadow: WbTokens.cardShadow(context),
+        border: Border.all(
+          color: dark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
+        ),
+        boxShadow: dark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x0A131B2E),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+                BoxShadow(
+                  color: Color(0x06131B2E),
+                  blurRadius: 3,
+                  offset: Offset(0, 1),
+                ),
+              ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned(
-            right: -18,
-            bottom: -28,
-            child: IgnorePointer(
-              child: Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      color.withOpacity(0.28),
-                      color.withOpacity(0.0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Material(
-            color: Colors.transparent,
-            child:
-                onTap == null ? content : InkWell(onTap: onTap, child: content),
-          ),
-        ],
+      child: Material(
+        color: Colors.transparent,
+        child: onTap == null ? content : InkWell(onTap: onTap, child: content),
       ),
     );
   }

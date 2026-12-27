@@ -44,6 +44,10 @@ class ChatPanel extends StatefulWidget {
     this.onBack,
     this.assistDraft,
     this.showInlineAssist = false,
+    this.showOnboardingGuide = false,
+    this.onSimulateVisitor,
+    this.onOpenIntegrations,
+    this.onOpenKnowledge,
   });
 
   final WorkbenchController workbench;
@@ -56,6 +60,18 @@ class ChatPanel extends StatefulWidget {
   final VoidCallback? onBack;
   final ValueNotifier<AssistResult?>? assistDraft;
   final bool showInlineAssist;
+
+  /// 当前工作空间尚无会话时展示「30 秒快速体验与接入向导」卡片。
+  final bool showOnboardingGuide;
+
+  /// 触发打开同源独立访客聊天页进行实时试聊。
+  final VoidCallback? onSimulateVisitor;
+
+  /// 跳转至「渠道与接入」复制网站挂件代码或 H5 链接。
+  final VoidCallback? onOpenIntegrations;
+
+  /// 跳转至「知识库」查看或编辑预置问答条目。
+  final VoidCallback? onOpenKnowledge;
 
   @override
   State<ChatPanel> createState() => _ChatPanelState();
@@ -1012,7 +1028,12 @@ class _ChatPanelState extends State<ChatPanel> {
         final workbench = widget.workbench;
         final conversation = workbench.selected;
         if (conversation == null) {
-          return const _EmptyThread();
+          return _EmptyThread(
+            showOnboardingGuide: widget.showOnboardingGuide,
+            onSimulateVisitor: widget.onSimulateVisitor,
+            onOpenIntegrations: widget.onOpenIntegrations,
+            onOpenKnowledge: widget.onOpenKnowledge,
+          );
         }
         final chat = Column(
           children: <Widget>[
@@ -1311,21 +1332,223 @@ class _ChatPanelState extends State<ChatPanel> {
   void jumpToBottom() => _scrollToBottom(force: true);
 }
 
+/// 会话面板未选中会话时的中心空态；针对尚无会话的新工作空间展示 3 步快速体验与接入向导。
 class _EmptyThread extends StatelessWidget {
-  const _EmptyThread();
+  const _EmptyThread({
+    this.showOnboardingGuide = false,
+    this.onSimulateVisitor,
+    this.onOpenIntegrations,
+    this.onOpenKnowledge,
+  });
+
+  final bool showOnboardingGuide;
+  final VoidCallback? onSimulateVisitor;
+  final VoidCallback? onOpenIntegrations;
+  final VoidCallback? onOpenKnowledge;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // 空态不占满整块画布：用统一的空状态块，避免中间出现「营销卡片」。
+    if (!showOnboardingGuide || onSimulateVisitor == null) {
+      return ColoredBox(
+        color: RelayTheme.chatCanvas(scheme),
+        child: const Center(
+          child: WorkspaceEmptyState(
+            icon: Icons.chat_bubble_outline_rounded,
+            title: '选择一个会话开始接待',
+            description: '从左侧打开客户消息，或等待新进线。空闲时可以复习接待规范与接入说明。',
+          ),
+        ),
+      );
+    }
+
     return ColoredBox(
       color: RelayTheme.chatCanvas(scheme),
-      child: const Center(
-        child: WorkspaceEmptyState(
-          icon: Icons.chat_bubble_outline_rounded,
-          title: '选择一个会话开始接待',
-          description: '从左侧打开客户消息，或等待新进线。空闲时可以复习接待规范与接入说明。',
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE2E7FF)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0F131B2E),
+                    blurRadius: 18,
+                    offset: Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const KeenChatColorBadge(
+                        icon: Icons.auto_awesome_rounded,
+                        glyph: KeenChatGlyph.aiSparkle,
+                        palette: KeenChatIconPalettes.inbox,
+                        size: 40,
+                        iconSize: 20,
+                        radius: 12,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              '30 秒快速体验与接入向导',
+                              style: TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF131B2E),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              '无需提前修改网站代码，现在就能先模拟访客测试 AI 自动接待与实时聊天',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  _OnboardingStepTile(
+                    step: '1',
+                    title: '立即模拟访客发消息体验',
+                    description:
+                        '打开专属访客聊天窗发一句「你好 / Hello」，立即在本页听提示音、看 AI 秒回并体验人工接管。',
+                    palette: KeenChatIconPalettes.inbox,
+                    action: LuminousGradientButton(
+                      label: '打开访客窗试聊',
+                      icon: Icons.open_in_new_rounded,
+                      compact: true,
+                      onPressed: onSimulateVisitor,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (onOpenKnowledge != null) ...[
+                    _OnboardingStepTile(
+                      step: '2',
+                      title: '查看预置 AI 知识库与快捷话术',
+                      description:
+                          '系统已为您预置常见问答与快捷回复模板，可随时修改为自己的产品介绍与售后口径。',
+                      palette: KeenChatIconPalettes.knowledge,
+                      action: OutlinedButton(
+                        onPressed: onOpenKnowledge,
+                        child: const Text('打开知识库'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (onOpenIntegrations != null)
+                    _OnboardingStepTile(
+                      step: onOpenKnowledge != null ? '3' : '2',
+                      title: '复制网站挂件代码或 H5 专属链接',
+                      description:
+                          '两行代码挂到官网右下角，或直接复制免代码 H5 链接放到社媒主页与邮件中开始接单。',
+                      palette: KeenChatIconPalettes.integration,
+                      action: OutlinedButton(
+                        onPressed: onOpenIntegrations,
+                        child: const Text('去获取代码'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// 新手快速上手卡片中的单个可执行步骤行。
+class _OnboardingStepTile extends StatelessWidget {
+  const _OnboardingStepTile({
+    required this.step,
+    required this.title,
+    required this.description,
+    required this.palette,
+    required this.action,
+  });
+
+  final String step;
+  final String title;
+  final String description;
+  final KeenChatIconPalette palette;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAF8FF),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFE2E7FF)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [palette.gradientStart, palette.gradientEnd],
+              ),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              step,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF131B2E),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.45,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          action,
+        ],
       ),
     );
   }
