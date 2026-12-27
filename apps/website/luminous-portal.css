@@ -1,5 +1,4 @@
 /* KeenChat 门户统一视觉外壳：对齐 KitSpry 官网 Luminous 紫靛虹彩体系 */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 :root {
   color-scheme: light;
@@ -23,8 +22,8 @@
   --ks-shadow-card: 0 12px 32px -12px rgba(19, 27, 46, 0.06);
   --ks-shadow-hover: 0 18px 40px -12px rgba(99, 91, 255, 0.14);
   --ks-shadow-cta: 0 10px 24px -8px rgba(99, 91, 255, 0.45);
-  --ks-font-sans: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  --ks-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ks-font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --ks-font-mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
 }
 
 * {

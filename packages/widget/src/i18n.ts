@@ -171,6 +171,48 @@ export interface WidgetStrings {
   startConversationFirst: string;
   voiceMessageLabel: string;
   voiceSendFailed: string;
+  /** Banner text shown above the composer when live chat is offline. */
+  offlineBarText: string;
+  /** Action label opening the offline leave-a-message / ticket form. */
+  offlineLeaveMessage: string;
+  /** Heading for the offline leave-a-message / ticket card. */
+  ticketTitle: string;
+  /** Supporting description shown below the offline ticket heading. */
+  ticketSubtitle: string;
+  /** Form label for the visitor's name field. */
+  ticketNameLabel: string;
+  /** Placeholder text for the visitor's name field. */
+  ticketNamePlaceholder: string;
+  /** Form label for the visitor's email or phone contact field. */
+  ticketContactLabel: string;
+  /** Placeholder text for the visitor's email or phone contact field. */
+  ticketContactPlaceholder: string;
+  /** Form label for the ticket subject field. */
+  ticketSubjectLabel: string;
+  /** Placeholder text for the ticket subject field. */
+  ticketSubjectPlaceholder: string;
+  /** Form label for the detailed question textarea. */
+  ticketQuestionLabel: string;
+  /** Placeholder text for the detailed question textarea. */
+  ticketQuestionPlaceholder: string;
+  /** Primary submit button label for the offline ticket form. */
+  ticketSubmit: string;
+  /** Loading state label while the offline ticket request is in flight. */
+  ticketSubmitting: string;
+  /** Navigation button label returning from the ticket form to the chat thread. */
+  ticketBackToChat: string;
+  /** Validation hint shown when required ticket fields are empty. */
+  ticketValidationRequired: string;
+  /** Fallback error message when ticket submission fails. */
+  ticketSubmitFailed: string;
+  /** Confirmation card heading displayed after ticket creation succeeds. */
+  ticketSuccessTitle: string;
+  /** Confirmation card body text displayed after ticket creation succeeds. */
+  ticketSuccessDesc: string;
+  /** Label prefixing the returned ticket reference number. */
+  ticketNoLabel: string;
+  /** Secondary button label allowing the visitor to submit another ticket. */
+  ticketSubmitAnother: string;
   reactionLabels: Record<string, string>;
 }
 
@@ -313,6 +355,27 @@ const ZH: WidgetStrings = {
   startConversationFirst: '请先发送一条消息以开始对话',
   voiceMessageLabel: '语音消息',
   voiceSendFailed: '语音发送失败',
+  offlineBarText: '当前客服离线或非服务时段',
+  offlineLeaveMessage: '留言 / 提交工单',
+  ticketTitle: '离线留言 / 提交工单',
+  ticketSubtitle: '请留下您的联系方式与问题，客服上线后将第一时间回复。',
+  ticketNameLabel: '您的称呼',
+  ticketNamePlaceholder: '请输入您的姓名或称呼',
+  ticketContactLabel: '联系邮箱或手机号',
+  ticketContactPlaceholder: 'name@example.com 或手机号',
+  ticketSubjectLabel: '问题主题',
+  ticketSubjectPlaceholder: '简要概括您的咨询主题',
+  ticketQuestionLabel: '详细问题',
+  ticketQuestionPlaceholder: '请详细描述您的问题或需求…',
+  ticketSubmit: '提交工单',
+  ticketSubmitting: '正在提交…',
+  ticketBackToChat: '返回会话',
+  ticketValidationRequired: '请填写称呼、联系方式以及问题描述',
+  ticketSubmitFailed: '提交失败，请稍后重试',
+  ticketSuccessTitle: '工单已提交',
+  ticketSuccessDesc: '我们已收到您的留言，客服团队将尽快与您联系。',
+  ticketNoLabel: '工单编号',
+  ticketSubmitAnother: '再提交一条',
   reactionLabels: {
     '👍': '赞',
     '👎': '踩',
@@ -467,6 +530,27 @@ const EN: WidgetStrings = {
   startConversationFirst: 'Please send a message first to start the conversation.',
   voiceMessageLabel: 'Voice message',
   voiceSendFailed: 'Failed to send voice message',
+  offlineBarText: 'Our team is currently offline',
+  offlineLeaveMessage: 'Leave a message',
+  ticketTitle: 'Leave a Message / Submit Ticket',
+  ticketSubtitle: 'Share your contact details and question, and our team will reply as soon as we are back online.',
+  ticketNameLabel: 'Your Name',
+  ticketNamePlaceholder: 'Enter your name',
+  ticketContactLabel: 'Email or Phone',
+  ticketContactPlaceholder: 'name@example.com or phone number',
+  ticketSubjectLabel: 'Subject',
+  ticketSubjectPlaceholder: 'Brief summary of your question',
+  ticketQuestionLabel: 'Question / Details',
+  ticketQuestionPlaceholder: 'Describe how we can help you…',
+  ticketSubmit: 'Submit Ticket',
+  ticketSubmitting: 'Submitting…',
+  ticketBackToChat: 'Back to chat',
+  ticketValidationRequired: 'Please enter your name, contact info, and question.',
+  ticketSubmitFailed: 'Failed to submit ticket. Please try again.',
+  ticketSuccessTitle: 'Ticket Submitted',
+  ticketSuccessDesc: 'We have received your message and will follow up shortly.',
+  ticketNoLabel: 'Ticket No.',
+  ticketSubmitAnother: 'Submit Another',
   reactionLabels: {
     '👍': 'Like',
     '👎': 'Dislike',
@@ -603,6 +687,27 @@ const ES: WidgetStrings = {
   startConversationFirst: 'Envía un mensaje primero para iniciar la conversación.',
   voiceMessageLabel: 'Mensaje de voz',
   voiceSendFailed: 'Error al enviar el mensaje de voz',
+  offlineBarText: 'Nuestro equipo está desconectado ahora',
+  offlineLeaveMessage: 'Dejar un mensaje',
+  ticketTitle: 'Dejar un mensaje / Crear ticket',
+  ticketSubtitle: 'Déjanos tus datos y consulta; te responderemos en cuanto estemos en línea.',
+  ticketNameLabel: 'Tu nombre',
+  ticketNamePlaceholder: 'Ingresa tu nombre',
+  ticketContactLabel: 'Correo o teléfono',
+  ticketContactPlaceholder: 'nombre@ejemplo.com o teléfono',
+  ticketSubjectLabel: 'Asunto',
+  ticketSubjectPlaceholder: 'Resumen breve de tu consulta',
+  ticketQuestionLabel: 'Consulta / Detalles',
+  ticketQuestionPlaceholder: 'Describe cómo podemos ayudarte…',
+  ticketSubmit: 'Enviar ticket',
+  ticketSubmitting: 'Enviando…',
+  ticketBackToChat: 'Volver al chat',
+  ticketValidationRequired: 'Completa tu nombre, contacto y consulta.',
+  ticketSubmitFailed: 'No se pudo enviar el ticket. Inténtalo de nuevo.',
+  ticketSuccessTitle: 'Ticket enviado',
+  ticketSuccessDesc: 'Hemos recibido tu mensaje y nos pondremos en contacto pronto.',
+  ticketNoLabel: 'N.º de ticket',
+  ticketSubmitAnother: 'Enviar otro',
 };
 
 const JA: WidgetStrings = {
@@ -726,6 +831,27 @@ const JA: WidgetStrings = {
   startConversationFirst: '会話を開始するには、まずメッセージを送信してください。',
   voiceMessageLabel: '音声メッセージ',
   voiceSendFailed: '音声メッセージの送信に失敗しました',
+  offlineBarText: '現在オフラインまたは営業時間外です',
+  offlineLeaveMessage: 'メッセージを残す',
+  ticketTitle: 'お問い合わせ / チケット送信',
+  ticketSubtitle: 'ご連絡先とお問い合わせ内容をご入力ください。担当者より折り返しご連絡いたします。',
+  ticketNameLabel: 'お名前',
+  ticketNamePlaceholder: 'お名前を入力してください',
+  ticketContactLabel: 'メールアドレスまたは電話番号',
+  ticketContactPlaceholder: 'name@example.com または電話番号',
+  ticketSubjectLabel: '件名',
+  ticketSubjectPlaceholder: 'お問い合わせの概要',
+  ticketQuestionLabel: 'お問い合わせ内容',
+  ticketQuestionPlaceholder: 'ご質問やご要望を詳しくご記入ください…',
+  ticketSubmit: 'チケットを送信',
+  ticketSubmitting: '送信中…',
+  ticketBackToChat: 'チャットに戻る',
+  ticketValidationRequired: 'お名前・ご連絡先・お問い合わせ内容を入力してください。',
+  ticketSubmitFailed: '送信に失敗しました。時間をおいて再度お試しください。',
+  ticketSuccessTitle: 'チケットを受け付けました',
+  ticketSuccessDesc: 'メッセージを受け取りました。担当者より順次ご連絡いたします。',
+  ticketNoLabel: 'チケット番号',
+  ticketSubmitAnother: '続けて送信する',
 };
 
 const KO: WidgetStrings = {
@@ -849,6 +975,27 @@ const KO: WidgetStrings = {
   startConversationFirst: '대화를 시작하려면 먼저 메시지를 보내 주세요.',
   voiceMessageLabel: '음성 메시지',
   voiceSendFailed: '음성 메시지 전송 실패',
+  offlineBarText: '현재 오프라인이거나 운영 시간이 아닙니다',
+  offlineLeaveMessage: '메시지 남기기',
+  ticketTitle: '오프라인 문의 / 티켓 접수',
+  ticketSubtitle: '연락처와 문의 내용을 남겨 주시면 상담원이 확인 후 빠르게 답변드리겠습니다.',
+  ticketNameLabel: '이름',
+  ticketNamePlaceholder: '성함 또는 닉네임을 입력해 주세요',
+  ticketContactLabel: '이메일 또는 전화번호',
+  ticketContactPlaceholder: 'name@example.com 또는 전화번호',
+  ticketSubjectLabel: '제목',
+  ticketSubjectPlaceholder: '문의 주제를 간단히 입력해 주세요',
+  ticketQuestionLabel: '문의 내용',
+  ticketQuestionPlaceholder: '궁금한 점이나 요청 사항을 자세히 작성해 주세요…',
+  ticketSubmit: '티켓 제출',
+  ticketSubmitting: '제출 중…',
+  ticketBackToChat: '채팅으로 돌아가기',
+  ticketValidationRequired: '이름, 연락처 및 문의 내용을 모두 입력해 주세요.',
+  ticketSubmitFailed: '티켓 제출에 실패했습니다. 잠시 후 다시 시도해 주세요.',
+  ticketSuccessTitle: '티켓이 접수되었습니다',
+  ticketSuccessDesc: '문의가 정상적으로 접수되었습니다. 곧 연락드리겠습니다.',
+  ticketNoLabel: '티켓 번호',
+  ticketSubmitAnother: '추가 문의 남기기',
 };
 
 const PT: WidgetStrings = {
@@ -973,6 +1120,27 @@ const PT: WidgetStrings = {
   startConversationFirst: 'Envie uma mensagem primeiro para iniciar a conversa.',
   voiceMessageLabel: 'Mensagem de voz',
   voiceSendFailed: 'Falha ao enviar mensagem de voz',
+  offlineBarText: 'Nossa equipe está offline no momento',
+  offlineLeaveMessage: 'Deixar uma mensagem',
+  ticketTitle: 'Deixar Mensagem / Abrir Ticket',
+  ticketSubtitle: 'Informe seus dados e sua dúvida para que nossa equipe responda assim que possível.',
+  ticketNameLabel: 'Seu nome',
+  ticketNamePlaceholder: 'Digite seu nome',
+  ticketContactLabel: 'E-mail ou telefone',
+  ticketContactPlaceholder: 'nome@exemplo.com ou telefone',
+  ticketSubjectLabel: 'Assunto',
+  ticketSubjectPlaceholder: 'Resumo breve da sua solicitação',
+  ticketQuestionLabel: 'Mensagem / Detalhes',
+  ticketQuestionPlaceholder: 'Descreva como podemos ajudar você…',
+  ticketSubmit: 'Enviar ticket',
+  ticketSubmitting: 'Enviando…',
+  ticketBackToChat: 'Voltar ao chat',
+  ticketValidationRequired: 'Preencha seu nome, contato e mensagem.',
+  ticketSubmitFailed: 'Falha ao enviar ticket. Tente novamente.',
+  ticketSuccessTitle: 'Ticket enviado',
+  ticketSuccessDesc: 'Recebemos sua mensagem e retornaremos em breve.',
+  ticketNoLabel: 'N.º do ticket',
+  ticketSubmitAnother: 'Enviar outro',
 };
 
 const DICT_MAP: Record<WidgetLang, WidgetStrings> = {

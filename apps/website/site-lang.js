@@ -113,7 +113,7 @@
       footerTagline: '专注商业级 AI 客服系统的云端托管开通、客户服务器私有化部署与品牌白标合作，提供全年版本升级与 7×24 运维保障。',
       footerColWorkspace: 'KeenChat 工作端直达',
       footerWsConsole: '坐席接待工作台',
-      footerWsDownloads: 'Web / PWA 与 Android 客户端下载',
+      footerWsDownloads: '桌面端、移动端与 WP 插件下载',
       footerWsDocs: '开放接口与嵌入文档',
       footerWsHelp: '技术支持与帮助中心',
       footerColSuite: 'KitSpry 产品矩阵',

@@ -20,7 +20,7 @@
       heroCta2: 'Open Web Console',
       scanBrand: 'KeenChat <span>AI Support</span>',
       scanTitle: 'Scan with phone to start',
-      scanDesc: 'Scan QR with your camera<br>Android 1-tap install · iOS Add to Home Screen',
+      scanDesc: 'Scan QR with your camera<br>Android 1-tap install · iPhone direct download',
       platEyebrow: 'OFFICIAL CLIENTS & PLUGINS',
       platTitle: 'Pick the client that fits your workflow.',
       platPill: 'Already have an account? Install and sign in',
@@ -39,25 +39,21 @@
       andTag: 'Android',
       andDesc: 'Download or add the KeenChat mobile workbench, sign in with your workspace account or Google, and assist customers on mobile.',
       andDet1Sum: 'Installation & Push Alerts',
-      andDet1Body: 'After installing or adding to home screen, sign in and enable background alerts in the notification center to receive live visitor messages.',
+      andDet1Body: 'After installing on your device, sign in and enable background alerts in the notification center to receive live visitor messages.',
       andDet2Sum: 'Package Verification',
-      iosTitle: 'iPhone / iPad',
-      iosSub: 'Add to Home Screen for 1-tap launch',
+      iosTitle: 'iPhone / iPad Client',
+      iosSub: 'iOS 16.4+ · Direct 1-tap install',
       iosTag: 'iOS',
-      iosDesc: 'No App Store download needed. Open KeenChat in Safari and add it to your Home Screen to use like a native app.',
-      iosUrlLabel: 'KeenChat Console URL',
-      copy: 'Copy',
-      copied: 'Copied',
-      longPressCopy: 'Hold to copy',
-      iosOpen: 'Open KeenChat & Add to Home Screen',
-      iosHint: 'Copy and paste into Safari; if using an in-app browser, open in Safari first.',
-      iosStep1: 'Open the console URL above in Safari',
-      iosStep2: 'Tap Share <svg class="share-symbol" viewBox="0 0 24 24" fill="none" aria-label="Share"><path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>, then choose "Add to Home Screen"',
-      iosStep3: 'Tap "Add" and launch KeenChat from your home screen',
+      iosDesc: 'No App Store required. Download and install KeenChat directly to your iPhone or iPad for full-screen access and system push alerts.',
+      iosMetaMode: 'Direct iOS Install',
+      iosDownloadBtn: 'iOS Download',
+      iosHint: 'Open this page in iPhone / iPad Safari to download and install.',
+      iosStep1: 'Tap "iOS Download" above and allow the download',
+      iosStep2: 'Open Settings → Profile Downloaded → Install — the KeenChat icon appears automatically',
       iosDet1Sum: 'Do I need the App Store?',
-      iosDet1Body: 'No. Simply follow the steps above to add it to your Home Screen—no provisioning profile needed.',
+      iosDet1Body: 'No. Tap "iOS Download" above and complete the installation in Settings to add the KeenChat app icon.',
       iosDet2Sum: 'How do updates work?',
-      iosDet2Body: 'No need to re-add the icon. KeenChat checks for updates automatically when opened online.',
+      iosDet2Body: 'No need to reinstall. KeenChat checks for updates automatically when opened online.',
       wpTitle: 'WordPress / WooCommerce Plugin',
       wpSub: 'v1.1.1 · 1-click site integration',
       wpTag: 'Plugin',
@@ -109,27 +105,15 @@
       hlp2Sum: 'Where to view unread notifications?',
       hlp2Body: 'Click the bell icon to open the Notification Center, jump to threads, or mark all as read.',
       hlp3Sum: 'Not receiving background push?',
-      hlp3Body: 'Ensure you are signed in with background alerts enabled and OS/browser notifications allowed (iOS 16.4+ required when launched from Home Screen).',
+      hlp3Body: 'Ensure you are signed in with background alerts enabled and OS/browser notifications allowed (iOS 16.4+ required when launched from the installed app icon).',
       webLead: 'On a desktop computer? No download needed—start in your browser.',
       webCta: 'Open Web Console',
-      pwaBtn: 'Open Web / Add to Home Screen',
-      pwaInfo: 'No APK needed—open in Chrome / Edge to install to your home screen with native-like alerts',
+      pwaBtn: 'Open Web / Install App',
+      pwaInfo: 'No APK needed—open in Chrome / Edge to install directly on your phone with native-like alerts',
       pwaStatus: '<a href="/console/?surface=agent">Open Web Console now</a>',
       apkBtn: 'Download Android APK',
       apkVersionPrefix: 'Version ',
-      apkUpdatedPrefix: ' · Updated ',
-      dialogTitle: 'How to use KeenChat on iPhone?',
-      dialogIntroEmbedded: 'You are in an in-app browser. Copy the URL below and open it in Safari to add.',
-      dialogIntroSafari: 'Open the console URL in iPhone Safari, then add it to your Home Screen.',
-      dialogSteps: [
-        'Open the console URL above in Safari.',
-        'Tap Share (square with upward arrow) and choose "Add to Home Screen".',
-        'Keep "Open as Web App" enabled if shown, then tap "Add".',
-        'Launch the KeenChat icon from your Home Screen and sign in.'
-      ],
-      dialogNote: 'Already added? Just open KeenChat from your Home Screen.',
-      dialogOpen: 'Open KeenChat Console',
-      dialogClose: 'Got it'
+      apkUpdatedPrefix: ' · Updated '
     },
     zh: {
       docTitle: '客户端下载 · KeenChat AI 客服',
@@ -144,7 +128,7 @@
       heroCta2: '直接打开网页版',
       scanBrand: 'KeenChat <span>AI 客服</span>',
       scanTitle: '手机扫一扫，立即开始',
-      scanDesc: '使用手机相机扫描二维码<br>安卓一键安装 · 苹果添加到主屏幕',
+      scanDesc: '使用手机相机扫描二维码<br>安卓一键安装 · 苹果一键下载',
       platEyebrow: 'OFFICIAL CLIENTS & PLUGINS',
       platTitle: '按你的工作终端，选择最顺手的安装方式。',
       platPill: '已有企业账号？安装后直接登录',
@@ -165,23 +149,19 @@
       andDet1Sum: '安装与消息提醒',
       andDet1Body: '安装或添加到桌面后，登录工作台并在消息中心开启后台提醒与系统通知，值班期间即可实时收到访客消息。',
       andDet2Sum: '安装包安全校验',
-      iosTitle: 'iPhone / iPad 使用',
-      iosSub: '添加到主屏幕，下次一点就开',
+      iosTitle: 'iPhone / iPad 客户端',
+      iosSub: 'iOS 16.4+ · 一键下载安装',
       iosTag: '苹果',
-      iosDesc: '无需下载安装包。用 Safari 打开 KeenChat，添加到主屏幕后，就能像原生 App 一样使用。',
-      iosUrlLabel: 'KeenChat 工作台地址',
-      copy: '复制',
-      copied: '已复制',
-      longPressCopy: '长按复制',
-      iosOpen: '打开 KeenChat，添加到主屏幕',
-      iosHint: '复制后可粘贴到 Safari；微信等内置浏览器请先用 Safari 打开。',
-      iosStep1: '在 Safari 打开上方工作台地址',
-      iosStep2: '点分享 <svg class="share-symbol" viewBox="0 0 24 24" fill="none" aria-label="方框向上箭头"><path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>，选择「添加到主屏幕」',
-      iosStep3: '点「添加」，以后从桌面打开 KeenChat',
+      iosDesc: '无需经过 App Store，点击下方按钮即可下载安装 KeenChat 到手机桌面，全屏运行并支持系统消息推送。',
+      iosMetaMode: '官方配置直装',
+      iosDownloadBtn: 'iOS 下载',
+      iosHint: '请使用 iPhone / iPad 的 Safari 浏览器点击下载安装。',
+      iosStep1: '点击下载并允许',
+      iosStep2: '打开系统设置 → 已下载描述文件 → 安装，图标自动出现在桌面',
       iosDet1Sum: '需要去 App Store 下载吗？',
-      iosDet1Body: '不用。按上面的步骤添加到主屏幕即可，也不需要安装描述文件。',
+      iosDet1Body: '不用。直接点击上方「iOS 下载」，在系统设置中完成安装即可，图标会自动出现在桌面。',
       iosDet2Sum: '以后怎么更新？',
-      iosDet2Body: '不用重新添加图标。联网打开 KeenChat 会自动检查更新，有新版本时按提示更新即可。',
+      iosDet2Body: '不用重新安装。联网打开 KeenChat 会自动检查更新，有新版本时按提示更新即可。',
       wpTitle: 'WordPress / WooCommerce 插件',
       wpSub: 'v1.1.1 · 独立站一键装机接待',
       wpTag: '插件',
@@ -233,27 +213,15 @@
       hlp2Sum: '在哪里查看未读消息？',
       hlp2Body: '点击铃铛打开消息中心，查看未读通知；点击通知进入对应会话，也可一键标记全部已读。',
       hlp3Sum: '收不到后台通知怎么办？',
-      hlp3Body: '先确认已登录并开启后台提醒，再检查系统通知、网络与免打扰设置。在消息中心开启后台提醒并允许通知；苹果需 iOS / iPadOS 16.4 及以上，并从主屏幕图标打开。断网不能接收新消息，提醒受系统设置影响。',
+      hlp3Body: '先确认已登录并开启后台提醒，再检查系统通知、网络与免打扰设置。在消息中心开启后台提醒并允许通知；苹果需 iOS / iPadOS 16.4 及以上，并从桌面图标打开。断网不能接收新消息，提醒受系统设置影响。',
       webLead: '正在使用电脑？无需下载，打开浏览器即可开始接待。',
       webCta: '进入网页版工作台',
-      pwaBtn: '打开网页版 / 添加到手机桌面',
+      pwaBtn: '打开网页版 / 安装到手机桌面',
       pwaInfo: '无需单独下载 APK，使用 Chrome / Edge 打开即可一键安装到手机桌面，享受原生级消息通知',
       pwaStatus: '<a href="/console/?surface=agent">立即进入网页版工作台</a>',
       apkBtn: '下载安卓安装包',
       apkVersionPrefix: '版本 ',
-      apkUpdatedPrefix: ' · 更新于 ',
-      dialogTitle: 'iPhone 怎么使用 KeenChat？',
-      dialogIntroEmbedded: '当前是应用内浏览器。请复制下方地址，粘贴到 Safari 打开后再添加。',
-      dialogIntroSafari: '请用 iPhone 的 Safari 打开工作台地址，再添加到主屏幕。',
-      dialogSteps: [
-        '在 Safari 中打开上方工作台地址。',
-        '点击分享按钮（方框向上箭头），向下找到「添加到主屏幕」。',
-        '如有「作为 Web App 打开」，保持开启，再点右上角「添加」。',
-        '回到手机桌面，点击「KeenChat」图标，使用企业账号登录。'
-      ],
-      dialogNote: '已经添加过？直接从桌面打开 KeenChat，不用重复操作。',
-      dialogOpen: '打开 KeenChat 工作台',
-      dialogClose: '知道了'
+      apkUpdatedPrefix: ' · 更新于 '
     },
     es: {
       docTitle: 'Descargas · KeenChat AI',
@@ -268,7 +236,7 @@
       heroCta2: 'Abrir versión web',
       scanBrand: 'KeenChat <span>Soporte IA</span>',
       scanTitle: 'Escanea con tu móvil',
-      scanDesc: 'Escanea el código QR con tu cámara<br>Android 1 toque · iOS Añadir a pantalla de inicio',
+      scanDesc: 'Escanea el código QR con tu cámara<br>Android 1 toque · iPhone descarga directa',
       platEyebrow: 'ELIGE TU DISPOSITIVO',
       platTitle: 'La misma consola, acceso más rápido.',
       platPill: '¿Ya tienes cuenta? Instala e inicia sesión',
@@ -289,23 +257,19 @@
       deskDet1Body: 'Ventana independiente sin barra de direcciones, pegado de capturas Ctrl+V, alertas de sonido y cambio entre múltiples espacios.',
       andMetaMode: 'Web App Instantánea',
       andDet2Sum: 'Verificación del paquete',
-      iosTitle: 'iPhone / iPad',
-      iosSub: 'Añadir a pantalla de inicio',
+      iosTitle: 'Cliente iPhone / iPad',
+      iosSub: 'iOS 16.4+ · Instalación directa en 1 toque',
       iosTag: 'iOS',
-      iosDesc: 'Sin App Store. Abre KeenChat en Safari y añádelo a tu pantalla de inicio para usarlo como app nativa.',
-      iosUrlLabel: 'URL de la consola KeenChat',
-      copy: 'Copiar',
-      copied: 'Copiado',
-      longPressCopy: 'Mantén para copiar',
-      iosOpen: 'Abrir KeenChat y añadir a inicio',
-      iosHint: 'Copia y pega en Safari; si estás en un navegador interno, ábrelo primero en Safari.',
-      iosStep1: 'Abre la URL de arriba en Safari',
-      iosStep2: 'Pulsa Compartir <svg class="share-symbol" viewBox="0 0 24 24" fill="none" aria-label="Compartir"><path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> y elige "Añadir a pantalla de inicio"',
-      iosStep3: 'Pulsa "Añadir" y abre KeenChat desde tu inicio',
+      iosDesc: 'Sin App Store. Descarga e instala KeenChat directamente en tu iPhone o iPad para usar en pantalla completa con alertas.',
+      iosMetaMode: 'Instalación directa iOS',
+      iosDownloadBtn: 'Descargar para iOS',
+      iosHint: 'Abre esta página en Safari de iPhone / iPad para descargar e instalar.',
+      iosStep1: 'Pulsa "Descargar para iOS" arriba y permite la descarga',
+      iosStep2: 'Abre Ajustes → Perfil descargado → Instalar y el icono aparecerá automáticamente',
       iosDet1Sum: '¿Necesito el App Store?',
-      iosDet1Body: 'No. Solo sigue los pasos anteriores para añadirlo a la pantalla de inicio.',
+      iosDet1Body: 'No. Solo pulsa "Descargar para iOS" arriba y completa la instalación en Ajustes.',
       iosDet2Sum: '¿Cómo se actualiza?',
-      iosDet2Body: 'No hace falta volver a añadirlo; KeenChat busca actualizaciones automáticamente al abrirse.',
+      iosDet2Body: 'No hace falta reinstalar; KeenChat busca actualizaciones automáticamente al abrirse.',
       wpTitle: 'Plugin WordPress / WooCommerce',
       wpSub: 'v1.1.1 · Integración en 1 clic',
       wpTag: 'Plugin',
@@ -357,27 +321,15 @@
       hlp2Sum: '¿Dónde ver mensajes sin leer?',
       hlp2Body: 'Pulsa la campana para abrir el centro de notificaciones.',
       hlp3Sum: '¿No llegan notificaciones en segundo plano?',
-      hlp3Body: 'Verifica las alertas en segundo plano y los permisos del sistema (iOS 16.4+ desde pantalla de inicio).',
+      hlp3Body: 'Verifica las alertas en segundo plano y los permisos del sistema (iOS 16.4+ desde el icono instalado).',
       webLead: '¿En un ordenador? No descargues nada, abre el navegador.',
       webCta: 'Abrir Consola Web',
-      pwaBtn: 'Abrir Web / Añadir a inicio',
+      pwaBtn: 'Abrir Web / Instalar App',
       pwaInfo: 'Sin APK necesario: abre en Chrome / Edge para instalar con notificaciones nativas',
       pwaStatus: '<a href="/console/?surface=agent">Abrir consola web ahora</a>',
       apkBtn: 'Descargar APK Android',
       apkVersionPrefix: 'Versión ',
-      apkUpdatedPrefix: ' · Actualizado ',
-      dialogTitle: '¿Cómo usar KeenChat en iPhone?',
-      dialogIntroEmbedded: 'Estás en un navegador interno. Copia la URL y ábrela en Safari.',
-      dialogIntroSafari: 'Abre la URL de la consola en Safari y añádela a tu pantalla de inicio.',
-      dialogSteps: [
-        'Abre la URL de arriba en Safari.',
-        'Pulsa Compartir y elige "Añadir a pantalla de inicio".',
-        'Mantén "Abrir como app web" si aparece y pulsa "Añadir".',
-        'Abre el icono de KeenChat desde tu inicio e inicia sesión.'
-      ],
-      dialogNote: '¿Ya lo añadiste? Ábrelo directamente desde tu pantalla de inicio.',
-      dialogOpen: 'Abrir Consola KeenChat',
-      dialogClose: 'Entendido'
+      apkUpdatedPrefix: ' · Actualizado '
     },
     ja: {
       docTitle: 'クライアントダウンロード · KeenChat AI',
@@ -392,7 +344,7 @@
       heroCta2: 'Web 版をすぐ開く',
       scanBrand: 'KeenChat <span>AI サポート</span>',
       scanTitle: 'スマホでスキャンして開始',
-      scanDesc: 'カメラで QR コードを読み取り<br>Android ワンタップ導入 · iOS ホーム画面追加',
+      scanDesc: 'カメラで QR コードを読み取り<br>Android ワンタップ導入 · iPhone 直接ダウンロード',
       platEyebrow: 'CHOOSE YOUR DEVICE',
       platTitle: '使い慣れた画面を、もっと手軽に。',
       platPill: 'アカウントをお持ちの方はインストール後にログイン',
@@ -413,23 +365,19 @@
       andDet1Sum: 'インストールと通知設定',
       andDet1Body: '導入後、通知センターでバックグラウンド通知とシステム通知を許可すると即時受信できます。',
       andDet2Sum: 'パッケージ検証',
-      iosTitle: 'iPhone / iPad',
-      iosSub: 'ホーム画面に追加してワンタップ起動',
+      iosTitle: 'iPhone / iPad クライアント',
+      iosSub: 'iOS 16.4+ · ワンタップ導入',
       iosTag: 'iOS',
-      iosDesc: 'App Store 不要。Safari で KeenChat を開き、ホーム画面に追加するとアプリのように使えます。',
-      iosUrlLabel: 'KeenChat ワークスペース URL',
-      copy: 'コピー',
-      copied: 'コピー済み',
-      longPressCopy: '長押しでコピー',
-      iosOpen: 'KeenChat を開いてホーム画面へ追加',
-      iosHint: 'コピーして Safari に貼り付けてください。アプリ内ブラウザの場合は Safari で開いてください。',
-      iosStep1: '上の URL を Safari で開く',
-      iosStep2: '共有 <svg class="share-symbol" viewBox="0 0 24 24" fill="none" aria-label="共有"><path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> をタップし「ホーム画面に追加」を選択',
-      iosStep3: '「追加」をタップして完了',
+      iosDesc: 'App Store 不要。下のボタンからダウンロードして設定でインストールするだけで、フルスクリーンで利用できます。',
+      iosMetaMode: '公式 iOS 直接導入',
+      iosDownloadBtn: 'iOS ダウンロード',
+      iosHint: 'iPhone / iPad の Safari からタップしてダウンロードしてください。',
+      iosStep1: '「iOS ダウンロード」をタップして許可',
+      iosStep2: '「設定」→「ダウンロード済みプロファイル」→「インストール」でアイコンが自動追加されます',
       iosDet1Sum: 'App Store からの入手は必要ですか？',
-      iosDet1Body: '不要です。上記手順でホーム画面に追加するだけで利用できます。',
+      iosDet1Body: '不要です。上の「iOS ダウンロード」から設定でインストールするだけで利用できます。',
       iosDet2Sum: 'アップデート方法は？',
-      iosDet2Body: '再追加は不要です。オンライン起動時に自動で確認されます。',
+      iosDet2Body: '再インストールは不要です。オンライン起動時に自動で確認されます。',
       wpTitle: 'WordPress / WooCommerce プラグイン',
       wpSub: 'v1.1.1 · ワンクリック導入',
       wpTag: 'プラグイン',
@@ -484,24 +432,12 @@
       hlp3Body: 'ログイン状態と OS の通知許可を確認してください（iOS 16.4 以降が必要）。',
       webLead: 'PC をご利用中ですか？ダウンロード不要でブラウザからすぐ使えます。',
       webCta: 'Web 版管理画面を開く',
-      pwaBtn: 'Web 版を開く / ホーム画面へ追加',
-      pwaInfo: 'APK 不要：Chrome / Edge で開くだけでデスクトップやホーム画面に追加できます',
+      pwaBtn: 'Web 版を開く / アプリ導入',
+      pwaInfo: 'APK 不要：Chrome / Edge で開くだけでスマホに直接インストールできます',
       pwaStatus: '<a href="/console/?surface=agent">今すぐ Web 版管理画面へ</a>',
       apkBtn: 'Android APK をダウンロード',
       apkVersionPrefix: 'バージョン ',
-      apkUpdatedPrefix: ' · 更新日 ',
-      dialogTitle: 'iPhone での KeenChat 利用方法',
-      dialogIntroEmbedded: 'アプリ内ブラウザで開いています。下の URL をコピーして Safari で開いてください。',
-      dialogIntroSafari: 'iPhone の Safari で管理画面 URL を開き、ホーム画面に追加してください。',
-      dialogSteps: [
-        '上の URL を Safari で開きます。',
-        '共有ボタンをタップし「ホーム画面に追加」を選びます。',
-        '「Web App として開く」をオンのまま右上の「追加」を押します。',
-        'ホーム画面の KeenChat アイコンからログインします。'
-      ],
-      dialogNote: '追加済みの方はホーム画面から直接開けます。',
-      dialogOpen: 'KeenChat 管理画面を開く',
-      dialogClose: '了解'
+      apkUpdatedPrefix: ' · 更新日 '
     },
     ko: {
       docTitle: '클라이언트 다운로드 · KeenChat AI',
@@ -516,7 +452,7 @@
       heroCta2: '웹 버전 바로 열기',
       scanBrand: 'KeenChat <span>AI 고객지원</span>',
       scanTitle: '휴대폰으로 스캔해 시작하기',
-      scanDesc: '카메라로 QR 코드를 스캔하세요<br>Android 원터치 설치 · iOS 홈 화면 추가',
+      scanDesc: '카메라로 QR 코드를 스캔하세요<br>Android 원터치 설치 · iPhone 바로 다운로드',
       platEyebrow: 'CHOOSE YOUR DEVICE',
       platTitle: '익숙한 워크스페이스를 더 빠르게.',
       platPill: '이미 계정이 있으신가요? 설치 후 바로 로그인',
@@ -537,23 +473,19 @@
       andDet1Sum: '설치 및 알림 설정',
       andDet1Body: '설치 후 로그인하여 알림 센터에서 백그라운드 및 시스템 알림을 켜세요.',
       andDet2Sum: '패키지 보안 검증',
-      iosTitle: 'iPhone / iPad',
-      iosSub: '홈 화면에 추가해 바로 실행',
+      iosTitle: 'iPhone / iPad 클라이언트',
+      iosSub: 'iOS 16.4+ · 원터치 바로 설치',
       iosTag: 'iOS',
-      iosDesc: 'App Store 다운로드 없이 Safari에서 KeenChat을 열고 홈 화면에 추가하면 네이티브 앱처럼 사용할 수 있습니다.',
-      iosUrlLabel: 'KeenChat 콘솔 주소',
-      copy: '복사',
-      copied: '복사됨',
-      longPressCopy: '길게 눌러 복사',
-      iosOpen: 'KeenChat 열고 홈 화면에 추가',
-      iosHint: '복사 후 Safari에 붙여넣으세요. 인앱 브라우저라면 먼저 Safari로 여세요.',
-      iosStep1: 'Safari에서 위 콘솔 주소 열기',
-      iosStep2: '공유 <svg class="share-symbol" viewBox="0 0 24 24" fill="none" aria-label="공유"><path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> 누르고 "홈 화면에 추가" 선택',
-      iosStep3: '"추가"를 눌러 홈 화면에서 실행',
+      iosDesc: 'App Store 없이 아래 버튼으로 다운로드 후 설정에서 설치하면 전체 화면 앱과 시스템 알림을 사용할 수 있습니다.',
+      iosMetaMode: '공식 iOS 직접 설치',
+      iosDownloadBtn: 'iOS 다운로드',
+      iosHint: 'iPhone / iPad Safari에서 눌러 다운로드 및 설치하세요.',
+      iosStep1: '위 "iOS 다운로드"를 눌러 다운로드 허용',
+      iosStep2: '설정 → 다운로드된 프로파일 → 설치를 누르면 아이콘이 자동 생성됩니다',
       iosDet1Sum: 'App Store에서 받아야 하나요?',
-      iosDet1Body: '아니요. 위 단계대로 홈 화면에 추가하면 바로 사용할 수 있습니다.',
+      iosDet1Body: '아니요. 위 "iOS 다운로드" 버튼을 눌러 설정에서 설치하면 바로 사용할 수 있습니다.',
       iosDet2Sum: '업데이트는 어떻게 하나요?',
-      iosDet2Body: '다시 추가할 필요 없이 온라인 실행 시 자동으로 업데이트를 확인합니다.',
+      iosDet2Body: '다시 설치할 필요 없이 온라인 실행 시 자동으로 업데이트를 확인합니다.',
       wpTitle: 'WordPress / WooCommerce 플러그인',
       wpSub: 'v1.1.1 · 원클릭 사이트 연동',
       wpTag: '플러그인',
@@ -608,24 +540,12 @@
       hlp3Body: '로그인 및 OS/브라우저 알림 권한을 확인하세요(iOS 16.4+ 필요).',
       webLead: 'PC를 사용 중이신가요? 다운로드 없이 브라우저에서 바로 시작하세요.',
       webCta: '웹 콘솔 열기',
-      pwaBtn: '웹 열기 / 홈 화면에 추가',
-      pwaInfo: 'APK 없이 Chrome / Edge에서 열어 홈 화면에 바로 설치할 수 있습니다',
+      pwaBtn: '웹 열기 / 앱 설치',
+      pwaInfo: 'APK 없이 Chrome / Edge에서 열어 바로 설치하고 알림을 받을 수 있습니다',
       pwaStatus: '<a href="/console/?surface=agent">지금 웹 콘솔 열기</a>',
       apkBtn: 'Android APK 다운로드',
       apkVersionPrefix: '버전 ',
-      apkUpdatedPrefix: ' · 업데이트 ',
-      dialogTitle: 'iPhone에서 KeenChat 사용 방법',
-      dialogIntroEmbedded: '인앱 브라우저입니다. 아래 주소를 복사해 Safari에서 열어주세요.',
-      dialogIntroSafari: 'iPhone Safari에서 콘솔 주소를 열고 홈 화면에 추가하세요.',
-      dialogSteps: [
-        'Safari에서 위 콘솔 주소를 엽니다.',
-        '공유 버튼을 누르고 "홈 화면에 추가"를 선택합니다.',
-        '"웹 앱으로 열기"를 유지한 채 오른쪽 위 "추가"를 누릅니다.',
-        '홈 화면의 KeenChat 아이콘을 눌러 로그인합니다.'
-      ],
-      dialogNote: '이미 추가했다면 홈 화면에서 바로 열면 됩니다.',
-      dialogOpen: 'KeenChat 콘솔 열기',
-      dialogClose: '확인'
+      apkUpdatedPrefix: ' · 업데이트 '
     },
     pt: {
       docTitle: 'Downloads · KeenChat AI',
@@ -640,7 +560,7 @@
       heroCta2: 'Abrir versão web',
       scanBrand: 'KeenChat <span>Suporte IA</span>',
       scanTitle: 'Escaneie com o celular',
-      scanDesc: 'Escaneie o QR Code com a câmera<br>Android 1 toque · iOS Adicionar à Tela de Início',
+      scanDesc: 'Escaneie o QR Code com a câmera<br>Android 1 toque · iPhone download direto',
       platEyebrow: 'ESCOLHA SEU DISPOSITIVO',
       platTitle: 'O mesmo console, mais rápido de abrir.',
       platPill: 'Já tem conta? Instale e faça login',
@@ -661,23 +581,19 @@
       andDet1Sum: 'Instalação e alertas',
       andDet1Body: 'Após instalar, faça login e ative alertas em segundo plano na central de notificações.',
       andDet2Sum: 'Verificação do pacote',
-      iosTitle: 'iPhone / iPad',
-      iosSub: 'Adicione à Tela de Início',
+      iosTitle: 'Cliente iPhone / iPad',
+      iosSub: 'iOS 16.4+ · Instalação direta em 1 toque',
       iosTag: 'iOS',
-      iosDesc: 'Sem App Store. Abra o KeenChat no Safari e adicione à Tela de Início para usar como app nativo.',
-      iosUrlLabel: 'URL do Console KeenChat',
-      copy: 'Copiar',
-      copied: 'Copiado',
-      longPressCopy: 'Segure para copiar',
-      iosOpen: 'Abrir KeenChat e adicionar à tela',
-      iosHint: 'Copie e cole no Safari; se estiver em navegador interno, abra no Safari primeiro.',
-      iosStep1: 'Abra a URL acima no Safari',
-      iosStep2: 'Toque em Compartilhar <svg class="share-symbol" viewBox="0 0 24 24" fill="none" aria-label="Compartilhar"><path d="M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> e escolha "Adicionar à Tela de Início"',
-      iosStep3: 'Toque em "Adicionar" e abra o KeenChat pela tela inicial',
+      iosDesc: 'Sem App Store. Baixe e instale o KeenChat diretamente no seu iPhone ou iPad para usar em tela cheia com alertas.',
+      iosMetaMode: 'Instalação direta iOS',
+      iosDownloadBtn: 'Baixar para iOS',
+      iosHint: 'Abra esta página no Safari do iPhone / iPad para baixar e instalar.',
+      iosStep1: 'Toque em "Baixar para iOS" acima e permita o download',
+      iosStep2: 'Abra Ajustes → Perfil Baixado → Instalar e o ícone aparecerá automaticamente',
       iosDet1Sum: 'Precisa baixar na App Store?',
-      iosDet1Body: 'Não. Basta seguir os passos acima para adicionar à Tela de Início.',
+      iosDet1Body: 'Não. Basta tocar em "Baixar para iOS" acima e concluir a instalação nos Ajustes.',
       iosDet2Sum: 'Como funcionam as atualizações?',
-      iosDet2Body: 'Não precisa readicionar; o KeenChat verifica atualizações automaticamente ao abrir.',
+      iosDet2Body: 'Não precisa reinstalar; o KeenChat verifica atualizações automaticamente ao abrir.',
       wpTitle: 'Plugin WordPress / WooCommerce',
       wpSub: 'v1.1.1 · Integração em 1 clique',
       wpTag: 'Plugin',
@@ -729,27 +645,15 @@
       hlp2Sum: 'Onde ver mensagens não lidas?',
       hlp2Body: 'Clique no sino para abrir a central de notificações.',
       hlp3Sum: 'Sem notificações em segundo plano?',
-      hlp3Body: 'Confirme alertas em segundo plano e permissões do sistema (iOS 16.4+ via Tela de Início).',
+      hlp3Body: 'Confirme alertas em segundo plano e permissões do sistema (iOS 16.4+ via ícone instalado).',
       webLead: 'No computador? Sem download—abra direto no navegador.',
       webCta: 'Abrir Console Web',
-      pwaBtn: 'Abrir Web / Adicionar à Tela',
+      pwaBtn: 'Abrir Web / Instalar App',
       pwaInfo: 'Sem APK: abra no Chrome / Edge para instalar com notificações nativas',
       pwaStatus: '<a href="/console/?surface=agent">Abrir console web agora</a>',
       apkBtn: 'Baixar APK Android',
       apkVersionPrefix: 'Versão ',
-      apkUpdatedPrefix: ' · Atualizado ',
-      dialogTitle: 'Como usar o KeenChat no iPhone?',
-      dialogIntroEmbedded: 'Você está em um navegador interno. Copie a URL abaixo e abra no Safari.',
-      dialogIntroSafari: 'Abra a URL do console no Safari do iPhone e adicione à Tela de Início.',
-      dialogSteps: [
-        'Abra a URL acima no Safari.',
-        'Toque em Compartilhar e escolha "Adicionar à Tela de Início".',
-        'Mantenha "Abrir como Web App" se aparecer e toque em "Adicionar".',
-        'Abra o ícone KeenChat na tela inicial e faça login.'
-      ],
-      dialogNote: 'Já adicionou? Abra diretamente pela sua Tela de Início.',
-      dialogOpen: 'Abrir Console KeenChat',
-      dialogClose: 'Entendi'
+      apkUpdatedPrefix: ' · Atualizado '
     }
   };
 
@@ -759,7 +663,7 @@
   var deferredInstallPrompt = null;
 
   /**
-   * 监听浏览器原生 PWA 安装事件，供桌面端卡片按钮直接唤起系统安装对话框。
+   * 监听浏览器原生桌面应用安装事件，供桌面端卡片按钮直接唤起系统安装对话框。
    */
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();
@@ -875,11 +779,6 @@
       onApply: function (lang, dict) {
         currentLang = lang;
         currentDict = dict || DOWNLOADS_COPY.en;
-        var installHref = buildInstallHref();
-        var host = document.getElementById('apple-url-host');
-        var openLink = document.getElementById('pwa-install');
-        if (host) host.title = installHref;
-        if (openLink) openLink.href = installHref;
         syncLiveHostPreview();
         renderAndroidState();
       }
@@ -892,138 +791,5 @@
       if (response.ok) cachedRelease = await response.json();
     } catch (_) {}
     renderAndroidState();
-  })();
-
-  (function () {
-    const host = document.getElementById('apple-url-host');
-    const copyBtn = document.getElementById('apple-url-copy');
-    const openLink = document.getElementById('pwa-install');
-    const full = document.getElementById('apple-url-full');
-    const isLocalHost = /^(127\.0\.0\.1|localhost)$/i.test(location.hostname || '');
-    let hostLabel = isLocalHost ? 'chat.kitspry.com' : (location.host || 'chat.kitspry.com');
-    try {
-      if (!isLocalHost) hostLabel = new URL(buildInstallHref()).host;
-    } catch (_) {}
-    if (host) {
-      host.textContent = hostLabel;
-      host.title = buildInstallHref();
-    }
-    if (openLink) openLink.href = buildInstallHref();
-
-    async function copyAddress(button) {
-      if (!button) return;
-      const installHref = buildInstallHref();
-      try {
-        await navigator.clipboard.writeText(installHref);
-        button.textContent = currentDict.copied;
-        window.setTimeout(() => {
-          button.textContent = currentDict.copy;
-        }, 2000);
-      } catch (_) {
-        if (full) {
-          full.hidden = false;
-          full.textContent = installHref;
-        }
-        button.textContent = currentDict.longPressCopy;
-      }
-    }
-
-    if (copyBtn) {
-      copyBtn.addEventListener('click', () => copyAddress(copyBtn));
-    }
-
-    if (!openLink) return;
-    openLink.addEventListener('click', (event) => {
-      const ios =
-        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      const embedded =
-        /MicroMessenger|QQ\/|FBAN|FBAV|Instagram|Line\//i.test(
-          navigator.userAgent
-        );
-      const standalone =
-        matchMedia('(display-mode: standalone)').matches ||
-        navigator.standalone === true;
-      if (standalone || (ios && !embedded)) return;
-      event.preventDefault();
-      const installHref = buildInstallHref();
-      const dialog = document.createElement('dialog');
-      dialog.className = 'pwa-install-dialog';
-      const heading = document.createElement('h2');
-      heading.textContent = currentDict.dialogTitle;
-      const intro = document.createElement('p');
-      intro.textContent = embedded
-        ? currentDict.dialogIntroEmbedded
-        : currentDict.dialogIntroSafari;
-      dialog.append(heading, intro);
-
-      const card = document.createElement('div');
-      card.className = 'apple-url-card dialog-url-card';
-      card.innerHTML =
-        '<div class="apple-url-label">' + currentDict.iosUrlLabel + '</div>' +
-        '<div class="apple-url-row">' +
-        '<p class="apple-url-host"></p>' +
-        '<button type="button" class="apple-url-copy">' + currentDict.copy + '</button>' +
-        '</div>' +
-        '<p class="apple-url-full" hidden></p>';
-      const dialogHost = card.querySelector('.apple-url-host');
-      dialogHost.textContent = hostLabel;
-      dialogHost.title = installHref;
-      const dialogCopy = card.querySelector('.apple-url-copy');
-      const dialogFull = card.querySelector('.apple-url-full');
-      dialogCopy.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(installHref);
-          dialogCopy.textContent = currentDict.copied;
-          window.setTimeout(() => {
-            dialogCopy.textContent = currentDict.copy;
-          }, 2000);
-        } catch (_) {
-          dialogFull.hidden = false;
-          dialogFull.textContent = installHref;
-          dialogCopy.textContent = currentDict.longPressCopy;
-        }
-      });
-      dialog.append(card);
-
-      if (!ios && !standalone) {
-        const qr = document.createElement('img');
-        qr.src = '/website/download-qr.svg?v=20261204b';
-        qr.alt = 'QR Code';
-        qr.className = 'apple-guide-qr';
-        qr.width = 144;
-        qr.height = 144;
-        dialog.append(qr);
-      }
-
-      const steps = document.createElement('ol');
-      for (const line of currentDict.dialogSteps) {
-        const item = document.createElement('li');
-        item.textContent = line;
-        steps.append(item);
-      }
-      const note = document.createElement('p');
-      note.className = 'pwa-install-note';
-      note.textContent = currentDict.dialogNote;
-      const actions = document.createElement('div');
-      actions.className = 'pwa-install-actions';
-      const close = document.createElement('button');
-      close.type = 'button';
-      close.className = 'pwa-dialog-close';
-      close.textContent = currentDict.dialogClose;
-      close.onclick = () => dialog.close();
-      if (!embedded) {
-        const next = document.createElement('a');
-        next.className = 'ks-btn-primary ks-btn-sm';
-        next.href = installHref;
-        next.textContent = currentDict.dialogOpen;
-        actions.append(next);
-      }
-      actions.append(close);
-      dialog.append(steps, note, actions);
-      document.body.append(dialog);
-      dialog.addEventListener('close', () => dialog.remove(), { once: true });
-      dialog.showModal();
-    });
   })();
 })();

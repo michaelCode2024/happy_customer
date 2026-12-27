@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -65,11 +67,19 @@ func (a *API) registerConsole(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/console/assist/feedback-summary", a.requireAgent(a.consoleAssistFeedbackSummary))
 
 	// Customer data
+	mux.HandleFunc("GET /api/v1/console/visitors", a.requireAgent(a.consoleVisitors))
 	mux.HandleFunc("GET /api/v1/console/visitors/{id}", a.requireAgent(a.consoleVisitor))
 	mux.HandleFunc("PATCH /api/v1/console/visitors/{id}", a.requireAgent(a.consoleUpdateVisitor))
 	mux.HandleFunc("GET /api/v1/console/visitors/{id}/conversations", a.requireAgent(a.consoleVisitorConversations))
 	mux.HandleFunc("POST /api/v1/console/visitors/{id}/notes", a.requireAgent(a.consoleAddNote))
 	mux.HandleFunc("GET /api/v1/console/visitors/{id}/notes", a.requireAgent(a.consoleNotes))
+
+	// Ticket center
+	mux.HandleFunc("GET /api/v1/console/tickets", a.requireAgent(a.consoleListTickets))
+	mux.HandleFunc("POST /api/v1/console/tickets", a.requireAgent(a.consoleCreateTicket))
+	mux.HandleFunc("GET /api/v1/console/tickets/{id}", a.requireAgent(a.consoleGetTicket))
+	mux.HandleFunc("PATCH /api/v1/console/tickets/{id}", a.requireAgent(a.consoleUpdateTicket))
+	mux.HandleFunc("POST /api/v1/console/tickets/{id}/comments", a.requireAgent(a.consoleAddTicketComment))
 
 	// Productivity
 	mux.HandleFunc("GET /api/v1/console/canned-responses", a.requireAgent(a.consoleCannedResponses))
@@ -1060,6 +1070,141 @@ func (a *API) consoleConversationScope(w http.ResponseWriter, r *http.Request, p
 
 // ---------------------------------------------------------------- customer data
 
+// ConsoleVisitorItem is the structured customer directory and live online
+// visitor record returned by GET /api/v1/console/visitors.
+type ConsoleVisitorItem struct {
+	// ID is the visitor UUID.
+	ID uuid.UUID `json:"id"`
+	// InboxID is the inbox through which the visitor connected.
+	InboxID uuid.UUID `json:"inboxId"`
+	// DisplayName is the visitor's display name if available.
+	DisplayName string `json:"displayName"`
+	// ExternalID is the customer identifier from the host application, if authenticated.
+	ExternalID string `json:"externalId,omitempty"`
+	// Email is the visitor's email address.
+	Email string `json:"email"`
+	// Phone is the visitor's phone number.
+	Phone string `json:"phone"`
+	// Country is the visitor's country code or region label.
+	Country string `json:"country"`
+	// CurrentPageURL is the latest page URL reported by the widget.
+	CurrentPageURL string `json:"currentPageUrl"`
+	// CurrentPageTitle is the latest page title reported by the widget.
+	CurrentPageTitle string `json:"currentPageTitle"`
+	// RecentPages is the ring buffer of up to 20 recently visited pages.
+	RecentPages []VisitorPageview `json:"recentPages"`
+	// LastSeenAt is the timestamp of the visitor's most recent activity.
+	LastSeenAt *time.Time `json:"lastSeenAt,omitempty"`
+	// IsOnline reports whether the visitor was active within the last 5 minutes.
+	IsOnline bool `json:"isOnline"`
+	// ConversationCount is the total number of conversations initiated by this visitor.
+	ConversationCount int `json:"conversationCount"`
+	// CreatedAt is when the visitor record was first created.
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+// consoleVisitors returns a paginated customer directory and live online
+// visitor list (GET /api/v1/console/visitors). Default pageSize is 10, max 50.
+func (a *API) consoleVisitors(w http.ResponseWriter, r *http.Request, p auth.Principal) {
+	page := queryInt(r, "page", 1)
+	if page < 1 {
+		page = 1
+	}
+	pageSize := queryInt(r, "pageSize", 10)
+	if pageSize < 1 {
+		pageSize = 10
+	}
+	if pageSize > 50 {
+		pageSize = 50
+	}
+	offset := (page - 1) * pageSize
+
+	where := []string{"v.tenant_id = $1"}
+	args := []any{p.TenantID}
+	nextArg := func(v any) string {
+		args = append(args, v)
+		return fmt.Sprintf("$%d", len(args))
+	}
+
+	if !auth.CanViewReports(p.Role) {
+		agentPH := nextArg(p.AgentID)
+		where = append(where, fmt.Sprintf(
+			"exists(select 1 from agent_inbox ai where ai.inbox_id = v.inbox_id and ai.agent_id = %s)", agentPH))
+	}
+	if truthy(r.URL.Query().Get("onlineOnly")) {
+		where = append(where, "v.last_seen_at > now() - interval '5 minutes'")
+	}
+	if country := strings.TrimSpace(sanitizeNullBytes(r.URL.Query().Get("country"))); country != "" {
+		countryPH := nextArg(country)
+		where = append(where, fmt.Sprintf(
+			"lower(coalesce(nullif(v.country,''), v.custom_attributes->>'cfCountry', '')) = lower(%s)", countryPH))
+	}
+	if q := strings.TrimSpace(sanitizeNullBytes(r.URL.Query().Get("q"))); q != "" {
+		pattern := "%" + q + "%"
+		ph := nextArg(pattern)
+		where = append(where, fmt.Sprintf(
+			"(coalesce(v.display_name,'') ilike %s or coalesce(v.external_id,'') ilike %s or coalesce(nullif(v.email,''), v.custom_attributes->>'email','') ilike %s or coalesce(nullif(v.phone,''), v.custom_attributes->>'phone','') ilike %s or coalesce(v.current_page_url,'') ilike %s or coalesce(v.current_page_title,'') ilike %s)",
+			ph, ph, ph, ph, ph, ph))
+	}
+
+	whereSQL := strings.Join(where, " and ")
+	var total int
+	if err := a.db.QueryRow(r.Context(), `select count(*)::int from visitor v where `+whereSQL, args...).Scan(&total); err != nil {
+		fail(w, 500, "查询访客总数失败")
+		return
+	}
+
+	limitPH := nextArg(pageSize)
+	offsetPH := nextArg(offset)
+	rows, err := a.db.Query(r.Context(), `
+		select v.id, v.inbox_id,
+		       coalesce(v.display_name,''),
+		       coalesce(v.external_id,''),
+		       coalesce(nullif(v.email,''), v.custom_attributes->>'email',''),
+		       coalesce(nullif(v.phone,''), v.custom_attributes->>'phone',''),
+		       coalesce(nullif(v.country,''), v.custom_attributes->>'cfCountry',''),
+		       coalesce(nullif(v.current_page_url,''), v.custom_attributes->>'pageUrl',''),
+		       coalesce(v.current_page_title,''),
+		       coalesce(v.recent_pages, '[]'::jsonb),
+		       v.last_seen_at,
+		       coalesce(v.last_seen_at > now() - interval '5 minutes', false),
+		       (select count(*)::int from conversation c where c.visitor_id = v.id),
+		       v.created_at
+		  from visitor v
+		 where `+whereSQL+`
+		 order by v.last_seen_at desc nulls last, v.created_at desc
+		 limit `+limitPH+` offset `+offsetPH, args...)
+	if err != nil {
+		fail(w, 500, "查询访客列表失败")
+		return
+	}
+	defer rows.Close()
+
+	items := make([]ConsoleVisitorItem, 0, pageSize)
+	for rows.Next() {
+		var item ConsoleVisitorItem
+		var rawPages []byte
+		if err := rows.Scan(
+			&item.ID, &item.InboxID, &item.DisplayName, &item.ExternalID,
+			&item.Email, &item.Phone, &item.Country,
+			&item.CurrentPageURL, &item.CurrentPageTitle, &rawPages,
+			&item.LastSeenAt, &item.IsOnline, &item.ConversationCount, &item.CreatedAt,
+		); err != nil {
+			fail(w, 500, "读取访客数据失败")
+			return
+		}
+		item.RecentPages = make([]VisitorPageview, 0)
+		_ = json.Unmarshal(rawPages, &item.RecentPages)
+		items = append(items, item)
+	}
+	respond(w, 200, map[string]any{
+		"items":    items,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+	})
+}
+
 func (a *API) consoleVisitor(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
@@ -1069,19 +1214,29 @@ func (a *API) consoleVisitor(w http.ResponseWriter, r *http.Request, p auth.Prin
 	if !a.agentVisitorAccess(w, r, p, id) {
 		return
 	}
-	var displayName, externalID, email, phone string
-	var attributes []byte
+	var displayName, externalID, email, phone, country, currentPageURL, currentPageTitle string
+	var attributes, rawPages []byte
 	var lastSeen *time.Time
+	var isOnline bool
 	var createdAt time.Time
 	err = a.db.QueryRow(r.Context(), `select coalesce(display_name,''), coalesce(external_id,''),
-			coalesce(custom_attributes->>'email',''), coalesce(custom_attributes->>'phone',''),
-			custom_attributes, last_seen_at, created_at
+			coalesce(nullif(email,''), custom_attributes->>'email',''),
+			coalesce(nullif(phone,''), custom_attributes->>'phone',''),
+			coalesce(nullif(country,''), custom_attributes->>'cfCountry',''),
+			coalesce(nullif(current_page_url,''), custom_attributes->>'pageUrl',''),
+			coalesce(current_page_title,''),
+			coalesce(recent_pages, '[]'::jsonb),
+			custom_attributes, last_seen_at,
+			coalesce(last_seen_at > now() - interval '5 minutes', false),
+			created_at
 		  from visitor where id=$1 and tenant_id=$2`, id, p.TenantID).
-		Scan(&displayName, &externalID, &email, &phone, &attributes, &lastSeen, &createdAt)
+		Scan(&displayName, &externalID, &email, &phone, &country, &currentPageURL, &currentPageTitle, &rawPages, &attributes, &lastSeen, &isOnline, &createdAt)
 	if err != nil {
 		fail(w, 404, "访客不存在")
 		return
 	}
+	recentPages := make([]VisitorPageview, 0)
+	_ = json.Unmarshal(rawPages, &recentPages)
 	var conversationCount int
 	var ratingAverage *float64
 	_ = a.db.QueryRow(r.Context(), `select count(*)::int from conversation where visitor_id=$1`, id).Scan(&conversationCount)
@@ -1089,6 +1244,8 @@ func (a *API) consoleVisitor(w http.ResponseWriter, r *http.Request, p auth.Prin
 		join conversation c on c.id = r.conversation_id where c.visitor_id = $1`, id).Scan(&ratingAverage)
 	respond(w, 200, map[string]any{
 		"id": id, "displayName": displayName, "externalId": externalID, "email": email, "phone": phone,
+		"country": country, "currentPageUrl": currentPageURL, "currentPageTitle": currentPageTitle,
+		"recentPages": recentPages, "isOnline": isOnline,
 		"attributes": rawJSON(attributes), "lastSeenAt": lastSeen, "createdAt": createdAt,
 		"conversationCount": conversationCount, "ratingAverage": ratingAverage,
 	})

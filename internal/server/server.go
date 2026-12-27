@@ -146,6 +146,7 @@ func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	a.registerSystem(mux)
 	a.registerDocs(mux)
+	a.registerMobileConfig(mux)
 	a.registerStatic(mux)
 	a.registerWidget(mux)
 	a.registerConsole(mux)

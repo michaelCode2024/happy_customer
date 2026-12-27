@@ -110,10 +110,11 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 		}
 
 		var tenantSlug, tenantName, inboxPublicKey, inboxName, visitorName, visitorEmail, visitorExtID, source, referrer, pageURL, lastIP, cfCountry, userAgent, acceptLang, firstRef string
-		var visitorID uuid.UUID
+		var inboxID, visitorID uuid.UUID
 		err := a.db.QueryRow(notifyCtx, `
 			select lower(coalesce(t.slug, '')),
 			       coalesce(t.name, ''),
+			       i.id,
 			       lower(coalesce(i.public_key, '')),
 			       coalesce(i.name, ''),
 			       v.id,
@@ -133,7 +134,7 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 			  join inbox i on i.id = c.inbox_id
 			  join visitor v on v.id = c.visitor_id
 			 where c.id = $1 and c.tenant_id = $2`, conversationID, tenantID).
-			Scan(&tenantSlug, &tenantName, &inboxPublicKey, &inboxName, &visitorID, &visitorName, &visitorEmail, &visitorExtID, &source, &referrer, &pageURL, &lastIP, &cfCountry, &userAgent, &acceptLang, &firstRef)
+			Scan(&tenantSlug, &tenantName, &inboxID, &inboxPublicKey, &inboxName, &visitorID, &visitorName, &visitorEmail, &visitorExtID, &source, &referrer, &pageURL, &lastIP, &cfCountry, &userAgent, &acceptLang, &firstRef)
 		if err != nil {
 			a.logger.Warn("telegram context lookup failed", "error", err)
 			return
@@ -174,7 +175,64 @@ func (a *API) enqueueTelegramVisitorNotice(ctx context.Context, tenantID, conver
 			SkipAutoTranslate:      skipAutoTranslate,
 			AutoTranslateLimitHint: autoTranslateLimitHint,
 		})
+
+		// Schedule a tenant-level unanswered-chat Telegram reminder when enabled in inbox automation.
+		a.scheduleTenantUnansweredReminder(notifyCtx, tenantID, inboxID, conversationID, inboxName, visitorName, visitorEmail, source, referrer, content, creds)
 	}()
+}
+
+// scheduleTenantUnansweredReminder checks the inbox automation configuration
+// and schedules a delayed Telegram reminder if no agent replies before the configured delay.
+func (a *API) scheduleTenantUnansweredReminder(
+	ctx context.Context,
+	tenantID, inboxID, conversationID uuid.UUID,
+	inboxName, visitorName, visitorEmail, source, referrer, content string,
+	creds telegram.BotCredentials,
+) {
+	if a.telegram == nil || a.db == nil || inboxID == uuid.Nil {
+		return
+	}
+	autoCfg, _ := a.loadAutomation(ctx, inboxID)
+	if autoCfg.UnansweredReminder == nil || !autoCfg.UnansweredReminder.Enabled {
+		return
+	}
+	delayMin := autoCfg.UnansweredReminder.DelayMinutes
+	if delayMin <= 0 {
+		delayMin = 5
+	}
+	if delayMin > 60 {
+		delayMin = 60
+	}
+	msgCreatedAt := time.Now().UTC()
+	time.AfterFunc(time.Duration(delayMin)*time.Minute, func() {
+		checkCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		var convStatus string
+		if err := a.db.QueryRow(checkCtx, `select status from conversation where id = $1 and tenant_id = $2`, conversationID, tenantID).Scan(&convStatus); err != nil {
+			return
+		}
+		if strings.EqualFold(strings.TrimSpace(convStatus), "resolved") || strings.EqualFold(strings.TrimSpace(convStatus), "closed") {
+			return
+		}
+		var agentReplyCnt int
+		if err := a.db.QueryRow(checkCtx, `
+			select count(*)::int from message
+			 where conversation_id = $1 and upper(sender_type) = 'AGENT' and created_at > $2`,
+			conversationID, msgCreatedAt).Scan(&agentReplyCnt); err != nil || agentReplyCnt > 0 {
+			return
+		}
+		a.telegram.NotifyVisitor(checkCtx, creds, telegram.VisitorNotice{
+			TenantID:       tenantID,
+			ConversationID: conversationID,
+			InboxName:      inboxName,
+			VisitorName:    firstNonEmpty(visitorName, "等待中访客"),
+			VisitorEmail:   visitorEmail,
+			Source:         source,
+			Referrer:       referrer,
+			Content:        fmt.Sprintf("[超 %d 分钟未回复提醒] %s", delayMin, truncateRunes(content, 240)),
+			ConsoleURL:     strings.TrimRight(a.cfg.PublicBaseURL, "/") + "/console/?surface=agent&conversationId=" + conversationID.String(),
+		})
+	})
 }
 
 // isSelfOperatedSupportSession 判断访客会话是否属于全部自营商业系统或皇冠六合在线客服（严格排除外部商业租户与 TY）。

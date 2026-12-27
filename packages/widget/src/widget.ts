@@ -42,7 +42,7 @@ export class TongYuWidgetElement extends HTMLElement {
       onBeginNew: () => void this.#store?.beginNewConsultation(),
       onBack: () => this.#backToList(),
       onRate: (score) => void this.#store?.rate(score),
-      onTyping: () => this.#store?.notifyTyping(),
+      onTyping: (draft) => this.#store?.notifyTyping(draft),
       onQuote: (messageId) => this.#quote(messageId),
       onHandoff: (messageId) => void this.#store?.requestHandoff(messageId),
       onClearQuote: () => this.#store?.clearQuote(),
@@ -50,6 +50,10 @@ export class TongYuWidgetElement extends HTMLElement {
       onClearSearch: () => this.#store?.clearSearch(),
       onVoice: (blob, durationMs) => void this.#store?.sendVoice(blob, durationMs),
       onLoadOlder: () => void this.#store?.loadOlder(),
+      onOpenOfflineTicket: () => this.#store?.openOfflineTicket(),
+      onCloseOfflineTicket: () => this.#store?.closeOfflineTicket(),
+      onResetOfflineTicket: () => this.#store?.resetOfflineTicket(),
+      onSubmitOfflineTicket: (input) => void this.#store?.submitOfflineTicket(input),
     });
     this.#unsubscribe = this.#store.subscribe((snapshot) => this.#view?.render(snapshot));
     // Server-side white-label branding (logo, avatar, font, CSS) arrives from

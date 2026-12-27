@@ -7,10 +7,14 @@ import type {
   BootstrapResult,
   Conversation,
   ConversationPage,
+  CreateTicketInput,
   Message,
   MessagePage,
   MessageType,
+  PageviewInput,
   SearchHit,
+  TicketSummary,
+  TypingInput,
 } from './types.js';
 
 export class ApiError extends Error {
@@ -152,8 +156,46 @@ export class VisitorApi {
     return this.#json('POST', `/api/v1/widget/conversations/${id}/delivered`, { sequence });
   }
 
-  typing(id: string): Promise<unknown> {
-    return this.#json('POST', `/api/v1/widget/conversations/${id}/typing`, {});
+  /**
+   * Sends the visitor's current typing state and transient draft preview to the
+   * conversation typing endpoint.
+   */
+  typing(id: string, input: TypingInput = { typing: true, draft: '' }): Promise<unknown> {
+    return this.#json('POST', `/api/v1/widget/conversations/${id}/typing`, {
+      typing: input.typing,
+      draft: input.draft.slice(0, 200),
+    });
+  }
+
+  /**
+   * Reports a visitor pageview or SPA route transition for the agent browsing
+   * trail panel.
+   */
+  reportPageview(input: PageviewInput): Promise<unknown> {
+    return this.#json('POST', '/api/v1/widget/pageview', input);
+  }
+
+  /**
+   * Submits an offline leave-a-message ticket on behalf of the visitor and
+   * normalizes the returned ticket summary.
+   */
+  async createTicket(input: CreateTicketInput): Promise<TicketSummary> {
+    const raw = await this.#json<Record<string, unknown>>('POST', '/api/v1/widget/tickets', input);
+    const nested = (raw?.ticket && typeof raw.ticket === 'object' ? raw.ticket : raw) as Record<string, unknown> | undefined;
+    const ticketNo = String(
+      nested?.ticketNo ??
+      nested?.ticket_no ??
+      raw?.ticketNo ??
+      raw?.ticket_no ??
+      '',
+    ).trim();
+    return {
+      id: typeof nested?.id === 'string' ? nested.id : typeof raw?.id === 'string' ? raw.id : undefined,
+      ticketNo,
+      subject: typeof nested?.subject === 'string' ? nested.subject : input.subject,
+      status: typeof nested?.status === 'string' ? nested.status : undefined,
+      createdAt: typeof nested?.createdAt === 'string' ? nested.createdAt : undefined,
+    };
   }
 
   rate(id: string, score: number, comment: string): Promise<unknown> {

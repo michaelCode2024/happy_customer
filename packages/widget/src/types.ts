@@ -103,12 +103,78 @@ export interface Conversation {
 export interface ChannelItem { id: string; title: string; description?: string; imageUrl?: string; action: "REPLY" | "LINK" | "HANDOFF"; value: string; }
 export interface ChannelPresentation { channelTitle?: string; channelSubtitle?: string; openReply?: string; guideText?: string; guideQuestions?: string[]; diversionLinks?: ChannelItem[]; menuItems?: ChannelItem[]; quickLinks?: ChannelItem[]; cards?: ChannelItem[]; }
 
+/** Operating-hours configuration attached to an inbox when scheduled service is enabled. */
+export interface OperatingHoursConfig {
+  /** Whether operating-hours enforcement is active for this inbox. */
+  enabled?: boolean;
+  /** IANA timezone identifier used to evaluate the weekly schedule. */
+  timezone?: string;
+  /** Per-day opening windows keyed by weekday name or index. */
+  schedule?: Record<string, unknown>;
+}
+
+/** Payload sent to report a visitor pageview or SPA route transition. */
+export interface PageviewInput {
+  /** Authenticated visitor identifier issued during widget bootstrap. */
+  visitorId: string;
+  /** Target inbox identifier associated with the current widget session. */
+  inboxId: string;
+  /** Full URL of the page currently viewed by the visitor. */
+  url: string;
+  /** Document title of the viewed page. */
+  title: string;
+  /** Referring document URL if available. */
+  referrer: string;
+}
+
+/** Payload sent to report live visitor typing state and draft preview text. */
+export interface TypingInput {
+  /** True while the visitor has non-empty draft text; false when cleared or sent. */
+  typing: boolean;
+  /** Transient draft preview text capped at 200 characters. */
+  draft: string;
+}
+
+/** Payload submitted by a visitor to create an offline leave-a-message ticket. */
+export interface CreateTicketInput {
+  /** Visitor display name provided in the offline form. */
+  contactName: string;
+  /** Visitor email address when provided. */
+  contactEmail?: string;
+  /** Visitor phone number when provided. */
+  contactPhone?: string;
+  /** Concise subject line summarizing the offline inquiry. */
+  subject: string;
+  /** Detailed description of the visitor's question or request. */
+  description: string;
+  /** Optional active conversation identifier to associate with the ticket. */
+  conversationId?: string;
+}
+
+/** Normalized ticket confirmation returned after creating an offline ticket. */
+export interface TicketSummary {
+  /** Server-generated unique ticket identifier. */
+  id?: string;
+  /** Human-readable ticket reference number (for example, TK-20261227-001). */
+  ticketNo: string;
+  /** Stored ticket subject line. */
+  subject?: string;
+  /** Current workflow status of the created ticket. */
+  status?: string;
+  /** ISO-8601 creation timestamp. */
+  createdAt?: string;
+}
+
 export interface InboxInfo {
  automation?: ChannelPresentation;
   id: string;
   name: string;
   welcomeMessage?: string;
   offlineMessage?: string;
+  /** Indicates whether live chat is currently accepted under inbox operating hours. */
+  acceptingLiveChat?: boolean;
+  /** Optional operating-hours schedule configured on the inbox. */
+  operatingHours?: OperatingHoursConfig;
   // Server-side white-label branding delivered on bootstrap.
   logoUrl?: string;
   avatarUrl?: string;
@@ -131,6 +197,10 @@ export interface BootstrapResult {
   agentsOnline: number;
   openConversations: number;
   serverTime: string;
+  /** Indicates whether the inbox is currently accepting live chat sessions. */
+  acceptingLiveChat?: boolean;
+  /** Optional operating-hours configuration returned by bootstrap. */
+  operatingHours?: OperatingHoursConfig;
 }
 
 // A page of history. Reading upward and reading downward are different
@@ -174,6 +244,10 @@ export interface ConversationPage {
  automation?: ChannelPresentation;
   agentsOnline?: number;
   aiEnabled?: boolean;
+  /** Indicates whether the inbox is currently accepting live chat sessions. */
+  acceptingLiveChat?: boolean;
+  /** Optional operating-hours configuration returned with the conversation page. */
+  operatingHours?: OperatingHoursConfig;
   welcomeMessage?: string;
   offlineMessage?: string;
   items: Conversation[] | null;

@@ -7,6 +7,7 @@ import type { ChannelPresentation, ChannelItem, InboxInfo } from "./types.js";
 import { ApiError, VisitorApi } from './api.js';
 import { windowTitle, type ResolvedOptions } from './config.js';
 import { getActiveWidgetLang, widgetStrings } from './i18n.js';
+import { PageviewTracker, type PageviewSnapshot } from './pageview.js';
 import { VisitorSocket, type SocketStatus } from './socket.js';
 import { acquireTurnstileToken, preloadTurnstile } from './turnstile.js';
 import {
@@ -17,11 +18,37 @@ import {
   type QuotedMessage,
   type RealtimeEvent,
   type SearchHit,
+  type TicketSummary,
 } from './types.js';
 
 const MAX_CACHED_MESSAGES = 300;
 const TYPING_TTL_MS = 4_000;
+const TYPING_THROTTLE_MS = 600;
 const PAGE_SIZE = 50;
+
+/** Form values submitted by a visitor through the offline leave-a-message card. */
+export interface OfflineTicketFormInput {
+  /** Visitor display name. */
+  contactName: string;
+  /** Visitor contact email address or phone number. */
+  contact: string;
+  /** Short subject line summarizing the request. */
+  subject: string;
+  /** Detailed description of the visitor's question. */
+  description: string;
+}
+
+/** UI state for the offline leave-a-message / ticket submission card. */
+export interface OfflineTicketState {
+  /** Whether the offline ticket card is currently visible. */
+  open: boolean;
+  /** Whether a ticket creation request is currently in progress. */
+  submitting: boolean;
+  /** Validation or server error message for the current submission attempt. */
+  error?: string;
+  /** Confirmation summary returned after a successful ticket submission. */
+  submitted?: TicketSummary;
+}
 
 export interface Snapshot {
  automation?: ChannelPresentation;
@@ -36,6 +63,10 @@ export interface Snapshot {
   agentTyping: boolean;
   agentsOnline: number;
   aiEnabled: boolean;
+  /** Indicates whether live chat is currently accepted under inbox operating hours. */
+  acceptingLiveChat: boolean;
+  /** State of the offline leave-a-message / ticket submission card. */
+  offlineTicket: OfflineTicketState;
   /** 入口仍下发的再次咨询宽限期（分钟）。已结束后再发言会另开一轮，不再按它决定。 */
   reopenGraceMinutes?: number;
   connection: SocketStatus;
@@ -132,12 +163,19 @@ export class ChatStore {
   onWhiteLabel?: (config: Partial<ResolvedOptions>) => void;
   #attachmentConversation?: Promise<void>;
   #typingTimer?: ReturnType<typeof setTimeout>;
+  #typingThrottleTimer?: ReturnType<typeof setTimeout>;
   #typingSentAt = 0;
+  #typingActive = false;
+  #pendingTypingDraft?: string;
   #pollTimer?: ReturnType<typeof setInterval>;
   #deliveredSequence = 0;
   #receivedEvents = new Set<string>();
   #readAcknowledged = new Map<string, number>();
   #deliveredTimer?: ReturnType<typeof setTimeout>;
+  #visitorId = '';
+  #inboxId = '';
+  #offlineTicketDismissed = false;
+  readonly #pageviewTracker: PageviewTracker;
 
   constructor(options: ResolvedOptions) {
     this.#options = options;
@@ -152,6 +190,8 @@ export class ChatStore {
       agentTyping: false,
       agentsOnline: 0,
       aiEnabled: false,
+      acceptingLiveChat: true,
+      offlineTicket: { open: false, submitting: false },
       connection: 'CLOSED',
       uploading: 0,
       offline: false,
@@ -172,6 +212,9 @@ export class ChatStore {
         this.#resubscribe();
         void this.#resync();
       },
+    });
+    this.#pageviewTracker = new PageviewTracker({
+      onPageview: (pageview) => this.#reportPageview(pageview),
     });
   }
 
@@ -212,12 +255,20 @@ export class ChatStore {
         try {
           const live = await this.#api.listConversations();
           if (live.inbox) this.#applyServerWhiteLabel(live.inbox);
+          this.#visitorId = cached.visitorId;
+          this.#inboxId = live.inbox?.id || this.#inboxId || this.#options.inboxKey;
+          const acceptingLiveChat = live.acceptingLiveChat !== false && live.inbox?.acceptingLiveChat !== false;
           const activeId = this.#pickActive(live.items ?? []);
           const conversations = live.items ?? [];
+          const shouldAutoOpenTicket = !acceptingLiveChat && !this.#offlineTicketDismissed && !this.#state.offlineTicket.open;
           this.#patch({
             status: 'READY',
             agentsOnline: live.agentsOnline ?? 0,
             aiEnabled: live.aiEnabled ?? false,
+            acceptingLiveChat,
+            offlineTicket: shouldAutoOpenTicket
+              ? { ...this.#state.offlineTicket, open: true }
+              : this.#state.offlineTicket,
             reopenGraceMinutes: live.inbox?.reopenGraceMinutes,
             automation: live.automation,
             welcomeMessage: live.welcomeMessage || this.#options.welcomeMessage,
@@ -257,6 +308,8 @@ export class ChatStore {
       referrer: this.#options.referrer ?? (typeof document !== 'undefined' ? document.referrer : undefined),
     });
     this.#api.setToken(result.token);
+    this.#visitorId = result.visitorId;
+    this.#inboxId = result.inbox?.id || this.#options.inboxKey;
     this.#writeSession({
       visitorId: result.visitorId,
       token: result.token,
@@ -265,10 +318,16 @@ export class ChatStore {
     });
     const conversations = await this.#api.listConversations().then((page) => page.items ?? []).catch(() => []);
     const activeId = this.#pickActive(conversations);
+    const acceptingLiveChat = result.acceptingLiveChat !== false && result.inbox?.acceptingLiveChat !== false;
+    const shouldAutoOpenTicket = !acceptingLiveChat && !this.#offlineTicketDismissed && !this.#state.offlineTicket.open;
     this.#patch({
       status: 'READY',
       agentsOnline: result.agentsOnline,
       aiEnabled: result.aiEnabled,
+      acceptingLiveChat,
+      offlineTicket: shouldAutoOpenTicket
+        ? { ...this.#state.offlineTicket, open: true }
+        : this.#state.offlineTicket,
       reopenGraceMinutes: result.inbox.reopenGraceMinutes,
       automation: result.inbox.automation,
       welcomeMessage: result.inbox.welcomeMessage || this.#options.welcomeMessage,
@@ -288,6 +347,7 @@ export class ChatStore {
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.#onVisible);
     if (typeof window !== 'undefined') window.addEventListener('focus', this.#onVisible);
     this.#socket.connect();
+    this.#pageviewTracker.start();
     if (this.#state.activeId) {
       this.#socket.subscribe(this.#state.activeId);
       void this.#loadMessages(this.#state.activeId);
@@ -327,6 +387,7 @@ export class ChatStore {
   destroy(): void {
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.#onVisible);
     if (typeof window !== 'undefined') window.removeEventListener('focus', this.#onVisible);
+    this.#pageviewTracker.stop();
     this.#pendingFiles.clear();
     this.#socket.close();
     if (this.#pollTimer) {
@@ -337,6 +398,12 @@ export class ChatStore {
       clearTimeout(this.#typingTimer);
       this.#typingTimer = undefined;
     }
+    if (this.#typingThrottleTimer) {
+      clearTimeout(this.#typingThrottleTimer);
+      this.#typingThrottleTimer = undefined;
+    }
+    this.#pendingTypingDraft = undefined;
+    this.#typingActive = false;
     if (this.#deliveredTimer) {
       clearTimeout(this.#deliveredTimer);
       this.#deliveredTimer = undefined;
@@ -390,6 +457,7 @@ export class ChatStore {
   async #switchTo(id: string, fresh?: Conversation): Promise<void> {
     const previous = this.#state.activeId;
     if (previous && previous !== id) {
+      this.#stopTyping(previous);
       this.#socket.unsubscribe(previous);
     }
     const conversations = fresh
@@ -420,6 +488,7 @@ export class ChatStore {
     if (!previous) {
       return;
     }
+    this.#stopTyping(previous);
     this.#socket.unsubscribe(previous);
     this.#patch({
       activeId: undefined,
@@ -600,6 +669,7 @@ export class ChatStore {
     if (!text && attachmentIds.length === 0) {
       return;
     }
+    this.#stopTyping(id);
     const activeConversation = this.#state.conversations.find((item) => item.id === id);
     if (activeConversation?.status === 'RESOLVED') {
       // 已结束的一轮保持归档。先另开一轮，附件和这条消息都进新会话。
@@ -899,22 +969,201 @@ export class ChatStore {
     }
   }
 
-  /** Mentions that the visitor is composing, throttled to one frame per 3s. */
-  notifyTyping(): void {
+  /**
+   * Reports the visitor's typing state and transient draft sneak-peek (capped at
+   * 200 characters) throttled to 600ms, or immediately sends `typing: false`
+   * when the input is cleared. Network errors fail silently.
+   */
+  notifyTyping(draft = ''): void {
     const id = this.#state.activeId;
     if (!id) {
       return;
     }
-    const now = Date.now();
-    if (now - this.#typingSentAt < 3_000) {
+    const clipped = draft.slice(0, 200);
+    if (!clipped.trim()) {
+      this.#stopTyping(id);
       return;
     }
-    this.#typingSentAt = now;
-    if (this.#socket.connected) {
-      this.#socket.sendTyping(id);
-    } else {
-      void this.#api.typing(id).catch(() => undefined);
+    const now = Date.now();
+    const elapsed = now - this.#typingSentAt;
+    if (elapsed >= TYPING_THROTTLE_MS) {
+      if (this.#typingThrottleTimer) {
+        clearTimeout(this.#typingThrottleTimer);
+        this.#typingThrottleTimer = undefined;
+      }
+      this.#pendingTypingDraft = undefined;
+      this.#typingSentAt = now;
+      this.#typingActive = true;
+      void this.#api.typing(id, { typing: true, draft: clipped }).catch(() => undefined);
+      return;
     }
+    this.#pendingTypingDraft = clipped;
+    if (!this.#typingThrottleTimer) {
+      this.#typingThrottleTimer = setTimeout(() => {
+        this.#typingThrottleTimer = undefined;
+        const activeId = this.#state.activeId;
+        const pending = this.#pendingTypingDraft;
+        this.#pendingTypingDraft = undefined;
+        if (!activeId || !pending) {
+          return;
+        }
+        this.#typingSentAt = Date.now();
+        this.#typingActive = true;
+        void this.#api.typing(activeId, { typing: true, draft: pending }).catch(() => undefined);
+      }, TYPING_THROTTLE_MS - elapsed);
+    }
+  }
+
+  /**
+   * Opens the offline leave-a-message / ticket submission card and clears any
+   * prior error message.
+   */
+  openOfflineTicket(): void {
+    this.#offlineTicketDismissed = false;
+    this.#patch({
+      offlineTicket: {
+        ...this.#state.offlineTicket,
+        open: true,
+        error: undefined,
+      },
+    });
+  }
+
+  /**
+   * Closes the offline ticket card and marks it dismissed so background
+   * resyncs do not re-open it unexpectedly.
+   */
+  closeOfflineTicket(): void {
+    this.#offlineTicketDismissed = true;
+    this.#patch({
+      offlineTicket: {
+        ...this.#state.offlineTicket,
+        open: false,
+        error: undefined,
+      },
+    });
+  }
+
+  /**
+   * Resets a confirmed ticket state so the visitor can compose and submit
+   * another offline inquiry.
+   */
+  resetOfflineTicket(): void {
+    this.#patch({
+      offlineTicket: {
+        open: true,
+        submitting: false,
+        error: undefined,
+        submitted: undefined,
+      },
+    });
+  }
+
+  /**
+   * Validates and submits an offline leave-a-message ticket to
+   * `POST /api/v1/widget/tickets`, updating loading, error, and confirmation
+   * states in the store snapshot.
+   */
+  async submitOfflineTicket(input: OfflineTicketFormInput): Promise<TicketSummary | undefined> {
+    const s = widgetStrings(getActiveWidgetLang());
+    const contactName = input.contactName.trim();
+    const contact = input.contact.trim();
+    const description = input.description.trim();
+    const subject = input.subject.trim() || description.slice(0, 80);
+    if (!contactName || !contact || !description) {
+      this.#patch({
+        offlineTicket: {
+          ...this.#state.offlineTicket,
+          open: true,
+          submitting: false,
+          error: s.ticketValidationRequired,
+        },
+      });
+      return undefined;
+    }
+    if (this.#state.status === 'IDLE' || this.#state.status === 'FAILED') {
+      await this.init();
+    }
+    this.#patch({
+      offlineTicket: {
+        open: true,
+        submitting: true,
+        error: undefined,
+        submitted: undefined,
+      },
+    });
+    const isEmail = contact.includes('@');
+    try {
+      const created = await this.#api.createTicket({
+        contactName,
+        contactEmail: isEmail ? contact : undefined,
+        contactPhone: isEmail ? undefined : contact,
+        subject,
+        description,
+        conversationId: this.#state.activeId,
+      });
+      const summary: TicketSummary = {
+        ...created,
+        subject: created.subject || subject,
+      };
+      this.#patch({
+        offlineTicket: {
+          open: true,
+          submitting: false,
+          error: undefined,
+          submitted: summary,
+        },
+      });
+      return summary;
+    } catch (error) {
+      if (error instanceof ApiError && error.isAuthError) {
+        await this.#recoverToken();
+      }
+      const message = error instanceof Error && error.message ? error.message : s.ticketSubmitFailed;
+      this.#patch({
+        offlineTicket: {
+          open: true,
+          submitting: false,
+          error: message,
+          submitted: undefined,
+        },
+      });
+      return undefined;
+    }
+  }
+
+  /** Cancels any pending typing throttle and notifies the backend that typing stopped. */
+  #stopTyping(conversationId?: string): void {
+    if (this.#typingThrottleTimer) {
+      clearTimeout(this.#typingThrottleTimer);
+      this.#typingThrottleTimer = undefined;
+    }
+    this.#pendingTypingDraft = undefined;
+    if (!this.#typingActive) {
+      return;
+    }
+    this.#typingActive = false;
+    this.#typingSentAt = 0;
+    const id = conversationId ?? this.#state.activeId;
+    if (id) {
+      void this.#api.typing(id, { typing: false, draft: '' }).catch(() => undefined);
+    }
+  }
+
+  /** Sends a deduplicated pageview event to the backend, failing silently on error. */
+  #reportPageview(pageview: PageviewSnapshot): void {
+    if (this.#state.status !== 'READY' || !this.#visitorId) {
+      return;
+    }
+    void this.#api
+      .reportPageview({
+        visitorId: this.#visitorId,
+        inboxId: this.#inboxId || this.#options.inboxKey,
+        url: pageview.url,
+        title: pageview.title,
+        referrer: pageview.referrer,
+      })
+      .catch(() => undefined);
   }
 
   /**
@@ -1058,11 +1307,23 @@ export class ChatStore {
     }
     try {
       const conversations = await this.#api.listConversations();
-      if (conversations.inbox) this.#applyServerWhiteLabel(conversations.inbox);
+      if (conversations.inbox) {
+        this.#applyServerWhiteLabel(conversations.inbox);
+        if (conversations.inbox.id) {
+          this.#inboxId = conversations.inbox.id;
+        }
+      }
+      const acceptingLiveChat =
+        conversations.acceptingLiveChat !== undefined
+          ? conversations.acceptingLiveChat
+          : conversations.inbox?.acceptingLiveChat !== undefined
+            ? conversations.inbox.acceptingLiveChat
+            : this.#state.acceptingLiveChat;
       this.#patch({ conversations: conversations.items ?? [],
         unread: (conversations.items ?? []).reduce((total, item) => total + (item.visitorUnread ?? 0), 0),
         agentsOnline: conversations.agentsOnline ?? this.#state.agentsOnline,
         aiEnabled: conversations.aiEnabled ?? this.#state.aiEnabled,
+        acceptingLiveChat,
         automation: conversations.automation,
         welcomeMessage: conversations.welcomeMessage || this.#state.welcomeMessage,
         offlineMessage: conversations.offlineMessage || this.#state.offlineMessage,

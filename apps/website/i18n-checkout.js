@@ -64,7 +64,7 @@
         '<li><span class="step">2</span><h3>AI Searches Docs</h3><p>Streams accurate answers grounded strictly in your knowledge base.</p></li>' +
         '<li><span class="step">3</span><h3>Smart Handoff</h3><p>Transfers to human agents or Telegram instantly when unsure.</p></li>' +
         '<li><span class="step">4</span><h3>Gap Insights</h3><p>Unanswered questions are ranked automatically so you can add 1-click answers.</p></li>',
-      productHead: '<h2>One Unified Workbench + Mobile Telegram Bridge</h2><p>Built in Go + Flutter for ultra-low memory footprint and instant notifications across Web, Android, iOS PWA, and Telegram.</p>',
+      productHead: '<h2>One Unified Workbench + Mobile Telegram Bridge</h2><p>Built in Go + Flutter for ultra-low memory footprint and instant notifications across Web, Android, iOS, and Telegram.</p>',
       integrateHead: '<h2>1-Line Embed for Any Website, Shopify, or WordPress</h2><p>Paste a single lightweight Shadow-DOM script tag, or install our official WordPress &amp; WooCommerce plugin.</p>',
       plansHead: '<h2>Unlimited Agent Seats — Zero Per-Agent Fees</h2><p>Start flexibly with monthly cloud billing ($29/mo), or lock in unlimited-seat annual Managed Cloud ($299/yr) and Private VPS ($1,499/yr) plans.</p>',
       footerBottom: '<span>KeenChat · Self-Hosted AI Live Chat &amp; Telegram Support</span><span>Multi-language ready: EN · 中文 · ES · JA · KO · PT</span>',
@@ -136,7 +136,7 @@
         '<li><span class="step">2</span><h3>ナレッジ検索・ストリーミング回答</h3><p>登録資料に基づき正確にリアルタイム回答します。</p></li>' +
         '<li><span class="step">3</span><h3>有人サポートへ自動転送</h3><p>難しい相談は同じワークベンチの担当者へ引き継ぎます。</p></li>' +
         '<li><span class="step">4</span><h3>未解決質問の自動集計</h3><p>過去 30 日間の未解決質問を頻度順に表示し、ワンクリックで追記。</p></li>',
-      productHead: '<h2>統合ワークベンチ + モバイル＆Telegram 連携</h2><p>Go + Flutter 採用で低メモリ動作。Web・Android・iOS PWA で通知を逃しません。</p>',
+      productHead: '<h2>統合ワークベンチ + モバイル＆Telegram 連携</h2><p>Go + Flutter 採用で低メモリ動作。Web・Android・iOS で通知を逃しません。</p>',
       integrateHead: '<h2>タグ 1 行で Web サイト・Shopify・WordPress に導入</h2><p>軽量スクリプトを貼り付けるだけで、PC・スマホ・アプリすべてに対応します。</p>',
       plansHead: '<h2>席数課金なしの明快な法人料金プラン</h2><p>柔軟な月額クラウドプラン (¥4,408/月) から、席数無制限のマネージドクラウド年額 (¥45,448/年)・専用 VPS 導入 (¥227,848/年) まで選択可能。</p>',
       footerBottom: '<span>KeenChat · AI チャット＆カスタマーサポート基盤</span><span>多言語対応: EN · 中文 · ES · JA · KO · PT</span>',
@@ -172,7 +172,7 @@
         '<li><span class="step">2</span><h3>지식베이스 검색</h3><p>등록된 문서만을 근거로 정확한 답변을 실시간 생성합니다.</p></li>' +
         '<li><span class="step">3</span><h3>스마트 상담원 인계</h3><p>확신도가 낮으면 콘솔 또는 Telegram으로 즉시 전환합니다.</p></li>' +
         '<li><span class="step">4</span><h3>미해결 질문 인사이트</h3><p>답변하지 못한 질문을 자동 집계해 원클릭으로 지식에 추가합니다.</p></li>',
-      productHead: '<h2>통합 워크벤치 + 모바일 Telegram 브리지</h2><p>Go + Flutter로 초저메모리 구동. 웹, Android, iOS PWA, Telegram에서 알림을 놓치지 않습니다.</p>',
+      productHead: '<h2>통합 워크벤치 + 모바일 Telegram 브리지</h2><p>Go + Flutter로 초저메모리 구동. 웹, Android, iOS, Telegram에서 알림을 놓치지 않습니다.</p>',
       integrateHead: '<h2>웹사이트·Shopify·WordPress 한 줄 설치</h2><p>가벼운 Shadow-DOM 스크립트 한 줄만 붙여 넣거나 공식 WordPress 플러그인을 설치하세요.</p>',
       plansHead: '<h2>좌석당 추가 과금 없는 투명한 기업 요금제</h2><p>유연한 월간 클라우드 요금제(₩40,600/월)로 시작하거나 상담원 무제한 연간 매니지드 클라우드(₩418,600/년) 및 프라이빗 VPS(₩2,098,600/년)를 선택하세요.</p>',
       footerBottom: '<span>KeenChat · 자체 호스팅 AI 채팅 &amp; Telegram 고객지원</span><span>다국어 지원: EN · 中文 · ES · JA · KO · PT</span>',
@@ -208,7 +208,7 @@
         '<li><span class="step">2</span><h3>IA Consulta Documentos</h3><p>Gera respostas precisas em streaming estritamente com base na sua documentação.</p></li>' +
         '<li><span class="step">3</span><h3>Transferência Inteligente</h3><p>Passa instantaneamente para agentes humanos ou Telegram quando houver dúvida.</p></li>' +
         '<li><span class="step">4</span><h3>Insights de Lacunas</h3><p>Agrupa perguntas sem resposta para você adicionar soluções em 1 clique.</p></li>',
-      productHead: '<h2>Console Unificado + Ponte Bidirecional no Telegram</h2><p>Construído em Go + Flutter para consumo mínimo de memória e notificações instantâneas na Web, Android, iOS PWA e Telegram.</p>',
+      productHead: '<h2>Console Unificado + Ponte Bidirecional no Telegram</h2><p>Construído em Go + Flutter para consumo mínimo de memória e notificações instantâneas na Web, Android, iOS e Telegram.</p>',
       integrateHead: '<h2>Embed em 1 Linha para Qualquer Site, Shopify ou WordPress</h2><p>Cole uma única tag de script leve em Shadow-DOM ou instale nosso plugin oficial para WordPress e WooCommerce.</p>',
       plansHead: '<h2>Planos Empresariais Transparentes — Sem Cobrança por Agente</h2><p>Comece com assinatura mensal flexível (R$168/mês) ou garanta agentes ilimitados nos planos anuais Cloud (R$1,734/ano) e VPS Privado (R$8,694/ano).</p>',
       footerBottom: '<span>KeenChat · Chat ao Vivo com IA e Suporte no Telegram</span><span>Multilíngue: EN · 中文 · ES · JA · KO · PT</span>',

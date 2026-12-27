@@ -9,7 +9,9 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -33,25 +35,56 @@ type channelItem struct {
 	Action      string `json:"action"`
 	Value       string `json:"value"`
 }
+// OperatingHoursDay defines the open/close schedule for a single weekday.
+type OperatingHoursDay struct {
+	// Enabled reports whether live chat is staffed on this weekday.
+	Enabled bool `json:"enabled"`
+	// Start is the opening time in 24-hour HH:MM format (e.g. "09:00").
+	Start string `json:"start"`
+	// End is the closing time in 24-hour HH:MM format (e.g. "18:00").
+	End string `json:"end"`
+}
+
+// OperatingHoursConfig defines weekly live-chat business hours for an inbox.
+type OperatingHoursConfig struct {
+	// Enabled toggles business-hours enforcement for the inbox.
+	Enabled bool `json:"enabled"`
+	// Timezone is an IANA timezone name (e.g. "Asia/Shanghai", "UTC").
+	Timezone string `json:"timezone"`
+	// Schedule maps weekday keys ("mon".."sun" or "0".."6") to daily intervals.
+	Schedule map[string]OperatingHoursDay `json:"schedule"`
+}
+
+// UnansweredReminderConfig configures delayed Telegram reminders when a
+// visitor message receives no agent reply within the configured window.
+type UnansweredReminderConfig struct {
+	// Enabled activates delayed unanswered-chat Telegram alerts for the inbox.
+	Enabled bool `json:"enabled"`
+	// DelayMinutes specifies how many minutes to wait before reminding (1..60, default 5).
+	DelayMinutes int `json:"delayMinutes"`
+}
+
 type automationConfig struct {
-	Enabled         bool             `json:"enabled"`
-	RespectAgent    bool             `json:"respectAgent"`
-	CooldownSeconds int              `json:"cooldownSeconds"`
-	KeywordRules    []automationRule `json:"keywordRules"`
-	OpenReply       string           `json:"openReply"`
-	ReceivedReply   string           `json:"receivedReply"`
-	OfflineReply    string           `json:"offlineReply"`
-	SystemReply     string           `json:"systemReply"`
-	GuideText       string           `json:"guideText"`
-	GuideQuestions  []string         `json:"guideQuestions"`
-	DiversionLinks  []channelItem    `json:"diversionLinks"`
-	MenuItems       []channelItem    `json:"menuItems"`
-	HandoffKeywords []string         `json:"handoffKeywords"`
-	HandoffMessage  string           `json:"handoffMessage"`
-	ChannelTitle    string           `json:"channelTitle"`
-	ChannelSubtitle string           `json:"channelSubtitle"`
-	QuickLinks      []channelItem    `json:"quickLinks"`
-	Cards           []channelItem    `json:"cards"`
+	Enabled            bool                      `json:"enabled"`
+	RespectAgent       bool                      `json:"respectAgent"`
+	CooldownSeconds    int                       `json:"cooldownSeconds"`
+	KeywordRules       []automationRule          `json:"keywordRules"`
+	OpenReply          string                    `json:"openReply"`
+	ReceivedReply      string                    `json:"receivedReply"`
+	OfflineReply       string                    `json:"offlineReply"`
+	SystemReply        string                    `json:"systemReply"`
+	GuideText          string                    `json:"guideText"`
+	GuideQuestions     []string                  `json:"guideQuestions"`
+	DiversionLinks     []channelItem             `json:"diversionLinks"`
+	MenuItems          []channelItem             `json:"menuItems"`
+	HandoffKeywords    []string                  `json:"handoffKeywords"`
+	HandoffMessage     string                    `json:"handoffMessage"`
+	ChannelTitle       string                    `json:"channelTitle"`
+	ChannelSubtitle    string                    `json:"channelSubtitle"`
+	QuickLinks         []channelItem             `json:"quickLinks"`
+	Cards              []channelItem             `json:"cards"`
+	OperatingHours     *OperatingHoursConfig     `json:"operatingHours,omitempty"`
+	UnansweredReminder *UnansweredReminderConfig `json:"unansweredReminder,omitempty"`
 }
 
 func defaultAutomation() automationConfig {
@@ -122,7 +155,116 @@ func validateAutomation(c automationConfig) error {
 			}
 		}
 	}
+	if err := validateOperatingHours(c.OperatingHours); err != nil {
+		return err
+	}
+	if c.UnansweredReminder != nil && c.UnansweredReminder.Enabled {
+		if c.UnansweredReminder.DelayMinutes < 0 || c.UnansweredReminder.DelayMinutes > 60 {
+			return fmt.Errorf("未回复提醒等待时长应为 1 至 60 分钟")
+		}
+	}
 	return nil
+}
+
+// parseClockMinutes parses a 24-hour HH:MM string into minutes since midnight.
+// "24:00" is accepted as the end-of-day boundary (1440).
+func parseClockMinutes(clock string) (int, bool) {
+	parts := strings.Split(strings.TrimSpace(clock), ":")
+	if len(parts) != 2 {
+		return 0, false
+	}
+	hour, errH := strconv.Atoi(parts[0])
+	minute, errM := strconv.Atoi(parts[1])
+	if errH != nil || errM != nil || minute < 0 || minute > 59 {
+		return 0, false
+	}
+	if hour == 24 && minute == 0 {
+		return 24 * 60, true
+	}
+	if hour < 0 || hour > 23 {
+		return 0, false
+	}
+	return hour*60 + minute, true
+}
+
+// validateOperatingHours checks timezone and HH:MM schedule values when operating hours are configured.
+func validateOperatingHours(cfg *OperatingHoursConfig) error {
+	if cfg == nil {
+		return nil
+	}
+	if tz := strings.TrimSpace(cfg.Timezone); tz != "" {
+		if _, err := time.LoadLocation(tz); err != nil {
+			return fmt.Errorf("服务时间时区无效：%s", tz)
+		}
+	}
+	for dayKey, day := range cfg.Schedule {
+		if !day.Enabled {
+			continue
+		}
+		if _, ok := parseClockMinutes(day.Start); !ok {
+			return fmt.Errorf("服务时间 %s 的开始时间格式须为 HH:MM", dayKey)
+		}
+		if _, ok := parseClockMinutes(day.End); !ok {
+			return fmt.Errorf("服务时间 %s 的结束时间格式须为 HH:MM", dayKey)
+		}
+	}
+	return nil
+}
+
+// EvaluateOperatingHours reports whether now falls inside the configured inbox
+// operating hours. When cfg is nil or disabled, live chat is always accepted.
+func EvaluateOperatingHours(cfg *OperatingHoursConfig, now time.Time) bool {
+	if cfg == nil || !cfg.Enabled {
+		return true
+	}
+	loc := time.UTC
+	if tz := strings.TrimSpace(cfg.Timezone); tz != "" {
+		if loaded, err := time.LoadLocation(tz); err == nil {
+			loc = loaded
+		}
+	}
+	localNow := now.In(loc)
+	day, ok := lookupOperatingDay(cfg.Schedule, localNow.Weekday())
+	if !ok || !day.Enabled {
+		return false
+	}
+	startMin, okStart := parseClockMinutes(day.Start)
+	endMin, okEnd := parseClockMinutes(day.End)
+	if !okStart || !okEnd {
+		return true
+	}
+	nowMin := localNow.Hour()*60 + localNow.Minute()
+	if startMin == endMin {
+		return true
+	}
+	if startMin < endMin {
+		return nowMin >= startMin && nowMin < endMin
+	}
+	// Overnight window (e.g. 22:00 - 06:00).
+	return nowMin >= startMin || nowMin < endMin
+}
+
+// lookupOperatingDay resolves a weekday schedule entry supporting both 3-letter
+// English keys ("sun".."sat") and numeric weekday keys ("0".."6").
+func lookupOperatingDay(schedule map[string]OperatingHoursDay, wd time.Weekday) (OperatingHoursDay, bool) {
+	if len(schedule) == 0 {
+		return OperatingHoursDay{}, false
+	}
+	shortNames := [...]string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
+	fullNames := [...]string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}
+	idx := int(wd)
+	candidates := []string{
+		shortNames[idx],
+		strings.ToUpper(shortNames[idx]),
+		fullNames[idx],
+		strconv.Itoa(idx),
+	}
+	for _, key := range candidates {
+		if day, exists := schedule[key]; exists {
+			return day, true
+		}
+	}
+	return OperatingHoursDay{}, false
 }
 func (a *API) adminAutomation(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	id, ok := a.tenantInbox(w, r, p)
@@ -172,6 +314,9 @@ func (a *API) publicAutomation(ctx context.Context, id uuid.UUID) map[string]any
 	}
 	c, _ := a.loadAutomation(ctx, id)
 	out := map[string]any{"channelTitle": c.ChannelTitle, "channelSubtitle": c.ChannelSubtitle, "quickLinks": c.QuickLinks, "cards": c.Cards, "menuItems": c.MenuItems}
+	if c.OperatingHours != nil {
+		out["operatingHours"] = c.OperatingHours
+	}
 	if c.Enabled {
 		out["openReply"] = c.OpenReply
 		out["guideText"] = c.GuideText

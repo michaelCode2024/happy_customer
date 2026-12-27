@@ -86,6 +86,7 @@ func (a *API) registerAdmin(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /api/v1/admin/knowledge/{id}", a.requireRole(manage, a.adminUpdateKnowledgeEntry))
 	mux.HandleFunc("DELETE /api/v1/admin/knowledge/{id}", a.requireRole(manage, a.adminDeleteKnowledgeEntry))
 	mux.HandleFunc("POST /api/v1/admin/knowledge/import", a.requireRole(manage, a.adminImportKnowledge))
+	mux.HandleFunc("POST /api/v1/admin/knowledge/crawl-preview", a.requireRole(manage, a.adminKnowledgeCrawlPreview))
 	mux.HandleFunc("GET /api/v1/admin/knowledge-gaps", a.requireRole(manage, a.adminKnowledgeGaps))
 
 	// Platform operations console live socket: tenant suspension, plan changes

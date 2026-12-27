@@ -15,7 +15,7 @@ import {
   widgetStrings,
   type WidgetLang,
 } from './i18n.js';
-import { type ChatStore, type Snapshot } from './store.js';
+import { type ChatStore, type OfflineTicketFormInput, type Snapshot } from './store.js';
 import type { ChatMessage, Conversation, SearchHit } from './types.js';
 
 type WelcomeSnapshot = Pick<Snapshot, 'messages' | 'loadingThread' | 'conversations' | 'activeId'>;
@@ -334,7 +334,8 @@ export interface UiHandlers {
   onBeginNew: () => void;
   onBack: () => void;
   onRate: (score: number) => void;
-  onTyping: () => void;
+  /** Reports live visitor draft text for typing sneak-peek (empty string clears). */
+  onTyping: (draft: string) => void;
   /** Quotes a message, so the next send is a reply to it. */
   onQuote: (messageId: string) => void;
   /** Asks a human agent to take over an AI-generated reply. */
@@ -344,6 +345,14 @@ export interface UiHandlers {
   onClearSearch: () => void;
   onVoice: (blob: Blob, durationMs: number) => void;
   onLoadOlder: () => void;
+  /** Opens the offline leave-a-message / ticket submission card. */
+  onOpenOfflineTicket: () => void;
+  /** Closes the offline ticket card and returns to the chat view. */
+  onCloseOfflineTicket: () => void;
+  /** Resets a confirmed ticket card to compose another offline ticket. */
+  onResetOfflineTicket: () => void;
+  /** Submits an offline ticket form payload. */
+  onSubmitOfflineTicket: (input: OfflineTicketFormInput) => void;
 }
 
 export class WidgetView {
@@ -358,6 +367,9 @@ export class WidgetView {
   #typingNode?: HTMLDivElement;
   #endedNode?: HTMLDivElement;
   #waitingNode?: HTMLDivElement;
+  #offlineBar?: HTMLDivElement;
+  #ticketView?: HTMLDivElement;
+  #ticketRenderKey = '';
   #listNode?: HTMLDivElement;
   #replyBar?: HTMLDivElement;
   #searchBar?: HTMLDivElement;
@@ -858,10 +870,12 @@ function widgetFlagSvg(lang: WidgetLang): string {
             <p class="rd-voice-tip">${escapeHtml(s.swipeUpCancel)}</p>
           </div>
         </div>
+        <div class="rd-ticket-view" hidden></div>
       </div>
       <div class="rd-typing" hidden><span></span><span></span><span></span><em>${escapeHtml(s.typing)}</em></div>
       <div class="rd-waiting" hidden aria-live="polite"></div>
       <div class="rd-ended" hidden></div>
+      <div class="rd-offline-bar" hidden></div>
       <form class="rd-composer">
         <div class="rd-reply" hidden>
           <span class="rd-reply-icon">${ICONS.quote}</span>
@@ -962,6 +976,9 @@ function widgetFlagSvg(lang: WidgetLang): string {
     this.#typingNode = panel.querySelector('.rd-typing') as HTMLDivElement;
     this.#waitingNode = panel.querySelector('.rd-waiting') as HTMLDivElement;
     this.#endedNode = panel.querySelector('.rd-ended') as HTMLDivElement;
+    this.#offlineBar = panel.querySelector('.rd-offline-bar') as HTMLDivElement;
+    this.#ticketView = panel.querySelector('.rd-ticket-view') as HTMLDivElement;
+    this.#ticketRenderKey = '';
     this.#listNode = panel.querySelector('.rd-list') as HTMLDivElement;
     this.#replyBar = panel.querySelector('.rd-reply') as HTMLDivElement;
     this.#searchBar = panel.querySelector('.rd-searchbar') as HTMLDivElement;
@@ -1055,12 +1072,13 @@ function widgetFlagSvg(lang: WidgetLang): string {
         this.#input.value = '';
         this.#autoGrow();
         this.#syncSendButton();
+        this.#handlers.onTyping('');
       }
     });
     this.#input.addEventListener('input', () => {
       this.#autoGrow();
       this.#syncSendButton();
-      this.#handlers.onTyping();
+      this.#handlers.onTyping(this.#input?.value ?? '');
     });
     this.#input.addEventListener('keydown', (event) => {
       // 移动端软键盘 Enter 默认换行，桌面端 Enter 发送（Shift+Enter 换行）。
@@ -1293,7 +1311,12 @@ function widgetFlagSvg(lang: WidgetLang): string {
     subtitle.textContent = this.#subtitle(snapshot);
     const serviceSubtitle = panel.querySelector('.rd-service-subtitle') as HTMLElement;
     serviceSubtitle.textContent = snapshot.automation?.channelSubtitle || this.#options.subtitle;
-    subtitle.classList.toggle('is-online', snapshot.agentsOnline > 0 && snapshot.conversations.find((item) => item.id === snapshot.activeId)?.status !== 'RESOLVED');
+    subtitle.classList.toggle(
+      'is-online',
+      snapshot.acceptingLiveChat &&
+        snapshot.agentsOnline > 0 &&
+        snapshot.conversations.find((item) => item.id === snapshot.activeId)?.status !== 'RESOLVED',
+    );
 
     const back = panel.querySelector('.rd-back') as HTMLElement;
     // 多条历史不再盖住聊天。进行中的一轮留在当前界面，转接只走底部提示。
@@ -1308,13 +1331,15 @@ function widgetFlagSvg(lang: WidgetLang): string {
     this.#renderPinned(snapshot);
     this.#syncWaitingNotice(snapshot);
     this.#syncEndedNotice(snapshot);
+    this.#syncOfflineBar(snapshot);
+    this.#syncTicketView(snapshot);
     const active = snapshot.conversations.find((item) => item.id === snapshot.activeId);
     const ended = active?.status === 'RESOLVED';
-    if (ended) {
+    if (ended || snapshot.offlineTicket.open) {
       this.#setVoiceMode(false);
     }
     const composer = this.#composer as HTMLFormElement;
-    composer.hidden = ended;
+    composer.hidden = ended || snapshot.offlineTicket.open;
     const aiPill = panel.querySelector('.rd-ai-pill') as HTMLElement | null;
     if (aiPill) {
       aiPill.hidden = !snapshot.aiEnabled;
@@ -1409,7 +1434,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
     if (snapshot.status === 'FAILED') {
       return snapshot.error ?? s.statusConnectFailed;
     }
-    if (snapshot.offline) {
+    if (snapshot.offline || !snapshot.acceptingLiveChat) {
       return this.#resolvedOfflineMessage(snapshot);
     }
     if (snapshot.connection !== 'OPEN') {
@@ -2175,7 +2200,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
       return;
     }
     const active = snapshot.conversations.find((item) => item.id === snapshot.activeId);
-    const ended = active?.status === 'RESOLVED';
+    const ended = active?.status === 'RESOLVED' && !snapshot.offlineTicket.open;
     node.hidden = !ended;
     if (!ended) {
       node.replaceChildren();
@@ -2193,6 +2218,147 @@ function widgetFlagSvg(lang: WidgetLang): string {
     button.textContent = s.restartConversation;
     button.addEventListener('click', () => this.#handlers.onBeginNew());
     node.replaceChildren(text, button);
+  }
+
+  /**
+   * Renders the compact offline quick-entry bar above the composer whenever
+   * live chat is unavailable or no agents are online, giving visitors a direct
+   * trigger to open the offline leave-a-message / ticket form.
+   */
+  #syncOfflineBar(snapshot: Snapshot): void {
+    const node = this.#offlineBar;
+    if (!node) {
+      return;
+    }
+    const isOffline = !snapshot.acceptingLiveChat || snapshot.agentsOnline === 0 || snapshot.offline;
+    const visible = snapshot.status === 'READY' && isOffline && !snapshot.offlineTicket.open;
+    node.hidden = !visible;
+    if (!visible) {
+      return;
+    }
+    const s = widgetStrings(this.#lang);
+    const labelText = !snapshot.acceptingLiveChat ? this.#resolvedOfflineMessage(snapshot) : s.offlineBarText;
+    const existingBtn = node.querySelector<HTMLButtonElement>('.rd-offline-ticket-btn');
+    const existingText = node.querySelector<HTMLSpanElement>('.rd-offline-bar-text');
+    if (existingBtn && existingText && existingBtn.textContent === s.offlineLeaveMessage && existingText.textContent === labelText) {
+      return;
+    }
+    node.innerHTML = `<span class="rd-offline-bar-text">${escapeHtml(labelText)}</span><button type="button" class="rd-offline-ticket-btn">${escapeHtml(s.offlineLeaveMessage)}</button>`;
+    node.querySelector<HTMLButtonElement>('.rd-offline-ticket-btn')?.addEventListener('click', () => {
+      this.#handlers.onOpenOfflineTicket();
+    });
+  }
+
+  /**
+   * Renders and synchronizes the Luminous-styled 6-language offline ticket form
+   * and post-submission confirmation card displaying the server-issued ticketNo.
+   */
+  #syncTicketView(snapshot: Snapshot): void {
+    const node = this.#ticketView;
+    if (!node) {
+      return;
+    }
+    const ticket = snapshot.offlineTicket;
+    node.hidden = !ticket.open;
+    if (!ticket.open) {
+      return;
+    }
+    const renderKey = [
+      this.#lang,
+      ticket.submitting ? '1' : '0',
+      ticket.error ?? '',
+      ticket.submitted?.ticketNo ?? '',
+      snapshot.acceptingLiveChat ? '1' : '0',
+    ].join('|');
+    if (renderKey === this.#ticketRenderKey) {
+      return;
+    }
+    const prevName = node.querySelector<HTMLInputElement>('[name="contactName"]')?.value;
+    const prevContact = node.querySelector<HTMLInputElement>('[name="contact"]')?.value;
+    const prevSubject = node.querySelector<HTMLInputElement>('[name="subject"]')?.value;
+    const prevDescription = node.querySelector<HTMLTextAreaElement>('[name="description"]')?.value;
+    this.#ticketRenderKey = renderKey;
+    const s = widgetStrings(this.#lang);
+
+    if (ticket.submitted) {
+      const ticketNo = ticket.submitted.ticketNo || 'TK-OK';
+      node.innerHTML = `
+        <div class="rd-ticket-card rd-ticket-success" role="status" aria-live="polite">
+          <div class="rd-ticket-success-badge" aria-hidden="true">✓</div>
+          <h3>${escapeHtml(s.ticketSuccessTitle)}</h3>
+          <p class="rd-ticket-desc">${escapeHtml(s.ticketSuccessDesc)}</p>
+          <div class="rd-ticket-no-box">
+            <span>${escapeHtml(s.ticketNoLabel)}</span>
+            <strong>${escapeHtml(ticketNo)}</strong>
+          </div>
+          <div class="rd-ticket-actions">
+            <button type="button" class="rd-ticket-submit" data-ticket-action="another">${escapeHtml(s.ticketSubmitAnother)}</button>
+            <button type="button" class="rd-ticket-secondary" data-ticket-action="close">${escapeHtml(s.ticketBackToChat)}</button>
+          </div>
+        </div>`;
+      node.querySelector<HTMLButtonElement>('[data-ticket-action="another"]')?.addEventListener('click', () => {
+        this.#handlers.onResetOfflineTicket();
+      });
+      node.querySelector<HTMLButtonElement>('[data-ticket-action="close"]')?.addEventListener('click', () => {
+        this.#handlers.onCloseOfflineTicket();
+      });
+      return;
+    }
+
+    const nameVal = prevName ?? this.#options.displayName ?? '';
+    const contactVal = prevContact ?? this.#options.email ?? this.#options.phone ?? '';
+    const subjectVal = prevSubject ?? '';
+    const descVal = prevDescription ?? '';
+    const errorHtml = ticket.error
+      ? `<div class="rd-ticket-error" role="alert">${escapeHtml(ticket.error)}</div>`
+      : '';
+
+    node.innerHTML = `
+      <form class="rd-ticket-card" novalidate>
+        <div class="rd-ticket-head">
+          <div>
+            <h3>${escapeHtml(s.ticketTitle)}</h3>
+            <p class="rd-ticket-desc">${escapeHtml(s.ticketSubtitle)}</p>
+          </div>
+          <button type="button" class="rd-ticket-close" data-ticket-action="close" title="${escapeAttr(s.ticketBackToChat)}" aria-label="${escapeAttr(s.ticketBackToChat)}">${ICONS.close}</button>
+        </div>
+        ${errorHtml}
+        <label class="rd-ticket-field">
+          <span>${escapeHtml(s.ticketNameLabel)} <b>*</b></span>
+          <input type="text" name="contactName" maxlength="80" placeholder="${escapeAttr(s.ticketNamePlaceholder)}" value="${escapeAttr(nameVal)}" ${ticket.submitting ? 'disabled' : ''} required>
+        </label>
+        <label class="rd-ticket-field">
+          <span>${escapeHtml(s.ticketContactLabel)} <b>*</b></span>
+          <input type="text" name="contact" maxlength="120" placeholder="${escapeAttr(s.ticketContactPlaceholder)}" value="${escapeAttr(contactVal)}" ${ticket.submitting ? 'disabled' : ''} required>
+        </label>
+        <label class="rd-ticket-field">
+          <span>${escapeHtml(s.ticketSubjectLabel)}</span>
+          <input type="text" name="subject" maxlength="120" placeholder="${escapeAttr(s.ticketSubjectPlaceholder)}" value="${escapeAttr(subjectVal)}" ${ticket.submitting ? 'disabled' : ''}>
+        </label>
+        <label class="rd-ticket-field">
+          <span>${escapeHtml(s.ticketQuestionLabel)} <b>*</b></span>
+          <textarea name="description" rows="3" maxlength="2000" placeholder="${escapeAttr(s.ticketQuestionPlaceholder)}" ${ticket.submitting ? 'disabled' : ''} required>${escapeHtml(descVal)}</textarea>
+        </label>
+        <div class="rd-ticket-actions">
+          <button type="submit" class="rd-ticket-submit" ${ticket.submitting ? 'disabled' : ''}>${ticket.submitting ? `<span class="rd-ticket-spinner" aria-hidden="true"></span>${escapeHtml(s.ticketSubmitting)}` : escapeHtml(s.ticketSubmit)}</button>
+          <button type="button" class="rd-ticket-secondary" data-ticket-action="close" ${ticket.submitting ? 'disabled' : ''}>${escapeHtml(s.ticketBackToChat)}</button>
+        </div>
+      </form>`;
+
+    node.querySelectorAll<HTMLButtonElement>('[data-ticket-action="close"]').forEach((button) => {
+      button.addEventListener('click', () => this.#handlers.onCloseOfflineTicket());
+    });
+    node.querySelector<HTMLFormElement>('.rd-ticket-card')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (ticket.submitting) {
+        return;
+      }
+      const contactName = node.querySelector<HTMLInputElement>('[name="contactName"]')?.value ?? '';
+      const contact = node.querySelector<HTMLInputElement>('[name="contact"]')?.value ?? '';
+      const subject = node.querySelector<HTMLInputElement>('[name="subject"]')?.value ?? '';
+      const description = node.querySelector<HTMLTextAreaElement>('[name="description"]')?.value ?? '';
+      this.#handlers.onSubmitOfflineTicket({ contactName, contact, subject, description });
+    });
   }
 
   #canRecord(): boolean {
@@ -3341,6 +3507,105 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 .is-embedded.is-desktop .rd-row.is-mine .rd-bubble-group { max-width: min(720px, 72%); }
 .is-embedded.is-desktop .rd-composer { padding: 10px 24px 14px; }
 .is-embedded.is-desktop .rd-empty { max-width: 720px; }
+/* Offline quick-entry bar & Luminous offline ticket card. */
+.rd-offline-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+  padding: 8px 14px; font-size: 12px; line-height: 1.4;
+  background: ${light ? '#F5F3FF' : '#222736'};
+  color: ${light ? '#4C1D95' : '#DDD6FE'};
+  border-top: 1px solid ${light ? '#E2E7FF' : '#303848'};
+}
+.rd-offline-bar[hidden] { display: none; }
+.rd-offline-bar-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-offline-ticket-btn {
+  flex: none; border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  font: 600 12px/1.2 var(--rd-font); white-space: nowrap;
+  background: linear-gradient(135deg, ${accent} 0%, #7928CA 100%);
+  color: ${accentInk}; box-shadow: 0 3px 10px color-mix(in srgb, ${accent} 26%, transparent);
+}
+.rd-offline-ticket-btn:hover { filter: brightness(1.06); }
+.rd-ticket-view {
+  position: absolute; inset: 0; z-index: 12; overflow-y: auto; padding: 16px;
+  background: ${light ? '#FAF8FF' : '#171B24'};
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+}
+.rd-ticket-view[hidden] { display: none; }
+.rd-ticket-card {
+  width: 100%; max-width: 368px; border-radius: 16px; padding: 18px;
+  background: ${light ? '#FFFFFF' : '#222733'};
+  border: 1px solid ${light ? '#E2E7FF' : '#303848'};
+  box-shadow: 0 10px 28px rgba(19, 27, 46, 0.08);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.rd-ticket-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rd-ticket-card h3 { margin: 0; font-size: 16px; font-weight: 700; color: ${light ? '#131B2E' : '#F8FAFC'}; }
+.rd-ticket-desc { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: ${light ? '#646A73' : '#94A3B8'}; }
+.rd-ticket-close {
+  flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; padding: 0;
+  background: transparent; color: ${light ? '#646A73' : '#94A3B8'}; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.rd-ticket-close:hover { background: ${light ? '#F2F3FF' : '#303848'}; color: ${accent}; }
+.rd-ticket-close svg { width: 16px; height: 16px; }
+.rd-ticket-error {
+  padding: 8px 12px; border-radius: 10px; font-size: 12px; line-height: 1.45;
+  background: ${light ? '#FEF2F2' : '#3B1D22'}; color: ${light ? '#DC2626' : '#FCA5A5'};
+  border: 1px solid ${light ? '#FECACA' : '#7F1D1D'};
+}
+.rd-ticket-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: ${light ? '#334155' : '#CBD5E1'}; }
+.rd-ticket-field b { color: #EF4444; font-weight: 600; }
+.rd-ticket-field input, .rd-ticket-field textarea {
+  width: 100%; border-radius: 10px; padding: 9px 12px; font: 400 13.5px/1.45 var(--rd-font);
+  border: 1px solid ${light ? '#E2E7FF' : '#334155'};
+  background: ${light ? '#FAF8FF' : '#171B24'}; color: ${light ? '#131B2E' : '#F1F5F9'};
+  outline: none; transition: border-color .15s, background-color .15s;
+}
+.rd-ticket-field textarea { resize: vertical; min-height: 76px; }
+.rd-ticket-field input:focus, .rd-ticket-field textarea:focus {
+  border-color: ${accent}; background: ${light ? '#FFFFFF' : '#1E2430'};
+}
+.rd-ticket-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.rd-ticket-submit {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; height: 40px; border: 0; border-radius: 12px; cursor: pointer;
+  font: 600 14px/1 var(--rd-font); color: ${accentInk};
+  background: linear-gradient(135deg, ${accent} 0%, #7928CA 100%);
+  box-shadow: 0 6px 16px color-mix(in srgb, ${accent} 28%, transparent);
+}
+.rd-ticket-submit:hover:not(:disabled) { filter: brightness(1.05); }
+.rd-ticket-submit:disabled { opacity: .65; cursor: default; }
+.rd-ticket-secondary {
+  width: 100%; height: 36px; border-radius: 10px; cursor: pointer;
+  font: 500 13px/1 var(--rd-font);
+  border: 1px solid ${light ? '#E2E7FF' : '#334155'};
+  background: transparent; color: ${light ? '#475569' : '#CBD5E1'};
+}
+.rd-ticket-secondary:hover:not(:disabled) { background: ${light ? '#F4F6FF' : '#2B3344'}; }
+.rd-ticket-spinner {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, ${accentInk} 35%, transparent);
+  border-top-color: ${accentInk}; animation: rd-spin .7s linear infinite;
+}
+@keyframes rd-spin { to { transform: rotate(360deg); } }
+.rd-ticket-success { align-items: center; text-align: center; padding: 24px 18px; }
+.rd-ticket-success-badge {
+  width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center;
+  font-size: 22px; font-weight: 700; color: #FFFFFF;
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+}
+.rd-ticket-no-box {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-radius: 12px;
+  background: ${light ? '#FAF8FF' : '#171B24'};
+  border: 1px dashed ${light ? '#C7D2FE' : '#475569'};
+  font-size: 12.5px; color: ${light ? '#64748B' : '#94A3B8'};
+}
+.rd-ticket-no-box strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;
+  color: ${light ? '#4F46E5' : '#A5B4FC'}; letter-spacing: 0.4px;
+}
+.rd-ticket-success .rd-ticket-actions { width: 100%; margin-top: 6px; }
 @media (max-width: 480px) { .rd-panel:not(.is-embedded) { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; } .rd-header { padding: 14px 16px; } }
 `;
   }
