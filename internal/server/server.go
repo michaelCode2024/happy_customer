@@ -225,6 +225,7 @@ func (a *API) registerSystem(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/checkout/plans", a.publicCheckoutPlans)
 	mux.HandleFunc("GET /api/v1/internal/ops-summary", a.internalOpsSummary)
 	mux.HandleFunc("POST /api/v1/webhooks/checkout", a.checkoutWebhook)
+	mux.HandleFunc("POST /api/v1/webhooks/stars-checkout", a.starsCheckoutWebhook)
 	mux.HandleFunc("POST /api/v1/integrations/telegram/webhook", a.telegramGlobalWebhook)
 	mux.HandleFunc("POST /api/v1/integrations/telegram/webhook/{tenantId}", a.telegramTenantWebhook)
 	a.registerMetrics(mux)

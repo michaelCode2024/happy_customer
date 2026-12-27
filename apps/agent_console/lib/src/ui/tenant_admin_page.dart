@@ -2742,8 +2742,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         'titleEn': 'Pro Monthly Plan',
         'billingCycle': 'monthly',
         'priceUsd': '29',
-        'highlightsZh': ['年末特惠方案 · 按月灵活订阅', '网站/H5 实时聊天 + AI 知识库与开放 API', 'Telegram 新消息实时推送与双向回复'],
-        'highlightsEn': ['Year-end special offer · flexible monthly billing', 'Web/H5 live chat, AI knowledge base & Open API', 'Instant Telegram notifications & 2-way replies'],
+        'highlightsZh': ['灵活按月订阅 · 不限坐席数量', '网站/H5 实时聊天 + AI 知识库与开放 API', 'Telegram 新消息实时推送与双向回复'],
+        'highlightsEn': ['Flexible monthly billing · unlimited seats', 'Web/H5 live chat, AI knowledge base & Open API', 'Instant Telegram notifications & 2-way replies'],
       },
       {
         'plan': 'GROWTH',

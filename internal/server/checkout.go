@@ -52,8 +52,8 @@ func (a *API) checkoutCatalog() []planCatalogItem {
 			Plan: "STARTER", TitleZh: "专业月付版 Pro", TitleEn: "Pro Monthly Plan",
 			BillingCycle: "monthly",
 			PriceUSD: starter, SeatLimit: 10, MonthlyMessageLimit: 100000, MonthlyAILimit: 10000,
-			HighlightsZh: []string{"年末特惠方案 · 按月灵活订阅", "网站/H5 实时聊天 + AI 知识库与开放 API", "Telegram 新消息实时推送与双向回复"},
-			HighlightsEn: []string{"Year-end special offer · flexible monthly billing", "Web/H5 live chat, AI knowledge base & Open API", "Instant Telegram notifications & 2-way replies"},
+			HighlightsZh: []string{"灵活按月订阅 · 不限坐席数量", "网站/H5 实时聊天 + AI 知识库与开放 API", "Telegram 新消息实时推送与双向回复"},
+			HighlightsEn: []string{"Flexible monthly billing · unlimited seats", "Web/H5 live chat, AI knowledge base & Open API", "Instant Telegram notifications & 2-way replies"},
 		},
 		{
 			Plan: "GROWTH", TitleZh: "云托管年付版 Cloud", TitleEn: "Managed Cloud (Annual)",
@@ -126,21 +126,24 @@ func (a *API) publicCheckoutPlans(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// adminCreateCheckout creates a multi-chain USDT/USDC checkout session on NexaVault and returns pure-address QR fields.
+// adminCreateCheckout creates a multi-chain USDT/USDC checkout session on NexaVault or an official Telegram Stars (Apple Pay / Google Pay) checkout deep link.
 func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth.Principal) {
-	if a.checkout == nil || !a.checkout.Enabled() {
-		failCode(w, 503, "CHECKOUT_NOT_CONFIGURED", "在线收银服务暂未启用，请联系客服协助开通")
-		return
-	}
 	var in struct {
-		Plan      string `json:"plan"`
-		Months    int    `json:"months"`
-		ChainKey  string `json:"chainKey"`
-		Coin      string `json:"coin"`
-		Lang      string `json:"lang"`
-		ReturnURL string `json:"returnUrl"`
+		Plan          string `json:"plan"`
+		Months        int    `json:"months"`
+		ChainKey      string `json:"chainKey"`
+		Coin          string `json:"coin"`
+		PaymentMethod string `json:"paymentMethod"`
+		Lang          string `json:"lang"`
+		ReturnURL     string `json:"returnUrl"`
 	}
 	if !decode(w, r, &in) {
+		return
+	}
+	methodUpper := strings.ToUpper(strings.TrimSpace(in.PaymentMethod))
+	isStarsCard := methodUpper == "CARD" || methodUpper == "STARS" || strings.EqualFold(strings.TrimSpace(in.Coin), "XTR")
+	if !isStarsCard && (a.checkout == nil || !a.checkout.Enabled()) {
+		failCode(w, 503, "CHECKOUT_NOT_CONFIGURED", "在线收银服务暂未启用，请联系客服协助开通")
 		return
 	}
 	planKey := strings.ToUpper(strings.TrimSpace(in.Plan))
@@ -181,8 +184,41 @@ func (a *API) adminCreateCheckout(w http.ResponseWriter, r *http.Request, p auth
 		title = fmt.Sprintf("%s（%d 个月）", matched.TitleZh, months)
 	}
 
+	nowUnix := time.Now().Unix()
 	hexTenant := strings.ReplaceAll(p.TenantID.String(), "-", "")
-	mchOrderNo := fmt.Sprintf("TY_%s_%dM_%s_%d", matched.Plan, months, hexTenant, time.Now().Unix())
+	mchOrderNo := fmt.Sprintf("TY_%s_%dM_%s_%d", matched.Plan, months, hexTenant, nowUnix)
+	if isStarsCard {
+		shortPlan := "S"
+		if matched.Plan == "GROWTH" {
+			shortPlan = "G"
+		} else if matched.Plan == "ENTERPRISE" {
+			shortPlan = "E"
+		}
+		tgStartParam := fmt.Sprintf("kc_%s%d_%s_%d", shortPlan, months, hexTenant, nowUnix)
+		tgCheckoutURL := "https://t.me/KitSpryAIBot?start=" + tgStartParam
+		orderNo := fmt.Sprintf("KCS_%d", nowUnix)
+		a.recordAudit(r.Context(), p.TenantID, "AGENT", p.AgentID, "checkout.created", "subscription", p.TenantID, map[string]any{
+			"orderNo": orderNo, "mchOrderNo": mchOrderNo, "plan": matched.Plan, "months": months, "amountUsd": amountStr, "chainKey": "telegram", "coin": "XTR",
+		})
+		cacheCheckoutPulseAttribution(mchOrderNo, orderNo, extractPulseAttributionFromRequest(r))
+		a.notifyCheckoutCreatedOps(p.TenantID, matched.Plan, matched.TitleZh, months, amountStr, orderNo, mchOrderNo)
+		respond(w, 200, map[string]any{
+			"orderNo":        orderNo,
+			"mchOrderNo":     mchOrderNo,
+			"checkoutUrl":    tgCheckoutURL,
+			"payAddress":     "",
+			"deepLink":       tgCheckoutURL,
+			"expectedAmount": amountStr,
+			"actualAmount":   "0",
+			"status":         "PENDING",
+			"chainKey":       "telegram",
+			"coin":           "XTR",
+			"amountUsd":      amountStr,
+			"plan":           matched.Plan,
+			"months":         months,
+		})
+		return
+	}
 	returnURL := strings.TrimSpace(in.ReturnURL)
 	if returnURL == "" {
 		returnURL = a.cfg.PublicBaseURL + "/console/?surface=agent"
@@ -281,6 +317,36 @@ func (a *API) checkoutWebhook(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte("SUCCESS"))
 }
 
+// starsCheckoutWebhook 接收官方 @KitSpryAIBot 经统一 SSO 签名回调的 Telegram Stars（Apple Pay / Google Pay）已支付事件并幂等开通套餐。
+func (a *API) starsCheckoutWebhook(w http.ResponseWriter, r *http.Request) {
+	authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
+	if !strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
+		fail(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	rawToken := strings.TrimSpace(authHeader[7:])
+	claims, ok := verifyKitsprySSOAssertion(rawToken, "https://chat.kitspry.com")
+	if !ok || !isClaimAdmin(claims) {
+		fail(w, http.StatusForbidden, "forbidden")
+		return
+	}
+	var in struct {
+		MchOrderNo string `json:"mchOrderNo"`
+		OrderNo    string `json:"orderNo"`
+		AmountUSD  string `json:"amountUsd"`
+		ChargeID   string `json:"chargeId"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	code, err := a.fulfillCheckoutOrder(r.Context(), strings.TrimSpace(in.MchOrderNo), strings.TrimSpace(in.OrderNo), "XTR", strings.TrimSpace(in.AmountUSD), strings.TrimSpace(in.ChargeID))
+	if err != nil {
+		fail(w, code, err.Error())
+		return
+	}
+	respond(w, http.StatusOK, map[string]any{"ok": true, "mchOrderNo": in.MchOrderNo})
+}
+
 // fulfillCheckoutOrder idempotently verifies settlement coin/amount, extends subscription validity
 // (including proportional extra days for overpaid USDT/USDC), and records the paid audit entry.
 func (a *API) fulfillCheckoutOrder(ctx context.Context, mchOrderNo, orderNo, coin, actualStr, txHash string) (int, error) {
@@ -311,7 +377,7 @@ func (a *API) fulfillCheckoutOrder(ctx context.Context, mchOrderNo, orderNo, coi
 
 	// Verify settlement coin and paid amount against server-side plan catalog before granting subscription.
 	cleanCoin := strings.ToUpper(strings.TrimSpace(coin))
-	if cleanCoin != "USDT" && cleanCoin != "USDC" {
+	if cleanCoin != "USDT" && cleanCoin != "USDC" && cleanCoin != "XTR" {
 		a.logger.Warn("checkout webhook unsupported coin", "mchOrderNo", mchOrderNo, "coin", cleanCoin)
 		return http.StatusBadRequest, fmt.Errorf("unsupported coin")
 	}

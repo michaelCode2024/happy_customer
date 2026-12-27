@@ -1641,7 +1641,7 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
                 controller: _titleCtrl,
                 decoration: const InputDecoration(
                   labelText: '公告角标标题 *',
-                  hintText: '如：年末活动 · 至12月31日',
+                  hintText: '如：产品版本升级公告',
                 ),
               ),
               const SizedBox(height: 12),

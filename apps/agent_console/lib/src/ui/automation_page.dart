@@ -2057,126 +2057,104 @@ class _AutomationPageState extends State<AutomationPage> {
                     ]))));
   }
 
-  /// 构造自动回复页的磨砂顶栏控制条（入口选择 + 运行状态 + 总开关 + 保存按钮）。
+  /// 构造自动回复页的磨砂顶栏控制条（对齐「渠道与接入」单行工具条规范，不折行上下错位堆叠）。
   Widget _buildAutomationHeader() {
     final enabled = _config['enabled'] == true;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withAlpha(235),
-        borderRadius: BorderRadius.circular(18),
+        color: Colors.white.withAlpha(242),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE2E7FF)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x16635BFF),
-            blurRadius: 24,
-            offset: Offset(0, 8),
+            color: Color(0x12635BFF),
+            blurRadius: 20,
+            offset: Offset(0, 6),
           ),
         ],
       ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 16,
-        runSpacing: 12,
+      child: Row(
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const KeenChatColorBadge(
-                icon: Icons.smart_toy_outlined,
-                glyph: KeenChatGlyph.automation,
-                palette: KeenChatIconPalettes.ai,
-                size: 40,
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+          Expanded(
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const KeenChatColorBadge(
+                  icon: Icons.smart_toy_outlined,
+                  glyph: KeenChatGlyph.automation,
+                  palette: KeenChatIconPalettes.ai,
+                  size: 36,
+                ),
+                const Text(
+                  '自动回复',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                  decoration: BoxDecoration(
+                    color: enabled
+                        ? const Color(0xFFECFDF5)
+                        : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: enabled
+                          ? const Color(0xFFA7F3D0)
+                          : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        '自动回复',
+                      CircleAvatar(
+                        radius: 3.5,
+                        backgroundColor: enabled
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF94A3B8),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        enabled ? '运行中' : '已暂停',
                         style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
                           color: enabled
-                              ? const Color(0xFFECFDF5)
-                              : const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: enabled
-                                ? const Color(0xFFA7F3D0)
-                                : const Color(0xFFE2E8F0),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CircleAvatar(
-                              radius: 3.5,
-                              backgroundColor: enabled
-                                  ? const Color(0xFF10B981)
-                                  : const Color(0xFF94A3B8),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              enabled ? '运行中' : '已暂停',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: enabled
-                                    ? const Color(0xFF047857)
-                                    : const Color(0xFF64748B),
-                              ),
-                            ),
-                          ],
+                              ? const Color(0xFF047857)
+                              : const Color(0xFF64748B),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        '当前入口',
-                        style:
-                            TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
-                      ),
-                      const SizedBox(width: 8),
-                      LuminousCompactDropdown<String>(
-                        value: _inbox ?? '',
-                        tooltip: '切换当前客服入口',
-                        options: [
-                          for (final i in _inboxes)
-                            LuminousDropdownOption(
-                              value: asString(i['id']),
-                              label: asString(i['name']),
-                              icon: Icons.inbox_rounded,
-                              palette: KeenChatIconPalettes.inbox,
-                            ),
-                        ],
-                        onChanged: (v) {
-                          if (!_saving && v.isNotEmpty) _load(v);
-                        },
-                      ),
+                ),
+                if (_inboxes.isNotEmpty)
+                  LuminousCompactDropdown<String>(
+                    value: _inbox ?? '',
+                    tooltip: '切换当前客服入口',
+                    options: [
+                      for (final i in _inboxes)
+                        LuminousDropdownOption(
+                          value: asString(i['id']),
+                          label: '当前入口：${asString(i['name'])}',
+                          icon: Icons.inbox_rounded,
+                          palette: KeenChatIconPalettes.inbox,
+                        ),
                     ],
+                    onChanged: (v) {
+                      if (!_saving && v.isNotEmpty) _load(v);
+                    },
                   ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
+          const SizedBox(width: 12),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2184,7 +2162,7 @@ class _AutomationPageState extends State<AutomationPage> {
                 '启用自动回复',
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                   color: Color(0xFF475569),
                 ),
               ),

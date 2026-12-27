@@ -562,6 +562,12 @@ class _KeenChatVectorPainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 24.0, size.height / 24.0);
 
+    final isSolidTray = color == Colors.white && duotoneOpacity >= 0.45;
+    if (isSolidTray) {
+      // 独立透明图层以支持内部细节真镂空，1:1 对齐组件库 KsIconTray SVG Mask 质感。
+      canvas.saveLayer(const Rect.fromLTWH(0, 0, 24, 24), Paint());
+    }
+
     final stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -569,10 +575,9 @@ class _KeenChatVectorPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // 在彩色圆角托盘上使用高实度分层白色主体，消除细线框空心观感，对齐 KsIconTray 标准。
     final boostedOpacity = color == Colors.white
         ? (duotoneOpacity >= 0.40
-            ? math.max(duotoneOpacity, 0.86).clamp(0.0, 1.0)
+            ? math.max(duotoneOpacity, 0.92).clamp(0.0, 1.0)
             : math.max(duotoneOpacity, 0.56).clamp(0.0, 1.0))
         : duotoneOpacity.clamp(0.0, 1.0);
     final fill = Paint()
@@ -583,12 +588,36 @@ class _KeenChatVectorPainter extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.fill;
 
+    // 实心白底托盘内部五官与线条采用真镂空画笔，避免白底画白线糊成白块。
+    final detailStroke = isSolidTray
+        ? (Paint()
+          ..blendMode = BlendMode.dstOut
+          ..color = Colors.black
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth + 0.15
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round)
+        : stroke;
+    final detailFill = isSolidTray
+        ? (Paint()
+          ..blendMode = BlendMode.dstOut
+          ..color = Colors.black
+          ..style = PaintingStyle.fill)
+        : solidFill;
+
     switch (glyph) {
       case KeenChatGlyph.messages:
         final back = RRect.fromRectAndRadius(
             const Rect.fromLTWH(9, 4, 12, 9), const Radius.circular(3.5));
-        canvas.drawRRect(back, fill);
-        canvas.drawRRect(back, stroke);
+        canvas.drawRRect(
+          back,
+          isSolidTray
+              ? (Paint()
+                ..color = color.withOpacity(0.56)
+                ..style = PaintingStyle.fill)
+              : fill,
+        );
+        if (!isSolidTray) canvas.drawRRect(back, stroke);
         final front = Path()
           ..moveTo(3, 9.5)
           ..quadraticBezierTo(3, 7.5, 5, 7.5)
@@ -604,9 +633,9 @@ class _KeenChatVectorPainter extends CustomPainter {
           ..close();
         canvas.drawPath(front, fill);
         canvas.drawPath(front, stroke);
-        canvas.drawCircle(const Offset(7.5, 12.5), 1.05, solidFill);
-        canvas.drawCircle(const Offset(10.5, 12.5), 1.05, solidFill);
-        canvas.drawCircle(const Offset(13.5, 12.5), 1.05, solidFill);
+        canvas.drawCircle(const Offset(7.2, 12.5), 1.1, detailFill);
+        canvas.drawCircle(const Offset(10.0, 12.5), 1.1, detailFill);
+        canvas.drawCircle(const Offset(12.8, 12.5), 1.1, detailFill);
         break;
 
       case KeenChatGlyph.groups:
@@ -659,9 +688,12 @@ class _KeenChatVectorPainter extends CustomPainter {
         canvas.drawPath(right, fill);
         canvas.drawPath(left, stroke);
         canvas.drawPath(right, stroke);
-        canvas.drawLine(const Offset(6.5, 9.5), const Offset(9.5, 9.5), stroke);
-        canvas.drawLine(const Offset(6.5, 12.8), const Offset(9.5, 12.8), stroke);
-        canvas.drawLine(const Offset(14.5, 9.5), const Offset(17.5, 9.5), stroke);
+        if (isSolidTray) {
+          canvas.drawLine(const Offset(12, 6.2), const Offset(12, 19), detailStroke);
+        }
+        canvas.drawLine(const Offset(6.5, 9.5), const Offset(9.5, 9.5), detailStroke);
+        canvas.drawLine(const Offset(6.5, 12.8), const Offset(9.5, 12.8), detailStroke);
+        canvas.drawLine(const Offset(14.5, 9.5), const Offset(17.5, 9.5), detailStroke);
         break;
 
       case KeenChatGlyph.stats:
@@ -698,9 +730,9 @@ class _KeenChatVectorPainter extends CustomPainter {
           ..moveTo(14.5, 9.5)
           ..lineTo(17, 12)
           ..lineTo(14.5, 14.5);
-        canvas.drawPath(leftBracket, stroke);
-        canvas.drawPath(rightBracket, stroke);
-        canvas.drawLine(const Offset(13, 8.8), const Offset(11, 15.2), stroke);
+        canvas.drawPath(leftBracket, detailStroke);
+        canvas.drawPath(rightBracket, detailStroke);
+        canvas.drawLine(const Offset(13, 8.8), const Offset(11, 15.2), detailStroke);
         break;
 
       case KeenChatGlyph.automation:
@@ -709,13 +741,13 @@ class _KeenChatVectorPainter extends CustomPainter {
         canvas.drawRRect(head, fill);
         canvas.drawRRect(head, stroke);
         canvas.drawLine(const Offset(12, 3.5), const Offset(12, 7), stroke);
-        canvas.drawCircle(const Offset(12, 3), 1.2, solidFill);
-        canvas.drawCircle(const Offset(9.2, 12.2), 1.2, solidFill);
-        canvas.drawCircle(const Offset(14.8, 12.2), 1.2, solidFill);
+        canvas.drawCircle(const Offset(12, 3), 1.3, solidFill);
+        canvas.drawCircle(const Offset(9.2, 12.0), 1.35, detailFill);
+        canvas.drawCircle(const Offset(14.8, 12.0), 1.35, detailFill);
         final smile = Path()
-          ..moveTo(9.5, 15.5)
-          ..quadraticBezierTo(12, 17, 14.5, 15.5);
-        canvas.drawPath(smile, stroke);
+          ..moveTo(9.3, 15.3)
+          ..quadraticBezierTo(12, 17.1, 14.7, 15.3);
+        canvas.drawPath(smile, detailStroke);
         break;
 
       case KeenChatGlyph.channels:
@@ -727,7 +759,8 @@ class _KeenChatVectorPainter extends CustomPainter {
           ..close();
         canvas.drawPath(plane, fill);
         canvas.drawPath(plane, stroke);
-        canvas.drawLine(const Offset(20.5, 4.2), const Offset(10.2, 13.5), stroke);
+        canvas.drawLine(
+            const Offset(19.8, 4.9), const Offset(10.2, 13.5), detailStroke);
         break;
 
       case KeenChatGlyph.enterprise:
@@ -742,15 +775,19 @@ class _KeenChatVectorPainter extends CustomPainter {
         canvas.drawPath(shield, fill);
         canvas.drawPath(shield, stroke);
         final crown = Path()
-          ..moveTo(8.2, 14.2)
+          ..moveTo(8.2, 14.4)
           ..lineTo(8.2, 9.8)
           ..lineTo(10.3, 11.6)
-          ..lineTo(12, 8.8)
+          ..lineTo(12, 8.6)
           ..lineTo(13.7, 11.6)
           ..lineTo(15.8, 9.8)
-          ..lineTo(15.8, 14.2)
+          ..lineTo(15.8, 14.4)
           ..close();
-        canvas.drawPath(crown, stroke);
+        if (isSolidTray) {
+          canvas.drawPath(crown, detailFill);
+        } else {
+          canvas.drawPath(crown, stroke);
+        }
         break;
 
       case KeenChatGlyph.settings:
@@ -780,12 +817,12 @@ class _KeenChatVectorPainter extends CustomPainter {
       case KeenChatGlyph.emoji:
         canvas.drawCircle(const Offset(12, 12), 8.5, fill);
         canvas.drawCircle(const Offset(12, 12), 8.5, stroke);
-        canvas.drawCircle(const Offset(9.2, 10), 1.05, solidFill);
-        canvas.drawCircle(const Offset(14.8, 10), 1.05, solidFill);
+        canvas.drawCircle(const Offset(9.2, 10), 1.1, detailFill);
+        canvas.drawCircle(const Offset(14.8, 10), 1.1, detailFill);
         final smile = Path()
           ..moveTo(8.6, 14.2)
           ..quadraticBezierTo(12, 17.2, 15.4, 14.2);
-        canvas.drawPath(smile, stroke);
+        canvas.drawPath(smile, detailStroke);
         break;
 
       case KeenChatGlyph.image:
@@ -793,14 +830,14 @@ class _KeenChatVectorPainter extends CustomPainter {
             const Rect.fromLTWH(3.5, 4.5, 17, 15), const Radius.circular(3.5));
         canvas.drawRRect(frame, fill);
         canvas.drawRRect(frame, stroke);
-        canvas.drawCircle(const Offset(8.5, 9), 1.4, solidFill);
+        canvas.drawCircle(const Offset(8.5, 9), 1.4, detailFill);
         final mountain = Path()
           ..moveTo(4.2, 17.8)
           ..lineTo(9.8, 12.2)
           ..lineTo(13.4, 15.4)
           ..lineTo(16.2, 12.8)
           ..lineTo(19.8, 17.2);
-        canvas.drawPath(mountain, stroke);
+        canvas.drawPath(mountain, detailStroke);
         break;
 
       case KeenChatGlyph.camera:
@@ -814,7 +851,7 @@ class _KeenChatVectorPainter extends CustomPainter {
           ..lineTo(14.2, 4.5)
           ..lineTo(15.8, 7);
         canvas.drawPath(top, stroke);
-        canvas.drawCircle(const Offset(12, 13.2), 3.1, stroke);
+        canvas.drawCircle(const Offset(12, 13.2), 3.1, detailStroke);
         break;
 
       case KeenChatGlyph.file:
@@ -831,9 +868,11 @@ class _KeenChatVectorPainter extends CustomPainter {
           ..moveTo(14.5, 3.8)
           ..lineTo(14.5, 7.8)
           ..lineTo(18.5, 7.8);
-        canvas.drawPath(fold, stroke);
-        canvas.drawLine(const Offset(9, 12), const Offset(15.2, 12), stroke);
-        canvas.drawLine(const Offset(9, 15.5), const Offset(13.5, 15.5), stroke);
+        canvas.drawPath(fold, detailStroke);
+        canvas.drawLine(
+            const Offset(9, 12), const Offset(15.2, 12), detailStroke);
+        canvas.drawLine(
+            const Offset(9, 15.5), const Offset(13.5, 15.5), detailStroke);
         break;
 
       case KeenChatGlyph.voice:
@@ -856,9 +895,10 @@ class _KeenChatVectorPainter extends CustomPainter {
         canvas.drawRRect(kb, fill);
         canvas.drawRRect(kb, stroke);
         for (final x in const [7.0, 10.3, 13.7, 17.0]) {
-          canvas.drawCircle(Offset(x, 10), 0.9, solidFill);
+          canvas.drawCircle(Offset(x, 10), 0.95, detailFill);
         }
-        canvas.drawLine(const Offset(7.5, 14.2), const Offset(16.5, 14.2), stroke);
+        canvas.drawLine(
+            const Offset(7.5, 14.2), const Offset(16.5, 14.2), detailStroke);
         break;
 
       case KeenChatGlyph.canned:
@@ -905,13 +945,15 @@ class _KeenChatVectorPainter extends CustomPainter {
             const Rect.fromLTWH(3.5, 4.5, 17, 15), const Radius.circular(3.2));
         canvas.drawRRect(card, fill);
         canvas.drawRRect(card, stroke);
-        canvas.drawCircle(const Offset(9.2, 10), 2.1, stroke);
+        canvas.drawCircle(const Offset(9.2, 10), 2.1, detailStroke);
         final bodyArc = Path()
           ..moveTo(6.2, 15.8)
           ..quadraticBezierTo(9.2, 13.4, 12.2, 15.8);
-        canvas.drawPath(bodyArc, stroke);
-        canvas.drawLine(const Offset(14.5, 10), const Offset(17.8, 10), stroke);
-        canvas.drawLine(const Offset(14.5, 13.5), const Offset(17.8, 13.5), stroke);
+        canvas.drawPath(bodyArc, detailStroke);
+        canvas.drawLine(
+            const Offset(14.5, 10), const Offset(17.8, 10), detailStroke);
+        canvas.drawLine(
+            const Offset(14.5, 13.5), const Offset(17.8, 13.5), detailStroke);
         break;
 
       case KeenChatGlyph.transfer:
@@ -934,7 +976,7 @@ class _KeenChatVectorPainter extends CustomPainter {
           ..moveTo(8.2, 12.2)
           ..lineTo(10.9, 14.9)
           ..lineTo(16.2, 9.4);
-        canvas.drawPath(tick, stroke);
+        canvas.drawPath(tick, detailStroke);
         break;
 
       case KeenChatGlyph.quote:
@@ -954,12 +996,12 @@ class _KeenChatVectorPainter extends CustomPainter {
       case KeenChatGlyph.react:
         canvas.drawCircle(const Offset(11.5, 12.5), 7.5, fill);
         canvas.drawCircle(const Offset(11.5, 12.5), 7.5, stroke);
-        canvas.drawCircle(const Offset(9, 10.8), 0.9, solidFill);
-        canvas.drawCircle(const Offset(14, 10.8), 0.9, solidFill);
+        canvas.drawCircle(const Offset(9, 10.8), 0.95, detailFill);
+        canvas.drawCircle(const Offset(14, 10.8), 0.95, detailFill);
         final arc = Path()
           ..moveTo(8.8, 14.3)
           ..quadraticBezierTo(11.5, 16.6, 14.2, 14.3);
-        canvas.drawPath(arc, stroke);
+        canvas.drawPath(arc, detailStroke);
         canvas.drawLine(const Offset(18, 4), const Offset(18, 8.2), stroke);
         canvas.drawLine(const Offset(15.9, 6.1), const Offset(20.1, 6.1), stroke);
         break;
@@ -1014,8 +1056,10 @@ class _KeenChatVectorPainter extends CustomPainter {
         canvas.drawRRect(bin, stroke);
         canvas.drawLine(const Offset(4.5, 7.8), const Offset(19.5, 7.8), stroke);
         canvas.drawLine(const Offset(9.2, 4.8), const Offset(14.8, 4.8), stroke);
-        canvas.drawLine(const Offset(10.2, 11.5), const Offset(10.2, 16.5), stroke);
-        canvas.drawLine(const Offset(13.8, 11.5), const Offset(13.8, 16.5), stroke);
+        canvas.drawLine(
+            const Offset(10.2, 11.5), const Offset(10.2, 16.5), detailStroke);
+        canvas.drawLine(
+            const Offset(13.8, 11.5), const Offset(13.8, 16.5), detailStroke);
         break;
 
       case KeenChatGlyph.menuTune:
@@ -1035,8 +1079,9 @@ class _KeenChatVectorPainter extends CustomPainter {
             const Rect.fromLTWH(6.5, 3, 11, 18), const Radius.circular(2.8));
         canvas.drawRRect(phone, fill);
         canvas.drawRRect(phone, stroke);
-        canvas.drawLine(const Offset(10.2, 6), const Offset(13.8, 6), stroke);
-        canvas.drawCircle(const Offset(12, 18), 1, solidFill);
+        canvas.drawLine(
+            const Offset(10.2, 6), const Offset(13.8, 6), detailStroke);
+        canvas.drawCircle(const Offset(12, 18), 1.05, detailFill);
         break;
 
       case KeenChatGlyph.crownPro:
@@ -1111,6 +1156,9 @@ class _KeenChatVectorPainter extends CustomPainter {
         break;
     }
 
+    if (isSolidTray) {
+      canvas.restore();
+    }
     canvas.restore();
   }
 

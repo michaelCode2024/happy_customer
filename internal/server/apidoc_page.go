@@ -13,140 +13,174 @@ var openAPIPage = template.Must(template.New("openapi").Parse(`<!doctype html>
 <meta name="color-scheme" content="light">
 <title>{{.Title}}</title>
 <link rel="canonical" href="https://chat.kitspry.com/docs">
-<link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261226c">
-<link rel="icon" type="image/svg+xml" href="/website/logo.svg?v=20261226c">
-<link rel="shortcut icon" href="/favicon.ico?v=20261226c">
+<link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261227a">
+<link rel="icon" type="image/svg+xml" href="/website/logo.svg?v=20261227a">
+<link rel="shortcut icon" href="/favicon.ico?v=20261227a">
 <script src="https://kitspry.com/api/pulse/sdk.js" defer></script>
 <style>
 :root{
-  --bg:#FAF8FF; --panel:#FFFFFF; --ink:#131B2E; --ink2:#2E364D; --muted:#4A5568;
-  --line:#E2E7FF; --line2:#D4DCFA; --brand:#635BFF; --brand-soft:#EEF0FF;
-  --code-bg:#0f172a; --code-bar:#1e293b;
+  --bg:#FAF8FF; --sidebar-bg:#F7F8FC; --panel:#FFFFFF; --ink:#131B2E; --ink2:#2E364D; --muted:#64748B;
+  --line:#E2E7FF; --line2:#D4DCFA; --brand:#635BFF; --brand-deep:#5347EE; --brand-soft:#EEF0FF;
+  --brand-grad:linear-gradient(135deg,#635BFF 0%,#5347EE 50%,#7928CA 100%);
+  --code-bg:#0F172A; --code-bar:#1E293B;
+  --font-sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei UI','Microsoft YaHei','Segoe UI','Hiragino Sans','Yu Gothic UI','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --font-mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono',monospace;
   --shadow:0 1px 2px rgba(19,27,46,.04),0 12px 32px -12px rgba(99,91,255,.10);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);
-  font:15px/1.75 -apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  -webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.75 var(--font-sans);-webkit-font-smoothing:antialiased}
 a{color:var(--brand);text-decoration:none}
 a:hover{text-decoration:underline}
-::selection{background:#dbe6ff}
+::selection{background:#E0E7FF}
 
-/* ---------- top bar ---------- */
-header.top{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.88);
-  backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
-.bar{max-width:1400px;margin:0 auto;padding:0 24px;height:62px;display:flex;align-items:center;gap:18px}
-.brand{display:flex;align-items:center;gap:11px;color:inherit;min-width:0}
+/* ---------- 52px 100% 全宽磨砂吸顶顶栏（方案 A 定稿） ---------- */
+header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,255,.88);
+  backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line)}
+.bar{width:100%;max-width:none;margin:0;padding:0 20px;height:52px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;color:inherit;min-width:0}
 .brand:hover{text-decoration:none}
-.mark{width:32px;height:32px;flex:none;display:block;border-radius:50%;object-fit:cover}
-.brand-name{font-size:16px;font-weight:700;letter-spacing:.4px;white-space:nowrap}
+.mark{width:30px;height:30px;flex:none;display:block;border-radius:50%;object-fit:cover;filter:drop-shadow(0 4px 10px rgba(99,91,255,.2))}
+.brand-name{font-size:15.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
+.brand-sub{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
 .doc-pick{position:relative;display:flex;align-items:center}
-.doc-pick select{appearance:none;-webkit-appearance:none;height:32px;padding:0 30px 0 11px;
-  border:1px solid var(--line2);border-radius:8px;background:#fbfcfe;color:var(--ink);
-  font:600 13.5px/1 inherit;cursor:pointer;outline:none;max-width:220px}
-.doc-pick select:hover{border-color:#b9c6da;background:#fff}
-.doc-pick select:focus{border-color:#a9c0ff;box-shadow:0 0 0 3px #eaf0ff}
-.pick-arrow{position:absolute;right:9px;width:12px;height:12px;stroke:#667085;fill:none;
+.doc-pick select{appearance:none;-webkit-appearance:none;height:32px;padding:0 28px 0 11px;
+  border:1px solid var(--line);border-radius:9px;background:#FFFFFF;color:var(--ink);
+  font:600 13px/1 var(--font-sans);cursor:pointer;outline:none;max-width:210px}
+.doc-pick select:hover{border-color:#A5B4FC;background:#FAF8FF}
+.doc-pick select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(99,91,255,.14)}
+.pick-arrow{position:absolute;right:9px;width:12px;height:12px;stroke:#64748B;fill:none;
   stroke-width:2;pointer-events:none}
-.top-meta{display:flex;align-items:center;gap:8px;margin-left:4px}
-.pill{display:inline-block;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.06em;
-  padding:5px 8px;border-radius:6px;background:var(--brand-soft);color:var(--brand);border:1px solid #d8e3ff}
+.top-meta{display:flex;align-items:center;gap:8px}
+.pill{display:inline-block;font:700 11px/1 var(--font-mono);letter-spacing:.04em;
+  padding:4px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand-deep);border:1px solid #D8E0FF}
 .upd{font-size:12px;color:var(--muted);white-space:nowrap}
-.top-links{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13.5px}
-.top-links a{padding:6px 10px;border-radius:7px;color:var(--ink2)}
-.top-links a:hover{background:#f1f4fa;text-decoration:none;color:var(--ink)}
-.top-links a.ghost{border:1px solid var(--line2);color:var(--ink2)}
-.top-links a.ghost:hover{border-color:#b9c6da;background:#fff}
+.top-links{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
+.top-links a.top-anchor{padding:6px 10px;border-radius:8px;color:var(--ink2);font-weight:600}
+.top-links a.top-anchor:hover{background:var(--brand-soft);text-decoration:none;color:var(--brand-deep)}
+.lang-pick{appearance:none;-webkit-appearance:none;height:32px;padding:0 26px 0 10px;border:1px solid var(--line);
+  border-radius:999px;background:#FFFFFF;color:var(--ink);font:600 12.5px/1 var(--font-sans);cursor:pointer;outline:none}
+.lang-pick:hover{border-color:#A5B4FC;background:#FAF8FF}
+.lang-wrap{position:relative;display:inline-flex;align-items:center}
+.top-cta{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;
+  background:var(--brand-grad);color:#FFFFFF !important;font-size:12.5px;font-weight:700;white-space:nowrap;
+  box-shadow:0 6px 16px -6px rgba(99,91,255,.45)}
+.top-cta:hover{text-decoration:none !important;opacity:.95}
 
-/* ---------- layout ---------- */
-.wrap{max-width:1400px;margin:0 auto;padding:22px 24px 80px;
-  display:grid;grid-template-columns:296px minmax(0,1fr);gap:26px;align-items:start}
+/* ---------- 100% 视口全屏三栏工作台布局（左搜索分类目录 + 中流式正文与代码 + 右本页目录） ---------- */
+.wrap{width:100%;max-width:none;margin:0;padding:0;min-height:calc(100dvh - 52px);
+  display:grid;grid-template-columns:264px minmax(0,1fr) 232px;gap:0;align-items:stretch}
 
-/* ---------- sidebar ---------- */
-.side{position:sticky;top:84px;display:flex;flex-direction:column;max-height:calc(100vh - 108px);
-  background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
-.search{position:relative;padding:12px 12px 10px;border-bottom:1px solid var(--line);flex:none}
-.search svg{position:absolute;left:22px;top:22px;width:15px;height:15px;stroke:#98a2b3;fill:none;stroke-width:2}
-#doc-search{width:100%;height:36px;padding:0 30px 0 32px;border:1px solid var(--line2);border-radius:9px;
-  background:#fbfcfe;font:inherit;font-size:13.5px;color:var(--ink);outline:none}
-#doc-search:focus{border-color:#a9c0ff;background:#fff;box-shadow:0 0 0 3px #eaf0ff}
+/* ---------- 左栏（264px 浅灰磨砂分组导航 + 彩色立体圆角托盘图标） ---------- */
+.side{position:sticky;top:52px;display:flex;flex-direction:column;height:calc(100dvh - 52px);
+  background:var(--sidebar-bg);border-right:1px solid var(--line)}
+.search{position:relative;padding:14px 12px 12px;border-bottom:1px solid var(--line);flex:none}
+.search svg{position:absolute;left:22px;top:24px;width:14px;height:14px;stroke:#94A3B8;fill:none;stroke-width:2.2}
+#doc-search{width:100%;height:34px;padding:0 28px 0 31px;border:1px solid var(--line);border-radius:9px;
+  background:#FFFFFF;font:inherit;font-size:12.8px;color:var(--ink);outline:none}
+#doc-search:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(99,91,255,.12)}
 #doc-search::-webkit-search-cancel-button{display:none}
-.kbd{position:absolute;right:22px;top:23px;font:600 10px/1 ui-monospace,monospace;color:#98a2b3;
-  border:1px solid var(--line2);border-radius:4px;padding:3px 5px;background:#fff;pointer-events:none}
+.kbd{position:absolute;right:20px;top:23px;font:600 10px/1 var(--font-mono);color:#94A3B8;
+  border:1px solid var(--line);border-radius:5px;padding:2px 5px;background:#FAF8FF;pointer-events:none}
 #doc-search:focus ~ .kbd{opacity:0}
-.results{position:absolute;left:12px;top:60px;z-index:30;width:404px;max-width:calc(100vw - 44px);
-  background:#fff;border:1px solid var(--line2);
-  border-radius:11px;box-shadow:0 12px 32px -8px rgba(16,24,40,.22);max-height:min(58vh,460px);overflow:auto;padding:5px}
+.results{position:absolute;left:12px;top:56px;z-index:30;width:390px;max-width:calc(100vw - 32px);
+  background:#FFFFFF;border:1px solid var(--line2);
+  border-radius:12px;box-shadow:0 16px 38px -10px rgba(19,27,46,.22);max-height:min(58vh,460px);overflow:auto;padding:6px}
 .hit{display:block;padding:8px 10px;border-radius:8px;color:inherit}
-.hit:hover,.hit.is-cursor{background:#f4f7ff;text-decoration:none}
+.hit:hover,.hit.is-cursor{background:var(--brand-soft);text-decoration:none}
 .hit-top{display:flex;align-items:center;gap:7px;margin-bottom:2px}
-.hit-sec{font-size:11.5px;color:var(--brand);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hit-kind{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 4px;flex:none}
+.hit-sec{font-size:11.5px;color:var(--brand-deep);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hit-kind{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 5px;flex:none}
 .hit-text{display:block;font-size:12.5px;line-height:1.55;color:var(--ink2);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.hit-text mark{background:#fff2c2;color:inherit;border-radius:2px;padding:0 1px}
+.hit-text mark{background:#FEF08A;color:inherit;border-radius:2px;padding:0 1px}
 .no-hit{padding:14px 12px;color:var(--muted);font-size:13px;text-align:center}
-.toc{overflow:auto;padding:10px 8px 12px;min-height:0;overscroll-behavior:contain}
-.nav-group{margin-bottom:1px}
-.nav-row{display:flex;align-items:center;border-radius:7px}
-.nav-row:hover{background:#f6f8fc}
-.nav-row a.lv2{flex:1;min-width:0;display:block;padding:5px 6px 5px 9px;font-size:13.5px;font-weight:600;
-  color:#25324a;border-radius:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nav-row a.lv2:hover{text-decoration:none;color:var(--brand)}
+.toc{overflow-y:auto;padding:12px 10px 28px;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.35) transparent}
+.toc::-webkit-scrollbar{width:4px}
+.toc::-webkit-scrollbar-thumb{background:rgba(148,163,184,.35);border-radius:99px}
+.nav-group{margin-bottom:6px}
+.nav-row{display:flex;align-items:center;border-radius:9px}
+.nav-row:hover{background:rgba(226,231,255,.45)}
+.nav-row a.lv2{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px;font-size:13px;font-weight:700;
+  color:#1E293B;border-radius:9px;overflow:hidden}
+.nav-row a.lv2:hover{text-decoration:none;color:var(--brand-deep)}
+.lv2-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-tray{width:20px;height:20px;border-radius:6px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.55),0 4px 9px -4px rgba(19,27,46,.28)}
+.tray-indigo{background:linear-gradient(135deg,#7C74FF 0%,#5347EE 100%)}
+.tray-violet{background:linear-gradient(135deg,#A855F7 0%,#7928CA 100%)}
+.tray-sky{background:linear-gradient(135deg,#38BDF8 0%,#0284C7 100%)}
+.tray-emerald{background:linear-gradient(135deg,#34D399 0%,#059669 100%)}
+.tray-amber{background:linear-gradient(135deg,#FBBF24 0%,#D97706 100%)}
+.tray-rose{background:linear-gradient(135deg,#FB7185 0%,#E11D48 100%)}
 .nav-fold{flex:none;width:22px;height:24px;margin-right:2px;display:grid;place-items:center;border:0;
-  background:transparent;cursor:pointer;border-radius:5px;color:#98a2b3;padding:0}
-.nav-fold:hover{background:#e9eefa;color:#475467}
+  background:transparent;cursor:pointer;border-radius:6px;color:#94A3B8;padding:0}
+.nav-fold:hover{background:rgba(226,231,255,.6);color:#475569}
 .nav-fold svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;transition:transform .16s}
 .nav-group.is-collapsed .nav-fold svg{transform:rotate(-90deg)}
-.nav-sub{display:block;padding:0 0 4px}
+.nav-sub{display:flex;flex-direction:column;gap:1px;padding:2px 0 4px 10px}
 .nav-group.is-collapsed .nav-sub{display:none}
-.nav-sub a.lv3{display:block;padding:4px 8px 4px 24px;font-size:12.8px;color:#5b6b85;border-radius:6px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:2px solid transparent}
-.nav-sub a.lv3:hover{background:#f6f8fc;color:var(--brand);text-decoration:none}
-.nav-sub a.lv3.is-active{color:var(--brand);background:var(--brand-soft);border-left-color:var(--brand);font-weight:600}
-a.lv2.is-active{color:var(--brand);background:var(--brand-soft)}
-.side-foot{flex:none;border-top:1px solid var(--line);padding:9px 14px;font-size:12.5px}
-.side-foot a{color:var(--muted)}
-.side-foot a:hover{color:var(--brand)}
+.nav-sub a.lv3{position:relative;display:block;padding:5px 10px 5px 18px;font-size:12.6px;color:#475569;border-radius:8px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-sub a.lv3:hover{background:rgba(226,231,255,.45);color:var(--brand-deep);text-decoration:none}
+.nav-sub a.lv3.is-active{color:var(--brand-deep);background:var(--brand-soft);font-weight:700}
+.nav-sub a.lv3.is-active::before{content:'';position:absolute;left:4px;top:6px;bottom:6px;width:3px;border-radius:99px;background:var(--brand)}
+a.lv2.is-active{color:var(--brand-deep);background:var(--brand-soft)}
 
-/* ---------- article ---------- */
-article{background:var(--panel);border:1px solid var(--line);border-radius:16px;
-  padding:8px 44px 52px;min-width:0;box-shadow:var(--shadow)}
-article > :first-child{margin-top:30px}
-.doc-meta{color:var(--muted);font-size:13px;margin:0 0 18px;padding-bottom:14px;
-  border-bottom:1px solid var(--line);line-height:1.9}
-.doc-meta strong{color:#475467;font-weight:600}
-h1{font-size:29px;line-height:1.34;letter-spacing:-.2px;margin:26px 0 14px;font-weight:700}
-h2{font-size:20.5px;margin:46px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line);
-  scroll-margin-top:80px;position:relative;font-weight:650}
-h3{font-size:16px;margin:30px 0 10px;color:#16233a;scroll-margin-top:80px;position:relative;font-weight:650}
-h4{font-size:14.5px;margin:22px 0 8px;color:#2a3550}
-.hlink{margin-left:8px;color:#c3cddd;font-weight:400;opacity:0;transition:opacity .12s;font-size:.9em}
+/* ---------- 中栏（流式全宽自适应正文、参数表与多语言代码块） ---------- */
+.doc-center{background:var(--panel);min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+article{padding:26px 48px 52px;min-width:0;width:100%}
+.doc-breadcrumb{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px}
+.doc-breadcrumb-cur{color:var(--brand-deep);font-weight:700}
+.doc-ref-pill{display:inline-flex;align-items:center;padding:1.5px 8px;border-radius:6px;background:var(--brand-soft);
+  border:1px solid #D8E0FF;color:var(--brand-deep);font-size:12.5px;font-weight:600;text-decoration:none}
+.doc-ref-pill:hover{background:#E0E7FF;text-decoration:none}
+.doc-meta{color:var(--muted);font-size:13px;margin:0 0 20px;padding-bottom:14px;
+  border-bottom:1px solid var(--line);line-height:1.85}
+.doc-meta strong{color:#334155;font-weight:700}
+h1{font-size:28px;line-height:1.3;letter-spacing:-.02em;margin:6px 0 12px;font-weight:800;color:var(--ink)}
+h2{font-size:20px;margin:42px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line);
+  scroll-margin-top:70px;position:relative;font-weight:700;color:var(--ink)}
+h3{font-size:16px;margin:28px 0 10px;color:#131B2E;scroll-margin-top:70px;position:relative;font-weight:700}
+h4{font-size:14.5px;margin:20px 0 8px;color:#1E293B}
+.hlink{margin-left:8px;color:#CBD5E1;font-weight:400;opacity:0;transition:opacity .12s;font-size:.9em}
 h2:hover .hlink,h3:hover .hlink,.hlink:focus{opacity:1}
 .hlink:hover{color:var(--brand);text-decoration:none}
-p{margin:11px 0;color:#232f45}
-p.label{margin:20px 0 8px;font-size:14px;color:#16233a}
+p{margin:11px 0;color:#232F45}
+p.label{margin:20px 0 8px;font-size:13.5px;color:#131B2E}
 ul,ol{margin:10px 0 14px;padding-left:22px}
-li{margin:5px 0;color:#232f45}
-li::marker{color:#98a2b3}
-code{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:.875em;
-  background:#f0f4fb;padding:1.5px 5px;border-radius:5px;color:#1c2b45;border:1px solid #e6ecf6}
-a code{color:var(--brand)}
-.note{background:#f5f8fe;border:1px solid #dbe5f9;border-left:3px solid var(--brand);border-radius:10px;
-  padding:11px 15px;margin:16px 0 20px;color:#22314c;font-size:14px}
-.note code{background:#e7eefc;border-color:#d6e2f8}
+li{margin:5px 0;color:#232F45}
+li::marker{color:#94A3B8}
+code{font-family:var(--font-mono);font-size:.875em;
+  background:#F2F3FF;padding:1.5px 6px;border-radius:5px;color:#2E2787;border:1px solid #E2E7FF}
+a code{color:var(--brand-deep)}
+.note{background:#F5F4FF;border:1px solid #DCE0FF;border-left:3px solid var(--brand);border-radius:11px;
+  padding:12px 16px;margin:16px 0 20px;color:#1E293B;font-size:13.8px}
+.note code{background:#E8EBFF;border-color:#D0D7FF}
 .note a{text-decoration:underline}
 
-/* ---------- tables ---------- */
-.table-wrap{overflow-x:auto;margin:14px 0 22px;border:1px solid var(--line2);border-radius:10px;background:#fff}
+/* ---------- 右栏（232px 吸顶本页目录 TOC，实时滚动高亮） ---------- */
+.onpage-toc{position:sticky;top:52px;height:calc(100dvh - 52px);overflow-y:auto;background:var(--bg);
+  border-left:1px solid var(--line);padding:22px 18px 36px;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.3) transparent}
+.onpage-toc::-webkit-scrollbar{width:4px}
+.onpage-toc::-webkit-scrollbar-thumb{background:rgba(148,163,184,.3);border-radius:99px}
+.rtoc-title{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--muted);margin-bottom:10px;text-transform:uppercase}
+.rtoc-list{display:flex;flex-direction:column;border-left:1px solid var(--line)}
+.rtoc-link{display:block;padding:4px 8px 4px 13px;margin-left:-1px;border-left:2px solid transparent;
+  font-size:12.5px;line-height:1.45;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .14s,border-color .14s}
+.rtoc-link.rtoc-lv3{padding-left:23px;font-size:12px;color:#64748B}
+.rtoc-link:hover{color:var(--brand-deep);text-decoration:none}
+.rtoc-link.is-active{color:var(--brand-deep);font-weight:700;border-left-color:var(--brand)}
+
+/* ---------- Luminous 参数字典表 ---------- */
+.table-wrap{overflow-x:auto;margin:14px 0 22px;border:1px solid var(--line);border-radius:12px;background:#FFFFFF}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
-th{background:#f7f9fd;color:#1a2434;font-weight:600;text-align:left;padding:10px 14px;
-  border-bottom:1px solid var(--line2);white-space:nowrap;vertical-align:middle}
-td{padding:10px 14px;border-bottom:1px solid #eff3f9;vertical-align:middle;color:#2b3648;line-height:1.65}
+th{background:#F2F3FF;color:#131B2E;font-weight:700;text-align:left;padding:10px 14px;
+  border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+td{padding:10px 14px;border-bottom:1px solid #EEF1FA;vertical-align:middle;color:#2B3648;line-height:1.65}
 .nb{white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}
-tbody tr:hover{background:#fbfcff}
+tbody tr:hover{background:#FAF9FF}
 td code,th code{white-space:nowrap}
 
 /* ---------- code ---------- */
@@ -236,30 +270,34 @@ pre code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12
 pre.try-body{margin:0;background:#0c1725;border:1px solid #22324a;border-radius:7px;max-height:340px}
 
 /* ---------- footer + to top ---------- */
-footer{max-width:1400px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:12.5px;
-  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-footer a{color:var(--muted)}
-#to-top{position:fixed;right:22px;bottom:22px;width:38px;height:38px;border-radius:10px;border:1px solid var(--line2);
+footer{padding:20px 48px 34px;border-top:1px solid var(--line);background:#FAF8FF;color:var(--muted);font-size:12.5px;
+  display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+footer a{color:var(--brand-deep)}
+#to-top{position:fixed;right:22px;bottom:22px;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
   background:#fff;color:#475467;display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;
   transition:opacity .18s,transform .18s;box-shadow:var(--shadow);z-index:35}
 #to-top.show{opacity:1;pointer-events:auto}
-#to-top:hover{color:var(--brand);border-color:#b9c6da}
+#to-top:hover{color:var(--brand);border-color:#A5B4FC}
 #to-top svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
 
 /* ---------- responsive ---------- */
-@media (max-width:1080px){
-  .wrap{grid-template-columns:1fr;padding:16px 16px 64px}
-  .side{position:static;max-height:none}
-  .toc{max-height:264px}
-  article{padding:6px 26px 40px}
+@media (max-width:1240px){
+  .wrap{grid-template-columns:252px minmax(0,1fr)}
+  .onpage-toc{display:none}
+}
+@media (max-width:980px){
+  .wrap{grid-template-columns:1fr}
+  .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .toc{max-height:260px}
+  article{padding:20px 22px 40px}
+  footer{padding:18px 22px 30px}
 }
 @media (max-width:820px){
-  .bar{padding:0 14px;gap:10px}
-  .top-meta,.top-links a:not(.ghost){display:none}
-  article{padding:4px 18px 32px}
-  h1{font-size:24px}
-  h2{font-size:18.5px}
-  /* Five sample tabs plus two buttons have to share a phone-width bar. */
+  .bar{padding:0 14px;gap:8px}
+  .brand-sub,.top-meta,.top-links a.top-anchor{display:none}
+  article{padding:16px 16px 32px}
+  h1{font-size:23px}
+  h2{font-size:18px}
   .code-bar{padding:6px 8px 6px 6px;gap:6px}
   .code-tab{padding:6px 7px;font-size:11px}
   .code-btn{padding:5px 7px;font-size:11.5px}
@@ -267,7 +305,7 @@ footer a{color:var(--muted)}
   .table-wrap{border:0;background:transparent;overflow:visible}
   .table-wrap table,.table-wrap thead,.table-wrap tbody,.table-wrap tr,.table-wrap td{display:block;width:100%}
   .table-wrap thead{display:none}
-  .table-wrap tr{border:1px solid var(--line2);border-radius:10px;margin-bottom:10px;background:#fff;overflow:hidden}
+  .table-wrap tr{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#fff;overflow:hidden}
   .table-wrap td{border:0;padding:7px 12px;display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:baseline}
   .table-wrap td+td{border-top:1px solid #f1f5fa}
   .table-wrap td::before{content:attr(data-label);color:var(--muted);font-size:11.5px;font-weight:600;
@@ -275,7 +313,7 @@ footer a{color:var(--muted)}
   .table-wrap td code{white-space:normal;overflow-wrap:anywhere}
 }
 @media print{
-  header.top,.side,#to-top,footer{display:none}
+  header.top,.side,.onpage-toc,#to-top,footer{display:none}
   .wrap{display:block;padding:0}
   article{border:0;box-shadow:none;padding:0}
   .code{break-inside:avoid}
@@ -285,9 +323,10 @@ footer a{color:var(--muted)}
 </head>
 <body>
 <header class="top"><div class="bar">
-  <a class="brand" href="/docs">
-    <img class="mark" src="/website/logo.png?v=20261226c" width="32" height="32" alt="">
+  <a class="brand" href="/">
+    <img class="mark" src="/website/logo.png?v=20261227a" width="30" height="30" alt="KeenChat">
     <span class="brand-name">KeenChat</span>
+    <span class="brand-sub" data-doc-i18n="brandSub">· 开发者文档</span>
   </a>
   <div class="doc-pick">
     <select id="doc-switch" aria-label="切换文档">
@@ -295,12 +334,22 @@ footer a{color:var(--muted)}
     </select>
     <svg class="pick-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
   </div>
-  {{if .Version}}<div class="top-meta"><span class="pill">{{.Version}}</span>{{if .Updated}}<span class="upd">更新 {{.Updated}}</span>{{end}}</div>{{end}}
+  {{if .Version}}<div class="top-meta"><span class="pill">{{.Version}}</span>{{if .Updated}}<span class="upd"><span data-doc-i18n="updatedPrefix">更新</span> {{.Updated}}</span>{{end}}</div>{{end}}
   <div class="top-links">
-    {{if .HasIndex}}<a href="#s-接口目录">接口目录</a>{{end}}
-    {{if .HasCodes}}<a href="#s-错误码">错误码</a>{{end}}
-    <a href="{{.Markdown}}">Markdown</a>
-    <a class="ghost" href="{{.Spec}}" title="OpenAPI 3.1 规范，可导入 Postman / Apifox">OpenAPI</a>
+    {{if .HasIndex}}<a class="top-anchor" href="#s-接口目录" data-doc-i18n="apiCatalog">接口目录</a>{{end}}
+    {{if .HasCodes}}<a class="top-anchor" href="#s-错误码" data-doc-i18n="errorCodes">错误码</a>{{end}}
+    <div class="lang-wrap">
+      <select id="docs-lang-select" class="lang-pick" aria-label="Language">
+        <option value="zh">🇨🇳 简体中文</option>
+        <option value="en">🇺🇸 English · 英语</option>
+        <option value="es">🇪🇸 Español · 西语</option>
+        <option value="ja">🇯🇵 日本語 · 日语</option>
+        <option value="ko">🇰🇷 한국어 · 韩语</option>
+        <option value="pt">🇧🇷 Português · 葡语</option>
+      </select>
+      <svg class="pick-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+    </div>
+    <a class="top-cta" href="/console/?surface=agent" data-doc-i18n="openConsole">进入工作台</a>
   </div>
 </div></header>
 
@@ -313,16 +362,29 @@ footer a{color:var(--muted)}
       <div id="search-results" class="results" hidden></div>
     </div>
     <nav class="toc" id="toc" aria-label="目录">{{.Nav}}</nav>
-    <div class="side-foot"><a href="{{.Markdown}}">下载 Markdown 原文</a> · <a href="{{.Spec}}">OpenAPI JSON</a></div>
   </aside>
-  <article>{{.Body}}</article>
-</div>
 
-<footer>
-  <span>KeenChat · 开放接口文档{{if .Version}} {{.Version}}{{end}}{{if .Updated}} · 更新于 {{.Updated}}{{end}}</span>
-  <span>本页随服务端二进制发布 · <a href="{{.Markdown}}">Markdown</a> · <a href="{{.Spec}}">OpenAPI 3.1</a></span>
-  <span style="flex-basis:100%;font-size:11.5px;color:#64748B;">隐私与统计说明：本公开文档页仅采集匿名访问指标与前端错误诊断以保障服务稳定性，绝不在控制台、登录或收银页启用录屏；详情见 <a href="https://kitspry.com/zh/privacy-policy/" target="_blank" rel="noopener">隐私政策</a>。</span>
-</footer>
+  <main class="doc-center">
+    <article>
+      <div class="doc-breadcrumb">
+        <span data-doc-i18n="breadcrumbRoot">开发者文档</span>
+        <span aria-hidden="true">›</span>
+        <span class="doc-breadcrumb-cur">{{.CurLabel}}</span>
+      </div>
+      {{.Body}}
+    </article>
+    <footer>
+      <span>KeenChat · <span data-doc-i18n="footerTitle">开发者接口中心</span>{{if .Version}} {{.Version}}{{end}}{{if .Updated}} · {{.Updated}}{{end}}</span>
+      <span><a href="/">KeenChat 商业首页</a> · <a href="/console/?surface=agent" data-doc-i18n="openConsole">进入工作台</a></span>
+      <span style="flex-basis:100%;font-size:11.5px;color:#64748B;" data-doc-i18n="privacyNotice">隐私与统计说明：本公开文档页仅采集匿名访问指标与前端错误诊断以保障服务稳定性，绝不在控制台、登录或收银页启用录屏。</span>
+    </footer>
+  </main>
+
+  <aside class="onpage-toc" aria-label="本页目录">
+    <div class="rtoc-title" data-doc-i18n="onThisPage">本页目录</div>
+    <nav class="rtoc-list" id="right-toc">{{.RightTOC}}</nav>
+  </aside>
+</div>
 
 <button id="to-top" type="button" aria-label="回到顶部"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 
@@ -350,8 +412,10 @@ footer a{color:var(--muted)}
     });
   }
 
-  /* ----- reading position: highlight the section the reader is in ----- */
+  /* ----- reading position: highlight the section the reader is in (both left nav & right TOC) ----- */
+  var rtoc = doc.getElementById('right-toc');
   var navLinks = nav ? Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]')) : [];
+  var rtocLinks = rtoc ? Array.prototype.slice.call(rtoc.querySelectorAll('a[href^="#"]')) : [];
   var linkById = {};
   navLinks.forEach(function (a) { linkById[a.getAttribute('href').slice(1)] = a; });
   var heads = article ? Array.prototype.slice.call(article.querySelectorAll('h2[id],h3[id]')) : [];
@@ -363,16 +427,53 @@ footer a{color:var(--muted)}
     navLinks.forEach(function (a) {
       a.classList.toggle('is-active', a.getAttribute('href') === '#' + id);
     });
+    rtocLinks.forEach(function (a) {
+      a.classList.toggle('is-active', a.getAttribute('href') === '#' + id);
+    });
     var link = linkById[id];
     if (!link) return;
-    // On narrow screens the sidebar is a static block, so following the
-    // reading position would scroll it under the reader's finger.
-    if (window.innerWidth < 1081) return;
+    if (window.innerWidth < 981) return;
     var nr = nav.getBoundingClientRect(), ar = link.getBoundingClientRect();
     if (ar.top < nr.top + 4 || ar.bottom > nr.bottom - 4) {
       nav.scrollTop += (ar.top - nr.top) - nav.clientHeight / 2 + ar.height / 2;
     }
   }
+
+  /* ----- 6 语种文档顶栏与目录界面同步 ----- */
+  var DOC_I18N = {
+    zh: { brandSub: '· 开发者文档', updatedPrefix: '更新', apiCatalog: '接口目录', errorCodes: '错误码', openConsole: '进入工作台', breadcrumbRoot: '开发者文档', onThisPage: '本页目录', footerTitle: '开发者接口中心', searchPh: '搜索接口、字段、错误码', privacyNotice: '隐私与统计说明：本公开文档页仅采集匿名访问指标与前端错误诊断以保障服务稳定性，绝不在控制台、登录或收银页启用录屏。' },
+    en: { brandSub: '· Developer Docs', updatedPrefix: 'Updated', apiCatalog: 'Endpoints', errorCodes: 'Error Codes', openConsole: 'Open Workbench', breadcrumbRoot: 'Developer Docs', onThisPage: 'On This Page', footerTitle: 'Developer API Center', searchPh: 'Search endpoints, fields, error codes...', privacyNotice: 'Privacy & Analytics: This public documentation collects anonymized traffic metrics and error diagnostics only; session replay is never enabled on consoles or checkouts.' },
+    es: { brandSub: '· Documentación API', updatedPrefix: 'Actualizado', apiCatalog: 'Endpoints', errorCodes: 'Códigos de Error', openConsole: 'Abrir Consola', breadcrumbRoot: 'Documentación', onThisPage: 'En Esta Página', footerTitle: 'Centro de API', searchPh: 'Buscar endpoints, campos o errores...', privacyNotice: 'Privacidad y analítica: Esta documentación pública solo recopila métricas anónimas de diagnóstico para estabilidad del servicio.' },
+    ja: { brandSub: '· 開発者ドキュメント', updatedPrefix: '更新', apiCatalog: 'エンドポイント一覧', errorCodes: 'エラーコード', openConsole: 'ワークベンチへ', breadcrumbRoot: '開発者ドキュメント', onThisPage: 'このページの目次', footerTitle: '開発者 API センター', searchPh: 'API・フィールド・エラーコードを検索...', privacyNotice: 'プライバシーと計測：本公開ドキュメントは安定運用のための匿名アクセス計測のみを行います。' },
+    ko: { brandSub: '· 개발자 문서', updatedPrefix: '업데이트', apiCatalog: 'API 목록', errorCodes: '오류 코드', openConsole: '워크벤치 열기', breadcrumbRoot: '개발자 문서', onThisPage: '페이지 목차', footerTitle: '개발자 API 센터', searchPh: 'API, 필드, 오류 코드 검색...', privacyNotice: '개인정보 및 통계: 본 공개 문서는 서비스 안정성을 위한 익명 진단 지표만 수집합니다.' },
+    pt: { brandSub: '· Documentação API', updatedPrefix: 'Atualizado', apiCatalog: 'Endpoints', errorCodes: 'Códigos de Erro', openConsole: 'Abrir Bancada', breadcrumbRoot: 'Documentação', onThisPage: 'Nesta Página', footerTitle: 'Central de API', searchPh: 'Pesquisar endpoints, campos ou erros...', privacyNotice: 'Privacidade e análise: Esta documentação pública coleta apenas métricas anônimas para estabilidade do serviço.' }
+  };
+  var langSelect = doc.getElementById('docs-lang-select');
+  function applyDocChromeLang(lang) {
+    var dict = DOC_I18N[lang] || DOC_I18N.zh;
+    var nodes = doc.querySelectorAll('[data-doc-i18n]');
+    for (var k = 0; k < nodes.length; k++) {
+      var key = nodes[k].getAttribute('data-doc-i18n');
+      if (dict[key]) nodes[k].textContent = dict[key];
+    }
+    if (input && dict.searchPh) input.placeholder = dict.searchPh;
+    if (langSelect) langSelect.value = DOC_I18N[lang] ? lang : 'zh';
+  }
+  (function initDocLang() {
+    var qp = '';
+    try { qp = (new URLSearchParams(location.search).get('lang') || '').toLowerCase().split('-')[0]; } catch (e) {}
+    var saved = '';
+    try { saved = (localStorage.getItem('tongyu.site.lang') || '').toLowerCase().split('-')[0]; } catch (e) {}
+    var initLang = DOC_I18N[qp] ? qp : (DOC_I18N[saved] ? saved : 'zh');
+    applyDocChromeLang(initLang);
+    if (langSelect) {
+      langSelect.addEventListener('change', function () {
+        var next = langSelect.value || 'zh';
+        try { localStorage.setItem('tongyu.site.lang', next); } catch (e) {}
+        applyDocChromeLang(next);
+      });
+    }
+  })();
 
   function spy() {
     ticking = false;

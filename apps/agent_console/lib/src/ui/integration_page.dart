@@ -1002,14 +1002,18 @@ class _IntegrationPageState extends State<IntegrationPage> {
                           ],
                         ),
                       )
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(24, 18, 24, 40),
-                        child: switch (_tab) {
-                          0 => _embedAndPreviewTab(theme),
-                          1 => _appearanceTab(theme),
-                          2 => _telegramTab(theme),
-                          _ => _developerTab(theme),
-                        },
+                    : Scrollbar(
+                        thumbVisibility: true,
+                        child: SingleChildScrollView(
+                          key: const PageStorageKey<String>('integration_scroll'),
+                          padding: const EdgeInsets.fromLTRB(24, 18, 24, 40),
+                          child: switch (_tab) {
+                            0 => _embedAndPreviewTab(theme),
+                            1 => _appearanceTab(theme),
+                            2 => _telegramTab(theme),
+                            _ => _developerTab(theme),
+                          },
+                        ),
                       ),
           ),
         ],
@@ -1017,12 +1021,13 @@ class _IntegrationPageState extends State<IntegrationPage> {
     );
   }
 
-  /// 顶部浅紫虹彩概览头：合并 KeenChat 彩色微立体图标、入口胶囊、四段式彩色页签与紫靛渐变保存操作。
+  /// 顶部浅紫虹彩概览头：固定单行与稳定右侧槽位，避免切换页签时保存按钮显隐导致整排控件和页面高度跳动。
   Widget _heroHeader(ThemeData theme) {
     final scheme = theme.colorScheme;
     final showSave = (_tab == 0 || _tab == 1) && _canChannels;
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 14),
+      constraints: const BoxConstraints(minHeight: 70),
+      padding: const EdgeInsets.fromLTRB(24, 13, 24, 13),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -1035,7 +1040,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
       ),
       child: Wrap(
         spacing: 14,
-        runSpacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: WrapCrossAlignment.center,
         alignment: WrapAlignment.spaceBetween,
         children: [
@@ -1048,12 +1053,12 @@ class _IntegrationPageState extends State<IntegrationPage> {
                 icon: Icons.code_rounded,
                 glyph: KeenChatGlyph.integrations,
                 palette: KeenChatIconPalettes.integration,
-                size: 40,
+                size: 36,
               ),
               Text(
                 AppLocale.tr('渠道与接入', 'Channels & Integrations'),
                 style: RelayTheme.uiText(
-                  fontSize: 18,
+                  fontSize: 17,
                   fontWeight: FontWeight.w800,
                   color: scheme.onSurface,
                 ),
@@ -1075,20 +1080,29 @@ class _IntegrationPageState extends State<IntegrationPage> {
                 trailingIcon: Icons.open_in_new_rounded,
                 onPressed: () => _openDocs(),
               ),
-              if (showSave)
-                LuminousGradientButton(
-                  label: _channelSaving
-                      ? AppLocale.tr('保存中…', 'Saving...')
-                      : _channelDirty
-                          ? AppLocale.tr('保存修改', 'Save Changes')
-                          : AppLocale.tr('已保存', 'Saved'),
-                  icon: _channelDirty
-                      ? Icons.save_outlined
-                      : Icons.check_rounded,
-                  loading: _channelSaving,
-                  onPressed: _channelSaving || !_channelDirty
-                      ? null
-                      : _saveChannelConfig,
+              if (_canChannels)
+                SizedBox(
+                  width: 108,
+                  child: Visibility(
+                    visible: showSave,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: LuminousGradientButton(
+                      label: _channelSaving
+                          ? AppLocale.tr('保存中…', 'Saving...')
+                          : _channelDirty
+                              ? AppLocale.tr('保存修改', 'Save')
+                              : AppLocale.tr('已保存', 'Saved'),
+                      icon: _channelDirty
+                          ? Icons.save_outlined
+                          : Icons.check_rounded,
+                      loading: _channelSaving,
+                      onPressed: !showSave || _channelSaving || !_channelDirty
+                          ? null
+                          : _saveChannelConfig,
+                    ),
+                  ),
                 ),
             ],
           ),

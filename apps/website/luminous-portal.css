@@ -82,97 +82,9 @@ body.ks-portal-body {
 }
 
 .ks-wrap {
-  width: min(1240px, 100%);
+  width: min(1320px, 100%);
   margin-inline: auto;
-  padding-inline: 24px;
-}
-
-/* 顶部实时运行遥测条 */
-.ks-telemetry-bar {
-  background: #0F172A;
-  color: #FFFFFF;
-  font-size: 12px;
-  padding: 8px 16px;
-  border-bottom: 1px solid rgba(30, 41, 59, 0.85);
-  position: relative;
-  z-index: 50;
-}
-
-.ks-telemetry-inner {
-  max-width: 1240px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.ks-telemetry-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  overflow-x: auto;
-  white-space: nowrap;
-  scrollbar-width: none;
-}
-
-.ks-telemetry-left::-webkit-scrollbar {
-  display: none;
-}
-
-.ks-tele-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.18);
-  color: #34D399;
-  border: 1px solid rgba(16, 185, 129, 0.34);
-  font-family: var(--ks-font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
-.ks-ping-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: #34D399;
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
-}
-
-.ks-tele-text {
-  color: #CBD5E1;
-  font-weight: 500;
-}
-
-.ks-telemetry-right {
-  display: none;
-  align-items: center;
-  gap: 12px;
-  color: #94A3B8;
-  font-family: var(--ks-font-mono);
-  font-size: 11px;
-  flex-shrink: 0;
-}
-
-.ks-tele-sep {
-  color: #475569;
-}
-
-.ks-tele-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #34D399;
-}
-
-@media (min-width: 768px) {
-  .ks-telemetry-right {
-    display: flex;
-  }
+  padding-inline: 28px;
 }
 
 /* 磨砂玻璃吸顶顶栏 */
@@ -180,18 +92,18 @@ body.ks-portal-body {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(255, 255, 255, 0.84);
+  background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+  border-bottom: 1px solid #E2E7FF;
   box-shadow: 0 4px 20px rgba(19, 27, 46, 0.025);
 }
 
 .ks-header-inner {
-  max-width: 1240px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 0 24px;
-  height: 68px;
+  padding: 0 28px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;

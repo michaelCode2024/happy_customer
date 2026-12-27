@@ -278,9 +278,11 @@ func serveOpenAPISpec(w http.ResponseWriter, r *http.Request) {
 type openAPIView struct {
 	Title    string
 	Subtitle string
+	CurLabel string
 	Version  string
 	Updated  string
 	Nav      template.HTML
+	RightTOC template.HTML
 	Body     template.HTML
 	Markdown string
 	Spec     string
@@ -338,6 +340,22 @@ func renderOpenAPI(src string) openAPIView {
 	return renderDocPage(src, docSet[0])
 }
 
+// navGroupTrayIcon 按分组序号生成深饱和彩色圆角托盘与实心分层纯白矢量图标，对齐全生态文档侧栏规范。
+func navGroupTrayIcon(groupIdx int) string {
+	tones := []string{"indigo", "sky", "violet", "emerald", "amber", "rose"}
+	glyphs := []string{
+		`<rect x="5" y="4" width="14" height="16" rx="3" fill="#fff" fill-opacity=".4"/><path d="M8 9h8M8 13h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`,
+		`<circle cx="12" cy="12" r="8" fill="#fff" fill-opacity=".38"/><path d="M12 8v4l2.5 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+		`<rect x="4" y="5" width="16" height="14" rx="3" fill="#fff" fill-opacity=".38"/><path d="m9.5 10-2 2 2 2m5-4 2 2-2 2" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`,
+		`<path d="M12 3.5 5.5 6.3v5.3c0 4.3 2.8 8.2 6.5 9.4 3.7-1.2 6.5-5.1 6.5-9.4V6.3L12 3.5Z" fill="#fff" fill-opacity=".42"/><path d="m9.3 12 1.8 1.8 3.6-3.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+		`<rect x="4" y="4" width="7" height="7" rx="2" fill="#fff"/><rect x="13" y="4" width="7" height="7" rx="2" fill="#fff" fill-opacity=".45"/><rect x="4" y="13" width="7" height="7" rx="2" fill="#fff" fill-opacity=".45"/><rect x="13" y="13" width="7" height="7" rx="2" fill="#fff"/>`,
+		`<circle cx="12" cy="12" r="8" fill="#fff" fill-opacity=".38"/><path d="M12 8v4.5M12 16h.01" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>`,
+	}
+	tone := tones[groupIdx%len(tones)]
+	glyph := glyphs[groupIdx%len(glyphs)]
+	return `<span class="nav-tray tray-` + tone + `" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none">` + glyph + `</svg></span>`
+}
+
 func renderDocPage(src string, cur docEntry) openAPIView {
 	body, headings, snippets := renderDocFull(src)
 	title := "KeenChat 开放接口文档"
@@ -364,15 +382,33 @@ func renderDocPage(src string, cur docEntry) openAPIView {
 	}
 
 	var nav strings.Builder
+	var rightTOC strings.Builder
+	groupIdx := 0
 	for i, h := range headings {
+		if h.Level == 2 {
+			rightTOC.WriteString(`<a class="rtoc-link rtoc-lv2" href="#`)
+			rightTOC.WriteString(h.ID)
+			rightTOC.WriteString(`">`)
+			rightTOC.WriteString(html.EscapeString(h.Text))
+			rightTOC.WriteString(`</a>`)
+		} else if h.Level == 3 {
+			rightTOC.WriteString(`<a class="rtoc-link rtoc-lv3" href="#`)
+			rightTOC.WriteString(h.ID)
+			rightTOC.WriteString(`">`)
+			rightTOC.WriteString(html.EscapeString(h.Text))
+			rightTOC.WriteString(`</a>`)
+		}
 		if h.Level != 2 {
 			continue
 		}
 		nav.WriteString(`<div class="nav-group"><div class="nav-row"><a class="lv2" href="#`)
 		nav.WriteString(h.ID)
 		nav.WriteString(`">`)
+		nav.WriteString(navGroupTrayIcon(groupIdx))
+		groupIdx++
+		nav.WriteString(`<span class="lv2-text">`)
 		nav.WriteString(html.EscapeString(h.Text))
-		nav.WriteString(`</a><button class="nav-fold" type="button" aria-expanded="true" aria-label="折叠该组">`)
+		nav.WriteString(`</span></a><button class="nav-fold" type="button" aria-expanded="true" aria-label="折叠该组">`)
 		nav.WriteString(`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>`)
 		nav.WriteString(`</button></div><div class="nav-sub">`)
 		for j := i + 1; j < len(headings); j++ {
@@ -399,9 +435,11 @@ func renderDocPage(src string, cur docEntry) openAPIView {
 	return openAPIView{
 		Title:    title,
 		Subtitle: subtitle,
+		CurLabel: cur.Label,
 		Version:  version,
 		Updated:  updated,
 		Nav:      template.HTML(nav.String()),
+		RightTOC: template.HTML(rightTOC.String()),
 		Body:     body,
 		Markdown: "/docs/md/" + cur.Slug,
 		Spec:     "/docs/openapi.json",
@@ -710,9 +748,7 @@ func isDocDate(s string) bool {
 	return true
 }
 
-// docNameLink turns a bare `webhook.md` cell into a link to that document. The
-// companion-document table names its targets in backticks, so this is what makes
-// that table navigable without editing the Markdown.
+// docNameLink 将配套文档表格中的 `webhook.md` 等底层文件名解析为正式中文文档标题与站内路由链接。
 func docNameLink(cell string) (string, bool) {
 	cell = strings.TrimSpace(cell)
 	if !strings.HasPrefix(cell, "`") || !strings.HasSuffix(cell, "`") || len(cell) < 4 {
@@ -723,10 +759,11 @@ func docNameLink(cell string) (string, bool) {
 		return "", false
 	}
 	slug := strings.TrimSuffix(name, ".md")
-	if _, ok := findDoc(slug); !ok {
+	entry, ok := findDoc(slug)
+	if !ok {
 		return "", false
 	}
-	return `<a href="/docs/` + slug + `"><code>` + html.EscapeString(name) + `</code></a>`, true
+	return `<a class="doc-ref-pill" href="/docs/` + slug + `">` + html.EscapeString(entry.Label) + `</a>`, true
 }
 
 func splitDocRow(row string) []string {
@@ -781,8 +818,20 @@ func inlineDoc(s string) string {
 	for len(s) > 0 {
 		if s[0] == '`' {
 			if end := strings.IndexByte(s[1:], '`'); end >= 0 {
+				inner := s[1 : 1+end]
+				if strings.HasSuffix(inner, ".md") && !strings.ContainsAny(inner, " /") {
+					if entry, ok := findDoc(strings.TrimSuffix(inner, ".md")); ok {
+						b.WriteString(`<a class="doc-ref-pill" href="/docs/`)
+						b.WriteString(entry.Slug)
+						b.WriteString(`">`)
+						b.WriteString(html.EscapeString(entry.Label))
+						b.WriteString("</a>")
+						s = s[2+end:]
+						continue
+					}
+				}
 				b.WriteString("<code>")
-				b.WriteString(html.EscapeString(s[1 : 1+end]))
+				b.WriteString(html.EscapeString(inner))
 				b.WriteString("</code>")
 				s = s[2+end:]
 				continue
@@ -790,6 +839,12 @@ func inlineDoc(s string) string {
 		}
 		if s[0] == '[' {
 			if text, url, rest, ok := parseDocLink(s); ok {
+				trimmedText := strings.Trim(strings.TrimSpace(text), "`")
+				if strings.HasSuffix(trimmedText, ".md") && !strings.ContainsAny(trimmedText, " /") {
+					if entry, found := findDoc(strings.TrimSuffix(trimmedText, ".md")); found {
+						text = entry.Label
+					}
+				}
 				b.WriteString(`<a href="`)
 				b.WriteString(html.EscapeString(url))
 				b.WriteString(`">`)

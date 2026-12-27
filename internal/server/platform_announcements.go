@@ -74,22 +74,6 @@ func (a *API) ensurePlatformAnnouncementsTable(ctx context.Context) error {
 			return
 		}
 		_, _ = a.db.Exec(ctx, `ALTER TABLE platform_announcements ADD COLUMN IF NOT EXISTS display_mode TEXT NOT NULL DEFAULT 'popup'`)
-		var count int
-		if err := a.db.QueryRow(ctx, `SELECT count(*) FROM platform_announcements`).Scan(&count); err == nil && count == 0 {
-			_, _ = a.db.Exec(ctx, `
-				INSERT INTO platform_announcements (id, title, content, level, display_mode, link_url, link_text, enabled)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, true)
-				ON CONFLICT (id) DO NOTHING
-			`,
-				"ann_yearend_trial",
-				"年末活动 · 至12月31日",
-				"新老商家同享 7 天全功能免费试用 · 云托管 $29/月 · $299/年 · 私有化部署 $1,499/年",
-				"promo",
-				"popup",
-				"/console/?surface=agent",
-				"立即免费试用",
-			)
-		}
 	})
 	return initErr
 }

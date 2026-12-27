@@ -14,15 +14,15 @@
   <meta property="og:url" content="https://chat.kitspry.com/">
   <meta property="og:image" content="https://kitspry.com/assets/luminous/keenchat-1.jpg">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"KeenChat AI 客服","alternateName":["KeenChat","KeenChat AI","KeenChat AI Live Support","KeenChat 云客服"],"url":"https://chat.kitspry.com/","sameAs":["https://kitspry.com/keenchat/","https://kitspry.com/zh/keenchat/","https://github.com/tia19elena/keenchat-wordpress-live-chat","https://t.me/KitSpryCloud"]},{"@type":"SoftwareApplication","name":"KeenChat AI Live Support","alternateName":["KeenChat AI 客服","KeenChat"],"applicationCategory":"BusinessApplication","operatingSystem":"Web, Android, iOS, Windows, macOS, WordPress","url":"https://chat.kitspry.com/","description":"Enterprise AI live chat with 2-way Telegram mobile replies, 6 UI languages with 1-click AI translation copilot, and unlimited agent seats."}]}</script>
-  <link rel="icon" type="image/png" sizes="192x192" href="/website/logo.png?v=20261226c">
-  <link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261226c">
-  <link rel="shortcut icon" href="/website/favicon.ico?v=20261226c">
-  <link rel="apple-touch-icon" href="/website/apple-touch-icon.png?v=20261226c">
-  <link rel="stylesheet" href="/website/luminous-portal.css?v=20261226c">
-  <link rel="stylesheet" href="/website/support.css?v=20261226c">
-  <script src="/website/site-lang.js?v=20261226c" defer></script>
+  <link rel="icon" type="image/png" sizes="192x192" href="/website/logo.png?v=20261227a">
+  <link rel="icon" type="image/png" sizes="64x64" href="/website/favicon-64.png?v=20261227a">
+  <link rel="shortcut icon" href="/website/favicon.ico?v=20261227a">
+  <link rel="apple-touch-icon" href="/website/apple-touch-icon.png?v=20261227a">
+  <link rel="stylesheet" href="/website/luminous-portal.css?v=20261227a">
+  <link rel="stylesheet" href="/website/support.css?v=20261227a">
+  <script src="/website/site-lang.js?v=20261227a" defer></script>
   <script src="https://kitspry.com/api/pulse/sdk.js" defer></script>
-  <script src="/website/support.js?v=20261226c" defer></script>
+  <script src="/website/support.js?v=20261227a" defer></script>
   <style>
     /* 顶部限时活动横幅（由后台 /api/v1/public/announcements 动态控制） */
     .kc-promo-strip {
@@ -178,42 +178,37 @@
       text-decoration: none;
     }
 
-    /* 主画布分段节奏 */
+    /* 主画布分段节奏（方案 A 开放画布，零笨重外框） */
     .portal-main {
-      padding-top: 34px;
-      padding-bottom: 64px;
+      padding-top: 40px;
+      padding-bottom: 76px;
       display: flex;
       flex-direction: column;
-      gap: 44px;
+      gap: 64px;
     }
 
-    /* 1. 首屏双栏商业 Hero（左价值主张 + 右真实工作台与嵌入代码卡） */
+    /* 1. 首屏开放双栏商业 Hero（左 46% 价值主张 + 右 54% 立体多端工作台舞台） */
     .kc-hero-card {
       display: grid;
-      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
-      gap: 38px;
+      grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+      gap: 54px;
       align-items: center;
-      padding: 44px 46px;
-      background: rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid #E2E7FF;
-      border-radius: 26px;
-      box-shadow: 0 20px 50px -22px rgba(19, 27, 46, 0.08);
+      padding: 12px 0 8px;
     }
 
     .kc-hero-copy h1 {
-      margin: 16px 0 14px;
-      font-size: clamp(30px, 3.6vw, 44px);
+      margin: 18px 0 16px;
+      font-size: clamp(32px, 3.35vw, 45px);
       font-weight: 800;
-      line-height: 1.22;
-      letter-spacing: -0.025em;
+      line-height: 1.24;
+      letter-spacing: -0.028em;
       color: #131B2E;
+      text-wrap: balance;
     }
 
     .kc-hero-sub {
       margin: 0;
-      max-width: 560px;
+      max-width: 540px;
       font-size: 15.5px;
       line-height: 1.78;
       color: #475569;
@@ -223,23 +218,23 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
-      margin-top: 26px;
+      gap: 14px;
+      margin-top: 28px;
     }
 
     .kc-hero-stats {
-      margin-top: 28px;
-      padding-top: 22px;
-      border-top: 1px solid #E8ECFF;
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(99, 91, 255, 0.14);
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-      max-width: 520px;
+      gap: 20px;
+      max-width: 510px;
     }
 
     .kc-stat-val {
       font-family: var(--ks-font-mono);
-      font-size: clamp(22px, 2.4vw, 28px);
+      font-size: clamp(23px, 2.3vw, 29px);
       font-weight: 800;
       line-height: 1.15;
       color: #131B2E;
@@ -249,37 +244,55 @@
     .kc-stat-val.is-emerald { color: #059669; }
 
     .kc-stat-lbl {
-      margin-top: 4px;
+      margin-top: 5px;
       font-size: 12.5px;
-      font-weight: 500;
+      font-weight: 600;
       color: #64748B;
     }
 
+    /* 右侧立体商业产品叠层舞台（真实坐席工作台 + Telegram 自动中译浮卡 + 一行嵌入坞） */
     .kc-hero-visual {
+      position: relative;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
     }
 
-    .kc-browser-frame {
-      border-radius: 18px;
+    .kc-stage-wrap {
+      position: relative;
+      padding: 16px 14px 18px 0;
+    }
+
+    .kc-stage-glow {
+      position: absolute;
+      inset: 8% 4% 6% 8%;
+      border-radius: 32px;
+      background: radial-gradient(circle at 30% 25%, rgba(99, 91, 255, 0.20), rgba(168, 85, 247, 0.12) 48%, transparent 76%);
+      filter: blur(26px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .kc-stage-desk {
+      position: relative;
+      z-index: 1;
+      border-radius: 22px;
       overflow: hidden;
-      border: 1px solid #DCE3FF;
       background: #FFFFFF;
-      box-shadow: 0 18px 42px -20px rgba(19, 27, 46, 0.14);
+      border: 1px solid #DCE2FF;
+      box-shadow: 0 28px 64px -22px rgba(19, 27, 46, 0.16), 0 8px 24px -10px rgba(99, 91, 255, 0.12);
     }
 
-    .kc-browser-bar {
-      height: 32px;
-      padding: 0 13px;
+    .kc-desk-top {
+      height: 40px;
+      padding: 0 15px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      background: #F8FAFC;
-      border-bottom: 1px solid #E2E7FF;
-      font-family: var(--ks-font-mono);
-      font-size: 11px;
+      gap: 10px;
+      background: linear-gradient(180deg, #FDFCFF 0%, #F6F7FD 100%);
+      border-bottom: 1px solid #E6EAFF;
+      font-size: 11.5px;
       color: #64748B;
     }
 
@@ -290,29 +303,250 @@
     }
 
     .kc-browser-dots i {
-      width: 8px;
-      height: 8px;
+      width: 8.5px;
+      height: 8.5px;
       border-radius: 999px;
       display: block;
     }
 
     .kc-browser-dots i:nth-child(1) { background: #FDA4AF; }
     .kc-browser-dots i:nth-child(2) { background: #FCD34D; }
-    .kc-browser-dots i:nth-child(3) { background: #6EE7B7; }
+    .kc-browser-dots i:nth-child(3) { background: #34D399; }
 
-    .kc-browser-img {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 16 / 10;
-      object-fit: cover;
+    .kc-desk-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      color: #047857;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .kc-desk-live::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10B981;
+    }
+
+    .kc-desk-body {
+      display: grid;
+      grid-template-columns: 186px minmax(0, 1fr);
+      min-height: 288px;
+      background: #FAF8FF;
+    }
+
+    .kc-desk-queue {
+      background: #F6F7FB;
+      border-right: 1px solid #E8ECFF;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kc-queue-head {
+      font-size: 11px;
+      font-weight: 800;
+      color: #64748B;
+      letter-spacing: 0.03em;
+      padding: 0 4px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kc-queue-item {
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1px solid #E8ECFF;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kc-queue-item.is-active {
+      background: linear-gradient(135deg, #EEF0FF 0%, #FFFFFF 100%);
+      border-color: #A5B4FC;
+      box-shadow: 0 6px 16px -8px rgba(99, 91, 255, 0.25);
+    }
+
+    .kc-queue-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kc-queue-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #131B2E;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kc-queue-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #EEF2FF;
+      color: #5347EE;
+      white-space: nowrap;
+    }
+
+    .kc-queue-msg {
+      font-size: 11px;
+      color: #64748B;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kc-desk-chat {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+      background: #FFFFFF;
+    }
+
+    .kc-chat-stream {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .kc-bubble-in {
+      align-self: flex-start;
+      max-width: 88%;
+      padding: 10px 13px;
+      border-radius: 14px 14px 14px 4px;
+      background: #F4F6FB;
+      border: 1px solid #E5E9F5;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #1E293B;
+    }
+
+    .kc-bubble-trans {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #CBD5E1;
+      font-size: 11.5px;
+      color: #5347EE;
+      font-weight: 600;
+    }
+
+    .kc-ai-draft {
+      padding: 10px 13px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #F5F3FF 0%, #EEF2FF 100%);
+      border: 1px solid #C7D2FE;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .kc-ai-draft-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #5347EE;
+    }
+
+    .kc-ai-send-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #635BFF 0%, #7928CA 100%);
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .kc-ai-draft-text {
+      font-size: 12px;
+      line-height: 1.55;
+      color: #1E293B;
+    }
+
+    /* 右上悬浮 Telegram 话题双向同步卡片 */
+    .kc-stage-tg {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      z-index: 3;
+      width: 242px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid #D8E2FF;
+      box-shadow: 0 20px 42px -14px rgba(19, 27, 46, 0.18), 0 4px 12px rgba(2, 132, 199, 0.10);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .kc-stage-tg-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #0F172A;
+    }
+
+    .kc-tg-mini-tray {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #38BDF8 0%, #0284C7 100%);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.58), 0 4px 10px -4px rgba(2, 132, 199, 0.45);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .kc-stage-tg-body {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #334155;
+      background: #F0F9FF;
+      border: 1px solid #BAE6FD;
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+
+    .kc-stage-tg-sync {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #059669;
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .kc-snippet-dock {
       padding: 13px 16px;
       border-radius: 16px;
-      background: #FAF8FF;
+      background: #FFFFFF;
       border: 1px solid #E2E7FF;
+      box-shadow: 0 12px 28px -16px rgba(19, 27, 46, 0.10);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -323,8 +557,9 @@
     .kc-snippet-meta {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
       min-width: 0;
+      flex: 1;
     }
 
     .kc-snippet-label {
@@ -341,6 +576,13 @@
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 100%;
+    }
+
+    .kc-snippet-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     /* 公共区块标题 */
@@ -662,7 +904,16 @@
     @media (max-width: 1024px) {
       .kc-hero-card {
         grid-template-columns: 1fr;
-        padding: 32px 26px;
+        padding: 8px 0;
+        gap: 32px;
+      }
+      .kc-stage-tg {
+        position: static;
+        width: 100%;
+        margin-top: 12px;
+      }
+      .kc-stage-wrap {
+        padding: 0;
       }
       .portal-grid,
       .kc-plan-grid {
@@ -679,11 +930,17 @@
         padding: 12px 14px;
       }
       .portal-main {
-        padding-top: 20px;
-        gap: 32px;
+        padding-top: 22px;
+        gap: 38px;
       }
       .kc-hero-card {
-        padding: 24px 18px;
+        padding: 4px 0;
+      }
+      .kc-desk-body {
+        grid-template-columns: 1fr;
+      }
+      .kc-desk-queue {
+        display: none;
       }
       .kc-hero-stats {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -744,7 +1001,6 @@
         <span data-site-lang-mount></span>
         <a class="ks-btn-primary ks-btn-sm" href="/console/?surface=agent">
           <span data-ks-shell="navConsole">进入工作台</span>
-          <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
         </a>
       </div>
     </div>
@@ -764,7 +1020,7 @@
       <!-- 限时活动横幅（由后台 /api/v1/public/announcements 动态控制显隐与文案，默认隐藏） -->
       <div class="kc-promo-strip" id="kcPromoStrip" style="display:none" role="region" aria-label="Trial Offer">
         <div class="kc-promo-left">
-          <span class="kc-promo-badge" id="kcPromoBadge" data-i18n="promoBadge">年末活动 · 至12月31日</span>
+          <span class="kc-promo-badge" id="kcPromoBadge" data-i18n="promoBadge">产品通知</span>
           <span class="kc-promo-text" id="kcPromoText" data-i18n="promoText">新老商家同享 7 天全功能免费试用 · 云托管 ¥210/月 · ¥2,168/年 · 私有部署 ¥10,868/年</span>
         </div>
         <a class="kc-promo-cta" id="kcPromoCta" href="/console/?surface=agent&mode=signup">
@@ -773,24 +1029,22 @@
         </a>
       </div>
 
-      <!-- 1. 商业首屏 Hero：左价值主张 + 右真实对话实拍与一键嵌入代码 -->
+      <!-- 1. 商业首屏 Hero（方案 A 开放画布：左高呼吸感价值主张 + 右真实坐席工作台与 Telegram 自动中译叠层舞台） -->
       <section class="kc-hero-card" aria-labelledby="hero-heading">
         <div class="kc-hero-copy">
           <p class="ks-eyebrow">
             <span class="ks-eyebrow-dot" aria-hidden="true"></span>
             <span data-i18n="heroEyebrow">KEENCHAT AI · 7 天免费试用 · 不限坐席</span>
           </p>
-          <h1 id="hero-heading" data-i18n-html="heading">固定价格无限坐席，让 <span class="ks-text-gradient">AI 与人工客服</span> 协同接待全球访客。</h1>
+          <h1 id="hero-heading" data-i18n-html="heading">固定价格无限坐席，让 <span class="ks-text-gradient">AI 与人工客服</span> 协同接待全球访客</h1>
           <p class="kc-hero-sub" data-i18n="sub">告别按客服人头叠加计费。支持一行代码嵌入网页悬浮窗、WordPress 官方插件（v1.1.1）、桌面与手机坐席工作台；外语访客消息自动译为中文同步至 Telegram 话题，坐席随时双向回复。</p>
 
           <div class="kc-hero-actions">
             <a class="ks-btn-primary" href="/console/?surface=agent">
               <span data-i18n="heroPrimaryCta">进入坐席接待工作台</span>
-              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
             </a>
             <button class="ks-btn-ghost" id="visitor-demo-btn" type="button" data-open="business" data-prefill="你好，我正在测试 KeenChat 访客端 AI 自动接待与转人工流程。" data-i18n-prefill="visitorPrefill">
               <span data-i18n="visitorCta">唤起访客对话窗体验</span>
-              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
             </button>
           </div>
 
@@ -810,24 +1064,92 @@
           </div>
         </div>
 
-        <aside class="kc-hero-visual">
-          <div class="kc-browser-frame">
-            <div class="kc-browser-bar">
-              <span class="kc-browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span>chat.kitspry.com · KeenChat Live Widget</span>
-              <span>WebSocket</span>
+        <aside class="kc-hero-visual" aria-label="KeenChat Workbench Preview">
+          <div class="kc-stage-wrap">
+            <div class="kc-stage-glow" aria-hidden="true"></div>
+
+            <!-- 主工作台视窗 -->
+            <div class="kc-stage-desk">
+              <div class="kc-desk-top">
+                <span class="kc-browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span style="font-family:var(--ks-font-mono);font-weight:600;" data-i18n="stageDeskTitle">KeenChat · 多渠道坐席工作台</span>
+                <span class="kc-desk-live" data-i18n="stageDeskLive">无限坐席在线</span>
+              </div>
+              <div class="kc-desk-body">
+                <div class="kc-desk-queue">
+                  <div class="kc-queue-head">
+                    <span data-i18n="stageQueueTitle">实时会话队列</span>
+                    <span style="color:#5347EE;">3</span>
+                  </div>
+                  <div class="kc-queue-item is-active">
+                    <div class="kc-queue-row">
+                      <span class="kc-queue-name">Lucas M. · Madrid</span>
+                      <span class="kc-queue-badge">ES → ZH</span>
+                    </div>
+                    <div class="kc-queue-msg" data-i18n="stageQueue1">咨询私有容器独立部署与年付发票</div>
+                  </div>
+                  <div class="kc-queue-item">
+                    <div class="kc-queue-row">
+                      <span class="kc-queue-name">Hannah K. · Store</span>
+                      <span class="kc-queue-badge">AI FAQ</span>
+                    </div>
+                    <div class="kc-queue-msg" data-i18n="stageQueue2">知识库已自动解答物流与退换政策</div>
+                  </div>
+                  <div class="kc-queue-item">
+                    <div class="kc-queue-row">
+                      <span class="kc-queue-name">Kenji T. · Tokyo</span>
+                      <span class="kc-queue-badge">JA → ZH</span>
+                    </div>
+                    <div class="kc-queue-msg" data-i18n="stageQueue3">WordPress 插件 WebSocket 连接已就绪</div>
+                  </div>
+                </div>
+
+                <div class="kc-desk-chat">
+                  <div class="kc-chat-stream">
+                    <div class="kc-bubble-in">
+                      <div>Hola, ¿podemos desplegar KeenChat en nuestro propio VPS Linux con agentes ilimitados?</div>
+                      <div class="kc-bubble-trans" data-i18n="stageTransLine">AI 自动中译：您好，我们可以将 KeenChat 部署在自有 Linux 服务器并享受无限坐席吗？</div>
+                    </div>
+                  </div>
+
+                  <div class="kc-ai-draft">
+                    <div class="kc-ai-draft-head">
+                      <span data-i18n="stageCopilotTitle">✦ AI 知识库拟稿（已译为西班牙语）</span>
+                      <span class="kc-ai-send-pill" data-i18n="stageCopilotSend">一键采纳发送</span>
+                    </div>
+                    <div class="kc-ai-draft-text" data-i18n="stageCopilotDraft">Sí, entregamos contenedor cifrado en su propio AWS / GCP / Linux VPS con dominio propio y asientos ilimitados.</div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <img class="kc-browser-img" src="/website/workbench-preview.webp?v=20261226c" width="1280" height="800" alt="KeenChat 实时客服对话窗与多端工作台实拍">
+
+            <!-- 右上悬浮 Telegram 话题双向同步卡 -->
+            <div class="kc-stage-tg">
+              <div class="kc-stage-tg-head">
+                <span class="kc-tg-mini-tray" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M20.8 4.6 3.4 11.3c-1.1.4-1.1 1.2-.1 1.5l4.4 1.4 1.7 5.2c.2.7.9.8 1.4.3l2.6-2.5 4.5 3.3c.8.5 1.4.2 1.6-.7l2.7-13.7c.2-1-.4-1.8-1.4-1.5Z" fill="#FFFFFF"/></svg>
+                </span>
+                <span data-i18n="stageTgTitle">Telegram 话题 #1084</span>
+              </div>
+              <div class="kc-stage-tg-body" data-i18n="stageTgBody">手机直接回复中文，自动译为访客母语并实时推送回网页聊天窗。</div>
+              <div class="kc-stage-tg-sync">
+                <span aria-hidden="true">✓</span>
+                <span data-i18n="stageTgSync">双向话题实时同步</span>
+              </div>
+            </div>
           </div>
+
           <div class="kc-snippet-dock">
             <div class="kc-snippet-meta">
               <span class="kc-snippet-label" data-i18n="snippetTitle">一行代码挂载至任意独立站或 Web 应用</span>
-              <code class="kc-snippet-code">&lt;script src="https://chat.kitspry.com/widget.js" async&gt;&lt;/script&gt;</code>
+              <code class="kc-snippet-code" id="kcEmbedCodeSnippet">&lt;script src="https://chat.kitspry.com/widget.js" async&gt;&lt;/script&gt;</code>
             </div>
-            <a class="ks-btn-ghost ks-btn-sm" href="/docs">
-              <span data-i18n="snippetCta">接入指南</span>
-              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
-            </a>
+            <div class="kc-snippet-actions">
+              <button class="ks-btn-ghost ks-btn-sm" id="kcCopySnippetBtn" type="button" data-i18n="snippetCopy">复制代码</button>
+              <a class="ks-btn-ghost ks-btn-sm" href="/docs">
+                <span data-i18n="snippetCta">接入指南</span>
+              </a>
+            </div>
           </div>
         </aside>
       </section>
@@ -862,8 +1184,7 @@
             </div>
             <div class="entry-foot">
               <span class="entry-go">
-                <span data-i18n="agentCta">进入坐席工作台</span>
-                <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+                <span data-i18n="agentCta">进入坐席工作台</span> →
               </span>
             </div>
           </a>
@@ -908,8 +1229,7 @@
             </div>
             <div class="entry-foot">
               <span class="entry-go">
-                <span data-i18n="docsCta">查看接口文档</span>
-                <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+                <span data-i18n="docsCta">查看接口文档</span> →
               </span>
             </div>
           </a>
@@ -1028,7 +1348,6 @@
             </div>
             <a class="ks-btn-ghost ks-btn-full" href="/console/?surface=agent&mode=register&plan=monthly">
               <span data-i18n="plan1Cta">开启 7 天免费试用</span>
-              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
             </a>
           </div>
 
@@ -1050,7 +1369,6 @@
             </div>
             <a class="ks-btn-primary ks-btn-full" href="/console/?surface=agent&mode=register&plan=annual">
               <span data-i18n="plan2Cta">立即开通年付</span>
-              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
             </a>
           </div>
 
@@ -1071,7 +1389,6 @@
             </div>
             <button type="button" class="ks-btn-ghost ks-btn-full" data-open="business" data-prefill="你好，我想咨询 KeenChat 独立服务器私有容器部署（¥10,868/年）。" data-i18n-prefill="plan3Prefill">
               <span data-i18n="plan3Cta">预约独立部署</span>
-              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
             </button>
           </div>
         </div>
@@ -1173,7 +1490,6 @@
           <div>
             <button type="button" class="ks-btn-primary ks-btn-sm" data-open="support">
               <span data-ks-shell="footerSalesBtn">打开在线商务咨询</span>
-              <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
             </button>
           </div>
           <div class="ks-footer-hours" data-ks-shell="footerHours">响应时效: 10:00 - 22:00 (UTC+8) · 在线咨询由 KeenChat AI 客服实时驱动</div>
@@ -1197,7 +1513,7 @@
       var PORTAL_COPY = {
         en: {
           docTitle: 'KeenChat AI Live Support · Unlimited Seats & Global AI Inbox',
-          promoBadge: 'Year-End · Dec 31',
+          promoBadge: 'Official Notice',
           promoText: '7-day full-feature free trial for new & existing merchants · Cloud $29/mo · $299/yr · Self-hosted $1,499/yr',
           promoCta: 'Start Free Trial',
           annDismiss: 'Got it',
@@ -1215,7 +1531,21 @@
           stat3Val: '6 Langs',
           stat3Lbl: 'UI & AI translation copilot',
           snippetTitle: 'Embed on any website or web app with a single line',
+          snippetCopy: 'Copy Code',
           snippetCta: 'Docs',
+          stageDeskTitle: 'KeenChat · Omnichannel Agent Workbench',
+          stageDeskLive: 'Unlimited Seats Online',
+          stageQueueTitle: 'Live Queue',
+          stageQueue1: 'Private container deployment & annual invoice',
+          stageQueue2: 'AI FAQ auto-answered shipping & return policy',
+          stageQueue3: 'WordPress plugin WebSocket stream connected',
+          stageTransLine: 'AI Auto-Translation: Can we deploy KeenChat on our own Linux VPS with unlimited seats?',
+          stageCopilotTitle: '✦ AI Knowledge Draft (Spanish)',
+          stageCopilotSend: '1-Click Send',
+          stageCopilotDraft: 'Sí, entregamos contenedor cifrado en su propio AWS / GCP / Linux VPS con dominio propio y asientos ilimitados.',
+          stageTgTitle: 'Telegram Topic #1084',
+          stageTgBody: 'Reply directly from mobile Telegram — auto-translated back to the visitor’s language in real time.',
+          stageTgSync: '2-Way Live Topic Sync',
           wsEyebrow: 'WORKSPACE DESTINATIONS',
           wsHeading: 'Jump straight into your workspace',
           wsSub: 'One business account syncs live threads, knowledge base, and alerts across Web, desktop/mobile apps, and OpenAPI.',
@@ -1295,13 +1625,13 @@
         },
         zh: {
           docTitle: 'KeenChat AI 客服 · 无限坐席全球智能客服系统',
-          promoBadge: '年末活动 · 至12月31日',
+          promoBadge: '产品通知',
           promoText: '新老商家同享 7 天全功能免费试用 · 云托管 ¥210/月 · ¥2,168/年 · 私有部署 ¥10,868/年',
           promoCta: '立即免费试用',
           annDismiss: '我知道了',
           skip: '跳转到正文',
           heroEyebrow: 'KEENCHAT AI · 7 天免费试用 · 不限坐席',
-          heading: '固定价格无限坐席，让 <span class="ks-text-gradient">AI 与人工客服</span> 协同接待全球访客。',
+          heading: '固定价格无限坐席，让 <span class="ks-text-gradient">AI 与人工客服</span> 协同接待全球访客',
           sub: '告别按客服人头叠加计费。支持一行代码嵌入网页悬浮窗、WordPress 官方插件（v1.1.1）、桌面与手机坐席工作台；外语访客消息自动译为中文同步至 Telegram 话题，坐席随时双向回复。',
           heroPrimaryCta: '进入坐席接待工作台',
           visitorCta: '唤起访客对话窗体验',
@@ -1313,7 +1643,21 @@
           stat3Val: '6 语种',
           stat3Lbl: '界面与 AI 辅助翻译',
           snippetTitle: '一行代码挂载至任意独立站或 Web 应用',
+          snippetCopy: '复制代码',
           snippetCta: '接入指南',
+          stageDeskTitle: 'KeenChat · 多渠道坐席工作台',
+          stageDeskLive: '无限坐席在线',
+          stageQueueTitle: '实时会话队列',
+          stageQueue1: '咨询私有容器独立部署与年付发票',
+          stageQueue2: '知识库已自动解答物流与退换政策',
+          stageQueue3: 'WordPress 插件 WebSocket 连接已就绪',
+          stageTransLine: 'AI 自动中译：您好，我们可以将 KeenChat 部署在自有 Linux 服务器并享受无限坐席吗？',
+          stageCopilotTitle: '✦ AI 知识库拟稿（已译为西班牙语）',
+          stageCopilotSend: '一键采纳发送',
+          stageCopilotDraft: 'Sí, entregamos contenedor cifrado en su propio AWS / GCP / Linux VPS con dominio propio y asientos ilimitados.',
+          stageTgTitle: 'Telegram 话题 #1084',
+          stageTgBody: '手机直接回复中文，自动译为访客母语并实时推送回网页聊天窗。',
+          stageTgSync: '双向话题实时同步',
           wsEyebrow: 'WORKSPACE DESTINATIONS',
           wsHeading: '按你的角色直达对应工作端',
           wsSub: '同一套企业账号在网页工作台、桌面/手机客户端与开放接口之间实时同步会话与知识库。',
@@ -1393,7 +1737,7 @@
         },
         es: {
           docTitle: 'KeenChat AI · Soporte Inteligente con Agentes Ilimitados',
-          promoBadge: 'Fin de Año · 31 Dic',
+          promoBadge: 'Aviso Oficial',
           promoText: '7 días de prueba gratis con todas las funciones · Cloud €27/mes · €275/año · Privado €1,379/año',
           promoCta: 'Probar 7 días gratis',
           annDismiss: 'Entendido',
@@ -1411,7 +1755,21 @@
           stat3Val: '6 Idiomas',
           stat3Lbl: 'Interfaz y copiloto IA',
           snippetTitle: 'Integra en cualquier tienda o web con una sola línea',
+          snippetCopy: 'Copiar',
           snippetCta: 'Guía',
+          stageDeskTitle: 'KeenChat · Consola Omnicanal',
+          stageDeskLive: 'Agentes Ilimitados Activos',
+          stageQueueTitle: 'Cola en Vivo',
+          stageQueue1: 'Despliegue privado en VPS y factura anual',
+          stageQueue2: 'FAQ IA respondió envíos y devoluciones',
+          stageQueue3: 'Plugin WordPress conectado por WebSocket',
+          stageTransLine: 'Traducción IA: ¿Podemos desplegar KeenChat en nuestro propio VPS Linux sin límite de agentes?',
+          stageCopilotTitle: '✦ Borrador IA (Español)',
+          stageCopilotSend: 'Enviar en 1 Clic',
+          stageCopilotDraft: 'Sí, entregamos contenedor cifrado en su propio AWS / GCP / Linux VPS con dominio propio y asientos ilimitados.',
+          stageTgTitle: 'Tema de Telegram #1084',
+          stageTgBody: 'Responde desde el móvil en Telegram con traducción automática bidireccional al chat web.',
+          stageTgSync: 'Sincronización Bidireccional',
           wsEyebrow: 'ESPACIOS DE TRABAJO',
           wsHeading: 'Accede directamente a tu herramienta',
           wsSub: 'Una sola cuenta sincroniza conversaciones, base de conocimiento y alertas en Web, apps y API.',
@@ -1491,7 +1849,7 @@
         },
         ja: {
           docTitle: 'KeenChat AI サポート · 席数無制限のグローバル AI 接客基盤',
-          promoBadge: '年末キャンペーン · 12/31まで',
+          promoBadge: '公式お知らせ',
           promoText: '新規・既存ともに7日間全機能無料体験 · クラウド ¥4,408/月・¥45,448/年 · 専有構築 ¥227,848/年',
           promoCta: '7日間無料で試す',
           annDismiss: '閉じる',
@@ -1509,7 +1867,21 @@
           stat3Val: '6言語',
           stat3Lbl: 'UI表示とAI翻訳下書き',
           snippetTitle: 'わずか1行のタグで任意のEC・Webサイトに設置',
+          snippetCopy: 'コピー',
           snippetCta: '導入手順',
+          stageDeskTitle: 'KeenChat · マルチチャネル接客台',
+          stageDeskLive: '席数無制限オンライン',
+          stageQueueTitle: 'リアルタイム接客',
+          stageQueue1: '自社VPS専有構築および年間請求書のご相談',
+          stageQueue2: 'FAQナレッジが配送・返品規定を自動回答済',
+          stageQueue3: 'WordPressプラグイン WebSocket 接続完了',
+          stageTransLine: 'AI自動翻訳：自社Linuxサーバーに導入して席数無制限で利用できますか？',
+          stageCopilotTitle: '✦ AIナレッジ返信案（スペイン語）',
+          stageCopilotSend: 'ワンクリック送信',
+          stageCopilotDraft: 'Sí, entregamos contenedor cifrado en su propio AWS / GCP / Linux VPS con dominio propio y asientos ilimitados.',
+          stageTgTitle: 'Telegram トピック #1084',
+          stageTgBody: 'スマホのTelegramから母国語で返信すると自動翻訳されてWebチャットへ即座に届きます。',
+          stageTgSync: '双方向リアルタイム同期',
           wsEyebrow: 'WORKSPACE DESTINATIONS',
           wsHeading: '役割に合わせて各ワークスペースへ直行',
           wsSub: '1つの法人アカウントでWeb管理画面、PC/モバイルアプリ、API連携をリアルタイム同期します。',
@@ -1589,7 +1961,7 @@
         },
         ko: {
           docTitle: 'KeenChat AI 고객지원 · 상담원 수 무제한 글로벌 AI 채팅 솔루션',
-          promoBadge: '연말 프로모션 · 12/31까지',
+          promoBadge: '공식 안내',
           promoText: '신규·기존 고객 모두 7일 전체 기능 무료 체험 · 클라우드 ₩40,600/월 · ₩418,600/년 · 단독 구축 ₩2,098,600/년',
           promoCta: '7일 무료 체험',
           annDismiss: '닫기',
@@ -1607,7 +1979,21 @@
           stat3Val: '6개 국어',
           stat3Lbl: '인터페이스 및 AI 번역 초안',
           snippetTitle: '단 한 줄의 스크립트로 모든 웹사이트 및 쇼핑몰에 설치',
+          snippetCopy: '코드 복사',
           snippetCta: '연동 가이드',
+          stageDeskTitle: 'KeenChat · 옴니채널 상담 워크벤치',
+          stageDeskLive: '무제한 좌석 온라인',
+          stageQueueTitle: '실시간 상담 대기열',
+          stageQueue1: '자체 VPS 프라이빗 구축 및 연간 영수증 문의',
+          stageQueue2: 'AI FAQ가 배송 및 교환 정책 자동 응답 완료',
+          stageQueue3: 'WordPress 플러그인 WebSocket 연결됨',
+          stageTransLine: 'AI 자동 번역: 자체 Linux 서버에 구축하고 좌석 무제한으로 사용할 수 있나요?',
+          stageCopilotTitle: '✦ AI 지식베이스 초안 (스페인어)',
+          stageCopilotSend: '원클릭 전송',
+          stageCopilotDraft: 'Sí, entregamos contenedor cifrado en su propio AWS / GCP / Linux VPS con dominio propio y asientos ilimitados.',
+          stageTgTitle: 'Telegram 토픽 #1084',
+          stageTgBody: '모바일 Telegram에서 바로 답장하면 방문자 언어로 자동 번역되어 실시간 전송됩니다.',
+          stageTgSync: '양방향 토픽 실시간 동기화',
           wsEyebrow: 'WORKSPACE DESTINATIONS',
           wsHeading: '업무 역할에 맞는 화면으로 바로 이동',
           wsSub: '하나의 기업 계정으로 웹 콘솔, 데스크톱·모바일 앱, OpenAPI를 실시간 동기화합니다.',
@@ -1687,7 +2073,7 @@
         },
         pt: {
           docTitle: 'KeenChat AI · Atendimento Inteligente com Agentes Ilimitados',
-          promoBadge: 'Fim de Ano · 31 Dez',
+          promoBadge: 'Aviso Oficial',
           promoText: '7 dias grátis com todos os recursos · Cloud R$168/mês · R$1,734/ano · Privado R$8,694/ano',
           promoCta: 'Testar 7 dias grátis',
           annDismiss: 'Entendi',
@@ -1705,7 +2091,21 @@
           stat3Val: '6 Idiomas',
           stat3Lbl: 'Interface e copiloto IA',
           snippetTitle: 'Instale em qualquer loja ou aplicação web com uma única linha',
+          snippetCopy: 'Copiar',
           snippetCta: 'Guia',
+          stageDeskTitle: 'KeenChat · Bancada Omnicanal',
+          stageDeskLive: 'Agentes Ilimitados Online',
+          stageQueueTitle: 'Fila ao Vivo',
+          stageQueue1: 'Implantação privada em VPS e fatura anual',
+          stageQueue2: 'FAQ IA respondeu política de envio e troca',
+          stageQueue3: 'Plugin WordPress conectado via WebSocket',
+          stageTransLine: 'Tradução IA: Podemos implantar o KeenChat em nosso próprio VPS Linux com agentes ilimitados?',
+          stageCopilotTitle: '✦ Rascunho IA (Espanhol)',
+          stageCopilotSend: 'Enviar em 1 Clique',
+          stageCopilotDraft: 'Sí, entregamos contenedor cifrado en su propio AWS / GCP / Linux VPS con dominio propio y asientos ilimitados.',
+          stageTgTitle: 'Tópico Telegram #1084',
+          stageTgBody: 'Responda pelo celular no Telegram com tradução automática em tempo real para o visitante.',
+          stageTgSync: 'Sincronização Bidirecional',
           wsEyebrow: 'AMBIENTES DE TRABALHO',
           wsHeading: 'Acesse diretamente o ambiente do seu perfil',
           wsSub: 'Uma única conta empresarial sincroniza conversas, base de conhecimento e alertas na Web, apps e API.',
@@ -1787,6 +2187,21 @@
 
       window.TongyuSiteLang.init({ copy: PORTAL_COPY });
 
+      var copySnippetBtn = document.getElementById('kcCopySnippetBtn');
+      var embedSnippetEl = document.getElementById('kcEmbedCodeSnippet');
+      if (copySnippetBtn && embedSnippetEl) {
+        copySnippetBtn.addEventListener('click', function () {
+          var raw = embedSnippetEl.textContent || '';
+          var prev = copySnippetBtn.textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(raw).then(function () {
+              copySnippetBtn.textContent = '✓';
+              setTimeout(function () { copySnippetBtn.textContent = prev; }, 1400);
+            }).catch(function () {});
+          }
+        });
+      }
+
       var currentAnn = null;
       var stripEl = document.getElementById('kcPromoStrip');
       var modalOverlay = document.getElementById('kcAnnOverlay');
@@ -1823,17 +2238,17 @@
       function resolveAnnouncementCopy(item) {
         var lang = activePortalLang();
         var copy = PORTAL_COPY[lang] || PORTAL_COPY.zh;
-        var isYearEndSeed = item && item.id === 'ann_yearend_trial';
         var loc = function (txt) {
           return window.TongyuSiteLang && window.TongyuSiteLang.localizeUsdText
             ? window.TongyuSiteLang.localizeUsdText(txt, lang)
             : txt;
         };
+        var rawCta = String((lang === 'zh' && item.linkText) ? item.linkText : (item.linkText || copy.promoCta)).replace(/\s*[›>→↗]+\s*$/g, '');
         return {
-          badge: loc((lang === 'zh' && item.title) ? item.title : (isYearEndSeed ? copy.promoBadge : (item.title || copy.promoBadge))),
-          title: loc((lang === 'zh' && item.title) ? item.title : (isYearEndSeed ? copy.promoBadge : (item.title || copy.promoBadge))),
-          content: loc((lang === 'zh' && item.content) ? item.content : (isYearEndSeed ? copy.promoText : (item.content || copy.promoText))),
-          ctaText: (lang === 'zh' && item.linkText) ? item.linkText : (isYearEndSeed ? copy.promoCta : (item.linkText || copy.promoCta)),
+          badge: copy.promoBadge,
+          title: loc(item.title || copy.promoBadge),
+          content: loc(item.content || copy.promoText),
+          ctaText: rawCta,
           ctaUrl: item.linkUrl || '/console/?surface=agent&mode=signup',
           dismissText: copy.annDismiss || '我知道了'
         };
@@ -1860,7 +2275,7 @@
             if (b) b.textContent = c.badge;
             if (t) t.textContent = c.content;
             if (cta) {
-              if (item.linkUrl || item.linkText || item.id === 'ann_yearend_trial') {
+              if (item.linkUrl || item.linkText) {
                 cta.style.display = '';
                 cta.setAttribute('href', c.ctaUrl);
                 if (ctaTextEl) {
@@ -1892,7 +2307,7 @@
             if (modalDismiss) modalDismiss.textContent = c.dismissText;
             if (modalCta) {
               var modalCtaTextEl = document.getElementById('kcAnnCtaText');
-              if (item.linkUrl || item.linkText || item.id === 'ann_yearend_trial') {
+              if (item.linkUrl || item.linkText) {
                 modalCta.style.display = 'inline-flex';
                 modalCta.setAttribute('href', c.ctaUrl);
                 if (modalCtaTextEl) {
@@ -1942,14 +2357,13 @@
   <div class="kc-ann-overlay" id="kcAnnOverlay" role="dialog" aria-modal="true" aria-labelledby="kcAnnTitle">
     <div class="kc-ann-modal">
       <button type="button" class="kc-ann-close" id="kcAnnClose" aria-label="Close">&times;</button>
-      <span class="kc-ann-badge" id="kcAnnBadge">年末活动 · 至12月31日</span>
-      <h2 class="kc-ann-title" id="kcAnnTitle">年末活动 · 至12月31日</h2>
+      <span class="kc-ann-badge" id="kcAnnBadge">产品通知</span>
+      <h2 class="kc-ann-title" id="kcAnnTitle"></h2>
       <p class="kc-ann-body" id="kcAnnBody"></p>
       <div class="kc-ann-actions">
         <button type="button" class="kc-ann-dismiss" id="kcAnnDismiss">我知道了</button>
         <a class="kc-ann-cta" id="kcAnnCta" href="/console/?surface=agent&mode=signup">
           <span id="kcAnnCtaText">立即免费试用</span>
-          <span class="ks-arr-solid" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
         </a>
       </div>
     </div>

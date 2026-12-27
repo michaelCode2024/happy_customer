@@ -1608,21 +1608,37 @@ class LuminousSegmentedTabs extends StatelessWidget {
                           elevated: false,
                         ),
                         const SizedBox(width: 7),
-                        Text(
-                          specs[i].label,
-                          style: RelayTheme.uiText(
-                            fontSize: 12.5,
-                            fontWeight: selectedIndex == i
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: selectedIndex == i
-                                ? (dark
-                                    ? Colors.white
-                                    : const Color(0xFF4F46E5))
-                                : (dark
-                                    ? const Color(0xFF94A3B8)
-                                    : const Color(0xFF64748B)),
-                          ),
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            // 以加粗字重占位锁定胶囊宽度，彻底消除选中态切换时的横向微抖动。
+                            Opacity(
+                              opacity: 0,
+                              child: Text(
+                                specs[i].label,
+                                style: RelayTheme.uiText(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              specs[i].label,
+                              style: RelayTheme.uiText(
+                                fontSize: 12.5,
+                                fontWeight: selectedIndex == i
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: selectedIndex == i
+                                    ? (dark
+                                        ? Colors.white
+                                        : const Color(0xFF4F46E5))
+                                    : (dark
+                                        ? const Color(0xFF94A3B8)
+                                        : const Color(0xFF64748B)),
+                              ),
+                            ),
+                          ],
                         ),
                         if (specs[i].badge != null) ...[
                           const SizedBox(width: 6),
