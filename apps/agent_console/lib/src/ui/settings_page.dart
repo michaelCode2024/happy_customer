@@ -139,9 +139,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   String _planDisplayName(String plan) => switch (plan.toUpperCase()) {
         'TRIAL' => AppLocale.tr('免费体验版 (7天)', 'Free Trial (7 Days)'),
-        'STARTER' => AppLocale.tr('专业月付版 Pro', 'Pro Monthly'),
-        'GROWTH' => AppLocale.tr('云托管年付版 Cloud', 'Managed Cloud'),
-        'ENTERPRISE' => AppLocale.tr('私有化部署版 Private', 'Private VPS'),
+        'STARTER' => AppLocale.tr('专业月付版', 'Pro Monthly'),
+        'GROWTH' => AppLocale.tr('云托管年付版', 'Managed Cloud'),
+        'ENTERPRISE' => AppLocale.tr('私有化部署版', 'Private VPS'),
         _ => plan.isEmpty ? '—' : plan,
       };
 

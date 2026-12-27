@@ -1103,8 +1103,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         WorkspaceHeading(
           AppLocale.tr('套餐与续费', 'Plans & Billing'),
           AppLocale.tr(
-            '查看当前服务额度、按需付 U 升级续期并追踪账单记录',
-            'Review active quotas, upgrade or renew with USDT/USDC, and track billing history',
+            '查看当前服务额度、按需订阅升级续期并追踪账单记录',
+            'Review active quotas, upgrade or renew on demand, and track billing history',
           ),
         ),
         _buildCurrentPlanCard(currentPlan, status, isEn),
@@ -1215,7 +1215,6 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                           _localizedBillingStatus(status, isEn),
                           statusColor,
                         ),
-                        PlanTierRankBadge(plan: currentPlan),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -2738,7 +2737,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     return const [
       {
         'plan': 'STARTER',
-        'titleZh': '专业月付版 Pro',
+        'titleZh': '专业月付版',
         'titleEn': 'Pro Monthly Plan',
         'billingCycle': 'monthly',
         'priceUsd': '29',
@@ -2747,7 +2746,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
       },
       {
         'plan': 'GROWTH',
-        'titleZh': '云托管年付版 Cloud',
+        'titleZh': '云托管年付版',
         'titleEn': 'Managed Cloud (Annual)',
         'billingCycle': 'annual',
         'priceUsd': '299',
@@ -2756,7 +2755,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
       },
       {
         'plan': 'ENTERPRISE',
-        'titleZh': '私有化部署版 Private',
+        'titleZh': '私有化部署版',
         'titleEn': 'Private VPS (Annual)',
         'billingCycle': 'annual',
         'priceUsd': '1499',
@@ -3724,8 +3723,14 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
           return LuminousDialog(
             title: AppLocale.tr('企业消息通知中心', 'Organization Notices'),
             subtitle: _unreadCount > 0
-                ? '$_unreadCount 条未读动态'
-                : '实时汇聚套餐续费、成员变更、入口配置与操作记录',
+                ? AppLocale.tr(
+                    '$_unreadCount 条未读动态',
+                    '$_unreadCount unread notices',
+                  )
+                : AppLocale.tr(
+                    '实时汇聚套餐续费、成员变更、入口配置与操作记录',
+                    'Track billing renewals, team updates, channels, and audit events',
+                  ),
             asset3d: KeenChat3dAsset.bellNotify,
             width: 580,
             scrollable: false,
@@ -3735,91 +3740,107 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final tab in const [
-                            ('all', '全部'),
-                            ('billing', '套餐账单'),
-                            ('team', '团队成员'),
-                            ('inbox', '客服入口'),
-                          ])
-                            InkWell(
-                              borderRadius: BorderRadius.circular(999),
-                              onTap: () => refresh(() => filter = tab.$1),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 11, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: filter == tab.$1
-                                      ? const Color(0xFF635BFF)
-                                      : const Color(0xFFF3F0FF),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  tab.$2,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: filter == tab.$1
-                                        ? Colors.white
-                                        : const Color(0xFF475569),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
+                  Container(
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: Color(0xFFE2E7FF)),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('声音',
-                              style: TextStyle(
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final tab in [
+                                  ('all', AppLocale.tr('全部', 'All')),
+                                  ('billing', AppLocale.tr('套餐账单', 'Billing')),
+                                  ('team', AppLocale.tr('团队成员', 'Team')),
+                                  ('inbox', AppLocale.tr('客服入口', 'Channels')),
+                                ])
+                                  InkWell(
+                                    onTap: () => refresh(() => filter = tab.$1),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 9),
+                                      decoration: BoxDecoration(
+                                        border: Border(
+                                          bottom: BorderSide(
+                                            color: filter == tab.$1
+                                                ? const Color(0xFF635BFF)
+                                                : Colors.transparent,
+                                            width: 2,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        tab.$2,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: filter == tab.$1
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: filter == tab.$1
+                                              ? const Color(0xFF635BFF)
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppLocale.tr('声音', 'Sound'),
+                              style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF475569))),
-                          const SizedBox(width: 6),
-                          LuminousLoadingSwitch(
-                            value: _soundEnabled,
-                            onChanged: (v) {
-                              setState(() => _soundEnabled = v);
-                              unawaited(_persistSound(v));
-                              refresh(() {});
-                            },
-                          ),
-                          const SizedBox(width: 6),
-                          TextButton(
-                            onPressed: _unreadCount == 0
-                                ? null
-                                : () {
-                                    setState(() {
-                                      for (final item in _items) {
-                                        item.read = true;
-                                        _readIds.add(item.id);
-                                      }
-                                    });
-                                    unawaited(_persistReadIds());
-                                    refresh(() {});
-                                  },
-                            child: const Text('全部已读'),
-                          ),
-                        ],
-                      ),
-                    ],
+                                  color: Color(0xFF475569)),
+                            ),
+                            const SizedBox(width: 6),
+                            LuminousLoadingSwitch(
+                              value: _soundEnabled,
+                              onChanged: (v) {
+                                setState(() => _soundEnabled = v);
+                                unawaited(_persistSound(v));
+                                refresh(() {});
+                              },
+                            ),
+                            const SizedBox(width: 6),
+                            TextButton(
+                              onPressed: _unreadCount == 0
+                                  ? null
+                                  : () {
+                                      setState(() {
+                                        for (final item in _items) {
+                                          item.read = true;
+                                          _readIds.add(item.id);
+                                        }
+                                      });
+                                      unawaited(_persistReadIds());
+                                      refresh(() {});
+                                    },
+                              child: Text(AppLocale.tr('全部已读', 'Mark all read')),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Expanded(
                     child: filtered.isEmpty
-                        ? const Center(
-                            child: Text('当前分类暂无动态',
-                                style: TextStyle(color: Color(0xFF64748B))))
+                        ? Center(
+                            child: Text(
+                              AppLocale.tr('当前分类暂无动态', 'No notices in this category'),
+                              style: const TextStyle(color: Color(0xFF64748B)),
+                            ),
+                          )
                         : ListView.separated(
                             itemCount: filtered.length,
                             separatorBuilder: (_, __) =>

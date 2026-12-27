@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 
 /// KitSpry Luminous 控制台的通用表面与间距参数。
 ///
@@ -1050,7 +1051,7 @@ class PlanTierRankBadge extends StatelessWidget {
       KeenChatGlyph? glyph,
     }) spec = switch (code) {
       'ENTERPRISE' || 'PRIVATE' => (
-          label: 'PRIVATE',
+          label: AppLocale.tr('私有版', 'PRIVATE'),
           colors: const [Color(0xFF635BFF), Color(0xFF7928CA)],
           fg: const Color(0xFFFDE68A),
           border: const Color(0xFFA78BFA),
@@ -1058,7 +1059,7 @@ class PlanTierRankBadge extends StatelessWidget {
           glyph: KeenChatGlyph.crownPro,
         ),
       'GROWTH' || 'CLOUD' => (
-          label: 'CLOUD',
+          label: AppLocale.tr('云端版', 'CLOUD'),
           colors: const [Color(0xFF2563EB), Color(0xFF0284C7)],
           fg: const Color(0xFFE0F2FE),
           border: const Color(0xFF7DD3FC),
@@ -1066,7 +1067,7 @@ class PlanTierRankBadge extends StatelessWidget {
           glyph: null,
         ),
       'STARTER' || 'PRO' => (
-          label: 'PRO',
+          label: AppLocale.tr('专业版', 'PRO'),
           colors: const [Color(0xFF1E293B), Color(0xFF0F172A)],
           fg: const Color(0xFFFDE68A),
           border: const Color(0xFF475569),
@@ -1074,7 +1075,7 @@ class PlanTierRankBadge extends StatelessWidget {
           glyph: KeenChatGlyph.crownPro,
         ),
       _ => (
-          label: 'FREE',
+          label: AppLocale.tr('体验版', 'FREE'),
           colors: const [Color(0xFF64748B), Color(0xFF475569)],
           fg: const Color(0xFFF8FAFC),
           border: const Color(0xFF94A3B8),

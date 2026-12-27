@@ -1,18 +1,20 @@
-/// 将套餐代码统一映射为全站一致的中文套餐名称。
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
+
+/// 将套餐代码统一映射为当前界面语言的套餐名称（中文态不含多余英文后缀）。
 String planLabel(String value) => switch (value.toUpperCase()) {
-      'TRIAL' => '免费体验版',
-      'STARTER' => '专业月付版 Pro',
-      'GROWTH' => '云托管年付版 Cloud',
-      'ENTERPRISE' => '私有化部署版 Private',
+      'TRIAL' => AppLocale.tr('免费体验版', 'Free Trial'),
+      'STARTER' => AppLocale.tr('专业月付版', 'Pro Monthly'),
+      'GROWTH' => AppLocale.tr('云托管年付版', 'Managed Cloud'),
+      'ENTERPRISE' => AppLocale.tr('私有化部署版', 'Private VPS'),
       _ => value,
     };
 
 String billingStatusLabel(String value) => switch (value) {
-      'ACTIVE' => '正常',
-      'TRIALING' => '试用中',
-      'PAST_DUE' => '已逾期',
-      'CANCELED' => '已取消',
-      'EXPIRED' => '已到期',
+      'ACTIVE' => AppLocale.tr('正常', 'Active'),
+      'TRIALING' => AppLocale.tr('试用中', 'Trialing'),
+      'PAST_DUE' => AppLocale.tr('已逾期', 'Past Due'),
+      'CANCELED' => AppLocale.tr('已取消', 'Canceled'),
+      'EXPIRED' => AppLocale.tr('已到期', 'Expired'),
       _ => value,
     };
 

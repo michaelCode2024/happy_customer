@@ -61,8 +61,8 @@ header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,
 /* 彩色矢量国旗浮层语言切换器（全自营统一规范，杜绝原生 select 黑字 CN） */
 .ks-lang-dd{position:relative;display:inline-flex;align-items:center;flex-shrink:0}
 .ks-lang-trigger{list-style:none;outline:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 10px 0 8px;
-  border-radius:999px;background:#FFFFFF;border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:600;line-height:1;
-  cursor:pointer;user-select:none;white-space:nowrap;transition:border-color .15s,background-color .15s,box-shadow .15s}
+  border-radius:8px;background:#FFFFFF;border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:600;line-height:1;
+  cursor:pointer;user-select:none;white-space:nowrap;box-shadow:0 1px 2px rgba(19,27,46,.04);transition:border-color .15s,background-color .15s,box-shadow .15s}
 .ks-lang-trigger::-webkit-details-marker{display:none}
 .ks-lang-trigger:hover{border-color:#A5B4FC;background:#FAF8FF}
 .ks-lang-dd[open] .ks-lang-trigger{border-color:var(--brand);box-shadow:0 0 0 3px rgba(99,91,255,.14)}
@@ -71,17 +71,18 @@ header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,
 .ks-lang-dd[open] .ks-lang-chev{transform:rotate(180deg);stroke:var(--brand)}
 .ks-lang-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:90;min-width:220px;padding:6px;border-radius:12px;
   background:#FFFFFF;border:1px solid var(--line);box-shadow:0 16px 38px -8px rgba(19,27,46,.16);display:flex;flex-direction:column;gap:3px}
+.ks-doc-dd .ks-lang-menu{right:auto;left:0;min-width:200px}
 .ks-lang-item{width:100%;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:space-between;
-  gap:10px;padding:7px 10px;border-radius:8px;color:var(--ink);font:500 12.8px/1.25 var(--font-sans);white-space:nowrap;text-align:left}
-.ks-lang-item:hover{background:#F4F5FF}
+  gap:10px;padding:7px 10px;border-radius:8px;color:var(--ink);font:500 12.8px/1.25 var(--font-sans);white-space:nowrap;text-align:left;text-decoration:none}
+.ks-lang-item:hover{background:#F4F5FF;text-decoration:none}
 .ks-lang-item.is-active{background:var(--brand-soft);color:var(--brand-deep);font-weight:700}
 .ks-lang-left{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .ks-lang-sub{font-size:11.5px;color:#94A3B8;font-weight:500}
 .ks-lang-item.is-active .ks-lang-sub{color:var(--brand)}
-.top-cta{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;
-  background:var(--brand-grad);color:#FFFFFF !important;font-size:12.5px;font-weight:700;white-space:nowrap;flex-shrink:0;
-  box-shadow:0 6px 16px -6px rgba(99,91,255,.45)}
-.top-cta:hover{text-decoration:none !important;opacity:.95}
+.top-cta{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:8px;
+  background:linear-gradient(180deg,#6b63ff 0%,#584ef2 100%);color:#FFFFFF !important;font-size:12.5px;font-weight:600;white-space:nowrap;flex-shrink:0;
+  border:1px solid rgba(76,66,230,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(19,27,46,.12),0 2px 6px -1px rgba(88,78,242,.22)}
+.top-cta:hover{text-decoration:none !important;background:linear-gradient(180deg,#5f56fa 0%,#4c42e6 100%)}
 
 /* ---------- 100% 视口全屏三栏工作台布局（左搜索分类目录 + 中流式正文与代码 + 右本页目录） ---------- */
 .wrap{width:100%;max-width:none;margin:0;padding:0;min-height:calc(100dvh - 52px);
@@ -344,12 +345,15 @@ footer a{color:var(--brand-deep)}
     <span class="brand-name">KeenChat</span>
     <span class="brand-sub" data-doc-i18n="brandSub">· 开发者文档</span>
   </a>
-  <div class="doc-pick">
-    <select id="doc-switch" aria-label="切换文档">
-      {{range .Docs}}<option value="/docs/{{.Slug}}"{{if .Active}} selected{{end}}>{{.Label}}</option>{{end}}
-    </select>
-    <svg class="pick-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
-  </div>
+  <details id="doc-switch-dd" class="ks-lang-dd ks-doc-dd">
+    <summary class="ks-lang-trigger" aria-label="切换文档">
+      <span>{{range .Docs}}{{if .Active}}{{.Label}}{{end}}{{end}}</span>
+      <svg class="ks-lang-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+    </summary>
+    <div class="ks-lang-menu" role="menu">
+      {{range .Docs}}<a class="ks-lang-item{{if .Active}} is-active{{end}}" href="/docs/{{.Slug}}">{{.Label}}</a>{{end}}
+    </div>
+  </details>
   {{if .Version}}<div class="top-meta"><span class="pill">{{.Version}}</span>{{if .Updated}}<span class="upd"><span data-doc-i18n="updatedPrefix">更新</span> {{.Updated}}</span>{{end}}</div>{{end}}
   <div class="top-links">
     {{if .HasIndex}}<a class="top-anchor" href="#s-接口目录" data-doc-i18n="apiCatalog">接口目录</a>{{end}}
@@ -931,8 +935,9 @@ footer a{color:var(--brand-deep)}
     if (req.body && req.method !== 'GET') init.body = req.body;
     var url = (base || location.origin).replace(/\/+$/, '') + req.path;
 
+    var isZhDoc = (doc.documentElement.lang || 'zh').indexOf('zh') === 0;
     btn.disabled = true;
-    btn.textContent = '请求中…';
+    btn.textContent = isZhDoc ? '请求中…' : 'Sending...';
     out.textContent = '';
     var started = performance.now();
     fetch(url, init).then(function (res) {
@@ -942,10 +947,10 @@ footer a{color:var(--brand-deep)}
     }).then(function (r) {
       showResponse(out, r.res, r.body, Math.round(performance.now() - started));
     }).catch(function (err) {
-      out.textContent = '请求失败：' + err.message + '（检查地址、网络或跨域限制）';
+      out.textContent = (isZhDoc ? '请求失败：' : 'Request failed: ') + err.message;
     }).then(function () {
       btn.disabled = false;
-      btn.textContent = '发送请求';
+      btn.textContent = isZhDoc ? '发送请求' : 'Send Request';
     });
   }
 

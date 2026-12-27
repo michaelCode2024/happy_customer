@@ -612,6 +612,12 @@ void rememberDeskAlerts() {
   _publishDeskAlerts();
 }
 
+/// 切换桌面系统通知本地开关状态并同步通知所有监听控件。
+void setDeskAlertsEnabled(bool enabled) {
+  html.window.localStorage['tongyu.desktopAlerts'] = enabled ? 'on' : 'off';
+  _publishDeskAlerts();
+}
+
 void messageAlert(String name, String body,
     {String senderName = '',
     bool foregroundNotice = false,

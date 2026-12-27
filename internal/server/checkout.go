@@ -49,21 +49,21 @@ func (a *API) checkoutCatalog() []planCatalogItem {
 	ent := firstNonEmpty(cfg.EntPriceUSD, "1499")
 	return []planCatalogItem{
 		{
-			Plan: "STARTER", TitleZh: "专业月付版 Pro", TitleEn: "Pro Monthly Plan",
+			Plan: "STARTER", TitleZh: "专业月付版", TitleEn: "Pro Monthly Plan",
 			BillingCycle: "monthly",
 			PriceUSD: starter, SeatLimit: 10, MonthlyMessageLimit: 100000, MonthlyAILimit: 10000,
 			HighlightsZh: []string{"灵活按月订阅 · 不限坐席数量", "网站/H5 实时聊天 + AI 知识库与开放 API", "Telegram 新消息实时推送与双向回复"},
 			HighlightsEn: []string{"Flexible monthly billing · unlimited seats", "Web/H5 live chat, AI knowledge base & Open API", "Instant Telegram notifications & 2-way replies"},
 		},
 		{
-			Plan: "GROWTH", TitleZh: "云托管年付版 Cloud", TitleEn: "Managed Cloud (Annual)",
+			Plan: "GROWTH", TitleZh: "云托管年付版", TitleEn: "Managed Cloud (Annual)",
 			BillingCycle: "annual",
 			PriceUSD: growth, SeatLimit: 9999, MonthlyMessageLimit: 1000000, MonthlyAILimit: 100000,
 			HighlightsZh: []string{"不限坐席数量（免按坐席加收费用）· 折合约 $24.9/月", "AI 知识库全天候自动接待 + 坐席助手", "Telegram 双向实时回复、多渠道引导与 3 个域名"},
 			HighlightsEn: []string{"Unlimited agent seats · $0 per-agent fee (~$24.9/mo)", "24/7 AI Knowledge Base Auto-Reply & Agent Copilot", "2-Way Telegram live replies & up to 3 domains"},
 		},
 		{
-			Plan: "ENTERPRISE", TitleZh: "私有化部署版 Private", TitleEn: "Private VPS (Annual)",
+			Plan: "ENTERPRISE", TitleZh: "私有化部署版", TitleEn: "Private VPS (Annual)",
 			BillingCycle: "annual",
 			PriceUSD: ent, SeatLimit: 9999, MonthlyMessageLimit: 10000000, MonthlyAILimit: 1000000,
 			HighlightsZh: []string{"独立服务器整套部署 · 100% 数据主权", "不限坐席与域名 · 服务端访客 SSO 票据", "全量白标去版权、S3 归档与 1v1 交付运维"},

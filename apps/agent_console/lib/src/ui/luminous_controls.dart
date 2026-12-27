@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 
 /// Luminous 新版弹窗统一骨架。
 ///
@@ -141,7 +142,7 @@ class LuminousDialog extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          tooltip: '关闭',
+                          tooltip: AppLocale.tr('关闭', 'Close'),
                           onPressed: busy ? null : () => Navigator.pop(context),
                           style: IconButton.styleFrom(
                             backgroundColor: dark
@@ -246,63 +247,97 @@ class LuminousDialog extends StatelessWidget {
   }
 }
 
-/// Luminous 紫靛渐变主操作按钮。
+/// Luminous 紫靛渐变微立体主操作按钮（对齐 KsButton 主按钮标准）。
 ///
-/// 统一用于弹窗确认、保存规则与关键提交操作。
+/// 统一用于弹窗确认、保存规则与关键提交操作；支持固定高度、通栏撑开与顶部微高光质感。
 class LuminousPrimaryButton extends StatelessWidget {
-  /// 创建一个紫靛渐变圆角主按钮。
+  /// 创建一个紫靛渐变微立体圆角主按钮。
   const LuminousPrimaryButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.busy = false,
-    this.busyLabel = '正在提交…',
+    this.busyLabel,
     this.danger = false,
+    this.block = false,
+    this.height = 36,
+    this.icon,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool busy;
-  final String busyLabel;
+  final String? busyLabel;
   final bool danger;
+  final bool block;
+  final double height;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final disabled = busy || onPressed == null;
+    final activeLabel = busy
+        ? (busyLabel ?? AppLocale.tr('正在提交…', 'Submitting...'))
+        : label;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: disabled
             ? null
             : LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
                 colors: danger
                     ? const [Color(0xFFF43F5E), Color(0xFFE11D48)]
-                    : const [Color(0xFF635BFF), Color(0xFF7928CA)],
+                    : const [Color(0xFF6B63FF), Color(0xFF584EF2)],
               ),
         color: disabled ? const Color(0xFFD0D7F7) : null,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: disabled
+              ? const Color(0xFFC5CEF5)
+              : (danger
+                  ? const Color(0x59BE123C)
+                  : const Color(0x594C42E6)),
+        ),
         boxShadow: disabled
             ? null
             : [
+                const BoxShadow(
+                  color: Color(0x1F131B2E),
+                  blurRadius: 2,
+                  offset: Offset(0, 1),
+                ),
                 BoxShadow(
                   color: danger
-                      ? const Color(0x33E11D48)
-                      : const Color(0x33635BFF),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+                      ? const Color(0x38E11D48)
+                      : const Color(0x38584EF2),
+                  blurRadius: 6,
+                  spreadRadius: -1,
+                  offset: const Offset(0, 2),
                 ),
               ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(8),
           onTap: disabled ? null : onPressed,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+          child: Container(
+            height: height,
+            width: block ? double.infinity : null,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(7),
+              border: disabled
+                  ? null
+                  : const Border(
+                      top: BorderSide(color: Color(0x38FFFFFF), width: 1),
+                    ),
+            ),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (busy) ...[
                   const SizedBox(
@@ -313,17 +348,109 @@ class LuminousPrimaryButton extends StatelessWidget {
                       color: Colors.white,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 7),
+                ] else if (icon != null) ...[
+                  Icon(icon, size: 15, color: Colors.white),
+                  const SizedBox(width: 6),
                 ],
-                Text(
-                  busy ? busyLabel : label,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                Flexible(
+                  child: Text(
+                    activeLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Luminous 纯白描边微立体次要按钮（对齐 KsButton 次要按钮标准）。
+///
+/// 与 [LuminousPrimaryButton] 保持一致高度与 8px 利落圆角，避免次要按钮呈现灰底扁平药丸。
+class LuminousSecondaryButton extends StatelessWidget {
+  /// 创建一个纯白描边微阴影次要按钮。
+  const LuminousSecondaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.height = 36,
+    this.block = false,
+    this.soft = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+  final bool block;
+  final bool soft;
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = onPressed == null;
+    final bgColor = soft ? const Color(0xFFEEF2FF) : Colors.white;
+    final borderColor =
+        soft ? const Color(0xFFC7D2FE) : const Color(0xFFE2E7FF);
+    final fgColor = soft ? const Color(0xFF4338CA) : RelayTheme.ink;
+
+    return Opacity(
+      opacity: disabled ? 0.55 : 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: borderColor),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0D131B2E),
+              blurRadius: 2,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: onPressed,
+            child: Container(
+              height: height,
+              width: block ? double.infinity : null,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 15, color: fgColor),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: fgColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -788,8 +915,8 @@ Future<bool?> showLuminousConfirmDialog({
   required BuildContext context,
   required String title,
   required String message,
-  String confirmLabel = '确定',
-  String cancelLabel = '取消',
+  String? confirmLabel,
+  String? cancelLabel,
   bool danger = false,
   IconData icon = Icons.help_outline_rounded,
 }) {
@@ -812,12 +939,12 @@ Future<bool?> showLuminousConfirmDialog({
         ),
       ),
       actions: [
-        OutlinedButton(
+        LuminousSecondaryButton(
+          label: cancelLabel ?? AppLocale.tr('取消', 'Cancel'),
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(cancelLabel),
         ),
         LuminousPrimaryButton(
-          label: confirmLabel,
+          label: confirmLabel ?? AppLocale.tr('确定', 'Confirm'),
           danger: danger,
           onPressed: () => Navigator.of(ctx).pop(true),
         ),

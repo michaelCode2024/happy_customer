@@ -347,35 +347,36 @@ body.ks-portal-body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 11px 20px;
-  border-radius: 12px;
+  padding: 10px 18px;
+  border-radius: 10px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
   border: 1px solid transparent;
-  transition: transform 0.16s ease, box-shadow 0.18s ease, filter 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
 }
 
 .ks-btn-primary.ks-btn-sm,
 .ks-btn-ghost.ks-btn-sm {
-  padding: 9px 15px;
+  padding: 8px 14px;
   font-size: 13px;
+  border-radius: 8px;
 }
 
 .ks-btn-primary,
 .ks-portal-body a.ks-btn-primary {
   color: #FFFFFF;
-  background: var(--ks-gradient-cta);
-  box-shadow: var(--ks-shadow-cta);
+  background: linear-gradient(180deg, #6B63FF 0%, #584EF2 100%);
+  border-color: rgba(76, 66, 230, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(19, 27, 46, 0.12), 0 2px 6px -1px rgba(88, 78, 242, 0.22);
 }
 
 .ks-btn-primary:hover,
 .ks-portal-body a.ks-btn-primary:hover {
   color: #FFFFFF;
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow: 0 14px 28px -8px rgba(99, 91, 255, 0.52);
+  background: linear-gradient(180deg, #5F56FA 0%, #4C42E6 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 4px rgba(19, 27, 46, 0.14), 0 4px 10px -2px rgba(88, 78, 242, 0.28);
 }
 
 .ks-btn-primary:hover .ks-icon-arrow {
@@ -386,13 +387,13 @@ body.ks-portal-body {
   color: #131B2E;
   background: #FFFFFF;
   border-color: #E2E7FF;
-  box-shadow: 0 4px 14px rgba(19, 27, 46, 0.04);
+  box-shadow: 0 1px 2px rgba(19, 27, 46, 0.04);
 }
 
 .ks-btn-ghost:hover {
   color: #5347EE;
-  border-color: #635BFF;
-  background: #FAF8FF;
+  border-color: #CBD5F5;
+  background: #FAFBFF;
 }
 
 .ks-btn-ghost:hover .ks-icon-arrow {

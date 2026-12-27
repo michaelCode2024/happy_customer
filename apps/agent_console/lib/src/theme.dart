@@ -296,23 +296,30 @@ class RelayTheme {
       iconTheme: IconThemeData(size: 20, color: scheme.onSurfaceVariant),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(56, 32),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          minimumSize: const Size(56, 34),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           // 按钮会用这份 textStyle 换掉默认字体。不带中文字体时，中文标签在 CanvasKit 上是空的。
           textStyle: _buttonText(13, FontWeight.w500),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radiusMd)),
+              borderRadius: BorderRadius.circular(8)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
           foregroundColor: scheme.onSurface,
-          minimumSize: const Size(72, 34),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          minimumSize: const Size(68, 34),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          elevation: 0.5,
+          shadowColor: const Color(0x14131B2E),
           textStyle: _buttonText(13, FontWeight.w500),
           side: BorderSide(color: scheme.outlineVariant),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radiusMd)),
+              borderRadius: BorderRadius.circular(8)),
         ),
       ),
       checkboxTheme: CheckboxThemeData(
@@ -381,13 +388,15 @@ class RelayTheme {
         style: FilledButton.styleFrom(
           backgroundColor: seed,
           foregroundColor: Colors.white,
-          minimumSize: const Size(64, 34),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          minimumSize: const Size(68, 34),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           textStyle: _buttonText(13, FontWeight.w600),
-          elevation: 0,
-          shadowColor: blueGlow,
+          elevation: 1,
+          shadowColor: const Color(0x38584EF2),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radiusMd)),
+              borderRadius: BorderRadius.circular(8)),
         ),
       ),
       cardTheme: CardThemeData(

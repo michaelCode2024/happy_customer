@@ -1638,9 +1638,9 @@ class _AgentAccountMenu extends StatelessWidget {
       valueListenable: AppLocale.current,
       builder: (context, _, __) {
         final planLabel = switch (normalized) {
-          'ENTERPRISE' => AppLocale.tr('私有化部署版 Private', 'Private VPS'),
-          'GROWTH' => AppLocale.tr('云托管年付版 Cloud', 'Managed Cloud'),
-          'STARTER' => AppLocale.tr('专业月付版 Pro', 'Pro Monthly'),
+          'ENTERPRISE' => AppLocale.tr('私有化部署版', 'Private VPS'),
+          'GROWTH' => AppLocale.tr('云托管年付版', 'Managed Cloud'),
+          'STARTER' => AppLocale.tr('专业月付版', 'Pro Monthly'),
           _ => AppLocale.tr('免费体验版 · 升级', 'Free Trial · Upgrade'),
         };
 
@@ -2298,19 +2298,19 @@ class _PresenceSwitcherPill extends StatelessWidget {
     final status = workbench.presence;
     final (label, dotColor, bgColor, textColor) = switch (status) {
       'AWAY' => (
-          '暂时离开',
+          AppLocale.tr('暂时离开', 'Away'),
           const Color(0xFFF59E0B),
           const Color(0xFFFFFBEB),
           const Color(0xFFB45309),
         ),
       'OFFLINE' => (
-          '离线',
+          AppLocale.tr('离线', 'Offline'),
           const Color(0xFF94A3B8),
           const Color(0xFFF1F5F9),
           const Color(0xFF475569),
         ),
       _ => (
-          '在线接待',
+          AppLocale.tr('在线接待', 'Online'),
           const Color(0xFF10B981),
           const Color(0xFFECFDF5),
           const Color(0xFF047857),
@@ -2318,7 +2318,7 @@ class _PresenceSwitcherPill extends StatelessWidget {
     };
 
     return PopupMenuButton<String>(
-      tooltip: '切换当前接待状态',
+      tooltip: AppLocale.tr('切换当前接待状态', 'Switch availability status'),
       offset: const Offset(0, 38),
       elevation: 10,
       shadowColor: const Color(0x26131B2E),
@@ -2331,23 +2331,24 @@ class _PresenceSwitcherPill extends StatelessWidget {
           await workbench.setPresence(next);
           if (context.mounted) {
             final labelText = switch (next) {
-              'AWAY' => '已切换为「暂时离开」',
-              'OFFLINE' => '已切换为「离线」',
-              _ => '已切换为「在线接待」',
+              'AWAY' => AppLocale.tr('已切换为「暂时离开」', 'Switched to Away'),
+              'OFFLINE' => AppLocale.tr('已切换为「离线」', 'Switched to Offline'),
+              _ => AppLocale.tr('已切换为「在线接待」', 'Switched to Online'),
             };
             showDeskNotice(context, labelText, icon: Icons.check_rounded);
           }
         } catch (error) {
           if (context.mounted) {
-            showDeskNotice(context, '切换状态失败：$error',
+            showDeskNotice(
+                context, '${AppLocale.tr('切换状态失败', 'Status update failed')}：$error',
                 icon: Icons.error_outline, accent: const Color(0xFFE11D48));
           }
         }
       },
       itemBuilder: (_) => [
-        _presenceItem('ONLINE', '在线接待', const Color(0xFF10B981), status == 'ONLINE'),
-        _presenceItem('AWAY', '暂时离开', const Color(0xFFF59E0B), status == 'AWAY'),
-        _presenceItem('OFFLINE', '离线', const Color(0xFF94A3B8), status == 'OFFLINE'),
+        _presenceItem('ONLINE', AppLocale.tr('在线接待', 'Online'), const Color(0xFF10B981), status == 'ONLINE'),
+        _presenceItem('AWAY', AppLocale.tr('暂时离开', 'Away'), const Color(0xFFF59E0B), status == 'AWAY'),
+        _presenceItem('OFFLINE', AppLocale.tr('离线', 'Offline'), const Color(0xFF94A3B8), status == 'OFFLINE'),
       ],
       child: Container(
         height: 30,
@@ -2458,7 +2459,12 @@ class _DesktopAlertPopoverButton extends StatelessWidget {
       builder: (context, _) {
         final soundOn = messageSoundEnabled;
         return Tooltip(
-          message: soundOn ? '桌面通知与声音提醒设置' : '声音提醒已静音（点击打开提醒设置）',
+          message: soundOn
+              ? AppLocale.tr('桌面通知与声音提醒设置', 'Desktop & sound alert settings')
+              : AppLocale.tr(
+                  '声音提醒已静音（点击打开提醒设置）',
+                  'Sound muted (click to open alert settings)',
+                ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -2520,13 +2526,26 @@ class _UnifiedAlertSettingsDialogState
     extends State<_UnifiedAlertSettingsDialog> {
   String? _statusText;
   bool _testing = false;
+  bool _togglingDesktop = false;
 
-  static const _soundOptions = <LuminousDropdownOption<String>>[
-    LuminousDropdownOption(value: 'tone', label: '经典提示音'),
-    LuminousDropdownOption(value: 'message', label: '语音：你有新的消息来了'),
-    LuminousDropdownOption(value: 'customer', label: '语音：有客户消息，请及时查看'),
-    LuminousDropdownOption(value: 'sender', label: '语音：播报发送者名称'),
-  ];
+  List<LuminousDropdownOption<String>> get _soundOptions => [
+        LuminousDropdownOption(
+          value: 'tone',
+          label: AppLocale.tr('经典提示音', 'Classic chime'),
+        ),
+        LuminousDropdownOption(
+          value: 'message',
+          label: AppLocale.tr('语音：你有新的消息来了', 'Voice: New message'),
+        ),
+        LuminousDropdownOption(
+          value: 'customer',
+          label: AppLocale.tr('语音：有客户消息，请及时查看', 'Voice: Visitor message'),
+        ),
+        LuminousDropdownOption(
+          value: 'sender',
+          label: AppLocale.tr('语音：播报发送者名称', 'Voice: Announce sender'),
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -2540,15 +2559,29 @@ class _UnifiedAlertSettingsDialogState
       builder: (context, _) {
         final perm = notificationPermission;
         final permLabel = switch (perm) {
-          'granted' => '已授权浏览器通知',
-          'denied' => '浏览器已拦截（请在地址栏锁图标内设为允许）',
-          'unsupported' => '当前环境不支持系统桌面通知',
-          _ => '尚未授权（点击下方按钮一键申请）',
+          'granted' => deskAlertsGranted
+              ? AppLocale.tr('已开启桌面与后台通知提醒', 'Desktop & background alerts enabled')
+              : AppLocale.tr('已暂停桌面与后台通知（可随时重新开启）', 'Desktop alerts paused (toggle to re-enable)'),
+          'denied' => AppLocale.tr(
+              '浏览器已拦截（请在地址栏锁图标内设为允许）',
+              'Blocked by browser (enable in site settings)',
+            ),
+          'unsupported' => AppLocale.tr(
+              '当前环境不支持系统桌面通知',
+              'Desktop notifications are not supported here',
+            ),
+          _ => AppLocale.tr(
+              '尚未授权（开启开关即可申请浏览器通知）',
+              'Not authorized yet (toggle on to request permission)',
+            ),
         };
 
         return LuminousDialog(
-          title: '桌面通知与提醒设置',
-          subtitle: '配置声音提示、系统桌面弹窗、标签页标题闪烁与红点角标',
+          title: AppLocale.tr('桌面通知与提醒设置', 'Desktop & Alert Settings'),
+          subtitle: AppLocale.tr(
+            '统一配置系统弹窗、后台提醒、提示音色、标签页闪烁与红点角标',
+            'Configure desktop popups, background push, alert tones, tab flash & badge',
+          ),
           icon: Icons.notifications_active_rounded,
           palette: KeenChatIconPalettes.inbox,
           width: 520,
@@ -2557,30 +2590,61 @@ class _UnifiedAlertSettingsDialogState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _switchRow(
-                title: '桌面系统通知',
+                title: AppLocale.tr('桌面与后台系统通知', 'Desktop & Background Alerts'),
                 subtitle: permLabel,
                 value: deskAlertsGranted,
                 onChanged: (v) async {
-                  if (v && perm != 'granted') {
-                    final next = await requestNotificationPermission();
-                    rememberDeskAlerts();
-                    if (mounted) {
-                      setState(() {
-                        _statusText = next == 'granted'
-                            ? '桌面通知已开启'
-                            : '未获得系统通知权限，请在浏览器网站设置中允许通知';
-                      });
+                  if (_togglingDesktop) return;
+                  setState(() => _togglingDesktop = true);
+                  try {
+                    if (!v) {
+                      setDeskAlertsEnabled(false);
+                      String msg = AppLocale.tr('桌面与后台提醒已关闭', 'Desktop alerts turned off');
+                      if (widget.api != null) {
+                        try {
+                          msg = await disableBackgroundPush(widget.api);
+                        } catch (_) {}
+                      }
+                      notifyPushStateChanged();
+                      if (mounted) setState(() => _statusText = msg);
+                    } else {
+                      final next = perm == 'granted'
+                          ? 'granted'
+                          : await requestNotificationPermission();
+                      if (next == 'granted') {
+                        setDeskAlertsEnabled(true);
+                        String msg = AppLocale.tr('桌面与后台提醒已开启', 'Desktop alerts enabled');
+                        if (widget.api != null) {
+                          try {
+                            msg = await enableBackgroundPush(widget.api);
+                          } catch (_) {}
+                        }
+                        notifyPushStateChanged();
+                        if (mounted) setState(() => _statusText = msg);
+                      } else {
+                        setDeskAlertsEnabled(false);
+                        if (mounted) {
+                          setState(() {
+                            _statusText = AppLocale.tr(
+                              '未获得系统通知权限，请在浏览器网站设置中允许通知',
+                              'Permission denied; please allow notifications in browser settings',
+                            );
+                          });
+                        }
+                      }
                     }
-                  } else {
-                    rememberDeskAlerts();
-                    if (mounted) setState(() {});
+                  } finally {
+                    if (mounted) setState(() => _togglingDesktop = false);
                   }
                 },
               ),
               const SizedBox(height: 10),
               _switchRow(
-                title: '声音提醒总开关',
-                subtitle: '开启后在收到新访客或新消息时立即播放提示音',
+                title: AppLocale.tr('声音提醒总开关', 'Sound Alert Master Switch'),
+                subtitle: AppLocale.tr(
+                  '开启后在收到新访客或新消息时立即播放提示音',
+                  'Play an alert sound immediately for incoming visitors or messages',
+                ),
                 value: messageSoundEnabled,
                 onChanged: (v) {
                   toggleMessageSoundEnabled(v);
@@ -2590,10 +2654,11 @@ class _UnifiedAlertSettingsDialogState
               if (messageSoundEnabled) ...[
                 const SizedBox(height: 10),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: LuminousDropdownField<String>(
-                        label: '新访客进线音色',
+                        label: AppLocale.tr('新访客进线音色', 'New Visitor Tone'),
                         value: visitorSoundStyle,
                         options: _soundOptions,
                         onChanged: (v) {
@@ -2603,26 +2668,28 @@ class _UnifiedAlertSettingsDialogState
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 18),
-                      child: OutlinedButton(
-                        onPressed: () async {
-                          await previewAlertSound(incomingVisitor: true);
-                          if (mounted) {
-                            setState(() => _statusText = '已试听新访客进线提示音');
-                          }
-                        },
-                        child: const Text('试听'),
-                      ),
+                    LuminousSecondaryButton(
+                      label: AppLocale.tr('试听', 'Preview'),
+                      height: 42,
+                      onPressed: () async {
+                        await previewAlertSound(incomingVisitor: true);
+                        if (mounted) {
+                          setState(() => _statusText = AppLocale.tr(
+                                '已试听新访客进线提示音',
+                                'Previewed new visitor tone',
+                              ));
+                        }
+                      },
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: LuminousDropdownField<String>(
-                        label: '新消息到达音色',
+                        label: AppLocale.tr('新消息到达音色', 'New Message Tone'),
                         value: messageSoundStyle,
                         options: _soundOptions,
                         onChanged: (v) {
@@ -2632,25 +2699,29 @@ class _UnifiedAlertSettingsDialogState
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 18),
-                      child: OutlinedButton(
-                        onPressed: () async {
-                          await previewAlertSound(incomingVisitor: false);
-                          if (mounted) {
-                            setState(() => _statusText = '已试听新消息提示音');
-                          }
-                        },
-                        child: const Text('试听'),
-                      ),
+                    LuminousSecondaryButton(
+                      label: AppLocale.tr('试听', 'Preview'),
+                      height: 42,
+                      onPressed: () async {
+                        await previewAlertSound(incomingVisitor: false);
+                        if (mounted) {
+                          setState(() => _statusText = AppLocale.tr(
+                                '已试听新消息提示音',
+                                'Previewed new message tone',
+                              ));
+                        }
+                      },
                     ),
                   ],
                 ),
               ],
               const SizedBox(height: 10),
               _switchRow(
-                title: '标签页标题闪烁',
-                subtitle: '有未读消息时在浏览器标签页交替闪烁「【N条新消息】KeenChat」',
+                title: AppLocale.tr('标签页标题闪烁', 'Browser Tab Title Flash'),
+                subtitle: AppLocale.tr(
+                  '有未读消息时在浏览器标签页交替闪烁提醒',
+                  'Flash unread count in the browser tab title',
+                ),
                 value: tabFlashEnabled,
                 onChanged: (v) {
                   setTabFlashEnabled(v);
@@ -2659,8 +2730,11 @@ class _UnifiedAlertSettingsDialogState
               ),
               const SizedBox(height: 10),
               _switchRow(
-                title: '标签页红点未读角标',
-                subtitle: '使用动态画布在浏览器图标右上角实时绘制未读计数红点',
+                title: AppLocale.tr('标签页红点未读角标', 'Favicon Unread Badge'),
+                subtitle: AppLocale.tr(
+                  '在浏览器标签图标右上角实时绘制未读计数红点',
+                  'Draw live unread count badge on the browser tab icon',
+                ),
                 value: faviconBadgeEnabled,
                 onChanged: (v) {
                   setFaviconBadgeEnabled(v);
@@ -2681,7 +2755,12 @@ class _UnifiedAlertSettingsDialogState
             ],
           ),
           actions: [
-            OutlinedButton.icon(
+            LuminousSecondaryButton(
+              icon: Icons.notifications_none_rounded,
+              label: _testing
+                  ? AppLocale.tr('发送中…', 'Sending...')
+                  : AppLocale.tr('发送测试提醒', 'Send Test Alert'),
+              height: 36,
               onPressed: _testing
                   ? null
                   : () async {
@@ -2696,11 +2775,10 @@ class _UnifiedAlertSettingsDialogState
                         });
                       }
                     },
-              icon: const Icon(Icons.notifications_none_rounded, size: 16),
-              label: Text(_testing ? '发送中…' : '发送测试提醒'),
             ),
             LuminousPrimaryButton(
-              label: '完成',
+              label: AppLocale.tr('完成', 'Done'),
+              height: 36,
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],

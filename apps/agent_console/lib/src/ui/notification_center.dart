@@ -85,272 +85,171 @@ class _NotificationCenterState extends State<NotificationCenter> {
                   ? _items.where((i) => i['readAt'] == null).toList()
                   : _items;
 
+              final isQuiet = _quietUntil?.isAfter(DateTime.now()) == true;
+              final soundOn = messageSoundEnabled;
+              final desktopOn = deskAlertsGranted;
+
               return LuminousDialog(
-                title: '消息通知中心',
-                subtitle: _unread > 0 ? '$_unread 条新消息待查看' : '实时掌握新咨询与转接提醒',
+                title: AppLocale.tr('消息通知中心', 'Notification Center'),
+                subtitle: _unread > 0
+                    ? AppLocale.tr('$_unread 条新消息待查看', '$_unread unread notices')
+                    : AppLocale.tr('实时掌握新咨询与转接提醒', 'Live visitor inquiries & transfer alerts'),
                 asset3d: KeenChat3dAsset.bellNotify,
                 width: 540,
                 scrollable: false,
-                contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                contentPadding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
                 content: SizedBox(
                     height: 500,
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // 快捷筛选与操作栏
-                          Row(
-                            children: [
-                              // 全部 / 仅看未读 胶囊切换
-                              Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(6),
-                                      onTap: () => refresh(
-                                          () => filterUnreadOnly = false),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: !filterUnreadOnly
-                                              ? Colors.white
-                                              : Colors.transparent,
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                          boxShadow: !filterUnreadOnly
-                                              ? [
-                                                  BoxShadow(
-                                                    color: Colors.black
-                                                        .withValues(
-                                                            alpha: 0.05),
-                                                    blurRadius: 2,
-                                                    offset: const Offset(0, 1),
-                                                  )
-                                                ]
-                                              : null,
-                                        ),
-                                        child: Text(
-                                          '全部 (${_items.length})',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: !filterUnreadOnly
-                                                ? FontWeight.w700
-                                                : FontWeight.w500,
-                                            color: !filterUnreadOnly
-                                                ? const Color(0xFF0F172A)
-                                                : const Color(0xFF64748B),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(6),
-                                      onTap: () => refresh(
-                                          () => filterUnreadOnly = true),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: filterUnreadOnly
-                                              ? Colors.white
-                                              : Colors.transparent,
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                          boxShadow: filterUnreadOnly
-                                              ? [
-                                                  BoxShadow(
-                                                    color: Colors.black
-                                                        .withValues(
-                                                            alpha: 0.05),
-                                                    blurRadius: 2,
-                                                    offset: const Offset(0, 1),
-                                                  )
-                                                ]
-                                              : null,
-                                        ),
-                                        child: Text(
-                                          '未读 ($_unread)',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: filterUnreadOnly
-                                                ? FontWeight.w700
-                                                : FontWeight.w500,
-                                            color: filterUnreadOnly
-                                                ? const Color(0xFFE53935)
-                                                : const Color(0xFF64748B),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                          // 单行底线 Tab 栏 + 全部已读
+                          Container(
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(color: Color(0xFFE2E7FF)),
                               ),
-                              const Spacer(),
-                              if (_unread > 0)
-                                TextButton.icon(
-                                  style: TextButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8),
+                            ),
+                            child: Row(
+                              children: [
+                                for (final tab in [
+                                  (false, '${AppLocale.tr('全部', 'All')} (${_items.length})'),
+                                  (true, '${AppLocale.tr('未读', 'Unread')} ($_unread)'),
+                                ])
+                                  InkWell(
+                                    onTap: () => refresh(() => filterUnreadOnly = tab.$1),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        border: Border(
+                                          bottom: BorderSide(
+                                            color: filterUnreadOnly == tab.$1
+                                                ? const Color(0xFF635BFF)
+                                                : Colors.transparent,
+                                            width: 2,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        tab.$2,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: filterUnreadOnly == tab.$1
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: filterUnreadOnly == tab.$1
+                                              ? const Color(0xFF635BFF)
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                  icon: const Icon(Icons.done_all,
-                                      size: 15, color: Color(0xFF2563EB)),
-                                  label: const Text('全部已读',
-                                      style: TextStyle(
+                                const Spacer(),
+                                if (_unread > 0)
+                                  TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.standard,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8),
+                                      minimumSize: const Size(48, 30),
+                                    ),
+                                    icon: const Icon(Icons.done_all,
+                                        size: 15, color: Color(0xFF635BFF)),
+                                    label: Text(
+                                      AppLocale.tr('全部已读', 'Mark all read'),
+                                      style: const TextStyle(
                                           fontSize: 12,
-                                          color: Color(0xFF2563EB))),
-                                  onPressed: () async {
-                                    try {
-                                      await _read();
-                                      refresh(() {});
-                                    } catch (_) {
-                                      refresh(() => _error = '标记失败，请重试');
-                                    }
-                                  },
-                                ),
-                              PopupMenuButton<String>(
-                                tooltip: '更多设置',
-                                icon: const Icon(Icons.more_horiz_rounded,
-                                    size: 18, color: Color(0xFF64748B)),
-                                itemBuilder: (ctx) => [
-                                  PopupMenuItem(
-                                    value: 'quiet',
-                                    height: 38,
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 24,
-                                          height: 24,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFFFBEB),
-                                            borderRadius:
-                                                BorderRadius.circular(7),
-                                          ),
-                                          child: Icon(
-                                            _quietUntil?.isAfter(
-                                                        DateTime.now()) ==
-                                                    true
-                                                ? Icons
-                                                    .notifications_off_outlined
-                                                : Icons.notifications_outlined,
-                                            size: 14,
-                                            color: const Color(0xFFD97706),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Text(
-                                          _quietUntil?.isAfter(
-                                                      DateTime.now()) ==
-                                                  true
-                                              ? '恢复提醒通知'
-                                              : '免打扰 1 小时',
-                                          style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w500),
-                                        ),
-                                      ],
+                                          color: Color(0xFF635BFF)),
                                     ),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'sound',
-                                    height: 38,
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 24,
-                                          height: 24,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFECFDF5),
-                                            borderRadius:
-                                                BorderRadius.circular(7),
-                                          ),
-                                          child: const Icon(
-                                            Icons.volume_up_outlined,
-                                            size: 14,
-                                            color: Color(0xFF059669),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        const Text('声音与播报设置',
-                                            style: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w500)),
-                                      ],
-                                    ),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'push',
-                                    height: 38,
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 24,
-                                          height: 24,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFEEF0FF),
-                                            borderRadius:
-                                                BorderRadius.circular(7),
-                                          ),
-                                          child: const Icon(
-                                            Icons.bolt_rounded,
-                                            size: 14,
-                                            color: Color(0xFF635BFF),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        // 安卓安装包=本机轮询；iOS/网页 PWA=Web Push。都不做厂商云推送。
-                                        const Text('开启后台消息提醒',
-                                            style: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w500)),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                                onSelected: (val) async {
-                                  if (val == 'quiet') {
-                                    try {
-                                      await widget.api.notificationRequest(
-                                          'POST', '/quiet', body: {
-                                        'minutes': _quietUntil
-                                                    ?.isAfter(DateTime.now()) ==
-                                                true
-                                            ? 0
-                                            : 60
-                                      });
-                                      await _load();
-                                      if (ctx.mounted) refresh(() {});
-                                    } catch (_) {
-                                      if (ctx.mounted) {
-                                        refresh(() => _error = '保存免打扰失败，请重试');
+                                    onPressed: () async {
+                                      try {
+                                        await _read();
+                                        refresh(() {});
+                                      } catch (_) {
+                                        refresh(() => _error = AppLocale.tr(
+                                              '标记失败，请重试',
+                                              'Failed to mark read, please retry',
+                                            ));
                                       }
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          // 直观外露的提醒控制栏：免打扰 / 声音 / 后台提醒状态一目了然，一点即开即关
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              _quickToggleChip(
+                                active: isQuiet,
+                                activeColor: const Color(0xFFD97706),
+                                activeBg: const Color(0xFFFFFBEB),
+                                icon: isQuiet
+                                    ? Icons.notifications_off_rounded
+                                    : Icons.do_not_disturb_on_outlined,
+                                label: isQuiet
+                                    ? AppLocale.tr('免打扰中 · 点击关闭', 'DND On · Turn Off')
+                                    : AppLocale.tr('免打扰 1 小时', 'Mute 1h'),
+                                onTap: () async {
+                                  try {
+                                    await widget.api.notificationRequest(
+                                        'POST', '/quiet',
+                                        body: {'minutes': isQuiet ? 0 : 60});
+                                    await _load();
+                                    if (ctx.mounted) refresh(() {});
+                                  } catch (_) {
+                                    if (ctx.mounted) {
+                                      refresh(() => _error = AppLocale.tr(
+                                            '保存免打扰失败，请重试',
+                                            'Failed to update mute status',
+                                          ));
                                     }
-                                  } else if (val == 'sound') {
-                                    showDialog<void>(
-                                        context: ctx,
-                                        builder: (c) => LuminousDialog(
-                                                title: '声音与发送者播报',
-                                                subtitle: '配置桌面提示音与语音播报提醒规则',
-                                                content: SizedBox(
-                                                    width: 430,
-                                                    child: SingleChildScrollView(
-                                                        child: messageAlertSettings(
-                                                            api: widget.api))),
-                                                actions: [
-                                                  FilledButton(
-                                                      onPressed: () =>
-                                                          Navigator.pop(c),
-                                                      child: const Text('完成'))
-                                                ]));
-                                  } else if (val == 'push') {
+                                  }
+                                },
+                              ),
+                              _quickToggleChip(
+                                active: soundOn,
+                                activeColor: const Color(0xFF059669),
+                                activeBg: const Color(0xFFECFDF5),
+                                icon: soundOn
+                                    ? Icons.volume_up_rounded
+                                    : Icons.volume_off_rounded,
+                                label: soundOn
+                                    ? AppLocale.tr('声音提醒：已开', 'Sound: On')
+                                    : AppLocale.tr('声音提醒：已关', 'Sound: Off'),
+                                onTap: () {
+                                  toggleMessageSoundEnabled(!soundOn);
+                                  refresh(() {});
+                                },
+                              ),
+                              _quickToggleChip(
+                                active: desktopOn,
+                                activeColor: const Color(0xFF635BFF),
+                                activeBg: const Color(0xFFEEF0FF),
+                                icon: desktopOn
+                                    ? Icons.bolt_rounded
+                                    : Icons.notifications_paused_outlined,
+                                label: desktopOn
+                                    ? AppLocale.tr('后台提醒：已开', 'Push: On')
+                                    : AppLocale.tr('后台提醒：已关', 'Push: Off'),
+                                onTap: () async {
+                                  if (desktopOn) {
+                                    setDeskAlertsEnabled(false);
+                                    final status =
+                                        await disableBackgroundPush(widget.api);
+                                    notifyPushStateChanged();
+                                    if (mounted && ctx.mounted) {
+                                      setState(() => _pushStatus = status);
+                                      refresh(() {});
+                                    }
+                                  } else {
                                     final status =
                                         await enableBackgroundPush(widget.api);
+                                    rememberDeskAlerts();
+                                    notifyPushStateChanged();
                                     if (mounted && ctx.mounted) {
                                       setState(() => _pushStatus = status);
                                       refresh(() {});
@@ -419,8 +318,8 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                             const SizedBox(height: 12),
                                             Text(
                                               filterUnreadOnly
-                                                  ? '暂无未读消息'
-                                                  : '暂无消息提醒',
+                                                  ? AppLocale.tr('暂无未读消息', 'No unread messages')
+                                                  : AppLocale.tr('暂无消息提醒', 'No notifications yet'),
                                               style: const TextStyle(
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w600,
@@ -428,10 +327,13 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                               ),
                                             ),
                                             const SizedBox(height: 4),
-                                            const Text(
-                                              '当客户发来咨询或需要人工接待时，会在这里显示',
+                                            Text(
+                                              AppLocale.tr(
+                                                '当客户发来咨询或需要人工接待时，会在这里显示',
+                                                'New visitor inquiries and handoff alerts will appear here',
+                                              ),
                                               textAlign: TextAlign.center,
-                                              style: TextStyle(
+                                              style: const TextStyle(
                                                 fontSize: 12,
                                                 color: Color(0xFF94A3B8),
                                               ),
@@ -705,6 +607,63 @@ class _NotificationCenterState extends State<NotificationCenter> {
                 ],
               );
             }));
+  }
+
+  /// 渲染消息中心顶部直观可见的提醒状态切换芯片（开启/关闭状态一目了然，一点即切换）。
+  Widget _quickToggleChip({
+    required bool active,
+    required Color activeColor,
+    required Color activeBg,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: active ? activeBg : Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: active
+                  ? activeColor.withValues(alpha: 0.35)
+                  : const Color(0xFFE2E7FF),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A131B2E),
+                blurRadius: 2,
+                offset: Offset(0, 1),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: active ? activeColor : const Color(0xFF64748B),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  color: active ? activeColor : const Color(0xFF475569),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override

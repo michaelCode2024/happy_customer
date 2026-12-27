@@ -1,6 +1,7 @@
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
 import 'package:tongyu_agent_console/src/ui/support_assets_page.dart';
 import 'package:flutter/material.dart';
@@ -1277,32 +1278,35 @@ class _KnowledgePageState extends State<KnowledgePage> {
                 ],
               ),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                KeenChatColorBadge(
+                const KeenChatColorBadge(
                   icon: Icons.auto_awesome_rounded,
                   glyph: KeenChatGlyph.aiSparkle,
                   palette: KeenChatIconPalettes.ai,
                   size: 36,
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'AI 效果实测台',
-                        style: TextStyle(
+                        AppLocale.tr('AI 效果实测台', 'AI Live Test Bench'),
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        '改完知识马上测，看 AI 能不能准确命中并回复',
-                        style:
-                            TextStyle(fontSize: 11.5, color: Color(0xFFFFF7ED)),
+                        AppLocale.tr(
+                          '改完知识马上测，看 AI 能不能准确命中并回复',
+                          'Test right after editing to verify AI retrieval and reply quality',
+                        ),
+                        style: const TextStyle(
+                            fontSize: 11.5, color: Color(0xFFFFF7ED)),
                       ),
                     ],
                   ),
@@ -1328,7 +1332,10 @@ class _KnowledgePageState extends State<KnowledgePage> {
                   maxLines: 4,
                   style: const TextStyle(fontSize: 12.5),
                   decoration: InputDecoration(
-                    hintText: '模拟客户提问，例如：网站嵌入支持手机访问吗？',
+                    hintText: AppLocale.tr(
+                      '模拟客户提问，例如：网站嵌入支持手机访问吗？',
+                      'Simulate a visitor question, e.g. Does the web widget work on mobile?',
+                    ),
                     hintStyle: const TextStyle(
                         fontSize: 12, color: Color(0xFF94A3B8)),
                     filled: true,
@@ -1345,79 +1352,45 @@ class _KnowledgePageState extends State<KnowledgePage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
+                      child: LuminousSecondaryButton(
+                        label: AppLocale.tr('仅查命中（免费）', 'Check Match (Free)'),
+                        height: 36,
+                        block: true,
+                        soft: true,
                         onPressed: _testing ? null : _runRetrieval,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF4338CA),
-                          backgroundColor: const Color(0xFFEEF2FF),
-                          side: const BorderSide(color: Color(0xFFC7D2FE)),
-                          padding: const EdgeInsets.symmetric(vertical: 11),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const Text(
-                          '仅查命中（免费）',
-                          style: TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: _testing || !widget.canAI
-                              ? null
-                              : const LinearGradient(
-                                  colors: [
-                                    Color(0xFF635BFF),
-                                    Color(0xFF7928CA),
-                                  ],
-                                ),
-                          color: _testing || !widget.canAI
-                              ? const Color(0xFFCBD5E1)
-                              : null,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: TextButton(
-                          onPressed:
-                              _testing || !widget.canAI ? null : _runAnswer,
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                          ),
-                          child: _testing
-                              ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text(
-                                  'AI 模拟回答',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600),
-                                ),
-                        ),
+                      child: LuminousPrimaryButton(
+                        label: AppLocale.tr('AI 模拟回答', 'AI Simulated Reply'),
+                        busyLabel: AppLocale.tr('生成中…', 'Generating...'),
+                        height: 36,
+                        block: true,
+                        busy: _testing,
+                        onPressed:
+                            _testing || !widget.canAI ? null : _runAnswer,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Text(
                   widget.canAI
-                      ? '仅查命中不消耗模型额度；AI 模拟回答会调用模型生成完整话术。'
-                      : '当前套餐未开放 AI 生成，可以使用免费知识检索。',
+                      ? AppLocale.tr(
+                          '仅查命中不消耗模型额度；AI 模拟回答会调用模型生成完整话术。',
+                          'Match check uses zero AI quota; AI Simulated Reply generates a full answer.',
+                        )
+                      : AppLocale.tr(
+                          '当前套餐未开放 AI 生成，可以使用免费知识检索。',
+                          'AI generation is not enabled on this plan; free knowledge retrieval is available.',
+                        ),
                   style:
-                      const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                      const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
                 ),
                 if (_testHistory.isNotEmpty) ...[
                   const SizedBox(height: 10),

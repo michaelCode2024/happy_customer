@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 
 /// 表格翻页或筛选异步加载时的半透明磨砂旋转加载遮罩容器。
 ///
@@ -13,12 +14,12 @@ class KsTableLoadingOverlay extends StatelessWidget {
     super.key,
     required this.loading,
     required this.child,
-    this.label = '正在加载数据…',
+    this.label,
   });
 
   final bool loading;
   final Widget child;
-  final String label;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +65,7 @@ class KsTableLoadingOverlay extends StatelessWidget {
                           ),
                           const SizedBox(width: 9),
                           Text(
-                            label,
+                            label ?? AppLocale.tr('正在加载数据…', 'Loading data...'),
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
@@ -98,7 +99,7 @@ class KsTablePagination extends StatefulWidget {
     required this.pageSize,
     required this.onPageChanged,
     this.onPageSizeChanged,
-    this.pageSizeOptions = const <int>[10, 20, 50],
+    this.pageSizeOptions = const <int>[10, 20, 50, 100],
     this.padding = const EdgeInsets.fromLTRB(16, 12, 16, 12),
     this.loading = false,
   });

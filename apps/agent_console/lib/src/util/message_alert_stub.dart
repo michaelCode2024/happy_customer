@@ -118,6 +118,11 @@ void adoptGrantedDeskAlerts() {}
 void watchDeskAlerts() {}
 void rememberDeskAlerts() {}
 
+/// 切换桌面系统通知本地开关状态（非 Web 端同步通知状态监听者）。
+void setDeskAlertsEnabled(bool enabled) {
+  _deskAlerts.value = enabled;
+}
+
 void messageAlert(String name, String body,
     {String senderName = '',
     bool foregroundNotice = false,
