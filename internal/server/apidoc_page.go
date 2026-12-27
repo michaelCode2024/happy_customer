@@ -38,12 +38,12 @@ a:hover{text-decoration:underline}
 header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,255,.88);
   backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line)}
 .bar{width:100%;max-width:none;margin:0;padding:0 20px;height:52px;display:flex;align-items:center;gap:14px}
-.brand{display:flex;align-items:center;gap:10px;color:inherit;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;color:inherit;min-width:0;flex-shrink:0;white-space:nowrap}
 .brand:hover{text-decoration:none}
 .mark{width:30px;height:30px;flex:none;display:block;border-radius:50%;object-fit:cover;filter:drop-shadow(0 4px 10px rgba(99,91,255,.2))}
 .brand-name{font-size:15.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
 .brand-sub{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
-.doc-pick{position:relative;display:flex;align-items:center}
+.doc-pick{position:relative;display:flex;align-items:center;flex-shrink:0}
 .doc-pick select{appearance:none;-webkit-appearance:none;height:32px;padding:0 28px 0 11px;
   border:1px solid var(--line);border-radius:9px;background:#FFFFFF;color:var(--ink);
   font:600 13px/1 var(--font-sans);cursor:pointer;outline:none;max-width:210px}
@@ -51,19 +51,35 @@ header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,
 .doc-pick select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(99,91,255,.14)}
 .pick-arrow{position:absolute;right:9px;width:12px;height:12px;stroke:#64748B;fill:none;
   stroke-width:2;pointer-events:none}
-.top-meta{display:flex;align-items:center;gap:8px}
-.pill{display:inline-block;font:700 11px/1 var(--font-mono);letter-spacing:.04em;
+.top-meta{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pill{display:inline-block;font:700 11px/1 var(--font-mono);letter-spacing:.04em;white-space:nowrap;
   padding:4px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand-deep);border:1px solid #D8E0FF}
 .upd{font-size:12px;color:var(--muted);white-space:nowrap}
-.top-links{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
-.top-links a.top-anchor{padding:6px 10px;border-radius:8px;color:var(--ink2);font-weight:600}
+.top-links{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;flex-shrink:0}
+.top-links a.top-anchor{padding:6px 10px;border-radius:8px;color:var(--ink2);font-weight:600;white-space:nowrap;flex-shrink:0}
 .top-links a.top-anchor:hover{background:var(--brand-soft);text-decoration:none;color:var(--brand-deep)}
-.lang-pick{appearance:none;-webkit-appearance:none;height:32px;padding:0 26px 0 10px;border:1px solid var(--line);
-  border-radius:999px;background:#FFFFFF;color:var(--ink);font:600 12.5px/1 var(--font-sans);cursor:pointer;outline:none}
-.lang-pick:hover{border-color:#A5B4FC;background:#FAF8FF}
-.lang-wrap{position:relative;display:inline-flex;align-items:center}
+/* 彩色矢量国旗浮层语言切换器（全自营统一规范，杜绝原生 select 黑字 CN） */
+.ks-lang-dd{position:relative;display:inline-flex;align-items:center;flex-shrink:0}
+.ks-lang-trigger{list-style:none;outline:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 10px 0 8px;
+  border-radius:999px;background:#FFFFFF;border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:600;line-height:1;
+  cursor:pointer;user-select:none;white-space:nowrap;transition:border-color .15s,background-color .15s,box-shadow .15s}
+.ks-lang-trigger::-webkit-details-marker{display:none}
+.ks-lang-trigger:hover{border-color:#A5B4FC;background:#FAF8FF}
+.ks-lang-dd[open] .ks-lang-trigger{border-color:var(--brand);box-shadow:0 0 0 3px rgba(99,91,255,.14)}
+.ks-lang-flag{width:19px;height:14px;border-radius:3px;flex:none;display:block;box-shadow:0 0 0 1px rgba(15,23,42,.12)}
+.ks-lang-chev{width:12px;height:12px;stroke:#64748B;fill:none;stroke-width:2.2;flex:none;transition:transform .16s}
+.ks-lang-dd[open] .ks-lang-chev{transform:rotate(180deg);stroke:var(--brand)}
+.ks-lang-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:90;min-width:220px;padding:6px;border-radius:12px;
+  background:#FFFFFF;border:1px solid var(--line);box-shadow:0 16px 38px -8px rgba(19,27,46,.16);display:flex;flex-direction:column;gap:3px}
+.ks-lang-item{width:100%;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:7px 10px;border-radius:8px;color:var(--ink);font:500 12.8px/1.25 var(--font-sans);white-space:nowrap;text-align:left}
+.ks-lang-item:hover{background:#F4F5FF}
+.ks-lang-item.is-active{background:var(--brand-soft);color:var(--brand-deep);font-weight:700}
+.ks-lang-left{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.ks-lang-sub{font-size:11.5px;color:#94A3B8;font-weight:500}
+.ks-lang-item.is-active .ks-lang-sub{color:var(--brand)}
 .top-cta{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;
-  background:var(--brand-grad);color:#FFFFFF !important;font-size:12.5px;font-weight:700;white-space:nowrap;
+  background:var(--brand-grad);color:#FFFFFF !important;font-size:12.5px;font-weight:700;white-space:nowrap;flex-shrink:0;
   box-shadow:0 6px 16px -6px rgba(99,91,255,.45)}
 .top-cta:hover{text-decoration:none !important;opacity:.95}
 
@@ -338,17 +354,21 @@ footer a{color:var(--brand-deep)}
   <div class="top-links">
     {{if .HasIndex}}<a class="top-anchor" href="#s-接口目录" data-doc-i18n="apiCatalog">接口目录</a>{{end}}
     {{if .HasCodes}}<a class="top-anchor" href="#s-错误码" data-doc-i18n="errorCodes">错误码</a>{{end}}
-    <div class="lang-wrap">
-      <select id="docs-lang-select" class="lang-pick" aria-label="Language">
-        <option value="zh">🇨🇳 简体中文</option>
-        <option value="en">🇺🇸 English · 英语</option>
-        <option value="es">🇪🇸 Español · 西语</option>
-        <option value="ja">🇯🇵 日本語 · 日语</option>
-        <option value="ko">🇰🇷 한국어 · 韩语</option>
-        <option value="pt">🇧🇷 Português · 葡语</option>
-      </select>
-      <svg class="pick-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
-    </div>
+    <details id="docs-lang-dd" class="ks-lang-dd">
+      <summary class="ks-lang-trigger" aria-label="Language">
+        <span id="docs-lang-flag" aria-hidden="true"></span>
+        <span id="docs-lang-label">简体中文</span>
+        <svg class="ks-lang-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+      </summary>
+      <div class="ks-lang-menu" role="menu">
+        <button type="button" class="ks-lang-item" data-lang="zh"><span class="ks-lang-left"><span data-flag="zh"></span><span>简体中文</span></span><span class="ks-lang-sub">Chinese</span></button>
+        <button type="button" class="ks-lang-item" data-lang="en"><span class="ks-lang-left"><span data-flag="en"></span><span>English</span></span><span class="ks-lang-sub">英语</span></button>
+        <button type="button" class="ks-lang-item" data-lang="es"><span class="ks-lang-left"><span data-flag="es"></span><span>Español</span></span><span class="ks-lang-sub">西语</span></button>
+        <button type="button" class="ks-lang-item" data-lang="ja"><span class="ks-lang-left"><span data-flag="ja"></span><span>日本語</span></span><span class="ks-lang-sub">日语</span></button>
+        <button type="button" class="ks-lang-item" data-lang="ko"><span class="ks-lang-left"><span data-flag="ko"></span><span>한국어</span></span><span class="ks-lang-sub">韩语</span></button>
+        <button type="button" class="ks-lang-item" data-lang="pt"><span class="ks-lang-left"><span data-flag="pt"></span><span>Português</span></span><span class="ks-lang-sub">葡语</span></button>
+      </div>
+    </details>
     <a class="top-cta" href="/console/?surface=agent" data-doc-i18n="openConsole">进入工作台</a>
   </div>
 </div></header>
@@ -448,16 +468,36 @@ footer a{color:var(--brand-deep)}
     ko: { brandSub: '· 개발자 문서', updatedPrefix: '업데이트', apiCatalog: 'API 목록', errorCodes: '오류 코드', openConsole: '워크벤치 열기', breadcrumbRoot: '개발자 문서', onThisPage: '페이지 목차', footerTitle: '개발자 API 센터', searchPh: 'API, 필드, 오류 코드 검색...', privacyNotice: '개인정보 및 통계: 본 공개 문서는 서비스 안정성을 위한 익명 진단 지표만 수집합니다.' },
     pt: { brandSub: '· Documentação API', updatedPrefix: 'Atualizado', apiCatalog: 'Endpoints', errorCodes: 'Códigos de Erro', openConsole: 'Abrir Bancada', breadcrumbRoot: 'Documentação', onThisPage: 'Nesta Página', footerTitle: 'Central de API', searchPh: 'Pesquisar endpoints, campos ou erros...', privacyNotice: 'Privacidade e análise: Esta documentação pública coleta apenas métricas anônimas para estabilidade do serviço.' }
   };
-  var langSelect = doc.getElementById('docs-lang-select');
+  var DOC_FLAGS = {
+    zh: '<svg class="ks-lang-flag" viewBox="0 0 24 18"><rect width="24" height="18" fill="#DE2910"/><polygon points="5,3 5.7,5.2 8,5.2 6.1,6.5 6.8,8.7 5,7.3 3.2,8.7 3.9,6.5 2,5.2 4.3,5.2" fill="#FFDE00"/><circle cx="9.8" cy="2.6" r=".8" fill="#FFDE00"/><circle cx="11.2" cy="4.4" r=".8" fill="#FFDE00"/><circle cx="11.2" cy="6.8" r=".8" fill="#FFDE00"/><circle cx="9.8" cy="8.6" r=".8" fill="#FFDE00"/></svg>',
+    en: '<svg class="ks-lang-flag" viewBox="0 0 24 18"><rect width="24" height="18" fill="#fff"/><path d="M0 1h24M0 4h24M0 7h24M0 10h24M0 13h24M0 16h24" stroke="#B22234" stroke-width="1.6"/><rect width="10.5" height="9.6" fill="#3C3B6E"/><g fill="#fff"><circle cx="2.2" cy="2.2" r=".6"/><circle cx="5.2" cy="2.2" r=".6"/><circle cx="8.2" cy="2.2" r=".6"/><circle cx="3.7" cy="4.8" r=".6"/><circle cx="6.7" cy="4.8" r=".6"/><circle cx="2.2" cy="7.4" r=".6"/><circle cx="5.2" cy="7.4" r=".6"/><circle cx="8.2" cy="7.4" r=".6"/></g></svg>',
+    es: '<svg class="ks-lang-flag" viewBox="0 0 24 18"><rect width="24" height="18" fill="#AA151B"/><rect y="4.5" width="24" height="9" fill="#F1BF00"/></svg>',
+    ja: '<svg class="ks-lang-flag" viewBox="0 0 24 18"><rect width="24" height="18" fill="#fff"/><circle cx="12" cy="9" r="4.6" fill="#BC002D"/></svg>',
+    ko: '<svg class="ks-lang-flag" viewBox="0 0 24 18"><rect width="24" height="18" fill="#fff"/><path d="M12 4.6a4.4 4.4 0 0 1 0 8.8 2.2 2.2 0 0 1 0-4.4 2.2 2.2 0 0 0 0-4.4z" fill="#CD2E3A"/><path d="M12 13.4a4.4 4.4 0 0 1 0-8.8 2.2 2.2 0 0 1 0 4.4 2.2 2.2 0 0 0 0 4.4z" fill="#0047A0"/></svg>',
+    pt: '<svg class="ks-lang-flag" viewBox="0 0 24 18"><rect width="24" height="18" fill="#009B3A"/><polygon points="12,2.2 21.2,9 12,15.8 2.8,9" fill="#FFDF00"/><circle cx="12" cy="9" r="3.4" fill="#002776"/></svg>'
+  };
+  var DOC_LANG_LABELS = { zh: '简体中文', en: 'English', es: 'Español', ja: '日本語', ko: '한국어', pt: 'Português' };
+  var langDd = doc.getElementById('docs-lang-dd');
+  var langFlagEl = doc.getElementById('docs-lang-flag');
+  var langLabelEl = doc.getElementById('docs-lang-label');
+  doc.querySelectorAll('#docs-lang-dd [data-flag]').forEach(function (el) {
+    var k = el.getAttribute('data-flag');
+    if (DOC_FLAGS[k]) el.innerHTML = DOC_FLAGS[k];
+  });
   function applyDocChromeLang(lang) {
-    var dict = DOC_I18N[lang] || DOC_I18N.zh;
+    var code = DOC_I18N[lang] ? lang : 'zh';
+    var dict = DOC_I18N[code];
     var nodes = doc.querySelectorAll('[data-doc-i18n]');
     for (var k = 0; k < nodes.length; k++) {
       var key = nodes[k].getAttribute('data-doc-i18n');
       if (dict[key]) nodes[k].textContent = dict[key];
     }
     if (input && dict.searchPh) input.placeholder = dict.searchPh;
-    if (langSelect) langSelect.value = DOC_I18N[lang] ? lang : 'zh';
+    if (langFlagEl) langFlagEl.innerHTML = DOC_FLAGS[code] || DOC_FLAGS.zh;
+    if (langLabelEl) langLabelEl.textContent = DOC_LANG_LABELS[code] || '简体中文';
+    doc.querySelectorAll('#docs-lang-dd .ks-lang-item').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-lang') === code);
+    });
   }
   (function initDocLang() {
     var qp = '';
@@ -466,11 +506,20 @@ footer a{color:var(--brand-deep)}
     try { saved = (localStorage.getItem('tongyu.site.lang') || '').toLowerCase().split('-')[0]; } catch (e) {}
     var initLang = DOC_I18N[qp] ? qp : (DOC_I18N[saved] ? saved : 'zh');
     applyDocChromeLang(initLang);
-    if (langSelect) {
-      langSelect.addEventListener('change', function () {
-        var next = langSelect.value || 'zh';
-        try { localStorage.setItem('tongyu.site.lang', next); } catch (e) {}
-        applyDocChromeLang(next);
+    if (langDd) {
+      langDd.querySelectorAll('.ks-lang-item').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var next = btn.getAttribute('data-lang') || 'zh';
+          try { localStorage.setItem('tongyu.site.lang', next); } catch (e) {}
+          applyDocChromeLang(next);
+          langDd.removeAttribute('open');
+        });
+      });
+      doc.addEventListener('click', function (ev) {
+        if (langDd.hasAttribute('open') && !langDd.contains(ev.target)) langDd.removeAttribute('open');
+      });
+      doc.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') langDd.removeAttribute('open');
       });
     }
   })();
