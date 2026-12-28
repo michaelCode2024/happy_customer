@@ -1564,6 +1564,8 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
   int _lastRefreshTick = 0;
   bool _loading = false;
   bool _saving = false;
+  final Set<String> _deletingIds = <String>{};
+  final Set<String> _togglingIds = <String>{};
 
   @override
   void initState() {
@@ -1591,14 +1593,54 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
     }
   }
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
+  /// 加载公告列表；[silent] 为 true 时仅原地更新数据，不将整块列表切回加载态导致闪烁。
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _loading = true);
+    }
     try {
       final list = await widget.controller.api.listAnnouncements();
       if (mounted) setState(() => _items = list);
     } catch (_) {
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && !silent) setState(() => _loading = false);
+    }
+  }
+
+  /// 带确认弹窗与行内加载态地删除公告，成功后原地移除条目避免整卡闪烁。
+  Future<void> _deleteAnnouncement(Map<String, dynamic> item) async {
+    final id = '${item['id'] ?? ''}';
+    if (id.isEmpty || _deletingIds.contains(id)) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('确认删除公告'),
+        content: Text('确定删除公告「${item['title'] ?? ''}」吗？删除后将立即从官网下线。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFE11D48),
+            ),
+            child: const Text('确认删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deletingIds.add(id));
+    try {
+      await widget.controller.api.deleteAnnouncement(id);
+      if (!mounted) return;
+      setState(() {
+        _items = _items.where((row) => '${row['id'] ?? ''}' != id).toList();
+      });
+    } finally {
+      if (mounted) setState(() => _deletingIds.remove(id));
     }
   }
 
@@ -1618,7 +1660,7 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
       });
       _titleCtrl.clear();
       _contentCtrl.clear();
-      await _load();
+      await _load(silent: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1778,26 +1820,51 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
                             const SizedBox(width: 14),
                             LuminousLoadingSwitch(
                               value: paged[i]['enabled'] == true,
+                              loading:
+                                  _togglingIds.contains('${paged[i]['id'] ?? ''}'),
                               onChanged: (v) async {
-                                await widget.controller.api.toggleAnnouncement(
-                                    '${paged[i]['id'] ?? ''}', v);
-                                await _load();
+                                final id = '${paged[i]['id'] ?? ''}';
+                                if (id.isEmpty || _togglingIds.contains(id)) {
+                                  return;
+                                }
+                                setState(() => _togglingIds.add(id));
+                                try {
+                                  await widget.controller.api
+                                      .toggleAnnouncement(id, v);
+                                  await _load(silent: true);
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _togglingIds.remove(id));
+                                  }
+                                }
                               },
                             ),
                             const SizedBox(width: 6),
-                            IconButton(
-                              tooltip: '删除公告',
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
-                                size: 19,
-                                color: Color(0xFFE11D48),
+                            if (_deletingIds.contains('${paged[i]['id'] ?? ''}'))
+                              const SizedBox(
+                                width: 36,
+                                height: 36,
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Color(0xFFE11D48),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              IconButton(
+                                tooltip: '删除公告',
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 19,
+                                  color: Color(0xFFE11D48),
+                                ),
+                                onPressed: () => _deleteAnnouncement(paged[i]),
                               ),
-                              onPressed: () async {
-                                await widget.controller.api.deleteAnnouncement(
-                                    '${paged[i]['id'] ?? ''}');
-                                await _load();
-                              },
-                            ),
                           ],
                         ),
                       ),

@@ -269,10 +269,11 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
         themeAnimationDuration: Duration.zero,
         builder: (context, child) {
           final theme = Theme.of(context);
-          if (!_startupComplete &&
-              _surfaceRestored &&
-              _session.phase != SessionPhase.booting &&
-              (isHostedConsole || _platform.phase != PlatformPhase.booting)) {
+          final activeReady = _surfaceRestored &&
+              (_surface == ConsoleSurface.platform
+                  ? _platform.phase != PlatformPhase.booting
+                  : _session.phase != SessionPhase.booting);
+          if (!_startupComplete && activeReady) {
             _startupComplete = true;
             WidgetsBinding.instance.addPostFrameCallback((_) => markAppReady());
           }
@@ -352,10 +353,12 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
   }
 
   Widget _home() {
-    // 偏好未恢复完时先 splash，避免门面闪烁。
-    if (!_surfaceRestored ||
-        _session.phase == SessionPhase.booting ||
-        (!isHostedConsole && _platform.phase == PlatformPhase.booting)) {
+    // 仅等待当前目标门面完成鉴权恢复，避免打开坐席台时被超管接口拖慢首屏。
+    final activeBooting = !_surfaceRestored ||
+        (_surface == ConsoleSurface.platform
+            ? _platform.phase == PlatformPhase.booting
+            : _session.phase == SessionPhase.booting);
+    if (activeBooting) {
       return const _Splash();
     }
 

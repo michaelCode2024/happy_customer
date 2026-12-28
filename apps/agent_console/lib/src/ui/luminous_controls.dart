@@ -325,7 +325,7 @@ class LuminousPrimaryButton extends StatelessWidget {
           child: Container(
             height: height,
             width: block ? double.infinity : null,
-            alignment: Alignment.center,
+            alignment: block ? Alignment.center : null,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(7),

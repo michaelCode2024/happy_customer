@@ -83,7 +83,7 @@ const capabilities = [
   {
     title: 'AI 知识库与人工无缝接力',
     desc: '自动抓取网站文档构建向量知识库，低置信度问题一键转交在线人工坐席。',
-    glyph: 'spark' as const,
+    glyph: 'sparkles' as const,
     tone: 'purple' as const
   },
   {
@@ -180,7 +180,7 @@ function handleCheckoutSubmit(payload: {
 
 .kc-hero {
   text-align: center;
-  max-width: 820px;
+  max-width: 920px;
   margin: 0 auto;
 }
 
@@ -190,11 +190,12 @@ function handleCheckoutSubmit(payload: {
 
 .kc-hero-title {
   margin: 0 0 14px;
-  font-size: clamp(28px, 4vw, 42px);
-  line-height: 1.22;
+  font-size: clamp(28px, 3.6vw, 40px);
+  line-height: 1.24;
   font-weight: 800;
   color: #131b2e;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .kc-hero-sub {
@@ -214,8 +215,20 @@ function handleCheckoutSubmit(payload: {
 
 .kc-cap-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
+}
+
+@media (max-width: 1080px) {
+  .kc-cap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .kc-cap-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .kc-cap-head {
@@ -223,6 +236,21 @@ function handleCheckoutSubmit(payload: {
   align-items: center;
   gap: 12px;
   margin-bottom: 10px;
+  min-width: 0;
+}
+
+.kc-cap-head :deep(.ks-icon-tray) {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px;
+  max-width: 40px;
+  border-radius: 12px !important;
+  flex: 0 0 40px;
+}
+
+.kc-cap-head :deep(.ks-icon-tray__svg) {
+  width: 24px !important;
+  height: 24px !important;
 }
 
 .kc-cap-head h3 {
@@ -230,6 +258,9 @@ function handleCheckoutSubmit(payload: {
   font-size: 16px;
   font-weight: 700;
   color: #131b2e;
+  line-height: 1.35;
+  min-width: 0;
+  flex: 1;
 }
 
 .kc-cap-desc {

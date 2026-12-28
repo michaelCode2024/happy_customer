@@ -9,7 +9,7 @@
     "preview": "vite preview --port 4181"
   },
   "dependencies": {
-    "@kitspry/ui": "file:./vendor/kitspry-ui-1.0.0.tgz",
+    "@kitspry/ui": "file:vendor/kitspry-ui-1.0.0.tgz",
     "vue": "^3.5.13"
   },
   "devDependencies": {
