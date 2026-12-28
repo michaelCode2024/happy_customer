@@ -127,4 +127,3 @@ window.KeenChatSettings = {
 - 前端嵌入与商城接入：[前端嵌入](integrations.md)
 - 群聊与通话：[群聊 API](groups-api.md)
 - 生成客户端或复制 Go 客户端：[SDK 与代码生成](sdk.md)
-- 导入 Postman / Apifox：[OpenAPI 规范](/docs/openapi.json)

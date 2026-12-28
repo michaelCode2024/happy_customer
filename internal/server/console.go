@@ -558,22 +558,19 @@ func (a *API) consoleConversations(w http.ResponseWriter, r *http.Request, p aut
 		}
 		items = append(items, item)
 	}
-	// queued=待接待（未分配）；unread=坐席未读消息条数。二者语义不同，不能混成一个角标。
-	var queued int
-	_ = a.db.QueryRow(r.Context(), `select count(*)::int from conversation
-		where tenant_id=$1 and assignee_id is null and status <> 'RESOLVED'
-		and exists (select 1 from agent_inbox ai where ai.inbox_id=conversation.inbox_id and ai.agent_id=$2)`, p.TenantID, p.AgentID).Scan(&queued)
-	var unread int
-	_ = a.db.QueryRow(r.Context(), `select coalesce(sum(agent_unread),0)::int from conversation
-		where tenant_id=$1 and status <> 'RESOLVED' and `+conversationDuty("conversation", "$2", auth.CanViewReports(p.Role) && filter == "team")+`
-		and exists (select 1 from agent_inbox ai where ai.inbox_id=conversation.inbox_id and ai.agent_id=$2)`, p.TenantID, p.AgentID).Scan(&unread)
-	var receptionWaiting int
-	err = a.db.QueryRow(r.Context(), `select count(*)::int from conversation c
+	// 单次聚合查询返回待接待数、坐席未读总数与人工接待队列数，减少数据库往返。
+	dutyClause := conversationDuty("c", "$2", auth.CanViewReports(p.Role) && filter == "team")
+	var queued, unread, receptionWaiting int
+	err = a.db.QueryRow(r.Context(), `select
+		count(*) filter (where c.assignee_id is null)::int,
+		coalesce(sum(c.agent_unread) filter (where `+dutyClause+`), 0)::int,
+		count(*) filter (where c.assignee_id is null or (c.assignee_id=$2 and c.accepted_at is null and c.assignment_expires_at is not null))::int
+		from conversation c
 		where c.tenant_id=$1 and c.status <> 'RESOLVED'
-		and (c.assignee_id is null or (c.assignee_id=$2 and c.accepted_at is null and c.assignment_expires_at is not null))
-		and exists (select 1 from agent_inbox ai where ai.inbox_id=c.inbox_id and ai.agent_id=$2)`, p.TenantID, p.AgentID).Scan(&receptionWaiting)
+		and exists (select 1 from agent_inbox ai where ai.inbox_id=c.inbox_id and ai.agent_id=$2)`,
+		p.TenantID, p.AgentID).Scan(&queued, &unread, &receptionWaiting)
 	if err != nil {
-		fail(w, 500, "查询待接待人数失败")
+		fail(w, 500, "查询会话统计失败")
 		return
 	}
 	respond(w, 200, map[string]any{"items": items, "queued": queued, "unread": unread, "receptionWaiting": receptionWaiting})

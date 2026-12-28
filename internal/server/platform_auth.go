@@ -342,7 +342,7 @@ func (a *API) platformAccountProfile(w http.ResponseWriter, r *http.Request, p a
 	})
 }
 
-// platformAccountMyLogs 返回当前平台管理员最近 10 条中文操作审计日志。
+// platformAccountMyLogs 返回当前平台管理员最近 10 条操作审计日志。
 func (a *API) platformAccountMyLogs(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	a.ensurePlatformAdminSchema(r.Context())
 	var email string

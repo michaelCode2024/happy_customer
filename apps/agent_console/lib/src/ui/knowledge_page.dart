@@ -7,6 +7,7 @@ import 'package:tongyu_agent_console/src/ui/support_assets_page.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
@@ -48,6 +49,8 @@ class _KnowledgePageState extends State<KnowledgePage> {
   bool _mobileBench = false;
   String? _expandedEntry;
   int _loadGeneration = 0;
+  int _page = 1;
+  int _pageSize = 10;
   final List<String> _testHistory = [];
   List<KnowledgeEntry> _entries = const <KnowledgeEntry>[];
   bool _loading = true;
@@ -90,6 +93,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
       }
       setState(() {
         _entries = entries;
+        _page = KsTablePagination.clampPage(_page, entries.length, _pageSize);
         _loading = false;
       });
     } catch (error) {
@@ -913,13 +917,23 @@ class _KnowledgePageState extends State<KnowledgePage> {
                           title: '还没有知识条目',
                           description: '添加产品说明和常见问答，作为 AI 推荐回复的参考。',
                         )
-                      : ListView.separated(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          itemCount: _visibleEntries.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            final entry = _visibleEntries[index];
+                      : Builder(
+                          builder: (context) {
+                            final allVisible = _visibleEntries;
+                            final currentPage = KsTablePagination.clampPage(
+                                _page, allVisible.length, _pageSize);
+                            final pagedEntries = KsTablePagination.slice(
+                                allVisible, currentPage, _pageSize);
+                            return Column(
+                              children: [
+                                Expanded(
+                                  child: ListView.separated(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    itemCount: pagedEntries.length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(height: 10),
+                                    itemBuilder: (context, index) {
+                                      final entry = pagedEntries[index];
                             final expanded = _expandedEntry == entry.id;
                             final active = entry.status == 'ACTIVE';
                             final palette =
@@ -1227,6 +1241,25 @@ class _KnowledgePageState extends State<KnowledgePage> {
                                     ),
                                 ],
                               ),
+                            );
+                          },
+                        ),
+                                ),
+                                if (allVisible.length > 10)
+                                  KsTablePagination(
+                                    total: allVisible.length,
+                                    page: currentPage,
+                                    pageSize: _pageSize,
+                                    pageSizeOptions: const [10, 20, 50, 100],
+                                    loading: _loading,
+                                    onPageChanged: (p) =>
+                                        setState(() => _page = p),
+                                    onPageSizeChanged: (s) => setState(() {
+                                      _pageSize = s;
+                                      _page = 1;
+                                    }),
+                                  ),
+                              ],
                             );
                           },
                         ),

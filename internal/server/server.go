@@ -1,10 +1,14 @@
 package server
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"log/slog"
 	"net/http"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -164,7 +168,104 @@ func (a *API) Handler() http.Handler {
 	a.registerMarketplace(mux)
 	a.registerUploads(mux)
 	a.registerGroups(mux)
-	return chain(mux, middleware(a.recoverMiddleware), a.cfg.AllowedOrigins, a.bodyLimit, a.metrics)
+	return chain(mux, middleware(a.recoverMiddleware), a.cfg.AllowedOrigins, a.gzipMiddleware, a.bodyLimit, a.metrics)
+}
+
+// gzipResponseBuffer buffers responses so bodies >= 1024 bytes can be gzip-compressed transparently.
+type gzipResponseBuffer struct {
+	http.ResponseWriter
+	statusCode int
+	buf        bytes.Buffer
+}
+
+func (g *gzipResponseBuffer) WriteHeader(code int) {
+	if g.statusCode == 0 {
+		g.statusCode = code
+	}
+}
+
+func (g *gzipResponseBuffer) Write(p []byte) (int, error) {
+	if g.statusCode == 0 {
+		g.statusCode = http.StatusOK
+	}
+	return g.buf.Write(p)
+}
+
+// shouldCompressPath reports whether a request path is eligible for dynamic Gzip compression.
+func shouldCompressPath(path string) bool {
+	if path == "/" || path == "/docs" || strings.HasPrefix(path, "/docs/") ||
+		strings.HasPrefix(path, "/website/") || strings.HasPrefix(path, "/api/v1/") {
+		return true
+	}
+	return false
+}
+
+// isCompressibleContentType skips binary, image, audio/video, and event-stream payloads.
+func isCompressibleContentType(ct string) bool {
+	lower := strings.ToLower(strings.TrimSpace(ct))
+	if lower == "" {
+		return true
+	}
+	if strings.Contains(lower, "text/event-stream") ||
+		strings.HasPrefix(lower, "image/") && !strings.Contains(lower, "svg") ||
+		strings.HasPrefix(lower, "video/") ||
+		strings.HasPrefix(lower, "audio/") ||
+		strings.Contains(lower, "application/zip") ||
+		strings.Contains(lower, "application/gzip") ||
+		strings.Contains(lower, "application/octet-stream") {
+		return false
+	}
+	return true
+}
+
+// gzipMiddleware compresses eligible responses >= 1024 bytes when the client accepts gzip.
+func (a *API) gzipMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodHead ||
+			!strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") ||
+			strings.EqualFold(r.Header.Get("Upgrade"), "websocket") ||
+			!shouldCompressPath(r.URL.Path) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		buf := &gzipResponseBuffer{ResponseWriter: w}
+		next.ServeHTTP(buf, r)
+
+		status := buf.statusCode
+		if status == 0 {
+			status = http.StatusOK
+		}
+		raw := buf.buf.Bytes()
+		alreadyEncoded := w.Header().Get("Content-Encoding") != ""
+		ct := w.Header().Get("Content-Type")
+		if len(raw) < 1024 || alreadyEncoded || !isCompressibleContentType(ct) || status == http.StatusNoContent || status == http.StatusNotModified {
+			if status != http.StatusNoContent && status != http.StatusNotModified && len(raw) > 0 {
+				w.Header().Set("Content-Length", strconv.Itoa(len(raw)))
+			}
+			w.WriteHeader(status)
+			if len(raw) > 0 {
+				_, _ = w.Write(raw)
+			}
+			return
+		}
+
+		var compressed bytes.Buffer
+		zw, err := gzip.NewWriterLevel(&compressed, gzip.DefaultCompression)
+		if err != nil {
+			w.WriteHeader(status)
+			_, _ = w.Write(raw)
+			return
+		}
+		_, _ = zw.Write(raw)
+		_ = zw.Close()
+
+		w.Header().Del("Content-Length")
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Add("Vary", "Accept-Encoding")
+		w.Header().Set("Content-Length", strconv.Itoa(compressed.Len()))
+		w.WriteHeader(status)
+		_, _ = w.Write(compressed.Bytes())
+	})
 }
 
 // bodyLimit keeps large uploads from being buffered by every other endpoint.

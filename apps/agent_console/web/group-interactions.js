@@ -190,6 +190,7 @@ el('settings').onclick = async () => {
     const owner = actorKind === (group.ownerKind || 'agent') && group.ownerId === actorId;
     el('groupRules').hidden = !owner || group.archived || group.dissolved;
     el('speakingMode').value = group.speakingMode || 'ALL'; el('maxMembers').value = group.maxMembers || 100;
+    syncSpeakingModeSeg(el('speakingMode').value);
     el('requireIdentity').checked = !!group.requireIdentity;
     el('inviteSection').hidden = !group.canInvite || group.archived || group.dissolved;
     el('inviteResult').textContent = '';
@@ -199,6 +200,23 @@ el('settings').onclick = async () => {
   } catch(e) { error(e); }
 };
 el('closeSettings').onclick = () => el('preferences').close();
+function syncSpeakingModeSeg(val) {
+  const seg = el('speakingModeSeg');
+  if (!seg) return;
+  seg.querySelectorAll('button[data-mode]').forEach(btn => {
+    const on = btn.dataset.mode === val;
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+}
+if (el('speakingModeSeg')) {
+  el('speakingModeSeg').addEventListener('click', ev => {
+    const btn = ev.target.closest('button[data-mode]');
+    if (!btn) return;
+    el('speakingMode').value = btn.dataset.mode;
+    syncSpeakingModeSeg(btn.dataset.mode);
+  });
+}
 el('saveGroupRules').onclick = async () => {
   const capacity = Number(el('maxMembers').value);
   if (!Number.isInteger(capacity) || capacity < 2 || capacity > 5000) { el('dialogError').textContent = '群人数上限需为2至5000的整数'; return; }

@@ -67,13 +67,13 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   /// 套餐对比区当前选中的计费周期月数（1=按月开通，12=按年开通 85 折）。
   int _billingMonths = 1;
 
-  /// 正在发起 PayKit 收银台下单的套餐标识；为空表示当前无进行中的下单请求。
+  /// 正在发起星汇多链收银台下单的套餐标识；为空表示当前无进行中的下单请求。
   String? _creatingCheckoutPlan;
 
-  /// 最近一次创建的 PayKit 收银台订单信息，用于在页面内联展示支付链接与自动监听状态。
+  /// 最近一次创建的星汇多链收银台订单信息，用于在页面内联展示支付链接与自动监听状态。
   Map<String, dynamic>? _latestCheckout;
 
-  /// PayKit 收银台订单自动轮询定时器，每 3 秒静默检查到账状态。
+  /// 星汇多链收银台订单自动轮询定时器，每 3 秒静默检查到账状态。
   Timer? _checkoutPollTimer;
 
   /// 当前激活的企业管理页签索引（0=套餐与续费, 1=团队成员, 2=客服入口, 3=操作记录, 4=团队素材）。
@@ -95,13 +95,13 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     super.dispose();
   }
 
-  /// 停止 PayKit 收银台订单自动到账轮询定时器。
+  /// 停止星汇多链收银台订单自动到账轮询定时器。
   void _stopCheckoutPolling() {
     _checkoutPollTimer?.cancel();
     _checkoutPollTimer = null;
   }
 
-  /// 启动 PayKit 收银台订单每 3 秒自动到账监听，确认支付后自动刷新企业套餐并关闭待付卡片。
+  /// 启动星汇多链收银台订单每 3 秒自动到账监听，确认支付后自动刷新企业套餐并关闭待付卡片。
   void _startCheckoutPolling(String mchOrderNo) {
     _stopCheckoutPolling();
     final cleanNo = mchOrderNo.trim();
@@ -1390,7 +1390,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     );
   }
 
-  /// 构建内联 PayKit 收银台订单横幅，展示支付链接、复制按钮与刷新到账状态入口。
+  /// 构建内联星汇多链收银台订单横幅，展示支付链接、复制按钮与刷新到账状态入口。
   Widget _buildPendingCheckoutBanner(Map<String, dynamic> order) {
     final scheme = Theme.of(context).colorScheme;
     final url = asString(order['checkoutUrl']);

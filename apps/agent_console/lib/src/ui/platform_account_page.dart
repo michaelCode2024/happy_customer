@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
+import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 
 /// 平台运营后台独立双栏「个人中心」正式视图。
 ///
 /// 左侧展示管理员个人档案、角色/来源标签与安全退出按钮；
-/// 右侧提供独立登录密码设置/修改表单及本人最近 10 条中文操作审计日志。
+/// 右侧提供独立登录密码设置/修改表单及本人最近 10 条操作审计日志。
 class PlatformAccountPage extends StatefulWidget {
   /// 构造平台个人中心页面。
   const PlatformAccountPage({
@@ -29,6 +30,8 @@ class PlatformAccountPage extends StatefulWidget {
 class _PlatformAccountPageState extends State<PlatformAccountPage> {
   Map<String, dynamic>? _profile;
   List<Map<String, dynamic>> _logs = const [];
+  int _logsPage = 1;
+  int _logsPageSize = 10;
   bool _loading = true;
   bool _savingPwd = false;
   String? _error;
@@ -67,6 +70,7 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
         setState(() {
           _profile = Map<String, dynamic>.from(results[0] as Map);
           _logs = List<Map<String, dynamic>>.from(results[1] as List);
+          _logsPage = KsTablePagination.clampPage(_logsPage, _logs.length, _logsPageSize);
         });
       }
     } on ApiException catch (e) {
@@ -359,45 +363,68 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
                     ),
                   ),
                 )
-              else
+              else ...[
                 LayoutBuilder(
-                  builder: (context, constraints) => SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                      child: DataTable(
-                    headingRowHeight: 38,
-                    dataRowMinHeight: 42,
-                    dataRowMaxHeight: 52,
-                    columns: const [
-                      DataColumn(label: Text('操作时间')),
-                      DataColumn(label: Text('操作类型')),
-                      DataColumn(label: Text('详情说明')),
-                      DataColumn(label: Text('来源 IP')),
-                    ],
-                    rows: [
-                      for (final log in _logs)
-                        DataRow(
-                          cells: [
-                            DataCell(Text(_fmtIso(log['createdAt']),
-                                style: const TextStyle(fontSize: 12))),
-                            DataCell(_MiniTag(
-                              label: '${log['actionLabel'] ?? '系统操作'}',
-                              bg: const Color(0xFFF2F3FF),
-                              fg: const Color(0xFF5347EE),
-                            )),
-                            DataCell(Text('${log['summary'] ?? '-'}',
-                                style: const TextStyle(fontSize: 12.5))),
-                            DataCell(Text('${log['ip'] ?? '-'}',
-                                style: const TextStyle(
-                                    fontSize: 12, color: Color(0xFF64748B)))),
+                  builder: (context, constraints) {
+                    final currentPage = KsTablePagination.clampPage(
+                        _logsPage, _logs.length, _logsPageSize);
+                    final pagedLogs = KsTablePagination.slice(
+                        _logs, currentPage, _logsPageSize);
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: ConstrainedBox(
+                        constraints:
+                            BoxConstraints(minWidth: constraints.maxWidth),
+                        child: DataTable(
+                          headingRowHeight: 38,
+                          dataRowMinHeight: 42,
+                          dataRowMaxHeight: 52,
+                          columns: const [
+                            DataColumn(label: Text('操作时间')),
+                            DataColumn(label: Text('操作类型')),
+                            DataColumn(label: Text('详情说明')),
+                            DataColumn(label: Text('来源 IP')),
+                          ],
+                          rows: [
+                            for (final log in pagedLogs)
+                              DataRow(
+                                cells: [
+                                  DataCell(Text(_fmtIso(log['createdAt']),
+                                      style: const TextStyle(fontSize: 12))),
+                                  DataCell(_MiniTag(
+                                    label: '${log['actionLabel'] ?? '系统操作'}',
+                                    bg: const Color(0xFFF2F3FF),
+                                    fg: const Color(0xFF5347EE),
+                                  )),
+                                  DataCell(Text('${log['summary'] ?? '-'}',
+                                      style: const TextStyle(fontSize: 12.5))),
+                                  DataCell(Text('${log['ip'] ?? '-'}',
+                                      style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF64748B)))),
+                                ],
+                              ),
                           ],
                         ),
-                    ],
-                  ),
-                    ),
-                  ),
+                      ),
+                    );
+                  },
                 ),
+                if (_logs.length > 10)
+                  KsTablePagination(
+                    total: _logs.length,
+                    page: KsTablePagination.clampPage(
+                        _logsPage, _logs.length, _logsPageSize),
+                    pageSize: _logsPageSize,
+                    pageSizeOptions: const [10, 20, 50, 100],
+                    loading: _loading,
+                    onPageChanged: (p) => setState(() => _logsPage = p),
+                    onPageSizeChanged: (s) => setState(() {
+                      _logsPageSize = s;
+                      _logsPage = 1;
+                    }),
+                  ),
+              ],
             ],
           ),
         ),

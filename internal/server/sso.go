@@ -280,7 +280,14 @@ func (a *API) ssoRedirectGoogle(w http.ResponseWriter, r *http.Request) {
 		surface = "agent"
 	}
 	origin := resolveRequestPublicOrigin(r, a.cfg.PublicBaseURL)
-	returnTo := origin + "/console/?surface=" + surface
+	returnParams := url.Values{}
+	returnParams.Set("surface", surface)
+	for _, key := range []string{"plan", "pay", "mode", "lang"} {
+		if val := strings.TrimSpace(r.URL.Query().Get(key)); val != "" {
+			returnParams.Set(key, val)
+		}
+	}
+	returnTo := origin + "/console/?" + returnParams.Encode()
 	prompt := strings.TrimSpace(r.URL.Query().Get("prompt"))
 	if prompt != "none" && prompt != "login" {
 		prompt = "select_account"
@@ -303,7 +310,14 @@ func (a *API) ssoRedirectLogout(w http.ResponseWriter, r *http.Request) {
 		surface = "agent"
 	}
 	origin := resolveRequestPublicOrigin(r, a.cfg.PublicBaseURL)
-	returnTo := origin + "/console/?surface=" + surface + "&sso_logged_out=1"
+	returnParams := url.Values{}
+	returnParams.Set("surface", surface)
+	for _, key := range []string{"plan", "pay", "mode", "lang"} {
+		if val := strings.TrimSpace(r.URL.Query().Get(key)); val != "" {
+			returnParams.Set(key, val)
+		}
+	}
+	returnTo := origin + "/console/?" + returnParams.Encode() + "&sso_logged_out=1"
 	q := url.Values{}
 	q.Set("return_to", returnTo)
 	w.Header().Set("Cache-Control", "no-store")

@@ -84,13 +84,24 @@ bool shouldAttemptSilentRedirect() {
   }
 }
 
-/// 发起单次 prompt=none 静默探测跳转，避免未登录时循环重定向。
+/// 发起单次 prompt=none 静默探测跳转，避免未登录时循环重定向，并透传套餐与支付意图参数。
 void startSilentSsoRedirect(String surface) {
   try {
     html.window.sessionStorage['kc_sso_probed'] = '1';
   } catch (_) {}
-  html.window.location.replace(
-      '/api/v1/auth/google?surface=${Uri.encodeQueryComponent(surface)}&prompt=none');
+  final current = Uri.base.queryParameters;
+  final params = <String, String>{
+    'surface': surface,
+    'prompt': 'none',
+  };
+  for (final key in const ['plan', 'pay', 'mode', 'lang']) {
+    final val = current[key]?.trim();
+    if (val != null && val.isNotEmpty) {
+      params[key] = val;
+    }
+  }
+  final target = Uri(path: '/api/v1/auth/google', queryParameters: params);
+  html.window.location.replace(target.toString());
 }
 
 /// 退出登录后跳转统一登录中心注销共享根域会话。
@@ -110,10 +121,12 @@ void clearSsoSessionFlags() {
   } catch (_) {}
 }
 
-/// 判断当前 URL 是否显式指定直接进入免费注册体验模式（`mode=signup` 或 `signup=1`）。
+/// 判断当前 URL 是否显式指定直接进入免费注册体验模式（`mode=signup`、`mode=register` 或 `signup=1`）。
 bool isInitialSignupModeRequested() {
   final params = Uri.base.queryParameters;
-  return params['mode'] == 'signup' || params['signup'] == '1';
+  return params['mode'] == 'signup' ||
+      params['mode'] == 'register' ||
+      params['signup'] == '1';
 }
 
 String currentBrowserOrigin() => Uri.base.origin;

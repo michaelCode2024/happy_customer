@@ -28,6 +28,7 @@ var openAPIPage = template.Must(template.New("openapi").Parse(`<!doctype html>
   --shadow:0 1px 2px rgba(19,27,46,.04),0 12px 32px -12px rgba(99,91,255,.10);
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.75 var(--font-sans);-webkit-font-smoothing:antialiased}
 a{color:var(--brand);text-decoration:none}
@@ -43,14 +44,6 @@ header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,
 .mark{width:30px;height:30px;flex:none;display:block;border-radius:50%;object-fit:cover;filter:drop-shadow(0 4px 10px rgba(99,91,255,.2))}
 .brand-name{font-size:15.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
 .brand-sub{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
-.doc-pick{position:relative;display:flex;align-items:center;flex-shrink:0}
-.doc-pick select{appearance:none;-webkit-appearance:none;height:32px;padding:0 28px 0 11px;
-  border:1px solid var(--line);border-radius:9px;background:#FFFFFF;color:var(--ink);
-  font:600 13px/1 var(--font-sans);cursor:pointer;outline:none;max-width:210px}
-.doc-pick select:hover{border-color:#A5B4FC;background:#FAF8FF}
-.doc-pick select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(99,91,255,.14)}
-.pick-arrow{position:absolute;right:9px;width:12px;height:12px;stroke:#64748B;fill:none;
-  stroke-width:2;pointer-events:none}
 .top-meta{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .pill{display:inline-block;font:700 11px/1 var(--font-mono);letter-spacing:.04em;white-space:nowrap;
   padding:4px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand-deep);border:1px solid #D8E0FF}

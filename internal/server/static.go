@@ -46,11 +46,11 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 		http.Redirect(w, r, "/downloads/", http.StatusMovedPermanently)
 	})
 	mux.HandleFunc("GET /help.html", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/website/help.html", http.StatusMovedPermanently)
+		http.Redirect(w, r, "/docs", http.StatusMovedPermanently)
 	})
 	mux.HandleFunc("GET /downloads/{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
-		http.ServeFile(w, r, filepath.Join(website, "downloads.html"))
+		http.ServeFile(w, r, filepath.Join(website, "index.html"))
 	})
 	// 安装包独立存放，更新客户端无需覆盖网站和业务数据。
 	downloadDir := os.Getenv("DOWNLOAD_DIR")
@@ -105,7 +105,6 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 			base + "/",
 			base + "/downloads/",
 			base + "/docs",
-			base + "/website/help.html",
 		}
 		var sb strings.Builder
 		sb.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
@@ -164,9 +163,33 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 	widget := filepath.Join(a.cfg.StaticDir, "widget.js")
 	console := filepath.Join(a.cfg.StaticDir, "console")
 	mux.HandleFunc("GET /widget.js", func(w http.ResponseWriter, r *http.Request) {
-		// 安装脚本使用固定地址，更新时必须重新验证，避免客户继续加载旧界面。
-		w.Header().Set("Cache-Control", "no-cache")
+		// 嵌入脚本启用 ETag 304 协商缓存与 Gzip 压缩，缩短访客端首屏加载时间。
+		w.Header().Set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600")
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			item, err := gzipConsoleAsset(widget)
+			if err == nil {
+				w.Header().Set("ETag", item.etag)
+				w.Header().Set("Vary", "Accept-Encoding")
+				if r.Header.Get("If-None-Match") == item.etag {
+					w.WriteHeader(http.StatusNotModified)
+					return
+				}
+				w.Header().Set("Content-Encoding", "gzip")
+				w.Header().Set("Content-Length", strconv.Itoa(len(item.body)))
+				_, _ = w.Write(item.body)
+				return
+			}
+		}
+		if info, err := os.Stat(widget); err == nil {
+			etag := `W/"` + strconv.FormatInt(info.Size(), 16) + `-` + strconv.FormatInt(info.ModTime().Unix(), 16) + `"`
+			w.Header().Set("ETag", etag)
+			w.Header().Set("Vary", "Accept-Encoding")
+			if r.Header.Get("If-None-Match") == etag {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+		}
 		http.ServeFile(w, r, widget)
 	})
 	mux.HandleFunc("GET /h5/{inboxKey}", func(w http.ResponseWriter, r *http.Request) {

@@ -68,17 +68,60 @@ type CreateOrderInput struct {
 
 // CreatedOrder represents the order fields returned by NexaVault deposit creation.
 type CreatedOrder struct {
-	OrderNo      string `json:"orderNo"`
-	MchOrderNo   string `json:"mchOrderNo"`
-	CheckoutURL  string `json:"checkoutUrl"`
-	PayAddress   string `json:"payAddress"`
-	DeepLink     string `json:"deepLink"`
-	QRContent    string `json:"qrContent"`
-	ChainKey     string `json:"chainKey"`
-	Coin         string `json:"coin"`
-	Amount       string `json:"expectedAmount"`
-	ActualAmount string `json:"actualAmount"`
-	Status       string `json:"status"`
+	OrderNo        string `json:"orderNo"`
+	MchOrderNo     string `json:"mchOrderNo"`
+	CheckoutURL    string `json:"checkoutUrl"`
+	PayAddress     string `json:"payAddress"`
+	DeepLink       string `json:"deepLink"`
+	QRContent      string `json:"qrContent"`
+	ChainKey       string `json:"chainKey"`
+	Coin           string `json:"coin"`
+	Amount         string `json:"amount"`
+	ExpectedAmount string `json:"expectedAmount"`
+	ActualAmount   string `json:"actualAmount"`
+	Status         string `json:"status"`
+}
+
+// UnmarshalJSON parses both "expectedAmount" and "amount" from the gateway payload
+// so collision-free decimal amounts returned by SpaceIAX are never lost.
+func (o *CreatedOrder) UnmarshalJSON(data []byte) error {
+	type alias CreatedOrder
+	var raw struct {
+		alias
+		AmountRaw         json.RawMessage `json:"amount"`
+		ExpectedAmountRaw json.RawMessage `json:"expectedAmount"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	*o = CreatedOrder(raw.alias)
+	expected := decodeAmountToken(raw.ExpectedAmountRaw)
+	amount := decodeAmountToken(raw.AmountRaw)
+	if expected != "" {
+		o.ExpectedAmount = expected
+		o.Amount = expected
+	} else if amount != "" {
+		o.Amount = amount
+		o.ExpectedAmount = amount
+	}
+	return nil
+}
+
+// decodeAmountToken extracts a trimmed string representation from either a JSON string or number token.
+func decodeAmountToken(tok json.RawMessage) string {
+	trimmed := bytes.TrimSpace(tok)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return ""
+	}
+	var s string
+	if err := json.Unmarshal(trimmed, &s); err == nil {
+		return strings.TrimSpace(s)
+	}
+	var num json.Number
+	if err := json.Unmarshal(trimmed, &num); err == nil {
+		return strings.TrimSpace(num.String())
+	}
+	return ""
 }
 
 // NormalizeChainKey maps raw chain identifiers to one of the 7 unified keys, defaulting to "tron".

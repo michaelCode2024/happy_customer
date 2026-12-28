@@ -9,20 +9,21 @@
 | 分支 | 定位 | 运行环境 | 操作规范 |
 | --- | --- | --- | --- |
 | `keenchat-cloud`（**当前活跃分支**） | 对外商业化云服务 **`KeenChat AI 客服`**（`https://chat.kitspry.com`） | `sg-greencloud`（`/opt/keenchat-cloud`，`127.0.0.1:18090` + PostgreSQL 16） | 所有日常功能迭代、商业收银、UI 升级均在此分支进行 |
-| `main`（**冻结分支**） | 原内部生产实例 | 客服机（`/opt/tongyu-isolated`） | **已封存冻结，严禁修改、合并或部署** |
+| `main`（**冻结分支**） | 原内部生产实例 | 客服机（`/opt/tongyu-isolated`） | **已封存冻结，请勿修改、合并或部署** |
 
-> 品牌规范：对外统一使用 **`KeenChat AI 客服`** 品牌与 3D 磨砂星核飞翼图标，禁止混用旧品牌名或旧图标。
+> 品牌规范：对外统一使用 **`KeenChat AI 客服`** 品牌与双环水晶飞翼正圆主标，统一遵循 `@kitspry/ui` 浅色紫靛丝绸流光体系。
 
 ## 2. 技术栈与目录结构
 
 - **服务端**：Go 1.27 + `pgx/v5`（PostgreSQL 16 + `pgvector`）+ WebSocket（`coder/websocket`）+ AWS S3/R2 SDK
-- **客服工作台**：Flutter 3.x（`apps/`，支持 Web 控制台 `/console/` 与桌面/移动端）
+- **客服工作台**：Flutter 3.x（`apps/agent_console/`，支持 Web 控制台 `/console/` 与桌面/移动端）
+- **商业官网与文档（标准版）**：Vue 3 + TypeScript + Vite + `@kitspry/ui`（`apps/website-vue/`，包含首页收银、全端下载页与全屏开放接口文档）
 
 ```text
 TongYuDesk/
 ├── cmd/                # Go 服务端启动入口
 ├── internal/           # 核心业务逻辑（租户、会话、AI 回复、星汇收银 checkout.go、Webhook 等）
-├── apps/               # Flutter 跨端客服工作台源码
+├── apps/               # 跨端前端工程（agent_console/ Flutter 工作台、website-vue/ Vue 3 + @kitspry/ui 官网与文档）
 ├── packages/           # 共享前端/组件包（含 widget.js 嵌入式悬浮客服脚本）
 ├── integrations/       # 第三方生态集成（含 WordPress 官方插件等）
 ├── sql-migrations/     # PostgreSQL 版本化数据库迁移脚本

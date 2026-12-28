@@ -147,9 +147,9 @@ func resolveProjectLabel(referrer, inboxName string) string {
 	case strings.Contains(r, "sports.kitspry.com") || strings.Contains(r, "tianwen"):
 		return "天问体育 AI（sports.kitspry.com）"
 	case strings.Contains(r, "kitspry.com/keenchat") || strings.Contains(r, "kitspry.com/zh/keenchat"):
-		return "KitSpry 官网 · 通语 AI 客服专页"
-	case strings.Contains(r, "kitspry.com/paykit") || strings.Contains(r, "kitspry.com/zh/paykit"):
-		return "KitSpry 官网 · PayKit 多链收银专页"
+		return "KitSpry 官网 · KeenChat AI 客服专页"
+	case strings.Contains(r, "spaceiax.com") || strings.Contains(r, "kitspry.com/paykit") || strings.Contains(r, "kitspry.com/zh/paykit"):
+		return "KitSpry 官网 · 星汇多链收银专页"
 	case strings.Contains(r, "kitspry.com/sports-ai") || strings.Contains(r, "kitspry.com/zh/sports-ai"):
 		return "KitSpry 官网 · 天问白标合作专页"
 	case strings.Contains(r, "kitspry.com/commerce") || strings.Contains(r, "kitspry.com/zh/commerce"):

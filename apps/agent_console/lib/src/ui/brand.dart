@@ -472,7 +472,12 @@ class WorkspaceSidebar extends StatelessWidget {
 ///
 /// 支持宽屏 204px 分组展开态与 76px 紧凑图标轨态平滑切换，
 /// 内置微立体彩色图标、选中态左侧色条与底部紧凑工具行。
-class ConsoleIconRail extends StatelessWidget {
+/// 桌面端左侧磨砂导航侧栏，对齐 `@kitspry/ui` `KsAdminShell` 手风琴纯白圆角子卡与底部 46px 折叠条标准。
+///
+/// 展开态将同分组菜单收拢于单开手风琴纯白圆角卡片（`13px` 圆角、`1px #E2E7FF` 描边）内，
+/// 顶部未分组项（如总览、会话）保持独立置顶；收起态切换为 `68px` 图标轨并配悬浮提示，
+/// 底部固定 `46px` 无框「收起侧栏」区域且不堆放额外入口。
+class ConsoleIconRail extends StatefulWidget {
   /// 构造桌面端左侧导航侧栏。
   ///
   /// [collapsed] 控制是否收起为 68px 图标轨，[onToggleCollapse] 用于触发折叠切换，
@@ -511,16 +516,58 @@ class ConsoleIconRail extends StatelessWidget {
   final String? brandSubtitle;
 
   @override
+  State<ConsoleIconRail> createState() => _ConsoleIconRailState();
+}
+
+class _ConsoleIconRailState extends State<ConsoleIconRail> {
+  String _openGroup = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _syncOpenGroupWithSelection();
+  }
+
+  @override
+  void didUpdateWidget(ConsoleIconRail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex ||
+        oldWidget.items.length != widget.items.length) {
+      _syncOpenGroupWithSelection();
+    }
+  }
+
+  /// 将手风琴展开分组自动同步到当前选中菜单项所在分组；若选中顶部独立项则默认展开首个分组。
+  void _syncOpenGroupWithSelection() {
+    if (widget.selectedIndex >= 0 &&
+        widget.selectedIndex < widget.items.length) {
+      final grp = widget.items[widget.selectedIndex].group;
+      if (grp.isNotEmpty) {
+        _openGroup = grp;
+        return;
+      }
+    }
+    if (_openGroup.isEmpty) {
+      for (final item in widget.items) {
+        if (item.group.isNotEmpty) {
+          _openGroup = item.group;
+          break;
+        }
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    final isCollapsed = collapsed || !expanded;
+    final isCollapsed = widget.collapsed || !widget.expanded;
     final targetWidth = isCollapsed
         ? RelayTheme.agentRailWidth
         : RelayTheme.agentSidebarWidth;
     final surface = dark ? const Color(0xFF151922) : const Color(0xFFF7F8FC);
     final border = dark ? const Color(0xFF283142) : const Color(0xFFE2E7FF);
-    final activeBg = dark ? const Color(0xFF1F2740) : Colors.white;
+    final activeBg = dark ? const Color(0xFF1F2740) : const Color(0xFFEEF0FF);
     final primary = dark ? const Color(0xFF8B84FF) : RelayTheme.indigo;
 
     return AnimatedContainer(
@@ -543,52 +590,290 @@ class ConsoleIconRail extends StatelessWidget {
                 child: ListView(
                   padding: EdgeInsets.symmetric(
                     horizontal: isCollapsed ? 8 : 10,
-                    vertical: 6,
+                    vertical: 8,
                   ),
-                  children: [
-                    for (var i = 0; i < items.length; i++) ...[
-                      if (!isCollapsed &&
-                          items[i].group.isNotEmpty &&
-                          (i == 0 || items[i].group != items[i - 1].group))
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            10,
-                            i == 0 ? 4 : 14,
-                            8,
-                            6,
-                          ),
-                          child: Text(
-                            items[i].group,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.4,
-                              color: dark
-                                  ? const Color(0xFF7D87A3)
-                                  : const Color(0xFF8B92AD),
+                  children: isCollapsed
+                      ? [
+                          for (var i = 0; i < widget.items.length; i++)
+                            _buildNavItem(
+                              context: context,
+                              item: widget.items[i],
+                              index: i,
+                              selected: i == widget.selectedIndex,
+                              isCollapsed: true,
+                              dark: dark,
+                              activeBg: activeBg,
+                              primary: primary,
                             ),
-                          ),
+                        ]
+                      : _buildExpandedSections(
+                          context: context,
+                          dark: dark,
+                          activeBg: activeBg,
+                          primary: primary,
+                          border: border,
                         ),
-                      _buildNavItem(
-                        context: context,
-                        item: items[i],
-                        index: i,
-                        selected: i == selectedIndex,
-                        isCollapsed: isCollapsed,
-                        dark: dark,
-                        activeBg: activeBg,
-                        primary: primary,
-                      ),
-                    ],
-                  ],
                 ),
               ),
             ),
-            if (footer != null || avatar != null || onToggleCollapse != null)
+            if (widget.onToggleCollapse != null)
               _buildFooterArea(context, dark, isCollapsed, border),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// 构建展开态菜单结构：未分组项独立置顶，分组项采用手风琴单开内嵌纯白圆角子卡。
+  List<Widget> _buildExpandedSections({
+    required BuildContext context,
+    required bool dark,
+    required Color activeBg,
+    required Color primary,
+    required Color border,
+  }) {
+    final widgets = <Widget>[];
+    var i = 0;
+    while (i < widget.items.length) {
+      final item = widget.items[i];
+      if (item.group.isEmpty) {
+        widgets.add(
+          _buildNavItem(
+            context: context,
+            item: item,
+            index: i,
+            selected: i == widget.selectedIndex,
+            isCollapsed: false,
+            dark: dark,
+            activeBg: activeBg,
+            primary: primary,
+          ),
+        );
+        i++;
+        continue;
+      }
+
+      final groupName = item.group;
+      final groupIndices = <int>[];
+      while (i < widget.items.length && widget.items[i].group == groupName) {
+        groupIndices.add(i);
+        i++;
+      }
+
+      final hasActiveChild = groupIndices.contains(widget.selectedIndex);
+      final isOpen = _openGroup == groupName || hasActiveChild;
+      final firstItem = widget.items[groupIndices.first];
+      final groupPalette = KeenChatIconPalettes.forSectionId(firstItem.id);
+      final groupGlyph = KeenChatIconPalettes.glyphForSectionId(firstItem.id);
+      final groupUnread = groupIndices.fold<int>(
+        0,
+        (sum, idx) => sum + widget.items[idx].count,
+      );
+
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            decoration: isOpen
+                ? BoxDecoration(
+                    color: dark ? const Color(0xFF1B2234) : Colors.white,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                      color: dark ? const Color(0xFF2B354C) : border,
+                    ),
+                    boxShadow: dark
+                        ? null
+                        : const [
+                            BoxShadow(
+                              color: Color(0x0D131B2E),
+                              blurRadius: 12,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                  )
+                : BoxDecoration(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      setState(() {
+                        _openGroup = _openGroup == groupName ? '' : groupName;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          KeenChatColorBadge(
+                            icon: firstItem.icon,
+                            glyph: groupGlyph,
+                            palette: groupPalette,
+                            size: 26,
+                            iconSize: 14,
+                            radius: 8,
+                            filled: true,
+                            elevated: isOpen,
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              groupName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: isOpen
+                                    ? (dark
+                                        ? Colors.white
+                                        : const Color(0xFF131B2E))
+                                    : (dark
+                                        ? const Color(0xFF94A3B8)
+                                        : const Color(0xFF475569)),
+                              ),
+                            ),
+                          ),
+                          if (!isOpen && groupUnread > 0) ...[
+                            _buildCountBadge(groupUnread),
+                            const SizedBox(width: 4),
+                          ],
+                          AnimatedRotation(
+                            turns: isOpen ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 160),
+                            child: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 16,
+                              color: isOpen
+                                  ? primary
+                                  : (dark
+                                      ? const Color(0xFF64748B)
+                                      : const Color(0xFF94A3B8)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (isOpen)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                    child: Column(
+                      children: [
+                        for (final idx in groupIndices)
+                          _buildSubItem(
+                            context: context,
+                            item: widget.items[idx],
+                            index: idx,
+                            selected: idx == widget.selectedIndex,
+                            dark: dark,
+                            activeBg: activeBg,
+                            primary: primary,
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return widgets;
+  }
+
+  /// 构建手风琴白卡内的二级子菜单项（选中态采用浅紫胶囊 + 左侧 3px 圆头竖条 + 右侧细微箭头）。
+  Widget _buildSubItem({
+    required BuildContext context,
+    required WorkspaceNavItem item,
+    required int index,
+    required bool selected,
+    required bool dark,
+    required Color activeBg,
+    required Color primary,
+  }) {
+    final palette = KeenChatIconPalettes.forSectionId(item.id);
+    final glyph = KeenChatIconPalettes.glyphForSectionId(item.id);
+    final labelColor = selected
+        ? primary
+        : (dark ? const Color(0xFFCBD5E1) : const Color(0xFF3A435C));
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => widget.onSelected(index),
+          borderRadius: BorderRadius.circular(10),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              color: selected ? activeBg : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 3,
+                  height: selected ? 16 : 0,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: primary,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                KeenChatColorBadge(
+                  icon: item.icon,
+                  glyph: glyph,
+                  palette: palette,
+                  size: 22,
+                  iconSize: 12,
+                  radius: 6,
+                  filled: true,
+                  elevated: false,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.25,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: labelColor,
+                    ),
+                  ),
+                ),
+                if (item.count > 0) ...[
+                  const SizedBox(width: 6),
+                  _buildCountBadge(item.count),
+                ] else if (selected) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 15,
+                    color: primary,
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -612,14 +897,14 @@ class ConsoleIconRail extends StatelessWidget {
       ),
       child: isCollapsed
           ? Center(
-              child: showBrand
+              child: widget.showBrand
                   ? const TongYuLogoMark(size: 32)
                   : const SizedBox(height: 32),
             )
           : Row(
               children: [
-                if (showBrand) const TongYuLogoMark(size: 32),
-                if (showBrand) const SizedBox(width: 10),
+                if (widget.showBrand) const TongYuLogoMark(size: 32),
+                if (widget.showBrand) const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -637,7 +922,8 @@ class ConsoleIconRail extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        brandSubtitle ?? AppLocale.tr('智能客服工作台', 'AI Service Desk'),
+                        widget.brandSubtitle ??
+                            AppLocale.tr('智能客服工作台', 'AI Service Desk'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -678,7 +964,7 @@ class ConsoleIconRail extends StatelessWidget {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: () => onSelected(index),
+              onTap: () => widget.onSelected(index),
               borderRadius: BorderRadius.circular(12),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
@@ -727,7 +1013,7 @@ class ConsoleIconRail extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => onSelected(index),
+          onTap: () => widget.onSelected(index),
           borderRadius: BorderRadius.circular(12),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
@@ -839,6 +1125,7 @@ class ConsoleIconRail extends StatelessWidget {
     );
   }
 
+  /// 构建侧栏底部固定 46px 无框「收起侧栏」独立区域（底部纯净无多余入口）。
   Widget _buildFooterArea(
     BuildContext context,
     bool dark,
@@ -846,93 +1133,67 @@ class ConsoleIconRail extends StatelessWidget {
     Color border,
   ) {
     final scheme = Theme.of(context).colorScheme;
-    final hasTools = footer != null || avatar != null;
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isCollapsed ? 6 : 10,
-        vertical: 8,
-      ),
+      height: 46,
+      padding: EdgeInsets.symmetric(horizontal: isCollapsed ? 8 : 10),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: border.withAlpha(180))),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (hasTools)
-            isCollapsed
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (footer != null) footer!,
-                      if (footer != null && avatar != null)
-                        const SizedBox(height: 4),
-                      if (avatar != null) avatar!,
-                    ],
-                  )
-                : Row(
-                    children: [
-                      if (footer != null) footer!,
-                      const Spacer(),
-                      if (avatar != null) avatar!,
-                    ],
+      child: Tooltip(
+        message: isCollapsed
+            ? AppLocale.tr('展开侧栏', 'Expand sidebar')
+            : AppLocale.tr('收起侧栏', 'Collapse sidebar'),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onToggleCollapse,
+            borderRadius: BorderRadius.circular(9),
+            hoverColor: dark
+                ? const Color(0x14FFFFFF)
+                : const Color(0x12635BFF),
+            child: Container(
+              height: 34,
+              padding: EdgeInsets.symmetric(
+                horizontal: isCollapsed ? 0 : 10,
+              ),
+              alignment:
+                  isCollapsed ? Alignment.center : Alignment.centerLeft,
+              child: Row(
+                mainAxisSize:
+                    isCollapsed ? MainAxisSize.min : MainAxisSize.max,
+                children: [
+                  Icon(
+                    isCollapsed
+                        ? Icons.last_page_rounded
+                        : Icons.first_page_rounded,
+                    size: 18,
+                    color: dark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B),
                   ),
-          if (hasTools && onToggleCollapse != null) const SizedBox(height: 6),
-          if (onToggleCollapse != null)
-            Tooltip(
-              message: isCollapsed
-                  ? AppLocale.tr('展开侧栏', 'Expand sidebar')
-                  : AppLocale.tr('收起侧栏', 'Collapse sidebar'),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onToggleCollapse,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    height: 36,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isCollapsed ? 0 : 10,
-                    ),
-                    alignment: isCollapsed
-                        ? Alignment.center
-                        : Alignment.centerLeft,
-                    child: Row(
-                      mainAxisSize:
-                          isCollapsed ? MainAxisSize.min : MainAxisSize.max,
-                      children: [
-                        Icon(
-                          isCollapsed
-                              ? Icons.last_page_rounded
-                              : Icons.first_page_rounded,
-                          size: 18,
+                  if (!isCollapsed) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        AppLocale.tr('收起侧栏', 'Collapse sidebar'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
                           color: dark
                               ? const Color(0xFF94A3B8)
-                              : const Color(0xFF64748B),
+                              : scheme.onSurfaceVariant,
                         ),
-                        if (!isCollapsed) ...[
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              AppLocale.tr('收起侧栏', 'Collapse'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: dark
-                                    ? const Color(0xFF94A3B8)
-                                    : scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                  ],
+                ],
               ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }

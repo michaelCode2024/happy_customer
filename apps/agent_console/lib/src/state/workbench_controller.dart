@@ -1874,7 +1874,7 @@ class WorkbenchController extends ChangeNotifier {
       // needs, not an error to hide.
       _threadError = failure.message;
       _notify();
-      // 抢单冲突后重新读取真实归属，不继续展示可接待按钮。
+      // 接单冲突后重新读取真实归属，不继续展示可接待按钮。
       await _loadDetail(id);
       await refreshConversations(silent: true);
     } finally {
