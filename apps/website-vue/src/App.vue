@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { KsSiteShell } from '@kitspry/ui'
 import HomeView from './views/HomeView.vue'
-import DownloadsView from './views/DownloadsView.vue'
-import DocsView from './views/DocsView.vue'
+
+const DownloadsView = defineAsyncComponent(() => import('./views/DownloadsView.vue'))
 
 /**
- * KeenChat 商业官网与全屏开发者文档根容器。
- * 自动同步浏览器路径（/、/downloads/、/docs）与 ?lang= 语种参数，支持首页、客户端下载与全屏开放接口文档切换。
+ * KeenChat 商业官网根容器（首页与客户端下载页）。
+ * 开发者文档入口统一跳转至服务端全屏三栏完整文档（/docs，涵盖全部 10 篇开放接口、SDK、Webhook 与集成文档，兼顾谷歌搜索直出收录）。
  */
-type PageKey = 'home' | 'downloads' | 'docs'
+type PageKey = 'home' | 'downloads'
 
 const LANG_MAP: Record<string, string> = {
   zh: 'zh-CN',
@@ -20,10 +20,18 @@ const LANG_MAP: Record<string, string> = {
   pt: 'pt-BR'
 }
 
+const SHORT_LANG_MAP: Record<string, string> = {
+  'zh-CN': 'zh',
+  'en-US': 'en',
+  'es-ES': 'es',
+  'ja-JP': 'ja',
+  'ko-KR': 'ko',
+  'pt-BR': 'pt'
+}
+
 function resolvePageFromPath(pathname: string): PageKey {
   const clean = pathname.toLowerCase().replace(/^\/website(?=\/|$)/, '') || '/'
   if (clean.startsWith('/downloads')) return 'downloads'
-  if (clean.startsWith('/docs')) return 'docs'
   return 'home'
 }
 
@@ -66,10 +74,20 @@ function goToConsole() {
   window.location.href = '/console/?surface=agent'
 }
 
+function goToFullDocs() {
+  const shortLang = SHORT_LANG_MAP[locale.value] || 'zh'
+  const suffix = shortLang === 'zh' ? '' : `?lang=${shortLang}`
+  window.location.href = `/docs${suffix}`
+}
+
 function handleNavChange(key: string) {
-  if (key === 'home' || key === 'downloads' || key === 'docs') {
+  if (key === 'docs') {
+    goToFullDocs()
+    return
+  }
+  if (key === 'home' || key === 'downloads') {
     activePage.value = key
-    const target = key === 'home' ? '/' : key === 'downloads' ? '/downloads/' : '/docs'
+    const target = key === 'home' ? '/' : '/downloads/'
     if (window.location.pathname !== target) {
       window.history.pushState({}, '', target)
     }
@@ -90,14 +108,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <DocsView
-    v-if="activePage === 'docs'"
-    :locale="locale"
-    @update:locale="(l: string) => (locale = l)"
-    @back-home="handleNavChange('home')"
-  />
   <KsSiteShell
-    v-else
     brand-name="KeenChat AI 客服"
     brand-tag="Cloud"
     brand-logo="/website/favicon-64.png"
@@ -111,7 +122,7 @@ onUnmounted(() => {
     copyright="© 2026 KeenChat · KitSpry Cloud"
     @update:active-nav="handleNavChange"
     @update:locale="(l: string) => (locale = l)"
-    @quick-link="handleNavChange('docs')"
+    @quick-link="goToFullDocs"
     @login="goToConsole"
   >
     <HomeView v-if="activePage === 'home'" :locale="locale" @navigate="handleNavChange" />
