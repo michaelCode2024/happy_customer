@@ -154,6 +154,42 @@ function handleCheckoutSubmit(payload: {
       </KsCard>
     </section>
 
+    <!-- 全端坐席工作台与开放接口实景双图展示区 -->
+    <section class="kc-showcase-section">
+      <div class="kc-sec-head">
+        <span class="kc-eyebrow">PRODUCT SHOWCASE</span>
+        <h2>真实工作台与开放生态一览</h2>
+      </div>
+      <div class="kc-showcase-grid">
+        <article class="kc-showcase-card">
+          <div class="kc-showcase-media">
+            <img
+              :src="'/website/showcase/agent-console.jpg'"
+              alt="KeenChat 多语种智能客服坐席工作台实景"
+              loading="lazy"
+            />
+          </div>
+          <div class="kc-showcase-body">
+            <h3>多语种 AI 坐席工作台</h3>
+            <p>整合访客实时输入透视、AI 知识库智能推荐、6 语种双向自动互译与工单流转，让客服团队高效承接全球咨询。</p>
+          </div>
+        </article>
+        <article class="kc-showcase-card">
+          <div class="kc-showcase-media">
+            <img
+              :src="'/website/showcase/developer-docs.jpg'"
+              alt="KeenChat 全屏三栏开发者开放接口文档"
+              loading="lazy"
+            />
+          </div>
+          <div class="kc-showcase-body">
+            <h3>一行代码嵌入与全量开放接口</h3>
+            <p>提供完整 REST API、Webhook 实时事件推送、WordPress 插件与客户端分发方案，轻松融入现有业务系统。</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section id="pricing" class="kc-pricing-section">
       <KsPricingCheckout
         heading="透明商业订阅方案 · 支付即开"
@@ -313,5 +349,90 @@ function handleCheckoutSubmit(payload: {
 
 .kc-pricing-section {
   width: 100%;
+}
+
+/** 实景双图展示区与悬停微动效 */
+.kc-sec-head {
+  margin-bottom: 20px;
+}
+
+.kc-eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #635bff;
+  margin-bottom: 6px;
+}
+
+.kc-sec-head h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 800;
+  color: #131b2e;
+  letter-spacing: -0.02em;
+}
+
+.kc-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+@media (max-width: 860px) {
+  .kc-showcase-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kc-showcase-card {
+  background: #ffffff;
+  border: 1px solid #e2e7ff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 14px 36px -16px rgba(19, 27, 46, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kc-showcase-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 44px -14px rgba(99, 91, 255, 0.16);
+}
+
+.kc-showcase-media {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #f4f2ff;
+  border-bottom: 1px solid #eef0ff;
+}
+
+.kc-showcase-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.kc-showcase-card:hover .kc-showcase-media img {
+  transform: scale(1.02);
+}
+
+.kc-showcase-body {
+  padding: 20px 22px 22px;
+}
+
+.kc-showcase-body h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #131b2e;
+}
+
+.kc-showcase-body p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: #64748b;
 }
 </style>
