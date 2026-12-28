@@ -146,7 +146,7 @@ function handleCheckoutSubmit(payload: {
     <section class="kc-cap-grid">
       <KsCard v-for="item in capabilities" :key="item.title" padding="md">
         <div class="kc-cap-head">
-          <KsIconTray :glyph="item.glyph" :tone="item.tone" size="md" />
+          <KsIconTray :glyph="item.glyph" :tone="item.tone" :size="40" />
           <h3>{{ item.title }}</h3>
         </div>
         <p class="kc-cap-desc">{{ item.desc }}</p>
