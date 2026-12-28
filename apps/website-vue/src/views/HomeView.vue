@@ -4,8 +4,7 @@ import {
   KsButton,
   KsCard,
   KsIconTray,
-  KsPricingCheckout,
-  KsTag
+  KsPricingCheckout
 } from '@kitspry/ui'
 
 /**
@@ -124,9 +123,11 @@ function handleCheckoutSubmit(payload: {
   <div class="kc-home">
     <section class="kc-hero">
       <div class="kc-hero-badge">
-        <KsTag tone="indigo" size="sm">KeenChat Cloud · 6 语种智能客服</KsTag>
+        <span class="kc-kicker">KeenChat Cloud · 6 语种智能客服</span>
       </div>
-      <h1 class="kc-hero-title">让每一次访客咨询，都在 3 秒内获得专业回应</h1>
+      <h1 class="kc-hero-title">
+        让每一次访客咨询，都在 <span class="kc-gradient-text">3 秒内获得专业回应</span>
+      </h1>
       <p class="kc-hero-sub">
         融合 AI 知识库自动接待、多语种实时互译、多端坐席工作台与私有化容器交付，帮助跨境团队用更低成本承接全球咨询。
       </p>
@@ -144,7 +145,7 @@ function handleCheckoutSubmit(payload: {
     </section>
 
     <section class="kc-cap-grid">
-      <KsCard v-for="item in capabilities" :key="item.title" padding="md">
+      <KsCard v-for="item in capabilities" :key="item.title" class="kc-cap-card" padding="md">
         <div class="kc-cap-head">
           <KsIconTray :glyph="item.glyph" :tone="item.tone" :size="40" />
           <h3>{{ item.title }}</h3>
@@ -174,36 +175,66 @@ function handleCheckoutSubmit(payload: {
 .kc-home {
   display: flex;
   flex-direction: column;
-  gap: 44px;
-  padding: 36px 0 48px;
+  gap: 40px;
+  padding: 20px 0 56px;
 }
 
 .kc-hero {
   text-align: center;
-  max-width: 920px;
-  margin: 0 auto;
+  padding: 52px 32px 48px;
+  border-radius: 24px;
+  border: 1px solid #e2e7ff;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(at 10% 12%, rgba(99, 91, 255, 0.16) 0px, transparent 55%),
+    radial-gradient(at 88% 8%, rgba(0, 212, 255, 0.18) 0px, transparent 50%),
+    radial-gradient(at 52% 40%, rgba(121, 40, 202, 0.12) 0px, transparent 55%),
+    radial-gradient(at 95% 45%, rgba(255, 94, 126, 0.12) 0px, transparent 50%),
+    radial-gradient(at 15% 75%, rgba(0, 212, 255, 0.1) 0px, transparent 50%);
+  box-shadow: 0 18px 42px -18px rgba(19, 27, 46, 0.08);
 }
 
 .kc-hero-badge {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.kc-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(238, 240, 255, 0.92);
+  border: 1px solid #e2e7ff;
+  color: #5347ee;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .kc-hero-title {
-  margin: 0 0 14px;
-  font-size: clamp(28px, 3.6vw, 40px);
-  line-height: 1.24;
+  margin: 0 auto 16px;
+  max-width: 860px;
+  font-size: clamp(28px, 3.8vw, 44px);
+  line-height: 1.2;
   font-weight: 800;
   color: #131b2e;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
+.kc-gradient-text {
+  background: linear-gradient(135deg, #635bff 0%, #7928ca 60%, #00d4ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
 .kc-hero-sub {
-  margin: 0 auto 24px;
-  max-width: 660px;
+  margin: 0 auto 28px;
+  max-width: 680px;
   font-size: 16px;
-  line-height: 1.7;
-  color: #4b5563;
+  line-height: 1.75;
+  color: #4a5568;
 }
 
 .kc-hero-actions {
@@ -217,6 +248,16 @@ function handleCheckoutSubmit(payload: {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
+}
+
+.kc-cap-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 12px 32px -12px rgba(19, 27, 46, 0.06);
+}
+
+.kc-cap-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px -12px rgba(99, 91, 255, 0.14);
 }
 
 @media (max-width: 1080px) {
