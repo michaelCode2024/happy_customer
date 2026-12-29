@@ -1,6 +1,6 @@
 # 快速开始
 
-版本 **v1** · 更新日期 **2026-11-02** · 适用服务端 **TongYu 主线**
+版本 **v1** · 更新日期 **2026-11-02** · 适用服务端 **KeenChat Cloud**
 
 从零到「客户在网页上发出第一条消息、你的后端收到它」，大约需要 20 分钟。本文只走主路径，细节见各专题文档。
 
@@ -104,7 +104,7 @@ window.KeenChatSettings = {
 
 到「应用接入 → Webhook」建一条回调，勾选 `message.created`、`message.agent`、`conversation.created`、`conversation.closed`。
 
-回调地址必须公网可达、5 秒内返回 `2xx`。签名原文是 `<timestamp>.<原始请求体字节>`，用 HMAC-SHA256 计算后与 `X-TongYu-Signature` 比较，并按 `X-TongYu-Delivery` 去重。
+回调地址必须公网可达、5 秒内返回 `2xx`。签名原文是 `<timestamp>.<原始请求体字节>`，用 HMAC-SHA256 计算后与 `X-KeenChat-Signature` 比较，并按 `X-KeenChat-Delivery` 去重。
 
 > 试用企业可以正常调用开放接口，但 **Webhook 不入队**，只有入门版、成长版、企业版且订阅有效才会投递。要验证回调链路，需要一个付费套餐的测试企业。
 
@@ -127,4 +127,3 @@ window.KeenChatSettings = {
 - 前端嵌入与商城接入：[前端嵌入](integrations.md)
 - 群聊与通话：[群聊 API](groups-api.md)
 - 生成客户端或复制 Go 客户端：[SDK 与代码生成](sdk.md)
-- 导入 Postman / Apifox：[OpenAPI 规范](/docs/openapi.json)

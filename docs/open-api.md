@@ -1700,14 +1700,14 @@ Content-Type: application/json
 | --- | --- |
 | 方法 | POST |
 | `Content-Type` | `application/json` |
-| 请求头 | `X-TongYu-Event`、`X-TongYu-Delivery`、`X-TongYu-Timestamp`、`X-TongYu-Signature` |
+| 请求头 | `X-KeenChat-Event`、`X-KeenChat-Delivery`、`X-KeenChat-Timestamp`、`X-KeenChat-Signature` |
 | 成功判定 | 2xx |
 | 超时 | 10 秒 |
 | 尝试次数 | 默认 6 次，`WEBHOOK_MAX_ATTEMPTS` 可调 |
 | 重试间隔 | 10 秒、30 秒、2 分钟、10 分钟、30 分钟、1 小时 |
 | 送达语义 | 至少一次，接收方必须幂等 |
 
-`X-TongYu-Timestamp` 为秒级时间戳，`X-TongYu-Delivery` 为本次投递 ID。
+`X-KeenChat-Timestamp` 为秒级时间戳，`X-KeenChat-Delivery` 为本次投递 ID。
 
 ### 签名校验
 
@@ -1729,12 +1729,12 @@ Content-Type: application/json
 import hashlib, hmac, time
 
 raw = request.body  # 原始字节，不要解析后再序列化
-stamp = request.headers['X-TongYu-Timestamp']
+stamp = request.headers['X-KeenChat-Timestamp']
 if abs(time.time() - int(stamp)) > 300:
     return 401
 expected = 'sha256=' + hmac.new(
     secret.encode(), stamp.encode() + b'.' + raw, hashlib.sha256).hexdigest()
-if not hmac.compare_digest(expected, request.headers['X-TongYu-Signature']):
+if not hmac.compare_digest(expected, request.headers['X-KeenChat-Signature']):
     return 401
 # 保存投递 ID 去重记录与最大 sequence 后返回 200
 ```

@@ -104,7 +104,7 @@ window.KeenChatSettings = {
 
 到「应用接入 → Webhook」建一条回调，勾选 `message.created`、`message.agent`、`conversation.created`、`conversation.closed`。
 
-回调地址必须公网可达、5 秒内返回 `2xx`。签名原文是 `<timestamp>.<原始请求体字节>`，用 HMAC-SHA256 计算后与 `X-TongYu-Signature` 比较，并按 `X-TongYu-Delivery` 去重。
+回调地址必须公网可达、5 秒内返回 `2xx`。签名原文是 `<timestamp>.<原始请求体字节>`，用 HMAC-SHA256 计算后与 `X-KeenChat-Signature` 比较，并按 `X-KeenChat-Delivery` 去重。
 
 > 试用企业可以正常调用开放接口，但 **Webhook 不入队**，只有入门版、成长版、企业版且订阅有效才会投递。要验证回调链路，需要一个付费套餐的测试企业。
 
