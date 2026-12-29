@@ -472,10 +472,11 @@ class WorkspaceSidebar extends StatelessWidget {
 ///
 /// 支持宽屏 204px 分组展开态与 76px 紧凑图标轨态平滑切换，
 /// 内置微立体彩色图标、选中态左侧色条与底部紧凑工具行。
-/// 桌面端左侧磨砂导航侧栏，对齐 `@kitspry/ui` `KsAdminShell` 手风琴纯白圆角子卡与底部 46px 折叠条标准。
+/// 桌面端左侧磨砂导航侧栏，对齐 `@kitspry/ui` `KsAdminShell` 可独立展开纯白圆角分组卡与底部 46px 折叠条标准。
 ///
-/// 展开态将同分组菜单收拢于单开手风琴纯白圆角卡片（`13px` 圆角、`1px #E2E7FF` 描边）内，
-/// 顶部未分组项（如总览、会话）保持独立置顶；收起态切换为 `68px` 图标轨并配悬浮提示，
+/// 展开态将同分组菜单收拢于可独立开关的纯白圆角卡片（`13px` 圆角、`1px #E2E7FF` 描边）内，
+/// 点击任一分组仅切换该组自身展开/收起状态，不自动收起周围其他分组；
+/// 顶部未分组项（如总览）保持独立置顶；收起态切换为 `68px` 图标轨并配悬浮提示，
 /// 底部固定 `46px` 无框「收起侧栏」区域且不堆放额外入口。
 class ConsoleIconRail extends StatefulWidget {
   /// 构造桌面端左侧导航侧栏。
@@ -520,7 +521,11 @@ class ConsoleIconRail extends StatefulWidget {
 }
 
 class _ConsoleIconRailState extends State<ConsoleIconRail> {
-  String _openGroup = '';
+  /// 当前处于展开状态的分组名称集合（各分组独立开关，互不排斥收起）。
+  final Set<String> _openGroups = <String>{};
+
+  /// 已初始化登记过的分组名称集合，首次出现的分组默认展开。
+  final Set<String> _seenGroups = <String>{};
 
   @override
   void initState() {
@@ -537,22 +542,18 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
     }
   }
 
-  /// 将手风琴展开分组自动同步到当前选中菜单项所在分组；若选中顶部独立项则默认展开首个分组。
+  /// 首次挂载时默认展开全部分组；外部选中子项变更时仅确保所属分组处于展开态，不收起周围分组。
   void _syncOpenGroupWithSelection() {
+    for (final item in widget.items) {
+      if (item.group.isNotEmpty && _seenGroups.add(item.group)) {
+        _openGroups.add(item.group);
+      }
+    }
     if (widget.selectedIndex >= 0 &&
         widget.selectedIndex < widget.items.length) {
       final grp = widget.items[widget.selectedIndex].group;
       if (grp.isNotEmpty) {
-        _openGroup = grp;
-        return;
-      }
-    }
-    if (_openGroup.isEmpty) {
-      for (final item in widget.items) {
-        if (item.group.isNotEmpty) {
-          _openGroup = item.group;
-          break;
-        }
+        _openGroups.add(grp);
       }
     }
   }
@@ -660,8 +661,7 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
         i++;
       }
 
-      final hasActiveChild = groupIndices.contains(widget.selectedIndex);
-      final isOpen = _openGroup == groupName || hasActiveChild;
+      final isOpen = _openGroups.contains(groupName);
       final firstItem = widget.items[groupIndices.first];
       final groupPalette = KeenChatIconPalettes.forSectionId(firstItem.id);
       final groupGlyph = KeenChatIconPalettes.glyphForSectionId(firstItem.id);
@@ -669,34 +669,35 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
         0,
         (sum, idx) => sum + widget.items[idx].count,
       );
+      final openCardBg = dark ? const Color(0xFF1B2234) : Colors.white;
+      final closedCardBg =
+          dark ? const Color(0x001B2234) : const Color(0x00FFFFFF);
+      final openBorderColor = dark ? const Color(0xFF2B354C) : border;
 
       widgets.add(
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
+            duration: const Duration(milliseconds: 170),
             curve: Curves.easeOutCubic,
-            decoration: isOpen
-                ? BoxDecoration(
-                    color: dark ? const Color(0xFF1B2234) : Colors.white,
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(
-                      color: dark ? const Color(0xFF2B354C) : border,
-                    ),
-                    boxShadow: dark
-                        ? null
-                        : const [
-                            BoxShadow(
-                              color: Color(0x0D131B2E),
-                              blurRadius: 12,
-                              offset: Offset(0, 4),
-                            ),
-                          ],
-                  )
-                : BoxDecoration(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
+            decoration: BoxDecoration(
+              color: isOpen ? openCardBg : closedCardBg,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: isOpen ? openBorderColor : openBorderColor.withAlpha(0),
+              ),
+              boxShadow: dark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: isOpen
+                            ? const Color(0x0D131B2E)
+                            : const Color(0x00131B2E),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -705,10 +706,21 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
                   child: InkWell(
                     onTap: () {
                       setState(() {
-                        _openGroup = _openGroup == groupName ? '' : groupName;
+                        if (_openGroups.contains(groupName)) {
+                          _openGroups.remove(groupName);
+                        } else {
+                          _openGroups.add(groupName);
+                        }
                       });
                     },
                     borderRadius: BorderRadius.circular(12),
+                    splashFactory: NoSplash.splashFactory,
+                    splashColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    focusColor: Colors.transparent,
+                    hoverColor: dark
+                        ? const Color(0x12FFFFFF)
+                        : const Color(0x0A635BFF),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 9,
@@ -724,7 +736,7 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
                             iconSize: 14,
                             radius: 8,
                             filled: true,
-                            elevated: isOpen,
+                            elevated: false,
                           ),
                           const SizedBox(width: 9),
                           Expanded(
@@ -767,24 +779,31 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
                     ),
                   ),
                 ),
-                if (isOpen)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-                    child: Column(
-                      children: [
-                        for (final idx in groupIndices)
-                          _buildSubItem(
-                            context: context,
-                            item: widget.items[idx],
-                            index: idx,
-                            selected: idx == widget.selectedIndex,
-                            dark: dark,
-                            activeBg: activeBg,
-                            primary: primary,
-                          ),
-                      ],
+                ClipRect(
+                  child: AnimatedAlign(
+                    duration: const Duration(milliseconds: 170),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    heightFactor: isOpen ? 1.0 : 0.0,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                      child: Column(
+                        children: [
+                          for (final idx in groupIndices)
+                            _buildSubItem(
+                              context: context,
+                              item: widget.items[idx],
+                              index: idx,
+                              selected: idx == widget.selectedIndex,
+                              dark: dark,
+                              activeBg: activeBg,
+                              primary: primary,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
+                ),
               ],
             ),
           ),
@@ -816,12 +835,18 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
         child: InkWell(
           onTap: () => widget.onSelected(index),
           borderRadius: BorderRadius.circular(10),
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          focusColor: Colors.transparent,
+          hoverColor:
+              dark ? const Color(0x12FFFFFF) : const Color(0x0D635BFF),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(
-              color: selected ? activeBg : Colors.transparent,
+              color: selected ? activeBg : activeBg.withAlpha(0),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
@@ -966,6 +991,12 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
             child: InkWell(
               onTap: () => widget.onSelected(index),
               borderRadius: BorderRadius.circular(12),
+              splashFactory: NoSplash.splashFactory,
+              splashColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              focusColor: Colors.transparent,
+              hoverColor:
+                  dark ? const Color(0x12FFFFFF) : const Color(0x0D635BFF),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
                 height: 44,
@@ -1015,6 +1046,12 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
         child: InkWell(
           onTap: () => widget.onSelected(index),
           borderRadius: BorderRadius.circular(12),
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          focusColor: Colors.transparent,
+          hoverColor:
+              dark ? const Color(0x12FFFFFF) : const Color(0x0D635BFF),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
@@ -1149,6 +1186,10 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
           child: InkWell(
             onTap: widget.onToggleCollapse,
             borderRadius: BorderRadius.circular(9),
+            splashFactory: NoSplash.splashFactory,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            focusColor: Colors.transparent,
             hoverColor: dark
                 ? const Color(0x14FFFFFF)
                 : const Color(0x12635BFF),
