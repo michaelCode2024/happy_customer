@@ -16,7 +16,7 @@ func TestRateKeyUsesVerifiedClientIPOnly(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/widget/messages?token=attacker-random-1", nil)
 	req.RemoteAddr = "198.51.100.7:54321"
 	req.Header.Set("Authorization", "Bearer fake-token-abc")
-	req.Header.Set("X-TongYu-Marketplace-Key", "mk-fake-123")
+	req.Header.Set("X-KeenChat-Marketplace-Key", "mk-fake-123")
 	req.Header.Set("X-Forwarded-For", "1.2.3.4, 5.6.7.8")
 	req.Header.Set("X-Real-IP", "9.9.9.9")
 

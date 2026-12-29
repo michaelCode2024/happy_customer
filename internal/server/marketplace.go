@@ -130,7 +130,7 @@ func (a *API) platformMarketplaceStatus(w http.ResponseWriter, r *http.Request, 
 
 func (a *API) requireMarketplace(next func(http.ResponseWriter, *http.Request, uuid.UUID)) http.HandlerFunc {
 	return a.limit(a.openRate, func(w http.ResponseWriter, r *http.Request) {
-		key := r.Header.Get("X-TongYu-Marketplace-Key")
+		key := r.Header.Get("X-KeenChat-Marketplace-Key")
 		var id uuid.UUID
 		if key == "" || a.db.QueryRow(r.Context(), `select id from marketplace where key_hash=$1 and status='ACTIVE'`, auth.HashToken(key)).Scan(&id) != nil {
 			failCode(w, 401, "MARKETPLACE_KEY_INVALID", "商城密钥无效或已停用")

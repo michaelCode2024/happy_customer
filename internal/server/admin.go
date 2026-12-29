@@ -755,7 +755,7 @@ func (a *API) adminSnippet(w http.ResponseWriter, r *http.Request, p auth.Princi
 		"hostNotes": []string{
 			"网站脚本：把 script 贴进页面即可",
 			"业务系统 iframe：用 iframeHtml，或自行指向 iframe URL 并监听 window.message（source=tongyu）",
-			"服务端对接：创建 API Key 后以 X-TongYu-Key 调用 openApiBase",
+			"服务端对接：创建 API Key 后以 X-KeenChat-Key 调用 openApiBase",
 		},
 	})
 }

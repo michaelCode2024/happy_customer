@@ -918,7 +918,7 @@ footer a{color:var(--brand-deep)}
     Object.keys(req.headers).forEach(function (name) {
       var value = req.headers[name];
       if (value.indexOf('<') >= 0) {
-        if (/^x-tongyu-key$/i.test(name) && key) value = key;
+        if (/^x-keenchat-key$/i.test(name) && key) value = key;
         else if (/^authorization$/i.test(name) && key) value = 'Bearer ' + key;
         else return;
       }
@@ -960,7 +960,7 @@ footer a{color:var(--brand-deep)}
 
     var key = doc.createElement('input');
     key.className = 'try-in';
-    key.placeholder = 'X-TongYu-Key 或 Bearer 令牌';
+    key.placeholder = 'X-KeenChat-Key 或 Bearer 令牌';
     key.setAttribute('aria-label', '密钥');
 
     var row = doc.createElement('div');

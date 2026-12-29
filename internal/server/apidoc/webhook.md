@@ -6,7 +6,7 @@
 
 | | 服务端 API Key | Webhook 签名密钥 |
 | --- | --- | --- |
-| 用途 | 请求头 `X-KeenChat-Key`，调用 `/api/v1/open/` | 只用于校验 `X-TongYu-Signature` |
+| 用途 | 请求头 `X-KeenChat-Key`，调用 `/api/v1/open/` | 只用于校验 `X-KeenChat-Signature` |
 | 形态 | `rdk_` 加 24 字节的 base64url | 32 字节的 base64url，没有 `rdk_` 前缀 |
 | 何时能看到全文 | 创建成功那一次响应里的 `key` | 创建回调时响应里的 `secret`；轮换时响应里的新 `secret` |
 | 列表接口 | 只返回 `keyPrefix`，即全文前 12 个字符 | 不返回 `secret` |
@@ -72,13 +72,13 @@ Content-Type: application/json
 ```http
 POST <回调地址>
 Content-Type: application/json
-X-TongYu-Event: message.agent
-X-TongYu-Delivery: <投递 UUID>
-X-TongYu-Timestamp: <Unix 秒>
-X-TongYu-Signature: sha256=<十六进制 HMAC>
+X-KeenChat-Event: message.agent
+X-KeenChat-Delivery: <投递 UUID>
+X-KeenChat-Timestamp: <Unix 秒>
+X-KeenChat-Signature: sha256=<十六进制 HMAC>
 ```
 
-签名原文是 `<timestamp>.<原始请求体字节>`，密钥是该回调的 `secret`，算法 HMAC-SHA256。用收到的原始字节计算，不要先解析 JSON 再序列化。建议拒绝与当前时间相差超过 300 秒的时间戳。`X-TongYu-Delivery` 作为幂等键；同一投递会重试，重复的要直接返回成功。
+签名原文是 `<timestamp>.<原始请求体字节>`，密钥是该回调的 `secret`，算法 HMAC-SHA256。用收到的原始字节计算，不要先解析 JSON 再序列化。建议拒绝与当前时间相差超过 300 秒的时间戳。`X-KeenChat-Delivery` 作为幂等键；同一投递会重试，重复的要直接返回成功。
 
 坐席公开消息的正文：
 
@@ -127,13 +127,13 @@ KeenChat等待最多 10 秒。`2xx` 记为成功。网络错误和其他状态�
 ```python
 import hashlib, hmac, time
 raw = request.body
-stamp = request.headers["X-TongYu-Timestamp"]
+stamp = request.headers["X-KeenChat-Timestamp"]
 if abs(time.time() - int(stamp)) > 300:
     return 401
 expected = "sha256=" + hmac.new(
     secret.encode(), stamp.encode() + b"." + raw, hashlib.sha256
 ).hexdigest()
-if not hmac.compare_digest(expected, request.headers["X-TongYu-Signature"]):
+if not hmac.compare_digest(expected, request.headers["X-KeenChat-Signature"]):
     return 401
-# 按 X-TongYu-Delivery 去重并完成落库后再返回 200
+# 按 X-KeenChat-Delivery 去重并完成落库后再返回 200
 ```

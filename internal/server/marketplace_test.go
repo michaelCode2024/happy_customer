@@ -53,7 +53,7 @@ func TestMarketplaceShopsStaffUnifiedInboxCardsAndRevocation(t *testing.T) {
 		r, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(string(raw)))
 		r.Header.Set("Content-Type", "application/json")
 		if key != "" {
-			r.Header.Set("X-TongYu-Marketplace-Key", key)
+			r.Header.Set("X-KeenChat-Marketplace-Key", key)
 		}
 		if token != "" {
 			r.Header.Set("Authorization", "Bearer "+token)

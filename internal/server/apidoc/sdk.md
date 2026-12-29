@@ -1,6 +1,6 @@
 # SDK 与代码生成
 
-版本 **v1** · 更新日期 **2026-11-02** · 适用服务端 **KeenChat Cloud**
+版本 **v1** · 更新日期 **2026-12-29** · 适用服务端 **KeenChat Cloud**
 
 KeenChat**不发布手写的多语言 SDK**。接口仍在演进，手写实现一旦落后于文档，读者拿到的是过时的调用方式。取而代之：用 `/docs/openapi.json` 生成客户端，官方只维护一份可直接复制的 Go 最小客户端（见下文），覆盖鉴权、错误解析、退避重试与幂等。
 
@@ -9,15 +9,15 @@ KeenChat**不发布手写的多语言 SDK**。接口仍在演进，手写实现�
 规范随服务端发布，与本文同源，不需要另找地址。
 
 ```bash
-# 1. 下载规范
-curl -o openapi.json https://chat.example.com/docs/openapi.json
+# 1. 获取接口规范
+curl -o keenchat-openapi.json https://chat.kitspry.com/docs/openapi.json
 
 # 2. 生成客户端，换语言只换 -g
 npx @openapitools/openapi-generator-cli generate \
-  -i openapi.json -g go -o ./tongyu-client
+  -i keenchat-openapi.json -g go -o ./keenchat-client
 
 # 3. 只要 TypeScript 类型，不要运行时
-npx openapi-typescript openapi.json -o tongyu.d.ts
+npx openapi-typescript keenchat-openapi.json -o keenchat.d.ts
 ```
 
 `-g` 可选的常用值：`go`、`typescript-fetch`、`python`、`java`、`csharp-netcore`、`php`。生成物是普通代码，纳入你自己的仓库，按自己的规范改。
@@ -28,33 +28,33 @@ npx openapi-typescript openapi.json -o tongyu.d.ts
 
 ```go
 cfg := client.NewConfiguration()
-cfg.Servers = client.ServerConfigurations{{URL: "https://chat.example.com"}}
-cfg.AddDefaultHeader("X-KeenChat-Key", os.Getenv("TONGYU_KEY"))
+cfg.Servers = client.ServerConfigurations{{URL: "https://chat.kitspry.com"}}
+cfg.AddDefaultHeader("X-KeenChat-Key", os.Getenv("KEENCHAT_KEY"))
 api := client.NewAPIClient(cfg)
 ```
 
 ```ts
 // 以 openapi-generator -g typescript-fetch 的生成为例
-import { Configuration, DefaultApi } from './tongyu-client';
+import { Configuration, DefaultApi } from './keenchat-client';
 
 const api = new DefaultApi(new Configuration({
-  basePath: 'https://chat.example.com',
-  headers: { 'X-KeenChat-Key': process.env.TONGYU_KEY! }
+  basePath: 'https://chat.kitspry.com',
+  headers: { 'X-KeenChat-Key': process.env.KEENCHAT_KEY! }
 }));
 ```
 
 ```python
-# 以 openapi-generator -g python -p packageName=tongyu 的生成为例
-import os, tongyu
+# 以 openapi-generator -g python -p packageName=keenchat 的生成为例
+import os, keenchat
 
-configuration = tongyu.Configuration(host="https://chat.example.com")
-configuration.api_key["X-KeenChat-Key"] = os.environ["TONGYU_KEY"]
+configuration = keenchat.Configuration(host="https://chat.kitspry.com")
+configuration.api_key["X-KeenChat-Key"] = os.environ["KEENCHAT_KEY"]
 
-with tongyu.ApiClient(configuration) as api:
-    me = tongyu.DefaultApi(api).me()
+with keenchat.ApiClient(configuration) as api:
+    me = keenchat.DefaultApi(api).me()
 ```
 
-生成的类名由生成器和 `-p` 参数决定，上面的 `DefaultApi`、`tongyu` 是默认值；改了包名或标签就换成自己的。
+生成的类名由生成器和 `-p` 参数决定，上面的 `DefaultApi`、`keenchat` 是默认值；改了包名或标签就换成自己的。
 
 ## 手写最小 Go 客户端
 

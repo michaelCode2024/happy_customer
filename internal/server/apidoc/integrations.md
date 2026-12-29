@@ -102,7 +102,7 @@ CSP：服务端对 `/h5` 设置 `Content-Security-Policy: frame-ancestors …`�
 
 平台超级管理员调用 `POST /api/v1/platform/marketplaces`，body为 `{"name":"商城名称","plan":"ENTERPRISE"}`。响应包含id、apiKey、plan；密钥只在创建时返回，保存在商城后端。默认ENTERPRISE，平台也可指定STARTER/GROWTH；商城不能自行修改套餐。`PATCH /api/v1/platform/marketplaces/{id}` 可设置status为ACTIVE或DISABLED；停用撤销店员和买家会话。普通企业密钥与商城密钥不能互换。
 
-商城服务端接口请求头为 `X-TongYu-Marketplace-Key`。初始化流程：
+商城服务端接口请求头为 `X-KeenChat-Marketplace-Key`。初始化流程：
 
 1. `PUT /api/v1/marketplace/shops/{shopId}`，body为 `{"name":"店铺A","status":"ACTIVE"}`。返回shopId、tenantId、inboxId、inboxKey、created、status。shopId是宿主稳定ID，同一商城重试返回原租户，不创建重复店铺。status可为SUSPENDED；停用后旧聊天身份不能继续访问。
 2. `GET /api/v1/marketplace/shops/{shopId}` 查询映射。商城密钥不能查询另一个商城的店铺。
@@ -131,13 +131,3 @@ CSP：服务端对 `/h5` 设置 `Content-Security-Policy: frame-ancestors …`�
 card字段：kind为PRODUCT/ORDER；id是稳定商品或订单ID；title为1至120字；amountMinor是非负整数，按两位小数的最小货币单位，最大9007199254740991；currency是三位大写币种；url、imageUrl可省略，只允许http/https且禁止URL用户信息。ORDER还需orderNumber（最多120字），status可选且最多120字。不接收收货地址、支付凭据等敏感字段。amountMinor:29900表示299.00，消息保存快照，不会被未来订单变更悄悄改写；状态变更需发送新卡片或新消息。
 
 群卡片使用 `POST /api/v1/marketplace/shops/{shopId}/groups/{id}/cards`，body为externalId、clientMessageId、card；同样检查群成员及发言模式。订单分享额外要求shareOrder:true，宿主必须先确认订单可分享给群成员。群消息与私聊统一返回messageType:CARD及metadata.card，现有Widget、客服工作台、群页面和Flutter客服组件支持展示。重试使用同一clientMessageId，避免重复消息；不能用新ID重发同一网络重试。
-
-## 后续开发者中心（尚未实现）
-
-1. 每个企业下管理多个“应用”：应用 ID、接入端（网站 / H5 / App / 服务端）、关联的客服入口、允许域名与启停状态。应用与企业绑定，不允许跨企业读取密钥或身份映射。
-2. 身份票据已实现企业、入口和客户 ID 绑定；下一阶段增加独立应用层、票据撤销和细粒度权限。
-3. 提供 Android、iOS、Flutter 与 Web 的轻量 SDK / 接入示例，统一登录、重连、增量补拉、消息幂等、已读、附件上传与错误码。SDK 不绕开服务端鉴权和权限规则。
-4. 开发者控制台显示 API Key 的权限与最近使用、Webhook 订阅 / 投递 / 重放、调用用量、沙箱测试入口及可复制的中文接入代码。
-5. 真正对接腾讯 IM 等外部通道时，通过独立适配器完成双向身份映射、消息 ID 去重、回调验签和失败补偿；不把第三方的 UserSig 或回调格式混进KeenChat AI 客服核心会话模型。
-
-腾讯云文档参考：[REST API 简介](https://cloud.tencent.com/document/product/269/1519)、[第三方回调与安全](https://cloud.tencent.com/document/product/269/1522)。以上“下一阶段”尚未实现，不能将现有 Open API 当作可直接运行的腾讯 IM SDK。

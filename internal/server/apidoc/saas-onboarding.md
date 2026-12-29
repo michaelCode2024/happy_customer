@@ -1,6 +1,6 @@
-# KeenChat企业开通与聊天接入
+# KeenChat 企业开通与聊天接入
 
-2026-10-23 对照源码复核；当前说明不代表目标实例已部署或已通过客户验收。
+本文档说明 KeenChat Cloud 的企业开通流程、匿名/登录访客接入与群聊集成规范。
 
 ## 两种后台
 
@@ -15,7 +15,7 @@
 ## 登录客户
 
 1. 在「应用接入 → 服务端密钥」创建带 write 权限的 APIKey，只保存到业务后端。
-2. 业务后端验证当前登录客户，从登录会话读取真实客户 ID，再向 TongYu 请求票据：
+2. 业务后端验证当前登录客户，从登录会话读取真实客户 ID，再向 KeenChat 请求票据：
 
 ```http
 POST /api/v1/open/visitor-identity
@@ -61,9 +61,9 @@ iframe 接入须指定准确 parentOrigin，在页面加载/身份桥已建立�
 
 客户发文字或文件 → 后台「全部 / 待接待」找到会话 → 坐席领取 → 回复 → 客户看到回复。检查成员被分配到对应入口且账号启用；自动分配还需要在线成员和可用接待容量。断线重连按消息序号补拉；客户端刷新和轮询频率以实际版本为准。
 
-## 品牌与接入兼容
+## 品牌与接入约定
 
-产品展示名称为「KeenChat」，工程与交付目录名称为 TongYuDesk。中文后台以消息接待、企业管理和应用接入为核心。蓝白主题、轻侧栏和多行编辑区用于日常协作。TongYu 是接入协议名，`window.KeenChatSettings`、`X-KeenChat-Key`、postMessage `source: tongyu`、API 路径和已接入企业的数据保持兼容。
+对外产品统一使用「KeenChat」品牌标识，服务端鉴权使用 `X-KeenChat-Key`，事件回调使用 `X-KeenChat-Signature` / `X-KeenChat-Event` / `X-KeenChat-Delivery` / `X-KeenChat-Timestamp`，前端嵌入配置使用 `window.KeenChatSettings`。
 
 
 ## 套餐与服务状态联动
