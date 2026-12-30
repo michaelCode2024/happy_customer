@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/ui/product_brand.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
+import 'package:tongyu_agent_console/src/util/app_locale.dart';
 
 /// 套餐对比与商业规格说明，对齐现行 TRIAL / STARTER / GROWTH / ENTERPRISE 商业口径。
 ///
@@ -11,87 +12,100 @@ class PlatformPlansPage extends StatelessWidget {
 
   final PlatformController controller;
 
-  static const _plans = <_PlanOffer>[
-    _PlanOffer(
-      code: 'TRIAL',
-      name: '体验版',
-      badge: '7 天试用',
-      price: '¥0',
-      period: '7 天',
-      seats: '不限坐席',
-      messages: '全功能体验（含试用防刷额度）',
-      history: '历史消息持续保留',
-      highlight: false,
-      features: [
-        '网页客服组件与 AI 知识库',
-        '实时文字 / 图片 / 文件',
-        '会话分配与待接待队列',
-        '6 语种界面与基础数据统计',
-        'Telegram 新消息推送与回复',
-        '适合接入验证与上线前试用',
-      ],
-    ),
-    _PlanOffer(
-      code: 'STARTER',
-      name: '云托管月付版',
-      badge: '灵活月付',
-      price: '¥210',
-      period: '/月',
-      seats: '10 坐席',
-      messages: '100,000 条/月 · AI 10,000 次/月',
-      history: '历史消息持续保留',
-      highlight: false,
-      features: [
-        '体验版全部能力',
-        '网站 / H5 实时聊天与 AI 知识库',
-        'Telegram 实时推送与双向回复',
-        '多客服入口与快捷回复标签',
-        '开放 API 与应用接入',
-        'Webhook 事件回调',
-      ],
-    ),
-    _PlanOffer(
-      code: 'GROWTH',
-      name: '云托管年付版',
-      badge: '推荐',
-      price: '¥2,168',
-      period: '/年',
-      seats: '不限坐席',
-      messages: '1,000,000 条/月 · AI 100,000 次/月',
-      history: '历史消息持续保留',
-      highlight: true,
-      features: [
-        '云托管月付版全部能力',
-        '不限坐席数量 · 折合约 ¥181/月',
-        'AI 知识库全天候自动接待与坐席助手',
-        'Telegram 双向实时回复与多渠道引导',
-        '支持最多 3 个业务域名',
-        '已读/送达回执、语音消息与内部备注',
-      ],
-    ),
-    _PlanOffer(
-      code: 'ENTERPRISE',
-      name: '私有化部署版',
-      badge: '独立部署',
-      price: '¥10,868',
-      period: '/年',
-      seats: '不限坐席与域名',
-      messages: '10,000,000 条/月 · AI 1,000,000 次/月',
-      history: '自有服务器独立存储',
-      highlight: false,
-      features: [
-        '云托管年付版全部能力',
-        '独立服务器整套部署 · 100% 数据主权',
-        '服务端访客 SSO 身份票据接入',
-        '全量白标去版权与 S3 归档',
-        '按企业独立统计用量与权限管理',
-        '1v1 交付运维与专属技术支持',
-      ],
-    ),
-  ];
+  static List<_PlanOffer> _buildLocalizedPlans() {
+    final monthlyEquiv = AppLocale.formatLocalFromUsd(299 / 12);
+    return <_PlanOffer>[
+      _PlanOffer(
+        code: 'TRIAL',
+        name: '体验版',
+        badge: '7 天试用',
+        price: AppLocale.formatLocalFromUsd(0),
+        period: '7 天',
+        seats: '不限坐席',
+        messages: '全功能体验（含试用防刷额度）',
+        history: '历史消息持续保留',
+        highlight: false,
+        features: const [
+          '网页客服组件与 AI 知识库',
+          '实时文字 / 图片 / 文件',
+          '会话分配与待接待队列',
+          '6 语种界面与基础数据统计',
+          'Telegram 新消息推送与回复',
+          '适合接入验证与上线前试用',
+        ],
+      ),
+      _PlanOffer(
+        code: 'STARTER',
+        name: '云托管月付版',
+        badge: '灵活月付',
+        price: AppLocale.formatLocalFromUsd(29),
+        period: '/月',
+        seats: '10 坐席',
+        messages: '100,000 条/月 · AI 10,000 次/月',
+        history: '历史消息持续保留',
+        highlight: false,
+        features: const [
+          '体验版全部能力',
+          '网站 / H5 实时聊天与 AI 知识库',
+          'Telegram 实时推送与双向回复',
+          '多客服入口与快捷回复标签',
+          '开放 API 与应用接入',
+          'Webhook 事件回调',
+        ],
+      ),
+      _PlanOffer(
+        code: 'GROWTH',
+        name: '云托管年付版',
+        badge: '推荐',
+        price: AppLocale.formatLocalFromUsd(299),
+        period: '/年',
+        seats: '不限坐席',
+        messages: '1,000,000 条/月 · AI 100,000 次/月',
+        history: '历史消息持续保留',
+        highlight: true,
+        features: [
+          '云托管月付版全部能力',
+          '不限坐席数量 · 折合约 $monthlyEquiv/月',
+          'AI 知识库全天候自动接待与坐席助手',
+          'Telegram 双向实时回复与多渠道引导',
+          '支持最多 3 个业务域名',
+          '已读/送达回执、语音消息与内部备注',
+        ],
+      ),
+      _PlanOffer(
+        code: 'ENTERPRISE',
+        name: '私有化部署版',
+        badge: '独立部署',
+        price: AppLocale.formatLocalFromUsd(1499),
+        period: '/年',
+        seats: '不限坐席与域名',
+        messages: '10,000,000 条/月 · AI 1,000,000 次/月',
+        history: '自有服务器独立存储',
+        highlight: false,
+        features: const [
+          '云托管年付版全部能力',
+          '独立服务器整套部署 · 100% 数据主权',
+          '服务端访客 SSO 身份票据接入',
+          '全量白标去版权与 S3 归档',
+          '按企业独立统计用量与权限管理',
+          '1v1 交付运维与专属技术支持',
+        ],
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<String>(
+      valueListenable: AppLocale.current,
+      builder: (context, _, __) {
+        final plans = _buildLocalizedPlans();
+        return _buildBody(context, plans);
+      },
+    );
+  }
+
+  Widget _buildBody(BuildContext context, List<_PlanOffer> plans) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return ListView(
@@ -154,13 +168,13 @@ class PlatformPlansPage extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (var i = 0; i < _plans.length; i++) ...[
+                    for (var i = 0; i < plans.length; i++) ...[
                       if (i > 0) const SizedBox(width: 16),
                       Expanded(
                         child: _PlanCard(
-                          plan: _plans[i],
+                          plan: plans[i],
                           onChoose: () =>
-                              controller.beginPlanAssignment(_plans[i].code),
+                              controller.beginPlanAssignment(plans[i].code),
                         ),
                       ),
                     ],
@@ -181,9 +195,9 @@ class PlatformPlansPage extends StatelessWidget {
                             if (col > 0) const SizedBox(width: 16),
                             Expanded(
                               child: _PlanCard(
-                                plan: _plans[row * 2 + col],
+                                plan: plans[row * 2 + col],
                                 onChoose: () => controller.beginPlanAssignment(
-                                    _plans[row * 2 + col].code),
+                                    plans[row * 2 + col].code),
                               ),
                             ),
                           ],
@@ -196,12 +210,12 @@ class PlatformPlansPage extends StatelessWidget {
             }
             return Column(
               children: [
-                for (var i = 0; i < _plans.length; i++) ...[
+                for (var i = 0; i < plans.length; i++) ...[
                   if (i > 0) const SizedBox(height: 16),
                   _PlanCard(
-                      plan: _plans[i],
+                      plan: plans[i],
                       onChoose: () =>
-                          controller.beginPlanAssignment(_plans[i].code)),
+                          controller.beginPlanAssignment(plans[i].code)),
                 ],
               ],
             );

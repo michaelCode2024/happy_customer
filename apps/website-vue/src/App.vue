@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { KsSiteShell } from '@kitspry/ui'
 import HomeView from './views/HomeView.vue'
 
@@ -38,7 +38,12 @@ function resolvePageFromPath(pathname: string): PageKey {
 function resolveInitialLocale(): string {
   if (typeof window === 'undefined') return 'zh-CN'
   const q = new URLSearchParams(window.location.search).get('lang')?.trim().toLowerCase() || ''
-  return LANG_MAP[q] || 'zh-CN'
+  if (LANG_MAP[q]) return LANG_MAP[q]
+  try {
+    const saved = (window.localStorage.getItem('keenchat_site_lang') || '').trim().toLowerCase()
+    if (LANG_MAP[saved]) return LANG_MAP[saved]
+  } catch {}
+  return 'zh-CN'
 }
 
 const activePage = ref<PageKey>(
@@ -46,29 +51,66 @@ const activePage = ref<PageKey>(
 )
 const locale = ref(resolveInitialLocale())
 
-const navItems = [
-  { key: 'home', label: '产品首页' },
-  { key: 'downloads', label: '客户端下载' },
-  { key: 'docs', label: '开放接口文档' }
-]
+const shortLang = computed(() => SHORT_LANG_MAP[locale.value] || locale.value.toLowerCase().slice(0, 2) || 'zh')
 
-const footerColumns = [
+function handleLocaleUpdate(next: string) {
+  const code = next.toLowerCase().slice(0, 2)
+  locale.value = LANG_MAP[code] || 'zh-CN'
+  if (typeof document !== 'undefined') document.documentElement.lang = locale.value
+  try {
+    window.localStorage.setItem('keenchat_site_lang', code)
+  } catch {}
+}
+
+const shellCopy = computed(() => {
+  const dict: Record<string, {
+    brandName: string
+    home: string
+    downloads: string
+    docs: string
+    quickLink: string
+    login: string
+    col1Title: string
+    pricing: string
+    allDownloads: string
+    apiDocs: string
+    col2Title: string
+    agentConsole: string
+    freeTrial: string
+  }> = {
+    zh: { brandName: 'KeenChat AI 客服', home: '产品首页', downloads: '客户端下载', docs: '开放接口文档', quickLink: '开放接口', login: '登录工作台', col1Title: '产品与方案', pricing: '商业定价方案', allDownloads: '全端客户端下载', apiDocs: '开发者接口文档', col2Title: '工作台入口', agentConsole: '坐席工作台', freeTrial: '免费注册试用' },
+    en: { brandName: 'KeenChat AI Support', home: 'Home', downloads: 'Downloads', docs: 'API Docs', quickLink: 'API Docs', login: 'Open Console', col1Title: 'Product', pricing: 'Pricing Plans', allDownloads: 'Client Downloads', apiDocs: 'Developer Docs', col2Title: 'Workspace', agentConsole: 'Agent Console', freeTrial: 'Start Free Trial' },
+    es: { brandName: 'KeenChat IA', home: 'Inicio', downloads: 'Descargas', docs: 'Docs API', quickLink: 'Docs API', login: 'Consola', col1Title: 'Producto', pricing: 'Planes y Precios', allDownloads: 'Descargar Apps', apiDocs: 'Documentación API', col2Title: 'Acceso', agentConsole: 'Consola Agente', freeTrial: 'Prueba Gratis' },
+    ja: { brandName: 'KeenChat AI サポート', home: 'ホーム', downloads: 'ダウンロード', docs: 'API 仕様', quickLink: 'API 仕様', login: 'コンソール', col1Title: '製品', pricing: '料金プラン', allDownloads: 'アプリ一覧', apiDocs: '開発者ドキュメント', col2Title: 'ワークスペース', agentConsole: 'オペレーター台', freeTrial: '無料トライアル' },
+    ko: { brandName: 'KeenChat AI 고객지원', home: '홈', downloads: '다운로드', docs: 'API 문서', quickLink: 'API 문서', login: '콘솔 로그인', col1Title: '제품', pricing: '요금제', allDownloads: '클라이언트 다운로드', apiDocs: '개발자 문서', col2Title: '워크스페이스', agentConsole: '상담원 콘솔', freeTrial: '무료 체험 시작' },
+    pt: { brandName: 'KeenChat IA', home: 'Início', downloads: 'Downloads', docs: 'Docs API', quickLink: 'Docs API', login: 'Abrir Console', col1Title: 'Produto', pricing: 'Planos e Preços', allDownloads: 'Baixar Apps', apiDocs: 'Documentação API', col2Title: 'Workspace', agentConsole: 'Console de Agente', freeTrial: 'Teste Grátis' },
+  }
+  return dict[shortLang.value] || dict.zh
+})
+
+const navItems = computed(() => [
+  { key: 'home', label: shellCopy.value.home },
+  { key: 'downloads', label: shellCopy.value.downloads },
+  { key: 'docs', label: shellCopy.value.docs }
+])
+
+const footerColumns = computed(() => [
   {
-    title: '产品与方案',
+    title: shellCopy.value.col1Title,
     links: [
-      { key: 'home', label: '商业定价方案', href: '#pricing' },
-      { key: 'downloads', label: '全端客户端下载' },
-      { key: 'docs', label: '开发者接口文档' }
+      { key: 'home', label: shellCopy.value.pricing, href: '#pricing' },
+      { key: 'downloads', label: shellCopy.value.allDownloads },
+      { key: 'docs', label: shellCopy.value.apiDocs }
     ]
   },
   {
-    title: '工作台入口',
+    title: shellCopy.value.col2Title,
     links: [
-      { key: 'agent', label: '坐席工作台', href: '/console/?surface=agent' },
-      { key: 'register', label: '免费注册试用', href: '/console/?surface=agent&mode=register' }
+      { key: 'agent', label: shellCopy.value.agentConsole, href: '/console/?surface=agent' },
+      { key: 'register', label: shellCopy.value.freeTrial, href: '/console/?surface=agent&mode=register' }
     ]
   }
-]
+])
 
 function goToConsole() {
   window.location.href = '/console/?surface=agent'
@@ -109,19 +151,19 @@ onUnmounted(() => {
 
 <template>
   <KsSiteShell
-    brand-name="KeenChat AI 客服"
+    :brand-name="shellCopy.brandName"
     brand-tag="Cloud"
     brand-logo="/website/favicon-64.png"
     :nav-items="navItems"
     :active-nav="activePage"
     nav-variant="segmented"
     :locale="locale"
-    quick-link-text="开放接口"
-    login-text="登录工作台"
+    :quick-link-text="shellCopy.quickLink"
+    :login-text="shellCopy.login"
     :footer-columns="footerColumns"
     copyright="© 2026 KeenChat · KitSpry Cloud"
     @update:active-nav="handleNavChange"
-    @update:locale="(l: string) => (locale = l)"
+    @update:locale="handleLocaleUpdate"
     @quick-link="goToFullDocs"
     @login="goToConsole"
   >
