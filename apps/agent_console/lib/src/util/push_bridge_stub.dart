@@ -53,7 +53,7 @@ Future<String?> initialNotificationConversation() async {
 
 /// 关闭原生客户端后台系统提醒。
 Future<String> disableBackgroundPush(TongYuApi api) async {
-  await disableBackgroundAlerts();
+  await disableBackgroundAlerts(userDisabled: true);
   if (defaultTargetPlatform == TargetPlatform.windows ||
       defaultTargetPlatform == TargetPlatform.macOS) {
     setDeskAlertsEnabled(false);
@@ -64,11 +64,12 @@ Future<String> disableBackgroundPush(TongYuApi api) async {
 }
 
 /// 退出登录或主动停用时停止 Android 后台轮询并清除未读角标。
-Future<void> disableBackgroundAlerts() async {
+Future<void> disableBackgroundAlerts({bool userDisabled = false}) async {
   if (defaultTargetPlatform == TargetPlatform.android) {
     try {
       await const MethodChannel('tongyu/alerts')
-          .invokeMethod<void>('disableBackground');
+          .invokeMethod<void>('disableBackground', {'userDisabled': userDisabled});
+      setDeskAlertsEnabled(false);
     } catch (_) {}
   } else if (defaultTargetPlatform == TargetPlatform.windows ||
       defaultTargetPlatform == TargetPlatform.macOS) {
@@ -79,17 +80,20 @@ Future<void> disableBackgroundAlerts() async {
   }
 }
 
+bool get androidPushUnconfirmed => false;
+
 /// 原生客户端无需展示浏览器通知权限申请横幅。
 Future<bool> pushNeedsEnable(TongYuApi api) async {
   if (defaultTargetPlatform == TargetPlatform.android) {
     // 登录后自动确保 Android 前台值班提醒服务就绪（已授权时静默拉起）。
-    unawaited(enableBackgroundPush(api));
+    unawaited(enableBackgroundPush(api, automatic: true));
   }
   return false;
 }
 
 /// 开启原生客户端后台消息提醒（Android 前台值班服务 / Windows & macOS 桌面系统通知）。
-Future<String> enableBackgroundPush(TongYuApi api) async {
+Future<String> enableBackgroundPush(TongYuApi api,
+    {bool automatic = false}) async {
   if (defaultTargetPlatform == TargetPlatform.windows ||
       defaultTargetPlatform == TargetPlatform.macOS) {
     setDeskAlertsEnabled(true);
@@ -100,10 +104,22 @@ Future<String> enableBackgroundPush(TongYuApi api) async {
     return '此设备请使用网页版开启浏览器通知';
   }
   try {
-    return await const MethodChannel('tongyu/alerts').invokeMethod<String>(
-            'enableBackground', {'server': api.server, 'token': api.token}) ??
-        '安卓本机消息提醒已开启';
+    const channel = MethodChannel('tongyu/alerts');
+    final message = await channel.invokeMethod<String>('enableBackground', {
+      'server': api.server,
+      'token': api.token,
+      'automatic': automatic,
+    });
+    final enabled = await channel.invokeMethod<bool>('backgroundEnabled') == true;
+    setDeskAlertsEnabled(enabled);
+    notifyPushStateChanged();
+    if (!enabled && (message == null || message.contains('已开启'))) {
+      return '后台提醒未开启，请检查系统通知权限';
+    }
+    return message ?? '安卓本机消息提醒已开启';
   } catch (_) {
+    setDeskAlertsEnabled(false);
+    notifyPushStateChanged();
     return '后台提醒未开启，请允许系统通知权限后重试';
   }
 }

@@ -303,7 +303,9 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                     ? Icons.bolt_rounded
                                     : Icons.notifications_paused_outlined,
                                 label: desktopOn
-                                    ? AppLocale.tr('后台提醒：已开', 'Push: On')
+                                    ? (androidPushUnconfirmed
+                                        ? AppLocale.tr('仅在线提醒', 'Online only')
+                                        : AppLocale.tr('后台提醒：已开', 'Push: On'))
                                     : AppLocale.tr('后台提醒：已关', 'Push: Off'),
                                 onTap: () async {
                                   if (desktopOn) {
@@ -327,6 +329,20 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                   }
                                 },
                               ),
+                              if (desktopOn && androidPushUnconfirmed)
+                                _quickToggleChip(
+                                  active: false,
+                                  activeColor: const Color(0xFF701CEB),
+                                  activeBg: const Color(0xFFF2EFFF),
+                                  icon: Icons.refresh_rounded,
+                                  label: AppLocale.tr('重试后台推送', 'Retry push'),
+                                  onTap: () async {
+                                    final status = await enableBackgroundPush(widget.api);
+                                    if (!mounted || !ctx.mounted) return;
+                                    notifyPushStateChanged();
+                                    refresh(() => _pushStatus = status);
+                                  },
+                                ),
                             ],
                           ),
                           if (_pushStatus != null)

@@ -31,6 +31,7 @@ coverage/
 
 # Go
 tongyu
+!apps/agent_console/android/app/src/main/kotlin/com/tongyu/
 *.test
 
 # Flutter / Dart

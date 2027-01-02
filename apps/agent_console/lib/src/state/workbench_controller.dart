@@ -1013,7 +1013,8 @@ class WorkbenchController extends ChangeNotifier {
     // 站内右下角浮层：页面可见、且当前不是在专注阅读这个会话时才弹。
     // 注意 readingThread 为 false（停在设置/知识库等非会话页）时也要弹，
     // 否则 _selectedId 残留会让这类消息被漏掉。
-    final showInAppPush = pageVisible() &&
+    final showInAppPush = !androidAlertsQuiet &&
+        pageVisible() &&
         (!readingThread ||
             conversationId != _selectedId ||
             _conversationIsResolved(_selectedId));
@@ -1087,7 +1088,7 @@ class WorkbenchController extends ChangeNotifier {
         ? '[$ticketNo] ${subject.isNotEmpty ? subject : '提交了离线留言工单'}'
         : (subject.isNotEmpty ? subject : '提交了离线留言工单');
 
-    if (pageVisible()) {
+    if (!androidAlertsQuiet && pageVisible()) {
       noticeHub.show(NoticeItem(
         id: alertId,
         kind: NoticeKind.card,
@@ -1131,7 +1132,7 @@ class WorkbenchController extends ChangeNotifier {
           }
         : senderName.trim();
     final id = '$kind-$conversationId';
-    if (pageVisible()) {
+    if (!androidAlertsQuiet && pageVisible()) {
       noticeHub.show(NoticeItem(
         id: id,
         kind: NoticeKind.card,

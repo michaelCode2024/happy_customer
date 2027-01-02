@@ -1,8 +1,8 @@
 /* 通知授权和订阅必须由用户点击触发；准备阶段不请求通知权限。 */
 let tongyuPushContext=null, tongyuPushPending=null, tongyuPushGeneration=0;
 let tongyuPushResult={stage:'idle',message:'尚未开启浏览器通知'};
-const pushWait=(promise,message)=>new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>reject(new Error(message)),20000);
+const pushWait=(promise,message,ms=20000)=>new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error(message)),ms);
   Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)});
 });
 function pushEnvironment(){
@@ -55,8 +55,42 @@ async function consolePushRegistration(){
     });
     registration=await navigator.serviceWorker.getRegistration(scope)||registration;
   }
-  if(registration?.pushManager)return registration;
+  if(registration?.pushManager && (registration.active || !androidPush))return registration;
   return navigator.serviceWorker.ready;
+}
+// Chrome Android 的注册可能等待约 30 秒。只对用户本次主动开启后发生的
+// 临时错误重试，不跨退出、换账号、关闭提醒或重新加载页面保留授权意图。
+const androidPush=/Android/i.test(navigator.userAgent);
+let retryTimer, retryGeneration, retryCount=0, enabling;
+function cancelPushRetry(){
+  clearTimeout(retryTimer);
+  retryGeneration=undefined;
+  retryCount=0;
+}
+function retryAndroidPush(){
+  const c=tongyuPushContext;
+  if(retryGeneration!==tongyuPushGeneration || !c || c.generation!==retryGeneration ||
+     tongyuPushResult.stage==='enabled' || Notification.permission!=='granted' ||
+     localStorage.getItem('tongyu.desktopAlerts')==='off')return cancelPushRetry();
+  if(enabling || navigator.onLine===false || document.visibilityState==='hidden')return;
+  clearTimeout(retryTimer);
+  retryGeneration=undefined;
+  enableOnce(c.server,c.token,true).then(()=>{
+    window.dispatchEvent(new Event('tongyu-push-recovered'));
+  }).catch(()=>{});
+}
+function schedulePushRetry(){
+  const delay=[30000,120000,300000][retryCount++];
+  if(!delay)return false;
+  retryGeneration=tongyuPushGeneration;
+  retryTimer=setTimeout(retryAndroidPush,delay);
+  return true;
+}
+if(androidPush){
+  window.addEventListener('online',()=>{if(retryGeneration!==undefined)retryAndroidPush()});
+  document.addEventListener('visibilitychange',()=>{
+    if(retryGeneration!==undefined && document.visibilityState==='visible')retryAndroidPush();
+  });
 }
 window.tongyuPushStatus=()=>({...tongyuPushResult,permission:window.Notification?.permission||'unsupported'});
 window.tongyuPreparePush=function(server,token){
@@ -64,9 +98,14 @@ window.tongyuPreparePush=function(server,token){
     pushEnvironment();
     if(!token)throw new Error('请先登录客服账号');
   }catch(error){tongyuPushResult={stage:'error',message:error.message};return Promise.reject(error)}
-  if(tongyuPushPending?.token===token)return tongyuPushPending.promise;
+  // 从系统授权页回来会触发横幅核对。等待同一个订阅请求，避免把成功状态覆盖成未开启。
+  if(androidPush && enabling && enabling.token===token && enabling.server===pushOrigin(server) &&
+     enabling.generation===tongyuPushGeneration && tongyuPushContext?.token===token &&
+     tongyuPushContext.server===enabling.server)return enabling.promise;
+  if(tongyuPushPending?.token===token && tongyuPushPending.server===pushOrigin(server))return tongyuPushPending.promise;
   // 核对开始时不清已有注册。页面开久后核对和点击会叠在一起，清掉后这次点击等不到授权弹窗。
-  if(tongyuPushContext&&(tongyuPushContext.token!==token||tongyuPushContext.server!==pushOrigin(server))){
+  if(tongyuPushPending || (tongyuPushContext&&(tongyuPushContext.token!==token||tongyuPushContext.server!==pushOrigin(server)))){
+    cancelPushRetry();
     tongyuPushGeneration+=1;
     tongyuPushContext=null;
   }
@@ -77,8 +116,11 @@ window.tongyuPreparePush=function(server,token){
     const response=await fetch(pushApi(server,'/api/v1/console/push/key'),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(15000),cache:'no-store'});
     if(!response.ok)throw new Error(response.status===401?'登录已失效，请重新登录后开启通知':'推送服务暂不可用，请稍后重试');
     const config=await response.json();
+    if(typeof config.publicKey!=='string')throw new Error('推送公钥缺失，请联系管理员');
     const encoded=config.publicKey.replace(/-/g,'+').replace(/_/g,'/');
     const key=Uint8Array.from(atob(encoded+'='.repeat((4-encoded.length%4)%4)),c=>c.charCodeAt(0));
+    if(key.length!==65 || key[0]!==4)throw new Error('推送公钥格式错误，请联系管理员');
+    if(generation!==tongyuPushGeneration)throw new Error('账号已切换，请重新检查通知');
     let subscription=await pushWait(registration.pushManager.getSubscription(),'读取本机通知状态超时，请重试');
     if(subscription&&typeof subscription.expirationTime==='number'&&subscription.expirationTime<=Date.now()){
       try{await subscription.unsubscribe();}catch(_){}
@@ -87,7 +129,8 @@ window.tongyuPreparePush=function(server,token){
     if(generation!==tongyuPushGeneration)throw new Error('账号已切换，请重新开启通知');
     tongyuPushContext={token,server:pushOrigin(server),registration,key,subscription,generation};
     let enabled=false;
-    if(subscription&&Notification.permission==='granted'){
+    const optedOut=androidPush && localStorage.getItem('tongyu.desktopAlerts')==='off';
+    if(subscription && !optedOut && Notification.permission==='granted'){
       const status=await fetch(pushApi(server,'/api/v1/console/push/subscription/status'),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({endpoint:subscription.endpoint}),signal:AbortSignal.timeout(15000),cache:'no-store'});
       if(!status.ok)throw new Error('读取通知状态失败，请重试');
       enabled=(await status.json()).enabled===true;
@@ -101,13 +144,25 @@ window.tongyuPreparePush=function(server,token){
     tongyuPushResult=enabled?{stage:'enabled',message:'系统通知已开启'}:{stage:'ready',message:'系统通知已关闭，开启后可接收后台提醒'};
   })().catch(error=>{if(generation===tongyuPushGeneration)tongyuPushResult={stage:'error',message:error.name==='TimeoutError'?'网络连接超时，请重试':error.message};throw error;})
     .finally(()=>{if(tongyuPushPending?.promise===promise)tongyuPushPending=null});
-  tongyuPushPending={token,promise};return promise;
+  tongyuPushPending={token,server:pushOrigin(server),promise};return promise;
 };
 function beginPushSubscription(context){
   if(context.subscription)return Promise.resolve(context.subscription);
   return context.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:context.key});
 }
-window.tongyuEnablePush=async function(server,token){
+window.tongyuEnablePush=(server,token)=>enableOnce(server,token,false);
+function enableOnce(server,token,automatic){
+  const origin=pushOrigin(server);
+  if(enabling && enabling.token===token && enabling.server===origin && enabling.generation===tongyuPushGeneration)return enabling.promise;
+  if(!automatic)cancelPushRetry();
+  const promise=enablePush(server,token).finally(()=>{
+    if(enabling?.promise===promise)enabling=undefined;
+  });
+  enabling={token,server:origin,generation:tongyuPushGeneration,promise};
+  return promise;
+}
+async function enablePush(server,token){
+  let generation=tongyuPushGeneration;
   try{
     const origin=pushOrigin(server);
     const context=tongyuPushContext;
@@ -128,23 +183,27 @@ window.tongyuEnablePush=async function(server,token){
       const permission=await permissionPrompt;
       if(permission!=='granted')throw new Error('未获得系统通知授权，请在 Chrome 弹窗中选择允许');
     }
+    if(generation!==tongyuPushGeneration)throw new Error('账号已切换，请重新开启通知');
     let subscription;
+    const waitSubscription=p=>pushWait(p,'连接系统通知服务超时，请检查网络后重试',androidPush?45000:20000);
     if(pending){
-      subscription=await pushWait(pending,'连接系统通知服务超时，请检查网络后重试');
+      subscription=await waitSubscription(pending);
     }else{
       let next=tongyuPushContext;
       if(!next||next.token!==token||next.server!==origin||!next.registration||!next.key){
-        await window.tongyuPreparePush(server,token);
+        const preparing=window.tongyuPreparePush(server,token);
+        generation=tongyuPushGeneration;
+        await preparing;
         next=tongyuPushContext;
       }
       if(!next||next.token!==token||next.server!==origin||next.generation!==tongyuPushGeneration||!next.registration||!next.key){
         throw new Error('通知已准备好，请再点一次完成订阅');
       }
       tongyuPushResult={stage:'subscribing',message:'正在把这台浏览器登记到消息通知…'};
-      subscription=await pushWait(beginPushSubscription(next),'连接系统通知服务超时，请检查网络后重试');
+      subscription=await waitSubscription(beginPushSubscription(next));
     }
     const active=tongyuPushContext;
-    if(!active||active.generation!==tongyuPushGeneration)throw new Error('账号已切换，请重新开启通知');
+    if(!active||active.token!==token||active.server!==origin||generation!==tongyuPushGeneration||active.generation!==generation)throw new Error('账号已切换，请重新开启通知');
     active.subscription=subscription;
     // 浏览器还会返回 expirationTime；接口仅接收发送推送所需字段。
     const {endpoint,keys}=subscription.toJSON();
@@ -155,8 +214,10 @@ window.tongyuEnablePush=async function(server,token){
     if(active.generation!==tongyuPushGeneration)throw new Error('账号已切换，请重新开启通知');
     const iosDevice=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     tongyuPushResult={stage:'enabled',message:iosDevice?'手机系统通知已开启，订阅已保存。锁屏声音由手机通知设置控制':'浏览器通知已开启。关闭标签后仍会收到提醒'};
+    cancelPushRetry();
     return tongyuPushResult.message;
   }catch(error){
+    if(generation!==tongyuPushGeneration)throw error;
     let message=error.message;
     if(error.name==='InvalidStateError'){
       tongyuPushContext=null;
@@ -169,10 +230,20 @@ window.tongyuEnablePush=async function(server,token){
         :'未获得系统通知授权，请再次点击开启，并在弹窗中选择允许';
     }
     if(error.name==='TimeoutError')message='网络连接超时，请重试';
+    if(androidPush && window.Notification?.permission==='granted' &&
+       tongyuPushContext?.token===token && tongyuPushContext.server===pushOrigin(server) &&
+       (/push service|registration failed|连接系统通知服务超时/i.test(message) ||
+        error.name==='NetworkError' || error.name==='TimeoutError' || /Failed to fetch/i.test(message))){
+      const retry=schedulePushRetry();
+      message='后台推送暂未注册，请保持工作台在线。'+
+        (retry?'网络恢复后会自动重试。':'请切换网络后重试。')+
+        (/Chrome/i.test(navigator.userAgent)?'请确认 Google Play 服务和推送网络可用。':'');
+    }
     tongyuPushResult={stage:'error',message};throw new Error(message);
   }
 };
 window.tongyuDisablePush = async function(server, token) {
+  cancelPushRetry();
   ++tongyuPushGeneration;tongyuPushContext=null;tongyuPushPending=null;
   const registration=await navigator.serviceWorker?.getRegistration(pushScope());
   const subscription=await registration?.pushManager.getSubscription();
@@ -194,6 +265,7 @@ window.tongyuClaimMessageAlert=async function(id){
 
 // 退出账号时撤销本机订阅，即使服务端暂时不可达也不继续接收前一账号的提醒。
 window.tongyuClearPush = async function() {
+  cancelPushRetry();
   ++tongyuPushGeneration;tongyuPushContext=null;tongyuPushPending=null;
   tongyuPushResult={stage:'idle',message:'尚未开启浏览器通知'};
   const registration=await navigator.serviceWorker?.getRegistration(pushScope());
@@ -202,12 +274,28 @@ window.tongyuClearPush = async function() {
   await navigator.clearAppBadge?.();
 };
 // 系统通知由服务工作线程登记展示。页面直接 new Notification 时，标签开久后浏览器会把后台通知丢掉。
-window.tongyuShowDeskNotice=function(title, body, tag){
+window.tongyuAndroidAlertPrefs=function(sound,quietUntil){
+  if(!navigator.serviceWorker)return;
+  const send=worker=>worker?.postMessage({type:'ANDROID_ALERT_PREFS',sound,quietUntil});
+  if(navigator.serviceWorker.controller)send(navigator.serviceWorker.controller);
+  else navigator.serviceWorker.ready.then(r=>send(r.active)).catch(()=>{});
+};
+window.tongyuShowDeskNotice=function(title, body, tag, target){
   const text=String(title||'客户');
   const detail=String(body||'');
   const name=typeof tag==='string'&&tag.indexOf('tongyu-')===0?tag:'tongyu-message';
   const icon=pushScope()+'icons/Icon-192.png';
   const options={body:detail, tag:name, icon, badge:icon};
+  if(/Android/i.test(navigator.userAgent)){
+    // 服务端已确认订阅时走 Push，避免与 WebSocket 各发一次。
+    if(tongyuPushResult.stage==='enabled' && tongyuPushContext?.subscription)return;
+    const url=new URL(pushScope(),location.origin);
+    url.searchParams.set('surface','agent');
+    if(target)url.searchParams.set('conversation',target);
+    options.data={url:url.href};
+    if(localStorage.getItem('tongyu.messageSound')==='off')options.silent=true;
+    else options.vibrate=[160,80,160];
+  }
   const fallback=()=>{ try{ if(typeof Notification!=='undefined') new Notification(text,{body:detail, tag:name}); }catch(_){} };
   if(typeof Notification==='undefined'||Notification.permission!=='granted')return;
   const lookup=navigator.serviceWorker?.getRegistration?.(pushScope());

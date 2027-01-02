@@ -113,9 +113,9 @@ header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,
 .toc{overflow-y:auto;padding:0 12px 28px;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.35) transparent}
 .toc::-webkit-scrollbar{width:4px}
 .toc::-webkit-scrollbar-thumb{background:rgba(148,163,184,.35);border-radius:99px}
-.nav-group{margin-bottom:8px;border:1px solid var(--line);border-radius:13px;padding:0 6px 7px;
+.nav-group{margin-bottom:8px;border:1px solid var(--line);border-radius:13px;padding:6px 6px 7px;
   background:var(--panel);box-shadow:0 1px 2px rgba(19,27,46,.04)}
-.nav-group.is-collapsed,.nav-group:has(.nav-sub:empty){padding-bottom:0;margin-bottom:2px;border-color:transparent;background:transparent;box-shadow:none}
+.nav-group.is-collapsed,.nav-group:has(.nav-sub:empty){padding-block:0;margin-bottom:2px;border-color:transparent;background:transparent;box-shadow:none}
 .nav-group:has(.nav-sub:empty) .nav-fold,.nav-sub:empty{display:none}
 .nav-row{display:flex;align-items:center;border-radius:9px}
 .nav-row:hover{background:rgba(226,231,255,.45)}

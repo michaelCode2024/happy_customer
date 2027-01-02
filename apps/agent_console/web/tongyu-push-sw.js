@@ -33,7 +33,14 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
   }
   await self.clients.claim();
 })()));
+const alertCache = 'tongyu-android-alert-preferences';
+const prefKey = '/console/.android-alerts';
 self.addEventListener('message', event => {
+  if (event.data?.type === 'ANDROID_ALERT_PREFS') {
+    const prefs = {sound:event.data.sound !== false, quietUntil:Number(event.data.quietUntil)||0};
+    event.waitUntil(caches.open(alertCache).then(cache =>
+      cache.put(prefKey,new Response(JSON.stringify(prefs)))).catch(()=>{}));
+  }
   if (event.data?.type === 'ACTIVATE_QUIET') {
     // 电脑版刷新时只让新版本接管。不广播重载，已打开的页面继续用到用户自己刷新。
     event.waitUntil(self.skipWaiting());
@@ -110,12 +117,29 @@ self.addEventListener('push', event => {
       if (p && typeof p.catch === 'function') p.catch(()=>{});
     }
   } catch (_) {}
-  event.waitUntil(self.registration.showNotification(noticeText(data.title, 48, '客户'), {
+  event.waitUntil((async()=>{
+    const options={};
+    if(/Android/i.test(self.navigator?.userAgent||'')){
+      const prefs=await caches.open(alertCache).then(c=>c.match(prefKey))
+        .then(r=>r?.json()).catch(()=>null);
+      const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      const visible=windows.some(w=>w.visibilityState==='visible' && w.focused &&
+        new URL(w.url).pathname.startsWith('/console/'));
+      if(visible || prefs?.sound===false || prefs?.quietUntil>Date.now()){
+        options.silent=true;
+      }else{
+        options.vibrate=[160,80,160];
+        options.renotify=true;
+      }
+    }
+    return self.registration.showNotification(noticeText(data.title, 48, '客户'), {
+    ...options,
     body:noticeText(data.body, 120, '发来一条消息'),
     icon:'/console/icons/Icon-192.png?v=20261227a', badge:'/console/icons/Icon-192.png?v=20261227a',
     tag:typeof data.tag==='string'?data.tag:'tongyu-message',
     data:{url:typeof data.url==='string'&&data.url.startsWith('/console/')?data.url:'/console/?surface=agent'}
-  }));
+    });
+  })());
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();

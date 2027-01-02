@@ -31,6 +31,9 @@ extension type _JsError(JSObject _) implements JSObject {
 /// 卡片开启成功后靠它让横幅立即收起，不用等下次切回页面。
 final ValueNotifier<int> _pushRevision = ValueNotifier<int>(0);
 Listenable get pushStateListenable => _pushRevision;
+
+// Android 断网重试成功后，唤醒已挂载的提醒横幅重新核对状态。
+final _onPushRecovered = ((web.Event event) => notifyPushStateChanged()).toJS;
 void notifyPushStateChanged() => _pushRevision.value++;
 
 @JS('navigator.serviceWorker')
@@ -67,6 +70,16 @@ Future<String> disableBackgroundPush(TongYuApi api) async {
   }
 }
 
+/// 安卓浏览器允许展示在线提醒，不代表离线推送已经订阅成功。
+bool get androidPushUnconfirmed {
+  if (!web.window.navigator.userAgent.contains('Android')) return false;
+  try {
+    return _PushStatus(_tongyuPushStatus()).stage?.toDart != 'enabled';
+  } catch (_) {
+    return true;
+  }
+}
+
 Future<bool> pushNeedsEnable(TongYuApi api) async {
   try {
     await _tongyuPreparePush(api.server.toJS, api.token.toJS).toDart;
@@ -81,6 +94,9 @@ Future<bool> pushNeedsEnable(TongYuApi api) async {
 
 Future<String> enableBackgroundPush(TongYuApi api) async {
   try {
+    if (web.window.navigator.userAgent.contains('Android')) {
+      web.window.addEventListener('tongyu-push-recovered', _onPushRecovered);
+    }
     // 权限请求留在用户点击事件中，避免 Safari 丢失手势授权。
     final result =
         await _tongyuEnablePush(api.server.toJS, api.token.toJS).toDart;

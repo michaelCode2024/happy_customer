@@ -20,6 +20,10 @@ bool _nativeWindowFocused = true;
 Timer? _focusPollTimer;
 DateTime? _quietUntil;
 
+bool get androidAlertsQuiet =>
+    defaultTargetPlatform == TargetPlatform.android && _quietUntil?.isAfter(DateTime.now()) == true;
+
+
 const _prefSoundEnabledKey = 'keenchat.native.soundEnabled';
 const _prefSoundStyleKey = 'keenchat.native.soundStyle';
 const _prefVisitorStyleKey = 'keenchat.native.visitorSoundStyle';
@@ -80,7 +84,10 @@ void adoptGrantedDeskAlerts() {}
 void watchDeskAlerts() {}
 
 /// 记录桌面通知开启偏好（原生客户端同步开启状态）。
-void rememberDeskAlerts() => setDeskAlertsEnabled(true);
+void rememberDeskAlerts() {
+  // Android 已由后台服务和系统授权的查询结果同步。
+  if (defaultTargetPlatform != TargetPlatform.android) setDeskAlertsEnabled(true);
+}
 
 Future<void> _persistNativePrefs() async {
   try {
@@ -461,7 +468,8 @@ class _BatteryOptimizationCard extends StatefulWidget {
       _BatteryOptimizationCardState();
 }
 
-class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard> {
+class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard>
+    with WidgetsBindingObserver {
   bool? _exempt;
   bool _busy = false;
 
@@ -469,9 +477,35 @@ class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard> {
   void initState() {
     super.initState();
     if (defaultTargetPlatform == TargetPlatform.android) {
-      isBatteryOptimizationExempt().then((value) {
-        if (mounted) setState(() => _exempt = value);
-      });
+      WidgetsBinding.instance.addObserver(this);
+      _refresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final exempt = await isBatteryOptimizationExempt();
+    if (mounted) setState(() => _exempt = exempt);
+  }
+
+  Future<void> _openDetails() async {
+    try {
+      await _channel.invokeMethod<void>('openAppDetails');
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('请在系统设置中打开 KeenChat 的应用详情')),
+      );
     }
   }
 
@@ -479,9 +513,7 @@ class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard> {
     setState(() => _busy = true);
     try {
       await openBatteryOptimizationSettings();
-      await Future.delayed(const Duration(milliseconds: 900));
-      final exempt = await isBatteryOptimizationExempt();
-      if (mounted) setState(() => _exempt = exempt);
+      await _refresh();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -523,7 +555,7 @@ class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          exempt ? '后台电池无限制已开启' : '建议开启后台电池无限制',
+                          exempt ? '已允许后台运行' : '建议允许后台运行',
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -532,8 +564,8 @@ class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard> {
                         const SizedBox(height: 4),
                         Text(
                           exempt
-                              ? 'KeenChat 已获系统后台保活豁免，锁屏与切后台期间可持续接收客户消息提醒。'
-                              : '将 KeenChat 电池策略设为「无限制」，防止锁屏后系统休眠中断消息提醒。',
+                              ? '进程被清理后，提醒能否恢复还取决于系统的自启动设置。'
+                              : '允许后台运行可减少锁屏后提醒中断。',
                           style: TextStyle(
                             fontSize: 12,
                             color: theme.colorScheme.onSurfaceVariant,
@@ -543,6 +575,18 @@ class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'OPPO 手机请在「应用详情 → 耗电管理」开启「允许应用自启动」。强行停止后，需重新打开应用才能恢复提醒。',
+                style: TextStyle(fontSize: 12),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _openDetails,
+                  child: const Text('打开应用详情'),
+                ),
               ),
               if (!exempt) ...[
                 const SizedBox(height: 10),

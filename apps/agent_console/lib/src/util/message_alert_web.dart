@@ -20,15 +20,29 @@ external web.SpeechSynthesis? get _speechSynthesis;
 @JS('tongyuClaimMessageAlert')
 external JSPromise<JSBoolean> _claimMessageAlert(JSString name);
 
+bool get _android => web.window.navigator.userAgent.contains('Android');
+
+@JS('tongyuAndroidAlertPrefs')
+external void _sendAlertPrefs(JSBoolean sound, JSNumber quietUntil);
+
+void _syncAlertPrefs() {
+  if (!_android) return;
+  try {
+    _sendAlertPrefs(_soundEnabled.value.toJS,
+        (_quietUntil?.millisecondsSinceEpoch ?? 0).toJS);
+  } catch (_) {} // 更新交接期间可能仍加载着旧版脚本。
+}
+
 @JS('tongyuShowDeskNotice')
 external void _tongyuShowDeskNotice(
-    JSString title, JSString body, JSString tag);
+    JSString title, JSString body, JSString tag, JSString target);
 
 /// 系统通知交给已注册的服务工作线程展示。
 /// 页面直接创建时，标签开久后浏览器会把后台通知丢掉。
-void _showDesktopNotice(String title, String body, String tag) {
+void _showDesktopNotice(String title, String body, String tag,
+    {String target = ''}) {
   try {
-    _tongyuShowDeskNotice(title.toJS, body.toJS, tag.toJS);
+    _tongyuShowDeskNotice(title.toJS, body.toJS, tag.toJS, target.toJS);
     return;
   } catch (_) {}
   web.Notification(title, web.NotificationOptions(body: body, tag: tag));
@@ -281,8 +295,13 @@ void toggleMessageSoundEnabled(bool enabled) => _setSoundEnabled(enabled);
 String _pendingSender = '';
 String _pendingSpoken = '';
 DateTime? _quietUntil;
+
+bool get androidAlertsQuiet =>
+    _android && _quietUntil?.isAfter(DateTime.now()) == true;
+
 void setMessageQuietUntil(DateTime? until) {
   _quietUntil = until;
+  _syncAlertPrefs();
 }
 
 int _speechGeneration = 0;
@@ -306,6 +325,7 @@ void _attachAudio() {
 void initializeMessageAlerts() {
   if (_initialized) return;
   _initialized = true;
+  _syncAlertPrefs();
   _attachAudio();
   web.EventStreamProviders.clickEvent
       .forTarget(web.document)
@@ -479,6 +499,7 @@ void _setSoundEnabled(bool enabled) {
   web.window.localStorage
       .setItem('tongyu.messageSound', enabled ? 'on' : 'off');
   _soundEnabled.value = enabled;
+  _syncAlertPrefs();
   if (!enabled) {
     _pendingSound = false;
     _speechGeneration++;
@@ -652,6 +673,7 @@ void messageAlert(String name, String body,
     bool suppressSound = false,
     String spoken = ''}) {
   unawaited(_dispatchMessageAlert(name, body,
+      conversationId: conversationId,
       senderName: senderName,
       foregroundNotice: foregroundNotice,
       suppressSound: suppressSound,
@@ -664,7 +686,8 @@ bool _desktopNoticeOn() =>
     web.window.localStorage.getItem('tongyu.desktopAlerts') != 'off';
 
 Future<void> _dispatchMessageAlert(String name, String body,
-    {String senderName = '',
+    {String conversationId = '',
+    String senderName = '',
     bool foregroundNotice = false,
     bool suppressSound = false,
     String spoken = ''}) async {
@@ -686,17 +709,25 @@ Future<void> _dispatchMessageAlert(String name, String body,
     return;
   }
   _last = DateTime.now();
-  if (_soundEnabled.value && !suppressSound) {
+  // 安卓前台由应用提示，后台交给通知频道，避免同一条消息响两次。
+  final visible = pageVisible();
+  if (_soundEnabled.value && !suppressSound &&
+      (!_android || visible || !_desktopNoticeOn())) {
+    if (_android && visible) {
+      try {
+        web.window.navigator.vibrate(160.toJS);
+      } catch (_) {}
+    }
     _pendingSender = senderName;
     _pendingSpoken = spoken;
     _pendingSound = true;
     if (!_priming) unawaited(_playSound());
   }
-  if ((foregroundNotice || !pageVisible()) && _desktopNoticeOn()) {
+  if ((!visible || (foregroundNotice && !_android)) && _desktopNoticeOn()) {
     // 页面还在、只是切到后台时，系统通知和手机推送用同一套：谁发的、发了什么。
     final sender = senderName.trim().isEmpty ? '客户' : senderName.trim();
     final text = body.trim().isEmpty ? '发来一条消息' : body.trim();
-    _showDesktopNotice(sender, text, 'tongyu-$name');
+    _showDesktopNotice(sender, text, 'tongyu-$name', target: conversationId);
   }
 }
 
