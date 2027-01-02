@@ -7,15 +7,17 @@ import 'package:web/web.dart' as web;
 @JS('tongyuSyncTheme')
 external JSFunction? get _tongyuSyncTheme;
 
+final isAndroidStandalone =
+    web.window.navigator.userAgent.contains('Android') &&
+    web.window.matchMedia('(display-mode: standalone)').matches;
+
 String _hex(int rgb) =>
     '#${(rgb & 0xffffff).toRadixString(16).padLeft(6, '0')}';
 
-/// 网页底色与底部安全区用页面底色。顶栏可以另给颜色，登录蓝头滚走后要换回浅色。
-/// 底部安全区若已有贴底栏，必须用栏的颜色，不能再用页面底色。
+/// 状态栏和底部手势区分别跟随当前页面及贴底控件。
 void syncBrowserTheme(int rgb, bool dark, {int? topRgb, int? bottomRgb}) {
   final color = _hex(rgb);
   final top = _hex(topRgb ?? rgb);
-  // 没有贴底栏时传空串，网页不要用页面底色去盖 Home 条。
   final bottom = bottomRgb == null ? '' : _hex(bottomRgb);
   final sync = _tongyuSyncTheme;
   if (sync != null) {
@@ -41,11 +43,17 @@ ValueListenable<EdgeInsets> _observeSafeInsets() {
       double.tryParse(value.replaceAll('px', '')) ?? 0;
   void measure() {
     final style = web.window.getComputedStyle(probe);
+    // 部分独立窗口只缩小 visualViewport，Flutter 的 viewInsets 此时仍可能为零。
+    // 缩放页面不等于打开键盘，键盘引发的向上滚动也不应恢复 Home 条。
+    final viewport = web.window.visualViewport;
+    final keyboard = viewport != null &&
+        (viewport.scale - 1).abs() < .01 &&
+        web.window.innerHeight - viewport.height > 80;
     insets.value = EdgeInsets.fromLTRB(
       pixels(style.paddingLeft),
       pixels(style.paddingTop),
       pixels(style.paddingRight),
-      pixels(style.paddingBottom),
+      keyboard ? 0 : pixels(style.paddingBottom),
     );
   }
 
@@ -59,6 +67,9 @@ ValueListenable<EdgeInsets> _observeSafeInsets() {
   final refresh = ((web.Event _) => measure()).toJS;
   web.window.addEventListener('resize', refresh);
   web.window.addEventListener('pageshow', refresh);
+  web.window.addEventListener('orientationchange', refresh);
+  web.window.visualViewport?.addEventListener('resize', refresh);
+  web.window.visualViewport?.addEventListener('scroll', refresh);
   web.document.onVisibilityChange.listen((_) => measure());
   return insets;
 }

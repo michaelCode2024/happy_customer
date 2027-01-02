@@ -280,6 +280,14 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
       '历史客户名录',
       if (widget.showGroups) '群聊',
     ];
+    void select(int index) {
+      setState(() {
+        _tab = index;
+        _page = 1;
+      });
+      if (index < 2) unawaited(_loadVisitors());
+    }
+
     if (_tab >= labels.length) {
       _tab = 0;
     }
@@ -301,19 +309,33 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
                       onPressed:
                           _loading ? null : () => unawaited(_loadVisitors()))
               ]),
-          WorkspaceTabs(
-            labels: labels,
-            selectedIndex: _tab,
-            onSelected: (index) {
-              setState(() {
-                _tab = index;
-                _page = 1;
-              });
-              if (index < 2) {
-                unawaited(_loadVisitors());
-              }
-            },
-          ),
+          if (MobileWorkspaceTabs.forPhone(context))
+            MobileWorkspaceTabs(
+              selectedIndex: _tab,
+              onSelected: select,
+              specs: [
+                LuminousSegmentedTabSpec(
+                  label: labels[0],
+                  icon: Icons.person_pin_circle_outlined,
+                  glyph: KeenChatGlyph.profile,
+                  palette: KeenChatIconPalettes.groups,
+                ),
+                LuminousSegmentedTabSpec(
+                  label: labels[1],
+                  icon: Icons.history_rounded,
+                  palette: KeenChatIconPalettes.overview,
+                ),
+                if (widget.showGroups)
+                  LuminousSegmentedTabSpec(
+                    label: labels[2],
+                    icon: Icons.groups_rounded,
+                    glyph: KeenChatGlyph.groups,
+                    palette: KeenChatIconPalettes.ai,
+                  ),
+              ],
+            )
+          else
+            WorkspaceTabs(labels: labels, selectedIndex: _tab, onSelected: select),
           Expanded(
             child: _tab == 2
                 ? GroupsPage(session: widget.session)
@@ -385,7 +407,7 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
               },
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
-                hintText: '搜索姓名、邮箱、电话或浏览页面…',
+                hintText: '姓名、邮箱、电话或页面',
                 isDense: true,
                 prefixIcon: const Icon(Icons.search_rounded, size: 17),
                 suffixIcon: _searchCtrl.text.isEmpty

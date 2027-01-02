@@ -1,3 +1,4 @@
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
@@ -20,7 +21,10 @@ class NotificationCenter extends StatefulWidget {
     this.onTicket,
     this.listenable,
     this.revisionGetter,
+    this.mobileToolbar = false,
   });
+
+  final bool mobileToolbar;
 
   /// 坐席端接口客户端。
   final TongYuApi api;
@@ -157,40 +161,61 @@ class _NotificationCenterState extends State<NotificationCenter> {
                             ),
                             child: Row(
                               children: [
-                                for (final tab in [
-                                  (false, '${AppLocale.tr('全部', 'All')} (${_items.length})'),
-                                  (true, '${AppLocale.tr('未读', 'Unread')} ($_unread)'),
-                                ])
-                                  InkWell(
-                                    onTap: () => refresh(() => filterUnreadOnly = tab.$1),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        border: Border(
-                                          bottom: BorderSide(
+                                if (MobileWorkspaceTabs.forPhone(ctx))
+                                  Expanded(
+                                    child: MobileWorkspaceTabs(
+                                      selectedIndex: filterUnreadOnly ? 1 : 0,
+                                      onSelected: (i) => refresh(() => filterUnreadOnly = i == 1),
+                                      specs: [
+                                        LuminousSegmentedTabSpec(
+                                          label: "${AppLocale.tr('全部', 'All')} (${_items.length})",
+                                          icon: Icons.notifications_rounded,
+                                          palette: KeenChatIconPalettes.inbox,
+                                        ),
+                                        LuminousSegmentedTabSpec(
+                                          label: "${AppLocale.tr('未读', 'Unread')} ($_unread)",
+                                          icon: Icons.mark_email_unread_rounded,
+                                          palette: KeenChatIconPalettes.warning,
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else ...[
+                                  for (final tab in [
+                                    (false, '${AppLocale.tr('全部', 'All')} (${_items.length})'),
+                                    (true, '${AppLocale.tr('未读', 'Unread')} ($_unread)'),
+                                  ])
+                                    InkWell(
+                                      onTap: () => refresh(() => filterUnreadOnly = tab.$1),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 8),
+                                        decoration: BoxDecoration(
+                                          border: Border(
+                                            bottom: BorderSide(
+                                              color: filterUnreadOnly == tab.$1
+                                                  ? const Color(0xFF701CEB)
+                                                  : Colors.transparent,
+                                              width: 2,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          tab.$2,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: filterUnreadOnly == tab.$1
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
                                             color: filterUnreadOnly == tab.$1
                                                 ? const Color(0xFF701CEB)
-                                                : Colors.transparent,
-                                            width: 2,
+                                                : const Color(0xFF64748B),
                                           ),
                                         ),
                                       ),
-                                      child: Text(
-                                        tab.$2,
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: filterUnreadOnly == tab.$1
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          color: filterUnreadOnly == tab.$1
-                                              ? const Color(0xFF701CEB)
-                                              : const Color(0xFF64748B),
-                                        ),
-                                      ),
                                     ),
-                                  ),
-                                const Spacer(),
+                                  const Spacer(),
+                                ],
                                 if (_unread > 0)
                                   TextButton.icon(
                                     style: TextButton.styleFrom(
@@ -746,6 +771,21 @@ class _NotificationCenterState extends State<NotificationCenter> {
   Widget build(BuildContext context) {
     final hasUnread = _unread > 0;
     final theme = Theme.of(context);
+    if (widget.mobileToolbar) {
+      return IconButton(
+        key: const ValueKey('desk-notifications-open'),
+        tooltip: hasUnread ? '消息中心，$_unread 条未读' : '消息中心',
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+        onPressed: _open,
+        icon: Badge.count(
+          count: _unread,
+          maxCount: 99,
+          isLabelVisible: hasUnread,
+          child: Icon(Icons.notifications_none_rounded,
+              size: 25, color: theme.colorScheme.onSurface),
+        ),
+      );
+    }
     final dark = theme.brightness == Brightness.dark;
     final bg = hasUnread
         ? (dark ? const Color(0xFF3B121D) : const Color(0xFFFFF1F2))

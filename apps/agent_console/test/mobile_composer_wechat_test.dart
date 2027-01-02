@@ -6,7 +6,10 @@ import 'package:http/testing.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
+import 'package:tongyu_agent_console/src/ui/app_safe_area.dart';
 import 'package:tongyu_agent_console/src/ui/chat_panel.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 import 'package:tongyu_agent_console/src/util/attachment_picker.dart';
 
 class _Picker implements AttachmentPicker {
@@ -23,7 +26,7 @@ class _Picker implements AttachmentPicker {
 /// 手机输入栏按微信形态统一：左语音、中输入框、右「+」，有内容时「+」换成绿色「发送」。
 /// 访客端（packages/widget）用同一组数值，这里锁住高度与底边，防止两端再次长歪。
 void main() {
-  Future<void> pumpPhone(WidgetTester tester) async {
+  Future<void> pumpPhone(WidgetTester tester, {double safeBottom = 0}) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -72,6 +75,8 @@ void main() {
     await workbench.select('c1');
     await tester.pumpWidget(MaterialApp(
         theme: RelayTheme.light(),
+        builder: (_, child) => AppSafeArea(
+            browserInsets: EdgeInsets.only(bottom: safeBottom), child: child!),
         home: Scaffold(
             body: ChatPanel(
                 workbench: workbench,
@@ -92,6 +97,50 @@ void main() {
       w.constraints!.minHeight == 40);
   final sendButton =
       find.ancestor(of: find.text('发送'), matching: find.byType(FilledButton));
+
+  testWidgets('PWA 会话输入栏跟随键盘收起和恢复手势区，背景始终一致', (tester) async {
+    await pumpPhone(tester, safeBottom: 34);
+    addTearDown(tester.view.resetViewInsets);
+    final composer = find.byKey(const ValueKey('mobile-composer'));
+    final initial = tester.getRect(composer);
+    expect(initial.bottom, 844);
+    expect(BrowserChrome.bottom.value, RelayTheme.canvasLight);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    final raised = tester.getRect(composer);
+    expect(raised.bottom, 844 - 280);
+    expect(raised.height, initial.height - 34);
+    expect(BrowserChrome.bottomHeight.value, raised.height);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(composer), initial);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('移动工具栏按功能着色，选中反白，内部备注禁用语音', (tester) async {
+    await pumpPhone(tester);
+    IconButton button(String label) => tester.widget<IconButton>(
+        find.byWidgetPredicate((w) => w is IconButton && w.tooltip == label));
+    Color? tint(String label) {
+      final icon = button(label).icon as Container;
+      return (icon.decoration as BoxDecoration).color;
+    }
+
+    expect(tint('表情'), KeenChatIconPalettes.knowledge.resolvedSoftBg);
+    expect(tint('相册'), KeenChatIconPalettes.overview.resolvedSoftBg);
+    expect(tint('语音'), KeenChatIconPalettes.enterprise.resolvedSoftBg);
+    expect(tint('拍摄'), KeenChatIconPalettes.ai.resolvedSoftBg);
+    expect(tint('文件'), KeenChatIconPalettes.groups.resolvedSoftBg);
+    expect(tint('聊天记录'), KeenChatIconPalettes.analytics.resolvedSoftBg);
+    expect(tint('更多工具'), KeenChatIconPalettes.inbox.resolvedSoftBg);
+    await tester.tap(find.byTooltip('表情'));
+    await tester.pumpAndSettle();
+    expect(tint('表情'), KeenChatIconPalettes.knowledge.gradientEnd);
+    await tester.tap(find.text('内部备注'));
+    await tester.pumpAndSettle();
+    expect(button('语音').onPressed, isNull);
+    expect(tint('语音'), Colors.transparent);
+  });
 
   testWidgets('空输入直接展示工具栏与常驻禁用发送按钮', (tester) async {
     await pumpPhone(tester);

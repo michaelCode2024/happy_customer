@@ -143,7 +143,7 @@ h1 .doc-icon{width:40px;height:40px;margin-right:12px}
 
 /* ---------- 中栏（流式全宽自适应正文、参数表与多语言代码块） ---------- */
 .doc-center{background:var(--panel);min-width:0;display:flex;flex-direction:column;justify-content:space-between}
-article{padding:26px 40px 56px;min-width:0;width:100%}
+article{overflow-wrap:anywhere;padding:26px 40px 56px;min-width:0;width:100%}
 .doc-breadcrumb{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px}
 .doc-breadcrumb-cur{color:var(--brand-deep);font-weight:700}
 .doc-ref-pill{display:inline-flex;align-items:center;padding:1.5px 8px;border-radius:6px;background:var(--brand-soft);
@@ -181,7 +181,7 @@ a code{color:var(--brand-deep)}
 .rtoc-title{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--muted);margin-bottom:10px;text-transform:uppercase}
 .rtoc-list{display:flex;flex-direction:column;border-left:1px solid var(--line)}
 .rtoc-link{display:block;padding:4px 8px 4px 13px;margin-left:-1px;border-left:2px solid transparent;
-  font-size:12.5px;line-height:1.45;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .14s,border-color .14s}
+  font-size:12.5px;line-height:1.45;color:#475569;overflow-wrap:anywhere;transition:color .14s,border-color .14s}
 .rtoc-link.rtoc-lv3{padding-left:23px;font-size:12px;color:#64748B}
 .rtoc-link:hover{color:var(--brand-deep);text-decoration:none}
 .rtoc-link.is-active{color:var(--brand-deep);text-shadow:0 0 .45px currentColor;border-left-color:var(--brand)}
@@ -320,11 +320,18 @@ footer a{color:var(--brand-deep)}
   .table-wrap table,.table-wrap thead,.table-wrap tbody,.table-wrap tr,.table-wrap td{display:block;width:100%}
   .table-wrap thead{display:none}
   .table-wrap tr{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#fff;overflow:hidden}
-  .table-wrap td{border:0;padding:7px 12px;display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:baseline}
+  .table-wrap td{border:0;padding:7px 12px;display:grid;grid-template-columns:92px minmax(0,1fr);white-space:normal;gap:10px;align-items:baseline}
   .table-wrap td+td{border-top:1px solid #f1f5fa}
   .table-wrap td::before{content:attr(data-label);color:var(--muted);font-size:11.5px;font-weight:600;
     letter-spacing:.02em;overflow-wrap:anywhere}
   .table-wrap td code{white-space:normal;overflow-wrap:anywhere}
+}
+@media (max-width:440px){
+  #docs-lang-label{display:none}
+  .bar{padding:0 10px}
+  .top-links{gap:6px}
+  .top-cta{padding:0 9px}
+  .top-links .ks-lang-menu{right:-64px}
 }
 @media print{
   header.top,.side,.onpage-toc,#to-top,footer{display:none}

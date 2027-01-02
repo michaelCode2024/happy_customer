@@ -32,6 +32,9 @@ class TenantAdminPage extends StatefulWidget {
     this.tenantSlug = '',
     this.supportVisitorName = '',
     this.initialTab = 0,
+    this.tenantLabel = '',
+    this.onTabChanged,
+    this.createMemberRequest = 0,
     this.onMemberSaved,
   });
   final TongYuApi api;
@@ -40,6 +43,9 @@ class TenantAdminPage extends StatefulWidget {
 
   /// 默认打开的页签索引（0=套餐与续费）。
   final int initialTab;
+  final String tenantLabel;
+  final ValueChanged<int>? onTabChanged;
+  final int createMemberRequest;
   final Future<void> Function()? onMemberSaved;
   @override
   State<TenantAdminPage> createState() => _TenantAdminPageState();
@@ -81,7 +87,54 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     _activeTab = widget.initialTab >= 0 && widget.initialTab <= 3
         ? widget.initialTab
         : 0;
+    _pendingCreate = widget.createMemberRequest > 0;
     _load();
+  }
+
+  bool _pendingCreate = false;
+
+  @override
+  void didUpdateWidget(TenantAdminPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialTab != oldWidget.initialTab) {
+      _activeTab = widget.initialTab;
+      _pendingCreate = false;
+    }
+    if (widget.createMemberRequest != oldWidget.createMemberRequest) {
+      _pendingCreate = widget.createMemberRequest > 0;
+      _openPendingCreate();
+    }
+  }
+
+  void _openPendingCreate() {
+    if (!_pendingCreate || _loading || _error != null) return;
+    _pendingCreate = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _activeTab == 1 && ModalRoute.of(context)?.isCurrent == true) {
+        _addMember();
+      }
+    });
+  }
+
+  void _selectTab(int tab) {
+    setState(() => _activeTab = tab);
+    widget.onTabChanged?.call(tab);
+  }
+
+  bool get _trialFull => asString(_subscription['plan']).toUpperCase() == 'TRIAL' &&
+      asInt(_subscription['seatLimit']) > 0 &&
+      asInt(_subscription['usedSeats']) >= asInt(_subscription['seatLimit']);
+
+  void _addMember() {
+    if (_trialFull) {
+      _showProUpgradePrompt(
+        AppLocale.tr('额外坐席（PRO）', 'Extra Seats (PRO)'),
+        AppLocale.tr('免费体验版仅包含 1 个坐席，升级套餐后可添加更多团队成员。',
+            'Free trial includes 1 seat. Upgrade to add more team seats.'),
+      );
+    } else {
+      _member();
+    }
   }
 
   @override
@@ -161,7 +214,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+        _openPendingCreate();
+      }
     }
   }
 
@@ -189,6 +245,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         context: context,
         barrierDismissible: false,
         builder: (_) => _MemberDialog(
+            tenantLabel: widget.tenantLabel,
             member: member,
             inboxes: _inboxes,
             onSubmit: (data) async {
@@ -362,10 +419,17 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
       ),
     ];
 
+    if (MobileWorkspaceTabs.forPhone(context)) {
+      return MobileWorkspaceTabs(
+        specs: specs,
+        selectedIndex: _activeTab,
+        onSelected: _selectTab,
+      );
+    }
     return LuminousSegmentedTabs(
         specs: specs,
         selectedIndex: _activeTab,
-        onSelected: (i) => setState(() => _activeTab = i));
+        onSelected: _selectTab);
   }
 
   @override
@@ -382,12 +446,17 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildEnterpriseHeader(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: _buildEnterpriseTabs()),
-              ),
+              if (widget.onTabChanged == null)
+                if (MobileWorkspaceTabs.forPhone(context))
+                  _buildEnterpriseTabs()
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _buildEnterpriseTabs(),
+                    ),
+                  ),
               const SizedBox(height: 12),
               Expanded(
                 child: _loading
@@ -445,6 +514,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               ]));
   Widget _memberList() => LayoutBuilder(builder: (context, constraints) {
         final theme = Theme.of(context);
+        final compact = constraints.maxWidth < 560;
         final members = _members
             .where((m) => '${m['displayName']} ${m['email']}'
                 .toLowerCase()
@@ -459,9 +529,21 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         final usedSeats = asInt(_subscription['usedSeats']);
         final seatsLeft =
             seatLimit > 0 ? (seatLimit - usedSeats).clamp(0, seatLimit) : 0;
-        final isTrial =
-            asString(_subscription['plan']).toUpperCase() == 'TRIAL';
-        final atSeatCap = isTrial && seatLimit > 0 && usedSeats >= seatLimit;
+        final search = TextField(
+            onChanged: (v) => setState(() {
+                  _memberQuery = v;
+                  _memberPage = 1;
+                }),
+            style: const TextStyle(fontSize: 12.5),
+            decoration: const InputDecoration(
+                isDense: true,
+                hintText: '搜索姓名或用户名',
+                fillColor: Color(0xFFF7F9FD),
+                prefixIconConstraints:
+                    BoxConstraints(minWidth: 32, minHeight: 32),
+                prefixIcon: Icon(Icons.search_rounded, size: 16),
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 8, vertical: 8)));
         return ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
@@ -470,16 +552,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   seatLimit > 0
                       ? '集中查看团队账号、接待权限与在线状态。可在席位额度内添加成员（已用 $usedSeats / $seatLimit，剩余 $seatsLeft）。'
                       : '集中查看团队账号、接待权限与在线状态。可在席位额度内添加成员。',
-                  atSeatCap ? '添加成员 PRO' : '添加成员',
-                  atSeatCap
-                      ? () => _showProUpgradePrompt(
-                            AppLocale.tr('额外坐席（PRO）', 'Extra Seats (PRO)'),
-                            AppLocale.tr(
-                              '免费体验版仅包含 1 个坐席，升级套餐后可添加更多团队成员。',
-                              'Free trial includes 1 seat. Upgrade to add more team seats.',
-                            ),
-                          )
-                      : () => _member()),
+                  _trialFull ? '添加成员 PRO' : '添加成员',
+                  _addMember),
               // 汇总当前企业的真实成员数据；搜索只筛选列表，不改变团队总览。
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
@@ -497,32 +571,16 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                           Icons.shield_outlined, const Color(0xFF7C5CFC))),
                 ]),
               ),
+              if (compact)
+                Padding(
+                    padding: const EdgeInsets.only(bottom: 10), child: search),
               WorkspaceCard(
                   padding: EdgeInsets.zero,
                   title: '成员列表',
                   subtitle: '共 ${_members.length} 人 · 搜索只影响下方结果',
                   icon: Icons.people_alt_outlined,
                   actions: [
-                    SizedBox(
-                        width: constraints.maxWidth < 420
-                            ? constraints.maxWidth - 120
-                            : 240,
-                        child: TextField(
-                            onChanged: (v) => setState(() {
-                                  _memberQuery = v;
-                                  _memberPage = 1;
-                                }),
-                            style: const TextStyle(fontSize: 12.5),
-                            decoration: const InputDecoration(
-                                isDense: true,
-                                hintText: '搜索姓名或用户名',
-                                fillColor: Color(0xFFF7F9FD),
-                                prefixIconConstraints:
-                                    BoxConstraints(minWidth: 32, minHeight: 32),
-                                prefixIcon:
-                                    Icon(Icons.search_rounded, size: 16),
-                                contentPadding: EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 8)))),
+                    if (!compact) SizedBox(width: 240, child: search),
                   ],
                   child: members.isEmpty
                       ? const WorkspaceEmptyState(
@@ -565,7 +623,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                                     decoration: BoxDecoration(
                                                       color: theme
                                                           .colorScheme.primary
-                                                          .withValues(alpha: .09),
+                                                          .withValues(
+                                                              alpha: .09),
                                                       borderRadius:
                                                           BorderRadius.circular(
                                                               6),
@@ -636,7 +695,9 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                   for (final member in pagedMembers)
                                     ListTile(
                                         dense: true,
-                                        contentPadding: EdgeInsets.zero,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                horizontal: 14),
                                         title: Text(
                                             asString(member['displayName'])),
                                         subtitle: Text(
@@ -669,52 +730,63 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         : tone.toARGB32() == 0xFF7C5CFC
             ? KeenChatIconPalettes.ai
             : KeenChatIconPalettes.inbox;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: dark
-              ? theme.colorScheme.outlineVariant.withAlpha(120)
-              : const Color(0xFFE5E8FF),
-        ),
-        boxShadow: dark
-            ? null
-            : const [
-                BoxShadow(
-                  color: Color(0x0E635BFF),
-                  blurRadius: 14,
-                  offset: Offset(0, 4),
-                ),
-              ],
-      ),
-      child: Row(children: [
-        KeenChatColorBadge(
-          icon: icon,
-          palette: palette,
-          size: 32,
-          iconSize: 16,
-          radius: 9,
-          elevated: false,
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                      fontSize: 11, color: theme.colorScheme.onSurfaceVariant)),
-              Text('$count 人',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                      fontSize: 17, fontWeight: FontWeight.w700, height: 1.25)),
-            ],
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxWidth < 144;
+      return Container(
+        padding:
+            EdgeInsets.symmetric(horizontal: compact ? 6 : 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: dark
+                ? theme.colorScheme.outlineVariant.withAlpha(120)
+                : const Color(0xFFE5E8FF),
           ),
+          boxShadow: dark
+              ? null
+              : const [
+                  BoxShadow(
+                    color: Color(0x0E635BFF),
+                    blurRadius: 14,
+                    offset: Offset(0, 4),
+                  ),
+                ],
         ),
-      ]),
-    );
+        child: Row(children: [
+          if (!compact) ...[
+            KeenChatColorBadge(
+              icon: icon,
+              palette: palette,
+              size: 32,
+              iconSize: 16,
+              radius: 9,
+              elevated: false,
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: compact
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 11,
+                        color: theme.colorScheme.onSurfaceVariant)),
+                Text('$count 人',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        height: 1.25)),
+              ],
+            ),
+          ),
+        ]),
+      );
+    });
   }
 
   Widget _inboxList() =>
@@ -2666,7 +2738,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
           FilledButton(
             onPressed: () {
               Navigator.pop(dialogContext);
-              setState(() => _activeTab = 0);
+              _selectTab(0);
             },
             child: Text(AppLocale.tr('查看升级方案', 'View Plans')),
           ),
@@ -2687,7 +2759,8 @@ String _role(dynamic value) =>
 
 class _MemberDialog extends StatefulWidget {
   const _MemberDialog(
-      {required this.member, required this.inboxes, required this.onSubmit});
+      {required this.member, required this.tenantLabel, required this.inboxes, required this.onSubmit});
+  final String tenantLabel;
   final Future<void> Function(Map<String, dynamic>) onSubmit;
   final Map<String, dynamic>? member;
   final List<Map<String, dynamic>> inboxes;
@@ -2741,6 +2814,11 @@ class _MemberDialogState extends State<_MemberDialog> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (widget.tenantLabel.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: Text('所属企业 · ${widget.tenantLabel}'),
+                            ),
                           TextFormField(
                               controller: _name,
                               decoration:

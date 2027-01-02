@@ -5,7 +5,7 @@ import type { ChannelItem } from "./types.js";
 // interrupted and the caret never jumps.
 
 import { requestMicrophone, collectRecordingChunks } from './recording.js';
-import { DEFAULTS, windowTitle, type ResolvedOptions } from './config.js';
+import { brandImageUrl, DEFAULTS, OFFICIAL_SUPPORT_INBOX, windowTitle, type ResolvedOptions } from './config.js';
 import {
   WIDGET_LANGS,
   getWidgetLangSubLabel,
@@ -787,6 +787,7 @@ export class WidgetView {
     // PC 后台嵌在自己的页签里：铺满内容区，不画手机浮窗，也没有可返回的上一页。
     const desktopEmbed = this.#options.embedded && this.#options.source === 'PC';
     panel.className = `rd-panel${this.#options.embedded ? ' is-embedded' : ''}${desktopEmbed ? ' is-desktop' : ''}`;
+    panel.classList.toggle('is-keenchat-support', this.#officialSupport);
     panel.setAttribute('role', this.#options.embedded ? 'region' : 'dialog');
     panel.setAttribute('aria-label', this.#resolvedTitle());
     panel.hidden = true;
@@ -831,7 +832,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
     panel.innerHTML = `
       <header class="rd-header">
         <div class="rd-header-main">
-          <span class="rd-avatar">${this.#brandImg(ICONS.chat, true)}</span>
+          <span class="rd-avatar">${this.#brandImg('header')}</span>
           <div class="rd-heading">
             <div class="rd-title-row">
               <strong>${escapeHtml(this.#windowTitle())}</strong>
@@ -1513,9 +1514,12 @@ function widgetFlagSvg(lang: WidgetLang): string {
     const s = widgetStrings(this.#lang);
     const brand = this.#windowTitle(snapshot.automation?.channelTitle);
     const body = this.#resolvedWelcomeMessage(snapshot);
+    const greeting = this.#officialSupport && this.#lang === 'zh'
+      ? '需要哪方面的帮助？'
+      : s.welcomeGreeting(brand);
     return `<div class="rd-empty">
-      <span class="rd-avatar lg">${this.#brandImg(ICONS.headset, false)}</span>
-      <div class="rd-welcome-body"><strong>${escapeHtml(s.welcomeGreeting(brand))}</strong><p>${escapeHtml(body)}</p>${this.#welcomeSuggestions(snapshot)}</div>
+      <span class="rd-avatar lg">${this.#brandImg('bot')}</span>
+      <div class="rd-welcome-body"><strong>${escapeHtml(greeting)}</strong><p>${escapeHtml(body)}</p>${this.#welcomeSuggestions(snapshot)}</div>
     </div>`;
   }
 
@@ -1641,7 +1645,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
     if (automation) {
       const name = this.#automationSenderName(snapshot, message);
       return `<div class="rd-row rd-msg is-theirs is-auto">
-        ${this.#peerAvatarHtml()}
+        ${this.#peerAvatarHtml(true)}
         <div class="rd-bubble-group">
           <span class="rd-sender">${escapeHtml(name)}<span class="rd-auto-badge">${escapeHtml(s.autoReplyBadge)}</span></span>
           <div class="rd-bubble-wrap">
@@ -1690,7 +1694,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
             : '');
     const peerName = mine ? '' : this.#peerSenderName(snapshot, message);
     return `<div class="rd-row rd-msg ${mine ? 'is-mine' : 'is-theirs'}${isAI ? ' is-ai' : ''}" data-message="${escapeAttr(message.id)}" data-copy="${escapeAttr(copyText)}">
-      ${mine ? '' : this.#peerAvatarHtml()}
+      ${mine ? '' : this.#peerAvatarHtml(isAI)}
       <div class="rd-bubble-group">
         ${mine || !peerName ? '' : `<span class="rd-sender">${escapeHtml(peerName)}${aiBadge}</span>`}
         <div class="rd-bubble-wrap">
@@ -2891,20 +2895,20 @@ function widgetFlagSvg(lang: WidgetLang): string {
     return css.replace(/<\/(style|script)/gi, '').replace(/<script/gi, '');
   }
 
-  /** Returns a brand image when one is configured, otherwise the fallback icon. */
-  #brandImg(fallback: string, preferLogo = false): string {
-    const src = preferLogo
-      ? this.#options.logoUrl || this.#options.avatarUrl
-      : this.#options.avatarUrl || this.#options.logoUrl;
-    if (!src) {
-      return fallback;
-    }
-    return `<img class="rd-brand-img" src="${escapeAttr(src)}" alt="">`;
+  get #officialSupport(): boolean {
+    return this.#options.inboxKey === OFFICIAL_SUPPORT_INBOX;
   }
 
-  /** 客服侧头像：自动回复与人工消息共用，优先入口 avatarUrl / logoUrl。 */
-  #peerAvatarHtml(): string {
-    return `<span class="rd-avatar sm">${this.#brandImg(ICONS.headset, false)}</span>`;
+  #brandImg(role: 'header' | 'bot' | 'agent'): string {
+    const src = brandImageUrl(this.#options, role);
+    if (!src) return role === 'header' ? ICONS.chat : ICONS.headset;
+    const mascot = this.#officialSupport && role === 'bot';
+    const alt = this.#officialSupport && role === 'header' ? 'KeenChat' : '';
+    return `<img class="rd-brand-img${mascot ? ' rd-mascot' : ''}" src="${escapeAttr(src)}" alt="${alt}" decoding="async">`;
+  }
+
+  #peerAvatarHtml(automated: boolean): string {
+    return `<span class="rd-avatar sm">${this.#brandImg(automated ? 'bot' : 'agent')}</span>`;
   }
 
   /** 产品内部称呼，不能出现在访客侧回复人名。 */
@@ -3016,7 +3020,7 @@ ${this.#options.embedded ? `
 .rd-heading strong { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
 .rd-subtitle { font-size: 13px; color: ${light ? '#6b7280' : '#9ca3af'}; display: flex; align-items: center; gap: 6px; }
 .rd-subtitle.is-online::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
-.rd-header-actions { display: flex; gap: 8px; }
+.rd-header-actions { display: flex; flex: none; align-items: center; gap: 8px; }
 .rd-avatar {
   display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none;
   border-radius: 6px; background: ${accent}; color: #ffffff;
@@ -3425,13 +3429,13 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 .rd-input::placeholder { color: #8F959E; }
 /* iPhone 嵌入：父页 viewport-fit=cover 时 iframe 能读到 safe-area；宿主不垫顶，顶栏必须自己让出，否则与状态栏重叠。 */
 .is-embedded .rd-header { position: relative; min-height: 56px; padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px; }
-.is-embedded .rd-header-main { margin: 0 auto; max-width: calc(100% - 88px); text-align: center; }
-.is-embedded .rd-heading { align-items: center; }
+.is-embedded .rd-header-main { padding-left: 34px; text-align: left; }
+.is-embedded .rd-heading { align-items: flex-start; }
 .is-embedded .rd-heading strong { font-size: 18px; }
 .is-embedded .rd-service-subtitle { display: block; }
 .is-embedded .rd-subtitle { font-size: 11px; }
-.is-embedded .rd-header-actions { position: absolute; right: 8px; top: calc(10px + env(safe-area-inset-top, 0px)); }
-.is-embedded .rd-page-back { position: fixed; left: 8px; top: calc(10px + env(safe-area-inset-top, 0px)); }
+.is-embedded .rd-header-actions { position: static; }
+.is-embedded .rd-page-back { position: absolute; left: 6px; top: calc(50% + env(safe-area-inset-top, 0px) / 2); transform: translateY(-50%); }
 .is-embedded .rd-back { display: none; }
 .is-embedded .rd-body, .is-embedded .rd-messages { background: #F2F3F5; }
 @media (max-width: 480px) {
@@ -3443,10 +3447,10 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 /* KitSpry Luminous 浅色系统风格：渐变顶栏、双层白卡输入框、悬浮表情面板与高对比度访客气泡。 */
 .rd-panel { border-radius: 20px; border-color: ${light ? '#E2E7FF' : '#303848'}; box-shadow: 0 20px 50px rgba(19, 27, 46, 0.14); }
 .rd-panel:not(.is-embedded) { width: 400px; max-width: calc(100vw - 24px); height: 640px; max-height: calc(100dvh - 100px); }
-.rd-header { background: ${actionFill}; color: ${accentInk}; padding: 16px 18px; border-bottom: 0; }
+.rd-header { position: relative; flex-shrink: 0; background: ${actionFill}; color: ${accentInk}; padding: 16px 18px; border-bottom: 0; }
 .rd-header-main { flex: 1; min-width: 0; }
 .rd-header-main > .rd-avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(255, 255, 255, 0.36); color: ${accentInk}; flex-shrink: 0; }
-.rd-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rd-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .rd-heading strong { color: ${accentInk}; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rd-ai-pill { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font: 700 10px/1.2 var(--rd-font); letter-spacing: 0.4px; color: ${accentInk}; background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.3); }
 .rd-ai-pill[hidden] { display: none; }
@@ -3501,7 +3505,7 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 .is-embedded.is-desktop .rd-header {
   position: relative; min-height: 56px; padding: 12px 20px;
 }
-.is-embedded.is-desktop .rd-header-main { margin: 0; max-width: none; text-align: left; }
+.is-embedded.is-desktop .rd-header-main { padding-left: 0; }
 .is-embedded.is-desktop .rd-heading { align-items: flex-start; }
 .is-embedded.is-desktop .rd-heading strong { font-size: 16px; }
 .is-embedded.is-desktop .rd-header-actions { position: static; top: auto; right: auto; }
@@ -3510,6 +3514,33 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 .is-embedded.is-desktop .rd-row.is-mine .rd-bubble-group { max-width: min(720px, 72%); }
 .is-embedded.is-desktop .rd-composer { padding: 10px 24px 14px; }
 .is-embedded.is-desktop .rd-empty { max-width: 720px; }
+/* 官方技术支持：机器人按原比例显示，保留商户独立配置的头像与主题。 */
+.is-keenchat-support.is-desktop,
+.is-keenchat-support.is-desktop .rd-body,
+.is-keenchat-support.is-desktop .rd-messages { background: ${light ? '#FAF8FF' : '#1E1F24'}; }
+.is-keenchat-support .rd-row.is-theirs .rd-bubble,
+.is-keenchat-support .rd-auto-steps li { color: ${light ? '#202633' : '#F4F6FC'}; }
+.is-keenchat-support .rd-auto-badge { color: ${light ? '#4430A5' : '#E5E3FF'}; }
+.is-keenchat-support .rd-mascot { object-fit: contain; border-radius: 0; }
+.is-keenchat-support .rd-empty { flex: none; gap: 12px; padding: 16px; align-items: center; }
+.is-keenchat-support .rd-empty .rd-avatar.lg {
+  width: 54px; height: 68px; background: transparent; border-radius: 0; align-self: flex-start;
+}
+.is-keenchat-support .rd-welcome-body { overflow-wrap: anywhere; }
+.is-keenchat-support .rd-welcome-body > strong {
+  display: block; color: ${light ? '#202633' : '#F4F6FC'}; line-height: 1.5; text-wrap: balance;
+}
+.is-keenchat-support .rd-welcome-body > p { margin-top: 5px; color: ${light ? '#586479' : '#C4CDE0'}; }
+.is-keenchat-support.is-desktop .rd-messages { padding: 16px; }
+.is-keenchat-support.is-desktop .rd-composer { padding: 10px 16px 16px; }
+.is-keenchat-support.is-desktop .rd-service-subtitle { display: none; }
+.is-keenchat-support .rd-avatar.sm { background: transparent; }
+@media (max-width: 400px) {
+  .is-embedded.is-desktop .rd-header { padding: 10px 12px; }
+  .is-keenchat-support.is-desktop .rd-messages { padding: 12px; }
+  .is-keenchat-support .rd-empty { padding: 12px; gap: 10px; }
+  .is-keenchat-support .rd-empty .rd-avatar.lg { width: 44px; height: 56px; }
+}
 /* Offline quick-entry bar & Luminous offline ticket card. */
 .rd-offline-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
@@ -3610,6 +3641,26 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 }
 .rd-ticket-success .rd-ticket-actions { width: 100%; margin-top: 6px; }
 @media (max-width: 480px) { .rd-panel:not(.is-embedded) { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; } .rd-header { padding: 14px 16px; } }
+/* 浮窗固定 400px。标题、语言切换与窗口按钮各自保留可点击空间。 */
+.rd-panel:not(.is-embedded) .rd-lang-menu { right: -60px; }
+.rd-panel:not(.is-embedded) .rd-header { gap: 6px; padding: 12px; }
+.rd-panel:not(.is-embedded) .rd-header-main { gap: 8px; }
+.rd-panel:not(.is-embedded) .rd-header-actions { gap: 2px; }
+.rd-panel:not(.is-embedded) .rd-lang-toggle span:not(.rd-lang-chev) { display: none; }
+@media (max-width: 480px) {
+  .rd-panel .rd-header, .rd-panel .rd-header-main { gap: 6px; }
+  .rd-panel .rd-header-actions { gap: 2px; }
+  .rd-panel .rd-heading strong { font-size: 14px; }
+  .rd-panel .rd-lang-toggle span:not(.rd-lang-chev),
+  .is-embedded .rd-service-subtitle { display: none; }
+  .rd-panel .rd-header-main > .rd-avatar { width: 32px; height: 32px; border-radius: 10px; }
+}
+@media (max-width: 360px) {
+  .rd-panel:not(.is-embedded) .rd-minimize { display: none; }
+  .rd-panel:not(.is-embedded) .rd-lang-menu { right: -30px; }
+  .rd-panel .rd-heading strong { font-size: 13px; }
+  .rd-panel .rd-lang-toggle { gap: 3px; padding: 0 4px; }
+}
 `;
   }
 }

@@ -11,6 +11,7 @@ import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/platform_page.dart';
 import 'package:tongyu_agent_console/src/ui/platform_account_page.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
+import 'package:tongyu_agent_console/src/ui/login_shell.dart';
 import 'package:tongyu_agent_console/src/ui/groups_page.dart';
 import 'package:tongyu_agent_console/src/ui/knowledge_page.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
@@ -165,6 +166,62 @@ void main() {
     session.dispose();
     w.dispose();
     api.close();
+  });
+  testWidgets('手机登录与注册页签在提交时锁定，宽屏沿用原控件', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 780);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var register = false;
+    Future<void> show(bool busy) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: LoginModeSegmentedBar(
+            firstLabel: '登录',
+            secondLabel: '注册',
+            secondSelected: register,
+            busy: busy,
+            onSelectSecond: (value) => register = value,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    await show(true);
+    await tester.tap(find.text('注册'), warnIfMissed: false);
+    expect(register, isFalse);
+    await show(false);
+    await tester.tap(find.text('注册'));
+    await show(false);
+    expect(register, isTrue);
+    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 1);
+    tester.view.physicalSize = const Size(1120, 780);
+    await show(false);
+    expect(find.byType(MobileWorkspaceTabs), findsNothing);
+  });
+  testWidgets('手机平台设置切换时同步顶部标签', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final fake = FakePlatformApi(), store = MemoryCredentialStore();
+    await store.saveServer('https://audit.invalid');
+    await store.savePlatformToken('local-fixture');
+    final c =
+        PlatformController(store: store, apiFactory: (_) => fake.buildClient());
+    await c.bootstrap();
+    c.selectSection(PlatformSection.about);
+    await tester.pumpWidget(
+        MaterialApp(home: PlatformPage(controller: c, onAgentLogin: () {})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('账号安全'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<MobileWorkspaceTabs>(find.byType(MobileWorkspaceTabs))
+        .selectedIndex, 2);
+    expect(find.byType(PlatformAccountPage), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
   });
   testWidgets('平台设置切到账号安全时同步正文标签', (tester) async {
     tester.view.physicalSize = const Size(1440, 1100);

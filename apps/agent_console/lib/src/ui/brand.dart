@@ -562,10 +562,9 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    final isCollapsed = widget.collapsed || !widget.expanded;
-    final targetWidth = isCollapsed
-        ? RelayTheme.agentRailWidth
-        : RelayTheme.agentSidebarWidth;
+    final compact = widget.collapsed || !widget.expanded;
+    final targetWidth =
+        compact ? RelayTheme.agentRailWidth : RelayTheme.agentSidebarWidth;
     final surface = dark ? const Color(0xFF151922) : const Color(0xFFFFFFFF);
     final border = dark ? const Color(0xFF283142) : const Color(0xFFE6E4F6);
     final activeBg = dark ? const Color(0xFF1F2740) : const Color(0xFFF2EFFF);
@@ -579,47 +578,53 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
         color: surface,
         border: Border(right: BorderSide(color: border)),
       ),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildBrandHeader(context, dark, isCollapsed, border),
-            Expanded(
-              child: ScrollConfiguration(
-                behavior: ScrollConfiguration.of(context)
-                    .copyWith(scrollbars: false),
-                child: ListView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isCollapsed ? 8 : 10,
-                    vertical: 8,
-                  ),
-                  children: isCollapsed
-                      ? [
-                          for (var i = 0; i < widget.items.length; i++)
-                            _buildNavItem(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 展开动画初期仍使用图标栏，避免文字和徽标被挤出侧栏。
+          final isCollapsed = compact || constraints.maxWidth < 150;
+          return SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildBrandHeader(context, dark, isCollapsed, border),
+                Expanded(
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(context)
+                        .copyWith(scrollbars: false),
+                    child: ListView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isCollapsed ? 8 : 10,
+                        vertical: 8,
+                      ),
+                      children: isCollapsed
+                          ? [
+                              for (var i = 0; i < widget.items.length; i++)
+                                _buildNavItem(
+                                  context: context,
+                                  item: widget.items[i],
+                                  index: i,
+                                  selected: i == widget.selectedIndex,
+                                  isCollapsed: true,
+                                  dark: dark,
+                                  activeBg: activeBg,
+                                  primary: primary,
+                                ),
+                            ]
+                          : _buildExpandedSections(
                               context: context,
-                              item: widget.items[i],
-                              index: i,
-                              selected: i == widget.selectedIndex,
-                              isCollapsed: true,
                               dark: dark,
                               activeBg: activeBg,
                               primary: primary,
                             ),
-                        ]
-                      : _buildExpandedSections(
-                          context: context,
-                          dark: dark,
-                          activeBg: activeBg,
-                          primary: primary,
-                        ),
+                    ),
+                  ),
                 ),
-              ),
+                if (widget.onToggleCollapse != null)
+                  _buildFooterArea(context, dark, isCollapsed, border),
+              ],
             ),
-            if (widget.onToggleCollapse != null)
-              _buildFooterArea(context, dark, isCollapsed, border),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

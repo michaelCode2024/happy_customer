@@ -31,6 +31,66 @@ class _Session extends SessionController {
 
 void main() {
   for (final width in [320.0, 390.0, 1400.0]) {
+    testWidgets('快捷回复与标签共用一行，切换后添加对应素材 $width', (tester) async {
+      tester.view.physicalSize = Size(width, 860);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = TongYuApi(
+        server: 'http://localhost',
+        client: MockClient((request) async {
+          final path = request.url.path;
+          final items = [
+            if (path.endsWith('/canned-responses'))
+              {'id': 'r1', 'title': '欢迎问候', 'content': '您好！'},
+            if (path.endsWith('/tags')) {'id': 't1', 'name': '待回访'},
+          ];
+          return http.Response.bytes(
+              utf8.encode(jsonEncode({'items': items})), 200);
+        }),
+      );
+      final session = _Session(api);
+      final workbench = WorkbenchController(api: api);
+      addTearDown(session.dispose);
+      addTearDown(workbench.dispose);
+      addTearDown(api.close);
+      await tester.pumpWidget(MaterialApp(
+        theme: RelayTheme.light(),
+        home: KnowledgePage(session: session, workbench: workbench),
+      ));
+      await tester.pumpAndSettle();
+      if (width >= 760 && width < 960) {
+        await tester.tap(find.text('更多'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(width < 760 ? '话术标签' : '快捷回复与标签').first);
+      await tester.pumpAndSettle();
+      for (final tab in ['常用回复', '会话标签']) {
+        final replies = tab == '常用回复';
+        if (!replies) {
+          await tester.tap(find.text(tab));
+          await tester.pumpAndSettle();
+        }
+        expect(find.text(tab), findsOneWidget);
+        expect(find.text(replies ? '欢迎问候' : '待回访'), findsOneWidget);
+        expect(find.text(replies ? '待回访' : '欢迎问候'), findsNothing);
+        final add = find.byTooltip('添加$tab');
+        final line = tester.getCenter(find.text(tab)).dy;
+        expect(tester.getCenter(find.text('常用回复')).dy, closeTo(line, 1));
+        final bar = find.ancestor(
+            of: find.text(tab), matching: find.byType(TabBar));
+        expect(tester.getCenter(add).dy,
+            closeTo(width < 760 ? tester.getCenter(bar).dy : line, 2));
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(TextFormField), findsNWidgets(replies ? 2 : 1));
+        await tester.tap(find.text('取消'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('知识筛选、完整内容与真实回答测试 $width', (tester) async {
       tester.view.physicalSize = Size(width, 1000);
       tester.view.devicePixelRatio = 1;
@@ -131,6 +191,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('测试此知识'));
       await tester.pumpAndSettle();
+      if (width < 760) {
+        expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 1);
+      }
       await Scrollable.ensureVisible(tester.element(find.text('AI 模拟回答')),
           alignment: .5);
       await tester.pumpAndSettle();
@@ -143,12 +206,13 @@ void main() {
           find.byKey(const ValueKey('knowledge-question')), '另一个问题');
       await tester.pumpAndSettle();
       expect(find.text('这是根据资料生成的回答'), findsNothing);
-      if (width < 960) {
+      if (width >= 760 && width < 960) {
         await tester.tap(find.text('更多'));
         await tester.pumpAndSettle();
       }
-      await tester.ensureVisible(find.text('未解决问题').first);
-      await tester.tap(find.text('未解决问题').first);
+      final gaps = find.text(width < 760 ? '未解决' : '未解决问题').first;
+      await tester.ensureVisible(gaps);
+      await tester.tap(gaps);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('一键补录'));
       await tester.tap(find.text('一键补录'));

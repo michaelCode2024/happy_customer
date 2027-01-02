@@ -1,12 +1,54 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:tongyu_agent_console/src/util/browser_theme.dart';
 
-/// 网页顶栏/底栏取色。登录页蓝色头部和滚上来的白卡不是同一种底，顶栏跟着当前露出来的颜色走。
-///
-/// 底栏同一个道理：Home 条画在贴底栏内部，采样色必须取这栏的颜色，
-/// 不能写死页面底色，否则栏和系统底部之间会有一条色差。
+/// 同一条边有多个来源时，优先使用最后显示的栏。被覆盖的路由不参与取色。
+class _BarColors extends ValueNotifier<Color?> {
+  _BarColors() : super(null);
+
+  final _colors = <_BrowserBarChromeState, Color>{};
+  final height = ValueNotifier<double>(0);
+  bool _scheduled = false;
+
+  void update(_BrowserBarChromeState owner, Color? color) {
+    if (_colors[owner] == color) return;
+    _colors.remove(owner);
+    if (color != null) _colors[owner] = color;
+    refresh();
+  }
+
+  void refresh() {
+    // build 和 dispose 都可能在组件树锁定时发生。同一帧的移除和登记只通知一次。
+    if (_scheduled) return;
+    _scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      final active = _colors.keys.lastOrNull;
+      value = _colors[active];
+      // 读取布局结果，包含字体缩放、输入栏增高和手势区，横屏两侧不猜固定栏高。
+      if (active != null && !active.widget._top) {
+        height.value = active.context.size?.height ?? 0;
+      } else {
+        height.value = 0;
+      }
+    });
+  }
+}
+
 class BrowserChrome {
-  static final ValueNotifier<Color?> top = ValueNotifier<Color?>(null);
+  // 独立窗口可能已在网页外绘制系统栏。此时 Chrome 沿用安装时的
+  // manifest 主题色和白色手势区，不能再加高度或依赖动态 meta 改色。
+  static bool get fixedStatusBar =>
+      isAndroidStandalone && browserSafeInsets.value.top == 0;
+  static bool get fixedNavigationBar =>
+      isAndroidStandalone && browserSafeInsets.value.bottom == 0;
+
+  static final _tops = _BarColors();
+  static final _bottoms = _BarColors();
+  static ValueListenable<Color?> get top => _tops;
+  static ValueListenable<Color?> get bottom => _bottoms;
+  static ValueListenable<double> get bottomHeight => _bottoms.height;
 
   /// 安卓状态栏不铺实色，让页面顶部自己透出来；只按亮度改图标。
   static SystemUiOverlayStyle overlayFor(Color top) {
@@ -16,108 +58,56 @@ class BrowserChrome {
       statusBarIconBrightness: lightIcons ? Brightness.light : Brightness.dark,
       statusBarBrightness: lightIcons ? Brightness.dark : Brightness.light,
       systemStatusBarContrastEnforced: false,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
     );
-  }
-
-  /// 贴底栏登记的颜色；多处同时存在时按登记序号取最新，卸载后自动回退。
-  static final ValueNotifier<Color?> bottom = ValueNotifier<Color?>(null);
-
-  static final Map<Object, (int, Color)> _bottoms = <Object, (int, Color)>{};
-  static int _bottomSeq = 0;
-
-  static void setTop(Color? color) {
-    if (top.value == color) return;
-    top.value = color;
-  }
-
-  static void registerBottom(Object owner, Color color) {
-    final current = _bottoms[owner];
-    if (current != null && current.$2 == color) return;
-    _bottoms[owner] = (++_bottomSeq, color);
-    _emitBottom();
-  }
-
-  static void unregisterBottom(Object owner) {
-    if (_bottoms.remove(owner) == null) return;
-    _emitBottom();
-  }
-
-  static void _emitBottom() {
-    Color? latest;
-    var best = -1;
-    for (final entry in _bottoms.values) {
-      if (entry.$1 > best) {
-        best = entry.$1;
-        latest = entry.$2;
-      }
-    }
-    if (bottom.value == latest) return;
-    bottom.value = latest;
   }
 }
 
-/// 只登记颜色、不参与布局：包在已有的贴底栏外面，让外层安全区跟着它取色。
-///
-/// 被新页面整页盖住（TickerMode 关闭）或卸载时撤销登记，避免上一页的颜色残留。
-class BrowserBottomChrome extends StatefulWidget {
-  const BrowserBottomChrome(
-      {super.key, required this.color, required this.child});
+/// 页面只登记贴边颜色，安全距离由 AppSafeArea 和贴底控件消费。
+class BrowserBarChrome extends StatefulWidget {
+  const BrowserBarChrome.top(
+      {super.key, required this.color, required this.child})
+      : _top = true;
+  const BrowserBarChrome.bottom(
+      {super.key, required this.color, required this.child})
+      : _top = false;
 
+  final bool _top;
   final Color color;
   final Widget child;
 
   @override
-  State<BrowserBottomChrome> createState() => _BrowserBottomChromeState();
+  State<BrowserBarChrome> createState() => _BrowserBarChromeState();
 }
 
-class _BrowserBottomChromeState extends State<BrowserBottomChrome> {
-  Color? _wanted;
-  bool _scheduled = false;
-  bool _registered = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _wanted = TickerMode.valuesOf(context).enabled ? widget.color : null;
-    _scheduleSync();
-  }
-
-  @override
-  void didUpdateWidget(BrowserBottomChrome oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.color != widget.color) {
-      _wanted = TickerMode.valuesOf(context).enabled ? widget.color : null;
-      _scheduleSync();
-    }
-  }
-
-  /// 登记会通知外层重建，不能在 build/didChangeDependencies 里同步改，否则会
-  /// 「markNeedsBuild called during build」。放到帧末，颜色只差一帧。
-  void _scheduleSync() {
-    if (_scheduled) return;
-    _scheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _scheduled = false;
-      if (!mounted) return;
-      final color = _wanted;
-      if (color == null) {
-        if (_registered) {
-          BrowserChrome.unregisterBottom(this);
-          _registered = false;
-        }
-      } else {
-        BrowserChrome.registerBottom(this, color);
-        _registered = true;
-      }
-    });
-  }
+class _BrowserBarChromeState extends State<BrowserBarChrome> {
+  _BarColors? _registered;
 
   @override
   void dispose() {
-    if (_registered) BrowserChrome.unregisterBottom(this);
+    _registered?.update(this, null);
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    final target = widget._top ? BrowserChrome._tops : BrowserChrome._bottoms;
+    if (_registered != target) _registered?.update(this, null);
+    _registered = target;
+    target.update(
+        this, TickerMode.valuesOf(context).enabled ? widget.color : null);
+    return widget._top
+        ? AnnotatedRegion<SystemUiOverlayStyle>(
+            value: BrowserChrome.overlayFor(widget.color), child: widget.child)
+        : NotificationListener<SizeChangedLayoutNotification>(
+            onNotification: (_) {
+              target.refresh();
+              return false;
+            },
+            child: SizeChangedLayoutNotifier(child: widget.child),
+          );
+  }
 }

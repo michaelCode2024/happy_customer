@@ -22,6 +22,7 @@ class _PlatformSupportFrameState extends State<PlatformSupportFrame> {
     super.initState();
     _viewType = 'tongyu-official-support-${++_sequence}';
     _frame = web.HTMLIFrameElement()
+      ..title = 'KeenChat 技术支持'
       ..src = widget.url
       ..style.border = '0'
       ..style.width = '100%'

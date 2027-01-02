@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:tongyu_agent_console/src/platform/create_agent_dialog.dart';
+import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tongyu_agent_console/src/ui/brand.dart';
 import 'package:tongyu_agent_console/src/ui/manual_quota_page.dart';
@@ -93,6 +96,54 @@ class _PlatformPageState extends State<PlatformPage> {
     super.dispose();
   }
 
+  Future<void> _newCustomerAccount() async {
+    final controller = widget.controller;
+    if (!controller.isSuperAdmin || controller.busy) return;
+    unawaited(controller.refreshTenants());
+    final tenant = await showDialog<TenantSummary>(
+      context: context,
+      builder: (context) => Dialog(
+        child: SizedBox(
+          width: 640,
+          height: 620,
+          child: Column(children: [
+            ListTile(
+              title: Text(AppLocale.tr('新建客户账号 · 选择所属企业', 'Select a workspace')),
+              trailing: IconButton(
+                tooltip: AppLocale.tr('取消', 'Cancel'),
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) => _TenantsSection(
+                  controller: controller,
+                  onPick: (tenant) => Navigator.pop(context, tenant),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (!mounted || tenant == null || !controller.isSuperAdmin) return;
+    final created = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CreateAgentDialog(
+        controller: controller,
+        tenantId: tenant.id,
+        tenantLabel: '${tenant.name} · ${tenant.slug}',
+      ),
+    );
+    if (!mounted || created != true) return;
+    controller.selectSection(PlatformSection.tenants);
+    unawaited(controller.refreshTenants());
+    showDeskNotice(context, '已为 ${tenant.name} 建立账号，请在企业后台分配客服入口。');
+  }
+
   static const _nav = [
     PlatformSection.overview,
     PlatformSection.tenants,
@@ -140,11 +191,31 @@ class _PlatformPageState extends State<PlatformPage> {
       builder: (context, _) {
         final controller = widget.controller;
         final wide = MediaQuery.sizeOf(context).width >= 700;
+        final actions = <({WorkspaceNavItem item, VoidCallback open})>[
+          if (controller.isSuperAdmin) ...[
+            (
+              item: WorkspaceNavItem(AppLocale.tr('新建客户账号', 'New account'),
+                  Icons.person_add_alt_1_rounded, id: 'createMember',
+                  group: AppLocale.tr('租户与营收', 'Tenants & Billing')),
+              open: _newCustomerAccount,
+            ),
+            (
+              item: WorkspaceNavItem(AppLocale.tr('开通企业', 'New workspace'),
+                  Icons.add_business_rounded, id: 'createTenant',
+                  group: AppLocale.tr('租户与营收', 'Tenants & Billing')),
+              open: () {
+                if (!controller.busy) _TenantsSection(controller: controller)._create(context);
+              },
+            ),
+          ],
+        ];
+        final afterTenants = _navIndex(PlatformSection.tenants) + 1;
+        final selected = _navIndex(controller.section);
         final theme = Theme.of(context);
         return Scaffold(
           bottomNavigationBar: wide
               ? null
-              : BrowserBottomChrome(
+              : BrowserBarChrome.bottom(
                   color: theme.navigationBarTheme.backgroundColor ??
                       theme.colorScheme.surface,
                   child: NavigationBar(
@@ -199,13 +270,20 @@ class _PlatformPageState extends State<PlatformPage> {
                       children: <Widget>[
                         if (wide)
                           ConsoleIconRail(
-                            selectedIndex: _navIndex(controller.section),
+                            selectedIndex: selected < afterTenants
+                                ? selected : selected + actions.length,
                             collapsed: _sidebarCollapsed,
                             onToggleCollapse: _toggleSidebarCollapse,
                             brandSubtitle:
                                 AppLocale.tr('平台超管后台', 'Platform Admin'),
-                            onSelected: (index) =>
-                                controller.selectSection(_nav[index]),
+                            onSelected: (index) {
+                              final offset = index - afterTenants;
+                              if (offset >= 0 && offset < actions.length) {
+                                actions[offset].open();
+                              } else {
+                                controller.selectSection(_nav[offset < 0 ? index : index - actions.length]);
+                              }
+                            },
                             items: [
                               WorkspaceNavItem(
                                 AppLocale.tr('平台概览', 'Overview'),
@@ -218,6 +296,7 @@ class _PlatformPageState extends State<PlatformPage> {
                                 id: 'tenants',
                                 group: AppLocale.tr('租户与营收', 'Tenants & Billing'),
                               ),
+                              for (final action in actions) action.item,
                               WorkspaceNavItem(
                                 AppLocale.tr('营收与订单', 'Revenue'),
                                 Icons.payments_outlined,
@@ -385,7 +464,8 @@ class _PlatformPageState extends State<PlatformPage> {
 
 /// The tenant list plus whichever detail is open.
 class _TenantsSection extends StatelessWidget {
-  const _TenantsSection({required this.controller});
+  const _TenantsSection({required this.controller, this.onPick});
+  final ValueChanged<TenantSummary>? onPick;
 
   final PlatformController controller;
 
@@ -407,14 +487,16 @@ class _TenantsSection extends StatelessWidget {
       onPageSizeChanged: (nextSize) =>
           unawaited(controller.setTenantPageSize(nextSize)),
       selectedId: detail?.id ?? '',
-      onOpen: (tenant) => controller.openTenant(tenant.id),
+      onOpen: onPick ?? (tenant) => controller.openTenant(tenant.id),
       onRefresh: controller.refreshTenants,
-      onCreateTenant: controller.isSuperAdmin && !controller.busy
+      onCreateTenant: onPick == null && controller.isSuperAdmin && !controller.busy
           ? () => _create(context)
           : null,
       onAssignPlan:
-          controller.busy ? null : (tenant) => _assignPlan(context, tenant.id),
+          onPick != null || controller.busy ? null : (tenant) => _assignPlan(context, tenant.id),
     );
+
+    if (onPick != null) return list;
 
     final listPane = Column(
       children: <Widget>[
@@ -1232,10 +1314,12 @@ class _PlatformTopBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
     final inProfile = section == PlatformSection.account;
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < 680;
     // 平台管理端 52px 方案 A 极简无框收紧通栏，与左侧品牌区底边严格齐线。
     return Container(
       height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 18),
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF1A202E) : Colors.white.withAlpha(245),
         border: Border(
@@ -1263,19 +1347,21 @@ class _PlatformTopBar extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Flexible(
-                  flex: 2,
-                  child: Text(
-                    '· ${descriptions[section] ?? ProductBrand.platformTitle}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
+                if (!compact) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      '· ${descriptions[section] ?? ProductBrand.platformTitle}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -1300,7 +1386,7 @@ class _PlatformTopBar extends StatelessWidget {
               Container(
                 width: 1,
                 height: 18,
-                margin: const EdgeInsets.symmetric(horizontal: 10),
+                margin: EdgeInsets.symmetric(horizontal: compact ? 4 : 10),
                 color: dark
                     ? scheme.outlineVariant.withAlpha(120)
                     : const Color(0xFFE2E7F5),
@@ -1315,7 +1401,7 @@ class _PlatformTopBar extends StatelessWidget {
                           controller.selectSection(PlatformSection.account),
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
-                        height: 32,
+                        height: 40,
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         decoration: BoxDecoration(
                           color: inProfile
@@ -1366,11 +1452,31 @@ class _PlatformTopBar extends StatelessWidget {
                               ),
                             if (operatorName.isNotEmpty) ...[
                               const SizedBox(width: 7),
-                              Text(
-                                operatorName,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                    maxWidth: compact ? 103 : 148),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(operatorName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600)),
+                                    Text(
+                                        controller.isSuperAdmin
+                                            ? AppLocale.tr('平台超管 · 全部企业',
+                                                'Super admin · All workspaces')
+                                            : AppLocale.tr('平台管理员 · 平台全局',
+                                                'Platform administrator'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: 10.5,
+                                            color: scheme.primary)),
+                                  ],
                                 ),
                               ),
                             ],
@@ -1419,48 +1525,57 @@ class _PlatformSettingsState extends State<_PlatformSettings> {
 
   @override
   Widget build(BuildContext context) {
+    const specs = [
+      LuminousSegmentedTabSpec(
+        label: '服务配置',
+        icon: Icons.settings_outlined,
+        glyph: KeenChatGlyph.settings,
+        palette: KeenChatIconPalettes.settings,
+      ),
+      LuminousSegmentedTabSpec(
+        label: '智能服务',
+        icon: Icons.auto_awesome_outlined,
+        glyph: KeenChatGlyph.aiSparkle,
+        palette: KeenChatIconPalettes.ai,
+      ),
+      LuminousSegmentedTabSpec(
+        label: '账号安全',
+        icon: Icons.security_outlined,
+        glyph: KeenChatGlyph.enterprise,
+        palette: KeenChatIconPalettes.enterprise,
+      ),
+      LuminousSegmentedTabSpec(
+        label: '系统公告',
+        icon: Icons.campaign_outlined,
+        glyph: KeenChatGlyph.aiSparkle,
+        palette: KeenChatIconPalettes.ai,
+      ),
+    ];
+    void select(int index) => setState(() => _selected = index);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: LuminousSegmentedTabs(
-                selectedIndex: _selected,
-                onSelected: (i) => setState(() => _selected = i),
-                specs: const [
-                  LuminousSegmentedTabSpec(
-                    label: '服务配置',
-                    icon: Icons.settings_outlined,
-                    glyph: KeenChatGlyph.settings,
-                    palette: KeenChatIconPalettes.settings,
-                  ),
-                  LuminousSegmentedTabSpec(
-                    label: '智能服务',
-                    icon: Icons.auto_awesome_outlined,
-                    glyph: KeenChatGlyph.aiSparkle,
-                    palette: KeenChatIconPalettes.ai,
-                  ),
-                  LuminousSegmentedTabSpec(
-                    label: '账号安全',
-                    icon: Icons.security_outlined,
-                    glyph: KeenChatGlyph.enterprise,
-                    palette: KeenChatIconPalettes.enterprise,
-                  ),
-                  LuminousSegmentedTabSpec(
-                    label: '系统公告',
-                    icon: Icons.campaign_outlined,
-                    glyph: KeenChatGlyph.aiSparkle,
-                    palette: KeenChatIconPalettes.ai,
-                  ),
-                ],
+        if (MobileWorkspaceTabs.forPhone(context))
+          MobileWorkspaceTabs(
+            specs: specs,
+            selectedIndex: _selected,
+            onSelected: select,
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: LuminousSegmentedTabs(
+                  specs: specs,
+                  selectedIndex: _selected,
+                  onSelected: select,
+                ),
               ),
             ),
           ),
-        ),
         Expanded(
           child: IndexedStack(
             index: _selected,
@@ -2706,11 +2821,29 @@ class _PlatformPlansAndQuotasViewState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        WorkspaceTabs(
-          labels: const ['额度与到期管理', '套餐详情与年费'],
-          selectedIndex: _tab,
-          onSelected: (index) => setState(() => _tab = index),
-        ),
+        if (MobileWorkspaceTabs.forPhone(context))
+          MobileWorkspaceTabs(
+            specs: const [
+              LuminousSegmentedTabSpec(
+                label: '额度与到期管理',
+                icon: Icons.schedule_rounded,
+                palette: KeenChatIconPalettes.overview,
+              ),
+              LuminousSegmentedTabSpec(
+                label: '套餐详情与年费',
+                icon: Icons.workspace_premium_rounded,
+                palette: KeenChatIconPalettes.knowledge,
+              ),
+            ],
+            selectedIndex: _tab,
+            onSelected: (index) => setState(() => _tab = index),
+          )
+        else
+          WorkspaceTabs(
+            labels: const ['额度与到期管理', '套餐详情与年费'],
+            selectedIndex: _tab,
+            onSelected: (index) => setState(() => _tab = index),
+          ),
         Expanded(
           child: _tab == 0
               ? ManualQuotaPage(

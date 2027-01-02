@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
+import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
@@ -233,6 +234,8 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
           const SizedBox(height: 16),
           const Divider(height: 1, color: Color(0xFFEEF1FA)),
           const SizedBox(height: 14),
+          const _MetaRow(label: '所属范围', value: 'KeenChat 平台全局（不隶属单一企业）'),
+          const SizedBox(height: 10),
           _MetaRow(label: '登录账号', value: email.isEmpty ? '-' : email),
           const SizedBox(height: 10),
           _MetaRow(
@@ -289,22 +292,17 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
                 ),
                 const SizedBox(height: 12),
               ],
-              Row(
+              ConsoleFormGrid(
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _next,
-                      obscureText: true,
-                      decoration: const InputDecoration(labelText: '新密码（至少 8 位）'),
-                    ),
+                  TextField(
+                    controller: _next,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: '新密码（至少 8 位）'),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _confirm,
-                      obscureText: true,
-                      decoration: const InputDecoration(labelText: '确认新密码'),
-                    ),
+                  TextField(
+                    controller: _confirm,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: '确认新密码'),
                   ),
                 ],
               ),
@@ -329,8 +327,11 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   const Text(
                     '本人近期操作日志（近 10 条）',

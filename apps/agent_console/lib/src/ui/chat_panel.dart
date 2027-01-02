@@ -1591,7 +1591,9 @@ class _ThreadHeader extends StatelessWidget {
         : null;
     final watchingOnly = conversation.isHeldByOther(workbench.selfId) &&
         !workbench.seesTeam;
-    final barColor = theme.colorScheme.surface;
+    final barColor = compact && BrowserChrome.fixedStatusBar
+        ? RelayTheme.canvasLight
+        : theme.colorScheme.surface;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: BrowserChrome.overlayFor(barColor),
       child: Container(
@@ -5036,33 +5038,52 @@ class _MobileComposerState extends State<_MobileComposer> {
     c.focusNode.requestFocus();
   }
 
-  /// 构建顶部紧凑型图标工具按钮，优先渲染自研双色调矢量图标并保留原有尺寸与提示语义。
+  /// 工具栏与展开面板共用功能色，选中后反白，禁用时去色。
   Widget _compactToolButton({
     required String tooltip,
     required IconData icon,
     required VoidCallback? onPressed,
-    Color? color,
+    required KeenChatIconPalette palette,
+    bool active = false,
   }) {
     final glyph = KeenChatIconPalettes.glyphForIconData(icon);
-    final effectiveColor = color ?? const Color(0xFF646A73);
+    final enabled = onPressed != null;
+    final foreground = !enabled
+        ? Theme.of(context).disabledColor
+        : active
+            ? palette.iconColor
+            : palette.foregroundOnSoft;
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
       style: IconButton.styleFrom(
-        minimumSize: const Size(28, 28),
-        fixedSize: const Size(28, 28),
+        minimumSize: const Size(28, 34),
+        fixedSize: const Size(28, 34),
         padding: EdgeInsets.zero,
-        visualDensity: VisualDensity.compact,
+        visualDensity: VisualDensity.standard,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      icon: glyph != null
-          ? KeenChatVectorIcon(
-              glyph: glyph,
-              color: effectiveColor,
-              size: 17,
-              strokeWidth: 1.8,
-            )
-          : Icon(icon, size: 18, color: effectiveColor),
+      icon: Container(
+        width: 25,
+        height: 25,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          color: !enabled
+              ? Colors.transparent
+              : active
+                  ? palette.gradientEnd
+                  : palette.resolvedSoftBg,
+        ),
+        child: glyph != null
+            ? KeenChatVectorIcon(
+                glyph: glyph,
+                color: foreground,
+                size: 19,
+                strokeWidth: 1.9,
+              )
+            : Icon(icon, size: 20, color: foreground),
+      ),
     );
   }
 
@@ -5072,14 +5093,15 @@ class _MobileComposerState extends State<_MobileComposer> {
     final theme = Theme.of(context);
     final s = theme.colorScheme;
     final dark = s.brightness == Brightness.dark;
-    final background = dark ? s.surface : RelayTheme.canvasLight;
+    final background = dark || BrowserChrome.fixedNavigationBar
+        ? s.surface
+        : RelayTheme.canvasLight;
     final blocked = c.uploading || c.lockPublicReply;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final voiceEnabled =
         !c.sending && !c.uploading && !c.noteMode && !c.lockPublicReply;
-    final mutedIcon = dark ? const Color(0xFF9CA3AF) : const Color(0xFF646A73);
 
-    return BrowserBottomChrome(
+    return BrowserBarChrome.bottom(
       color: background,
       child: Container(
         key: const ValueKey('mobile-composer'),
@@ -5128,7 +5150,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                             onTap: () => c.onToggleNote(false),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
+                                  horizontal: 6, vertical: 4),
                               decoration: BoxDecoration(
                                 color: !c.noteMode
                                     ? RelayTheme.blueSoft
@@ -5142,7 +5164,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                                   fontWeight: FontWeight.w600,
                                   color: !c.noteMode
                                       ? RelayTheme.blue
-                                      : mutedIcon,
+                                      : s.onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -5157,7 +5179,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                             },
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
+                                  horizontal: 6, vertical: 4),
                               decoration: BoxDecoration(
                                 color: c.noteMode
                                     ? const Color(0xFFFFF7ED)
@@ -5170,8 +5192,8 @@ class _MobileComposerState extends State<_MobileComposer> {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: c.noteMode
-                                      ? const Color(0xFFF97316)
-                                      : mutedIcon,
+                                      ? const Color(0xFFB45309)
+                                      : const Color(0xFFC45B0B),
                                 ),
                               ),
                             ),
@@ -5189,9 +5211,8 @@ class _MobileComposerState extends State<_MobileComposer> {
                                       tooltip: '表情',
                                       icon: Icons
                                           .sentiment_satisfied_alt_outlined,
-                                      color: _emojiOpen
-                                          ? RelayTheme.blue
-                                          : mutedIcon,
+                                      palette: KeenChatIconPalettes.knowledge,
+                                      active: _emojiOpen,
                                       onPressed: () {
                                         c.focusNode.unfocus();
                                         setState(() {
@@ -5203,20 +5224,16 @@ class _MobileComposerState extends State<_MobileComposer> {
                                     _compactToolButton(
                                       tooltip: '相册',
                                       icon: Icons.photo_outlined,
-                                      color: blocked ? s.outline : mutedIcon,
-                                      onPressed:
-                                          blocked ? null : c.onPickImage,
+                                      palette: KeenChatIconPalettes.overview,
+                                      onPressed: blocked ? null : c.onPickImage,
                                     ),
                                     _compactToolButton(
                                       tooltip: _voiceMode ? '键盘' : '语音',
                                       icon: _voiceMode
                                           ? Icons.keyboard_outlined
                                           : Icons.mic_none_outlined,
-                                      color: voiceEnabled
-                                          ? (_voiceMode
-                                              ? RelayTheme.indigo
-                                              : mutedIcon)
-                                          : s.outline,
+                                      palette: KeenChatIconPalettes.enterprise,
+                                      active: _voiceMode,
                                       onPressed: voiceEnabled
                                           ? () {
                                               final next = !_voiceMode;
@@ -5238,7 +5255,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                                     _compactToolButton(
                                       tooltip: '拍摄',
                                       icon: Icons.photo_camera_outlined,
-                                      color: blocked ? s.outline : mutedIcon,
+                                      palette: KeenChatIconPalettes.ai,
                                       onPressed:
                                           blocked ? null : c.onPickCamera,
                                     ),
@@ -5246,7 +5263,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                                       _compactToolButton(
                                         tooltip: '文件',
                                         icon: Icons.attach_file,
-                                        color: blocked ? s.outline : mutedIcon,
+                                        palette: KeenChatIconPalettes.groups,
                                         onPressed:
                                             blocked ? null : c.onPickFile,
                                       ),
@@ -5254,7 +5271,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                                       _compactToolButton(
                                         tooltip: '常用回复',
                                         icon: Icons.bolt_outlined,
-                                        color: RelayTheme.amber,
+                                        palette: KeenChatIconPalettes.warning,
                                         onPressed: () {
                                           MobileCannedBottomSheet.show(
                                             context: context,
@@ -5278,7 +5295,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                                       _compactToolButton(
                                         tooltip: '聊天记录',
                                         icon: Icons.search,
-                                        color: mutedIcon,
+                                        palette: KeenChatIconPalettes.analytics,
                                         onPressed: () {
                                           setState(() {
                                             _emojiOpen = false;
@@ -5292,9 +5309,8 @@ class _MobileComposerState extends State<_MobileComposer> {
                                       icon: _toolsOpen
                                           ? Icons.cancel_rounded
                                           : Icons.add_circle_outline_rounded,
-                                      color: _toolsOpen
-                                          ? RelayTheme.indigo
-                                          : mutedIcon,
+                                      palette: KeenChatIconPalettes.inbox,
+                                      active: _toolsOpen,
                                       onPressed: () {
                                         HapticFeedback.lightImpact();
                                         c.focusNode.unfocus();
@@ -5412,9 +5428,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                                                   : '请先完成接待或转派')
                                               : c.visitorTyping
                                                   ? '对方正在输入…'
-                                                  : supportsClipboardImagePaste
-                                                      ? '输入消息…（$pasteShortcutLabel 可粘贴文件）'
-                                                      : '输入消息…',
+                                                  : '输入消息…',
                                       isDense: true,
                                       filled: false,
                                       border: InputBorder.none,
@@ -5567,7 +5581,7 @@ class _MobileComposerState extends State<_MobileComposer> {
         (
           '快捷话术',
           Icons.bolt_rounded,
-          KeenChatIconPalettes.knowledge,
+          KeenChatIconPalettes.warning,
           () {
             setState(() => _toolsOpen = false);
             MobileCannedBottomSheet.show(
@@ -5621,7 +5635,7 @@ class _MobileComposerState extends State<_MobileComposer> {
       (
         '快捷表情',
         Icons.sentiment_satisfied_alt_rounded,
-        KeenChatIconPalettes.inbox,
+        KeenChatIconPalettes.knowledge,
         () {
           c.focusNode.unfocus();
           setState(() {

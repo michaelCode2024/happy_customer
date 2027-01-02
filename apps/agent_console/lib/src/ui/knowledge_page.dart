@@ -305,16 +305,16 @@ class _KnowledgePageState extends State<KnowledgePage> {
           description: '管理客服知识与快捷回复，测试 AI 能否准确回答。',
           icon: Icons.menu_book_outlined,
           actions: [
-            if (MediaQuery.sizeOf(context).width >= 350)
-              KsRefreshIconButton(
-                tooltip: '刷新',
-                loading: _tab == 0 && _loading,
-                onPressed: _tab == 0
-                    ? (_loading ? null : _load)
-                    : () => setState(() => _assetsRefreshTick++),
-              ),
+            KsRefreshIconButton(
+              tooltip: '刷新',
+              loading: _tab == 0 && _loading,
+              onPressed: _tab == 0
+                  ? (_loading ? null : _load)
+                  : () => setState(() => _assetsRefreshTick++),
+            ),
             if (canEdit) ...[
-              const SizedBox(width: 10),
+              if (MediaQuery.sizeOf(context).width >= 350)
+                const SizedBox(width: 10),
               LuminousGradientButton(
                 label: '新增知识',
                 icon: Icons.add_rounded,
@@ -330,6 +330,62 @@ class _KnowledgePageState extends State<KnowledgePage> {
     '未解决问题',
     '分类与批量导入'
   ];
+
+  Widget _phoneSections(bool canEdit) {
+    final index = _tab == 0 ? (_mobileBench ? 1 : 0) : _tab + 1;
+    return MobileWorkspaceTabs(
+      selectedIndex: !canEdit && index > 1 ? 0 : index,
+      onSelected: (i) {
+        final reload = _tab != 0 && i < 2;
+        setState(() {
+          _tab = i < 2 ? 0 : i - 1;
+          _mobileBench = i == 1;
+        });
+        if (reload) _load();
+      },
+      specs: [
+        const LuminousSegmentedTabSpec(
+          label: '知识列表',
+          icon: Icons.menu_book_rounded,
+          glyph: KeenChatGlyph.knowledge,
+          palette: KeenChatIconPalettes.inbox,
+        ),
+        const LuminousSegmentedTabSpec(
+          label: 'AI 实测台',
+          icon: Icons.auto_awesome_rounded,
+          glyph: KeenChatGlyph.aiSparkle,
+          palette: KeenChatIconPalettes.ai,
+        ),
+        if (canEdit) ...const [
+          LuminousSegmentedTabSpec(
+            label: '网址一键抓取',
+            mobileLabel: '网址抓取',
+            icon: Icons.language_rounded,
+            palette: KeenChatIconPalettes.overview,
+          ),
+          LuminousSegmentedTabSpec(
+            label: '快捷回复与标签',
+            mobileLabel: '话术标签',
+            icon: Icons.bolt_rounded,
+            glyph: KeenChatGlyph.canned,
+            palette: KeenChatIconPalettes.knowledge,
+          ),
+          LuminousSegmentedTabSpec(
+            label: '未解决问题',
+            mobileLabel: '未解决',
+            icon: Icons.help_outline_rounded,
+            palette: KeenChatIconPalettes.enterprise,
+          ),
+          LuminousSegmentedTabSpec(
+            label: '分类与批量导入',
+            mobileLabel: '分类导入',
+            icon: Icons.folder_rounded,
+            palette: KeenChatIconPalettes.groups,
+          ),
+        ],
+      ],
+    );
+  }
 
   Widget _mobileSections(bool canEdit) {
     const extra = _sectionNames;
@@ -470,8 +526,10 @@ class _KnowledgePageState extends State<KnowledgePage> {
           : const Color(0xFFF6F6FF),
       body: LayoutBuilder(builder: (context, viewport) {
         final twoCol = viewport.maxWidth >= 960;
+        final phone = MobileWorkspaceTabs.forPhone(context);
         return Column(children: [
           _buildKnowledgeHeader(canEdit),
+          if (phone) _phoneSections(canEdit),
           Expanded(
               child: Padding(
             padding: EdgeInsets.symmetric(
@@ -481,9 +539,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
               children: [
                 if (twoCol)
                   _buildKnowledgeTabAndMetricsBar(canEdit)
-                else
+                else if (!phone)
                   _mobileSections(canEdit),
-                const SizedBox(height: 16),
+                SizedBox(height: phone ? 6 : 16),
                 Expanded(
                   child: _tab == 4 && canEdit
                       ? SupportAssetsPage(
@@ -632,7 +690,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                       controller: _search,
                       style: const TextStyle(fontSize: 12.5),
                       decoration: InputDecoration(
-                        hintText: '搜索知识标题、正文或示例问法…',
+                        hintText: '标题、正文或问法',
                         hintStyle: const TextStyle(
                             fontSize: 12, color: Color(0xFF68758C)),
                         prefixIcon: const Icon(Icons.search_rounded,
@@ -1963,56 +2021,69 @@ class _UrlCrawlImportPanelState extends State<_UrlCrawlImportPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    flex: 4,
-                    child: LuminousFormField(
-                      label: '目标网页地址',
-                      required: true,
-                      child: TextField(
-                        controller: _urlCtrl,
-                        decoration: const InputDecoration(
-                          hintText: '例如 https://example.com/faq 或产品介绍页',
-                        ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final url = LuminousFormField(
+                    label: '目标网页地址',
+                    required: true,
+                    child: TextField(
+                      controller: _urlCtrl,
+                      decoration: const InputDecoration(
+                        hintText: '例如 https://example.com/faq 或产品介绍页',
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 140,
-                    child: LuminousDropdownField<int>(
-                      label: '最多抓取页数',
-                      value: _maxPages,
-                      options: const [
-                        LuminousDropdownOption(value: 1, label: '仅当前页 (1)'),
-                        LuminousDropdownOption(value: 2, label: '最多 2 页'),
-                        LuminousDropdownOption(value: 3, label: '最多 3 页'),
-                        LuminousDropdownOption(value: 5, label: '最多 5 页'),
-                      ],
-                      onChanged: (v) => setState(() => _maxPages = v),
+                  );
+                  final limit = LuminousDropdownField<int>(
+                    label: '最多抓取页数',
+                    value: _maxPages,
+                    options: const [
+                      LuminousDropdownOption(value: 1, label: '仅当前页 (1)'),
+                      LuminousDropdownOption(value: 2, label: '最多 2 页'),
+                      LuminousDropdownOption(value: 3, label: '最多 3 页'),
+                      LuminousDropdownOption(value: 5, label: '最多 5 页'),
+                    ],
+                    onChanged: (v) => setState(() => _maxPages = v),
+                  );
+                  final category = LuminousFormField(
+                    label: '导入归属分类',
+                    child: TextField(
+                      controller: _categoryCtrl,
+                      decoration: const InputDecoration(hintText: '官网抓取'),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 150,
-                    child: LuminousFormField(
-                      label: '导入归属分类',
-                      child: TextField(
-                        controller: _categoryCtrl,
-                        decoration: const InputDecoration(hintText: '官网抓取'),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  LuminousPrimaryButton(
+                  );
+                  final preview = LuminousPrimaryButton(
                     label: '开始抓取预览',
                     busy: _crawling,
                     busyLabel: '抓取解析中…',
                     onPressed: _crawling ? null : _startCrawl,
-                  ),
-                ],
+                  );
+                  if (constraints.maxWidth < 680) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        url,
+                        const SizedBox(height: 12),
+                        limit,
+                        const SizedBox(height: 12),
+                        category,
+                        const SizedBox(height: 12),
+                        preview,
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(child: url),
+                      const SizedBox(width: 12),
+                      SizedBox(width: 140, child: limit),
+                      const SizedBox(width: 12),
+                      SizedBox(width: 150, child: category),
+                      const SizedBox(width: 12),
+                      preview,
+                    ],
+                  );
+                },
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),

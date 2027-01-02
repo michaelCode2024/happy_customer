@@ -52,9 +52,9 @@ go run ./cmd/...
 ### 运行/构建 Flutter 工作台
 
 ```bash
-cd apps
+cd apps/agent_console
 flutter pub get
 flutter run -d web-server
 ```
 
-> 生产构建 Web 控制台请优先使用 `scripts/` 下配套构建脚本，确保字体清单（`FontManifest.json`）及本地中文字体打包完整。
+> 生产构建 Web 控制台请优先使用 `scripts/` 下配套构建脚本，确保字体清单（`FontManifest.json`）、`manifest.json` 缓存键及本地中文字体打包完整；全端发行版本号统一在 `apps/agent_console/pubspec.yaml` 与 `apps/agent_console/web/pwa-release.json` 中同步维护。

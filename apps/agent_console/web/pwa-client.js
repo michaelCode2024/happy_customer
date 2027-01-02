@@ -6,24 +6,6 @@
   const embedded=()=>/MicroMessenger|QQ\/|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
   const installed=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
   const installChanged=()=>window.dispatchEvent(new CustomEvent('tongyu:installchange'));
-  // 主屏幕模式下只给实际 Home 条着色。高度跟随 CSS，不缓存旧方向的值。
-  function placeSafariTints(){
-    if(!ios())return;
-    const standalone=installed();
-    document.documentElement.classList.toggle('tongyu-ios-standalone',standalone);
-    const bottomTint=document.getElementById('safari-bottom-tint');
-    if(!bottomTint)return;
-    const vv=window.visualViewport;
-    const keyboard=vv?Math.max(0,window.innerHeight-vv.height-(vv.offsetTop||0)):0;
-    bottomTint.style.display=standalone&&window.tongyuHasBottomBar&&keyboard<80?'block':'none';
-  }
-  window.tongyuPlaceSafariTints=placeSafariTints;
-  if(ios())placeSafariTints();
-  window.addEventListener('flutter-first-frame',placeSafariTints,{once:true});
-  window.addEventListener('pageshow',placeSafariTints);
-  window.addEventListener('resize',placeSafariTints);
-  window.addEventListener('orientationchange',placeSafariTints);
-  window.visualViewport?.addEventListener('resize',placeSafariTints);
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installEvent=event;installChanged();});
   window.addEventListener('appinstalled',()=>{installEvent=null;installChanged();});
   const ready= async()=>{

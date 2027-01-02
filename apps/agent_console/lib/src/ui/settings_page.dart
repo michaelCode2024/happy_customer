@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:tongyu_agent_console/src/util/labels.dart';
+
 import 'package:flutter/services.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
@@ -912,7 +914,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 20,
                 16 + (canPop ? MediaQuery.paddingOf(context).top : 0),
                 20,
-                28,
+                28 + MediaQuery.paddingOf(context).bottom,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1211,6 +1213,7 @@ class _SettingsPageState extends State<SettingsPage> {
             )
           else
             Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < _myLogs.length; i++) ...[
                   if (i > 0)
@@ -1218,68 +1221,47 @@ class _SettingsPageState extends State<SettingsPage> {
                       height: 1,
                       color: scheme.outlineVariant.withAlpha(110),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 9),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2.5),
-                          decoration: BoxDecoration(
-                            color: dark
-                                ? const Color(0xFF283148)
-                                : const Color(0xFFF2F3FF),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '${_myLogs[i]['actionLabel'] ?? '工作台操作'}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: dark
-                                  ? const Color(0xFFA5B4FC)
-                                  : const Color(0xFF641BCF),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${_myLogs[i]['summary'] ?? '-'}',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                () {
-                                  final raw = _myLogs[i]['createdAt'];
-                                  final dt = raw == null
-                                      ? null
-                                      : DateTime.tryParse('$raw');
-                                  final t = dt == null ? '-' : beijingTime(dt);
-                                  final ip = '${_myLogs[i]['ip'] ?? ''}'.trim();
-                                  return ip.isEmpty ? t : '$t · $ip';
-                                }(),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _activityRow(_myLogs[i], dark, scheme),
                 ],
               ],
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _activityRow(Map<String, dynamic> log, bool dark, ColorScheme scheme) {
+    final action = asString(log['action']).trim();
+    final label = asString(log['actionLabel']).trim();
+    final summary = asString(log['summary']).trim();
+    final ip = asString(log['ip']).trim();
+    final time = beijingTimeFromRaw(log['createdAt']);
+    final title = label.isNotEmpty && label != '工作台操作'
+        ? label
+        : action.isEmpty ? '工作台操作' : auditActionLabel(action);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 10,
+        runSpacing: 5,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: dark ? const Color(0xFF283148) : const Color(0xFFF2F3FF),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(title, style: TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w700,
+              color: dark ? const Color(0xFFA5B4FC) : const Color(0xFF641BCF),
+            )),
+          ),
+          if (summary.isNotEmpty && summary != title)
+            Text(summary, style: TextStyle(fontSize: 12.5, color: scheme.onSurface)),
+          Text(ip.isEmpty ? time : '$time · $ip',
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
         ],
       ),
     );

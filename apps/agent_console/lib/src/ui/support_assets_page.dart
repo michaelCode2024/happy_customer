@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/util/labels.dart';
 import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
@@ -173,34 +174,27 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
     }
   }
 
-  Widget _list(String title, String description, List<Widget> rows,
-          VoidCallback create) =>
-      ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 24), children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+  Widget _list(String title, String description, List<Widget> rows) => ListView(
+          padding: EdgeInsets.fromLTRB(
+              widget.embedded ? 0 : 20, 10, widget.embedded ? 0 : 20, 24),
           children: [
-            Expanded(child: WorkspaceHeading(title, description)),
-            const SizedBox(width: 12),
-            LuminousGradientButton(
-              label: '添加$title',
-              icon: Icons.add_rounded,
-              onPressed: create,
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (rows.isEmpty)
-          WorkspaceEmptyState(
-            icon: title == '会话标签'
-                ? Icons.sell_outlined
-                : Icons.quickreply_outlined,
-            title: '暂无$title',
-            description: '添加后即可在团队会话中一键选用。',
-            compact: true,
-          )
-        else
-          ...rows,
-      ]);
+            Text(description,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            if (rows.isEmpty)
+              WorkspaceEmptyState(
+                icon: title == '会话标签'
+                    ? Icons.sell_outlined
+                    : Icons.quickreply_outlined,
+                title: '暂无$title',
+                description: '添加后即可在团队会话中一键选用。',
+                compact: true,
+              )
+            else
+              ...rows,
+          ]);
 
   Widget _row(String kind, String id, String title, String content) =>
       Container(
@@ -227,7 +221,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
           leading: KeenChatColorBadge(
             icon:
                 kind == '标签' ? Icons.sell_outlined : Icons.quickreply_outlined,
-            glyph: kind == '标签' ? KeenChatGlyph.menuTune : KeenChatGlyph.canned,
+            glyph: kind == '标签' ? null : KeenChatGlyph.canned,
             palette: kind == '标签'
                 ? KeenChatIconPalettes.channels
                 : KeenChatIconPalettes.inbox,
@@ -985,36 +979,20 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final showTopBar = !(widget.knowledge && widget.embedded);
-    final tabSpecs = widget.knowledge
-        ? const [
-            LuminousSegmentedTabSpec(
-              label: '分类与导入',
-              icon: Icons.folder_outlined,
-              glyph: KeenChatGlyph.file,
-              palette: KeenChatIconPalettes.knowledge,
-            ),
-            LuminousSegmentedTabSpec(
-              label: '未解决问题',
-              icon: Icons.help_outline_rounded,
-              glyph: KeenChatGlyph.bellInbox,
-              palette: KeenChatIconPalettes.enterprise,
-            ),
-          ]
-        : const [
-            LuminousSegmentedTabSpec(
-              label: '常用回复',
-              icon: Icons.quickreply_outlined,
-              glyph: KeenChatGlyph.canned,
-              palette: KeenChatIconPalettes.inbox,
-            ),
-            LuminousSegmentedTabSpec(
-              label: '会话标签',
-              icon: Icons.sell_outlined,
-              glyph: KeenChatGlyph.menuTune,
-              palette: KeenChatIconPalettes.channels,
-            ),
-          ];
+    const knowledgeTabs = [
+      LuminousSegmentedTabSpec(
+        label: '分类与导入',
+        icon: Icons.folder_outlined,
+        glyph: KeenChatGlyph.file,
+        palette: KeenChatIconPalettes.knowledge,
+      ),
+      LuminousSegmentedTabSpec(
+        label: '未解决问题',
+        icon: Icons.help_outline_rounded,
+        glyph: KeenChatGlyph.bellInbox,
+        palette: KeenChatIconPalettes.enterprise,
+      ),
+    ];
     final body = _loading
         ? const Center(child: CircularProgressIndicator())
         : _error != null
@@ -1035,58 +1013,193 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                     _buildUnresolvedTab(context),
                   ]
                 : [
-                    _list(
-                        '常用回复',
-                        '保存常见回答，在聊天输入框一键引用',
-                        [
-                          for (final reply in _replies)
-                            _row('常用回复', reply.id, reply.title, reply.content)
-                        ],
-                        () => _edit('常用回复')),
-                    _list(
-                        '会话标签',
-                        '统一会话分类，方便团队筛选与跟进',
-                        [
-                          for (final tag in _tags)
-                            _row('标签', tag.id, tag.name, '')
-                        ],
-                        () => _edit('标签')),
+                    _list('常用回复', '保存常见回答，在聊天输入框一键引用', [
+                      for (final reply in _replies)
+                        _row('常用回复', reply.id, reply.title, reply.content)
+                    ]),
+                    _list('会话标签', '统一会话分类，方便团队筛选与跟进', [
+                      for (final tag in _tags) _row('标签', tag.id, tag.name, '')
+                    ]),
                   ]);
 
-    if (!showTopBar) {
+    if (widget.knowledge && widget.embedded) {
       return Scaffold(backgroundColor: Colors.transparent, body: body);
     }
+    final refresh = KsRefreshIconButton(
+      tooltip: '刷新素材',
+      loading: _loading,
+      onPressed: _loading ? null : _load,
+    );
+    void select(int index) => setState(() => _activeTab = index);
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 10,
-              children: [
-                LuminousSegmentedTabs(
-                  specs: tabSpecs,
+          if (!widget.knowledge)
+            Padding(
+              padding: widget.embedded
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              child: _ReplyTagBar(
+                selectedIndex: _activeTab,
+                onSelected: select,
+                onAdd: _loading || _error != null
+                    ? null
+                    : () => _edit(_activeTab == 0 ? '常用回复' : '标签'),
+                refresh: widget.embedded ? null : refresh,
+              ),
+            )
+          else if (MobileWorkspaceTabs.forPhone(context))
+            Row(children: [
+              Expanded(
+                child: MobileWorkspaceTabs(
+                  specs: knowledgeTabs,
                   selectedIndex: _activeTab,
-                  onSelected: (i) => setState(() => _activeTab = i),
+                  onSelected: select,
                 ),
-                if (!widget.embedded)
-                  KsRefreshIconButton(
-                    tooltip: '刷新素材',
-                    loading: _loading,
-                    onPressed: _loading ? null : _load,
+              ),
+              refresh,
+            ])
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  LuminousSegmentedTabs(
+                    specs: knowledgeTabs,
+                    selectedIndex: _activeTab,
+                    onSelected: select,
                   ),
-              ],
+                  refresh,
+                ],
+              ),
             ),
-          ),
           Expanded(child: body),
         ],
       ),
     );
+  }
+}
+
+/// 快捷回复下的二级切换。选中项用浅色底轨上的白色胶囊，避免重复主导航的下划线。
+class _ReplyTagBar extends StatelessWidget {
+  const _ReplyTagBar({
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.onAdd,
+    this.refresh,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final VoidCallback? onAdd;
+  final Widget? refresh;
+
+  static const _items = [
+    ('常用回复', Icons.bolt_rounded),
+    ('会话标签', Icons.sell_outlined),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final addLabel = '添加${_items[selectedIndex].$1}';
+    if (MobileWorkspaceTabs.forPhone(context)) {
+      return Material(
+        color: scheme.surface,
+        child: Row(children: [
+          Expanded(
+            child: MobileWorkspaceTabs(
+              specs: [
+                for (var i = 0; i < _items.length; i++)
+                  LuminousSegmentedTabSpec(
+                    label: _items[i].$1,
+                    icon: _items[i].$2,
+                    palette: i == 0
+                        ? KeenChatIconPalettes.knowledge
+                        : KeenChatIconPalettes.overview,
+                  ),
+              ],
+              selectedIndex: selectedIndex,
+              onSelected: onSelected,
+            ),
+          ),
+          if (refresh != null) refresh!,
+          IconButton(
+            tooltip: addLabel,
+            icon: const Icon(Icons.add_circle_rounded),
+            color: scheme.primary,
+            onPressed: onAdd,
+          ),
+        ]),
+      );
+    }
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxWidth < 440;
+      return Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Material(
+            color:
+                dark ? scheme.surfaceContainerHighest : const Color(0xFFECEBFA),
+            shape: const StadiumBorder(),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (var i = 0; i < _items.length; i++)
+                  Flexible(
+                    child: Semantics(
+                      selected: selectedIndex == i,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          shape: const StadiumBorder(),
+                          visualDensity: VisualDensity.standard,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          minimumSize: Size(0, compact ? 40 : 34),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: compact ? 9 : 15),
+                          backgroundColor: selectedIndex == i
+                              ? scheme.surface
+                              : Colors.transparent,
+                          foregroundColor: selectedIndex == i
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                          textStyle: RelayTheme.uiText(
+                              fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                        icon: Icon(_items[i].$2, size: 16),
+                        label: Text(_items[i].$1),
+                        onPressed: () => onSelected(i),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            if (refresh != null) ...[refresh!, const SizedBox(width: 8)],
+            Tooltip(
+              message: addLabel,
+              child: LuminousSecondaryButton(
+                label: compact ? '添加' : addLabel,
+                icon: Icons.add_rounded,
+                height: compact ? 40 : 34,
+                onPressed: onAdd,
+              ),
+            ),
+          ]),
+        ],
+      );
+    });
   }
 }
 

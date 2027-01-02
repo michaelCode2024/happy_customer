@@ -172,7 +172,8 @@ class TenantDetailPane extends StatelessWidget {
                             context: context,
                             barrierDismissible: false,
                             builder: (_) => CreateAgentDialog(
-                                controller: controller, tenantId: tenant.id));
+                                controller: controller, tenantId: tenant.id,
+                                tenantLabel: '${tenant.name} · ${tenant.slug}'));
                         if (created == true && context.mounted) {
                           showDeskNotice(context, '账户已建立，请在企业后台分配客服入口。');
                         }

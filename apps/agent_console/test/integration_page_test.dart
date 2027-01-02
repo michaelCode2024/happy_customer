@@ -39,6 +39,50 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('手机接入导航一屏展示四项，切换时页签和正文位置不变', (tester) async {
+    final api = TongYuApi(
+      server: 'https://chat.example.com',
+      client: MockClient((request) async => http.Response(
+          jsonEncode({
+            'items': [],
+            'features': {'channels': true, 'integrations': true},
+          }),
+          200)),
+    )..token = 'test-session';
+    addTearDown(api.close);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(360, 749);
+    await tester.pumpWidget(
+        MaterialApp(home: IntegrationPage(api: api, mobile: true)));
+    await settleRequests(tester);
+    expect(find.text('网站接入与装修'), findsOneWidget);
+    expect(find.text('接口文档'), findsOneWidget);
+    expect(find.text('已保存'), findsNothing);
+    final tabs = find.byType(TabBar);
+    const labels = ['多端接入', '窗口装修', 'Telegram', '开发者'];
+    for (final width in [360.0, 320.0, 430.0]) {
+      tester.view.physicalSize = Size(width, 749);
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(tabs);
+      expect(rect.width, width);
+      expect(rect.height, lessThanOrEqualTo(72));
+      for (final i in [1, 2, 3, 0]) {
+        final label = find.descendant(
+            of: tabs, matching: find.text(labels[i]));
+        expect(label.hitTestable(), findsOneWidget);
+        expect(tester.getCenter(label).dx, closeTo(width * (i + .5) / 4, 1));
+        await tester.tap(label);
+        await settleRequests(tester);
+        expect(tester.getRect(tabs), rect);
+        expect(find.byKey(PageStorageKey<String>('integration_scroll_$i')),
+            findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
   testWidgets('entry selector loads the corresponding installation snippet',
       (tester) async {
     final api = TongYuApi(

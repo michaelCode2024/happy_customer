@@ -6,6 +6,7 @@ import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/notification_center.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
@@ -32,7 +33,7 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onTapAvatar;
 
   @override
-  Size get preferredSize => const Size.fromHeight(52);
+  Size get preferredSize => const Size.fromHeight(WbTokens.mobileHeaderHeight);
 
   @override
   Widget build(BuildContext context) {
@@ -40,22 +41,12 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
     final isDark = theme.brightness == Brightness.dark;
     final agent = session.agent;
 
-    final barColor = isDark ? theme.colorScheme.surface : Colors.white;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: BrowserChrome.overlayFor(barColor),
+    final status = MediaQuery.paddingOf(context).top;
+    return WorkspaceHeaderBackground(
       child: Container(
-        height: preferredSize.height + MediaQuery.paddingOf(context).top,
-        padding: EdgeInsets.only(
-          top: MediaQuery.paddingOf(context).top,
-          left: 12,
-          right: 8,
-        ),
+        height: preferredSize.height + status,
+        padding: EdgeInsets.only(top: status, left: 12, right: 8),
         decoration: BoxDecoration(
-          color: barColor,
-          image: const DecorationImage(
-              image: AssetImage('assets/icons/kc-wave.webp'),
-              fit: BoxFit.cover,
-              opacity: .65),
           border: Border(
             bottom: BorderSide(
               color: isDark
@@ -77,8 +68,8 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
                   clipBehavior: Clip.none,
                   children: [
                     Container(
-                      width: 34,
-                      height: 34,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           colors: [Color(0xFF701CEB), Color(0xFF641BCF)],
@@ -192,15 +183,14 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ],
               ),
             ),
-            // 彩色国旗语言切换
-            const LanguageSwitchButton(compact: true),
-            const SizedBox(width: 6),
-            // 声音开关
+            // 语言切换保留在「更多」，会话顶栏只放接待时常用的操作。
             messageSoundButton(
-                api: session.api, onTestInAppPush: workbench.previewInAppPush),
-            const SizedBox(width: 4),
-            // 通知中心
+              api: session.api,
+              onTestInAppPush: workbench.previewInAppPush,
+              mobileToolbar: true,
+            ),
             NotificationCenter(
+              mobileToolbar: true,
               api: session.api,
               onConversation: onNotificationConversation,
               listenable: workbench,
@@ -239,7 +229,7 @@ class MobileBottomNavBar extends StatelessWidget {
     // Home 条画在栏内，背景铺到底，图标停在安全距离之上。
     final barColor = isDark ? theme.colorScheme.surface : Colors.white;
 
-    return BrowserBottomChrome(
+    return BrowserBarChrome.bottom(
       color: barColor,
       child: Container(
         decoration: BoxDecoration(
@@ -252,18 +242,10 @@ class MobileBottomNavBar extends StatelessWidget {
               width: 0.8,
             ),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(isDark ? 50 : 12),
-              blurRadius: 10,
-              offset: const Offset(0, -2),
-            ),
-          ],
         ),
-        padding: EdgeInsets.only(
-          top: 6,
-          bottom: bottomPadding > 0 ? bottomPadding : 6,
-        ),
+        // 按钮的触控高度保持一致，系统手势区只增加背景，不挤压标签。
+        constraints: BoxConstraints(minHeight: 64 + bottomPadding),
+        padding: EdgeInsets.only(top: 3, bottom: 3 + bottomPadding),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
@@ -293,6 +275,24 @@ class MobileBottomNavBar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _navIcon(String asset, bool selected) {
+    final image = Image.asset(asset,
+        width: selected ? 29 : 26,
+        excludeFromSemantics: true,
+        filterQuality: FilterQuality.high);
+    if (selected) return image;
+    // 保留图标内部的白色笔画和明暗层次，避免纯色蒙版把票据和书页涂成实心。
+    return ColorFiltered(
+      colorFilter: const ColorFilter.matrix([
+        .24, .60, .06, 0, 6,
+        .24, .60, .06, 0, 16,
+        .24, .60, .06, 0, 36,
+        0, 0, 0, 1, 0,
+      ]),
+      child: image,
     );
   }
 
@@ -336,10 +336,7 @@ class MobileBottomNavBar extends StatelessWidget {
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(24)),
                             alignment: Alignment.center,
-                            child: Image.asset(asset,
-                                width: selected ? 32 : 29,
-                                excludeFromSemantics: true,
-                                filterQuality: FilterQuality.high)),
+                            child: _navIcon(asset, selected)),
                         if (badgeCount != null && badgeCount > 0)
                           Positioned(
                             top: -1,
@@ -375,6 +372,7 @@ class MobileBottomNavBar extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
+                        height: 14 / 12,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500,
                         color: selected
@@ -433,7 +431,9 @@ class MobileMoreHubPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final bg = isDark ? theme.scaffoldBackgroundColor : const Color(0xFFF2F4F8);
+    final bg = isDark || BrowserChrome.fixedStatusBar
+        ? theme.scaffoldBackgroundColor
+        : const Color(0xFFF2F4F8);
     final card = isDark ? theme.colorScheme.surface : Colors.white;
 
     // 按 group 保序聚合，同一组内顺序与菜单配置一致。
@@ -442,8 +442,8 @@ class MobileMoreHubPage extends StatelessWidget {
       (groups[e.group.isEmpty ? '其它' : e.group] ??= []).add(e);
     }
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: BrowserChrome.overlayFor(bg),
+    return BrowserBarChrome.top(
+      color: bg,
       child: ColoredBox(
         color: bg,
         child: CustomScrollView(
@@ -452,7 +452,7 @@ class MobileMoreHubPage extends StatelessWidget {
               child: SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -464,24 +464,8 @@ class MobileMoreHubPage extends StatelessWidget {
                               AppLocale.tr('更多', 'More'),
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 26,
+                                fontSize: 22,
                                 letterSpacing: -0.4,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              [
-                                if (tenantName != null &&
-                                    tenantName!.isNotEmpty)
-                                  tenantName!,
-                                if (agentName != null && agentName!.isNotEmpty)
-                                  agentName!,
-                              ].join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontSize: 13,
                               ),
                             ),
                           ],
@@ -494,6 +478,49 @@ class MobileMoreHubPage extends StatelessWidget {
                 ),
               ),
             ),
+            if (agentName?.isNotEmpty == true || tenantName?.isNotEmpty == true)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Material(
+                    color: card,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      onTap: onOpenSettings,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 4),
+                      leading: CircleAvatar(
+                        backgroundColor: RelayTheme.blueSoft,
+                        foregroundColor: RelayTheme.indigo,
+                        child: Text(agentName?.isNotEmpty == true
+                            ? agentName!.characters.first
+                            : '客'),
+                      ),
+                      title: Text(
+                          agentName?.isNotEmpty == true
+                              ? agentName!
+                              : tenantName!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w600)),
+                      subtitle: tenantName?.isNotEmpty == true &&
+                              agentName?.isNotEmpty == true
+                          ? Text(tenantName!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 13, color: RelayTheme.muted))
+                          : null,
+                      trailing: onOpenSettings == null
+                          ? null
+                          : const Icon(Icons.chevron_right_rounded,
+                              color: RelayTheme.muted),
+                    ),
+                  ),
+                ),
+              ),
             if (header != null)
               SliverToBoxAdapter(
                 child: Padding(
@@ -509,7 +536,7 @@ class MobileMoreHubPage extends StatelessWidget {
             for (final entry in groups.entries) ...[
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
                   child: Text(
                     entry.key,
                     style: theme.textTheme.labelLarge?.copyWith(
@@ -548,7 +575,7 @@ class MobileMoreHubPage extends StatelessWidget {
             if (onOpenSettings != null && !entries.any((e) => e.label == '设置'))
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   child: Material(
                     color: card,
                     borderRadius: BorderRadius.circular(14),
@@ -567,57 +594,16 @@ class MobileMoreHubPage extends StatelessWidget {
             if (onSignOut != null)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-                  child: Material(
-                    color: card,
-                    borderRadius: BorderRadius.circular(14),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      splashFactory: NoSplash.splashFactory,
-                      splashColor: Colors.transparent,
-                      highlightColor: Colors.transparent,
-                      hoverColor: const Color(0x0FE11D48),
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        onSignOut!();
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 13),
-                        child: Row(
-                          children: [
-                            const KeenChatColorBadge(
-                              icon: Icons.logout_rounded,
-                              palette: KeenChatIconPalettes.enterprise,
-                              size: 32,
-                              iconSize: 16,
-                              radius: 9,
-                              elevated: false,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                AppLocale.tr('退出登录', 'Sign Out'),
-                                style: TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: isDark
-                                      ? const Color(0xFFFDA4AF)
-                                      : const Color(0xFFE11D48),
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 20,
-                              color: isDark
-                                  ? const Color(0xFFFDA4AF)
-                                  : const Color(0xFFE11D48),
-                            ),
-                          ],
-                        ),
-                      ),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: isDark
+                          ? const Color(0xFFFDA4AF)
+                          : const Color(0xFFCB2948),
+                      minimumSize: const Size.fromHeight(48),
                     ),
+                    onPressed: onSignOut,
+                    child: Text(AppLocale.tr('退出登录', 'Sign Out')),
                   ),
                 ),
               ),
@@ -654,16 +640,16 @@ class _MoreHubTile extends StatelessWidget {
         entry.onTap();
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
             KeenChatColorBadge(
               icon: entry.icon,
               glyph: resolvedGlyph,
               palette: palette,
-              size: 36,
-              iconSize: 18,
-              radius: 10,
+              size: 32,
+              iconSize: 17,
+              radius: 9,
               filled: true,
               elevated: false,
             ),

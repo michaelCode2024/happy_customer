@@ -185,3 +185,18 @@ export function resolveOptions(input: TongYuWidgetOptions): ResolvedOptions {
     inboxKey: input.inboxKey,
   } as ResolvedOptions;
 }
+
+export const OFFICIAL_SUPPORT_INBOX = 'tongyu-official-support';
+
+/** 官方机器人只用于欢迎、AI 与自动回复。其他收件箱仍使用商户品牌。 */
+export function brandImageUrl(
+  { inboxKey, endpoint, logoUrl, avatarUrl }: ResolvedOptions,
+  role: 'header' | 'bot' | 'agent',
+): string {
+  if (inboxKey === OFFICIAL_SUPPORT_INBOX) {
+    if (role === 'bot') return `${endpoint}/website/mascot-keenchat-anim.webp`;
+    if (role === 'agent' && avatarUrl) return avatarUrl;
+    return `${endpoint}/website/logo.png`;
+  }
+  return role === 'header' ? logoUrl || avatarUrl : avatarUrl || logoUrl;
+}

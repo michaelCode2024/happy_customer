@@ -26,6 +26,9 @@ void main() {
     final white = BrowserChrome.overlayFor(Colors.white);
     expect(white.statusBarColor, Colors.transparent);
     expect(white.statusBarIconBrightness, Brightness.dark);
+    expect(white.systemNavigationBarColor, Colors.transparent);
+    expect(white.systemNavigationBarIconBrightness, Brightness.dark);
+    expect(white.systemNavigationBarContrastEnforced, isFalse);
   });
 
   test('底部安全距离只算一次，键盘弹起时不补', () {
@@ -48,10 +51,9 @@ void main() {
   });
 
   testWidgets('贴底栏把自己的颜色登记给外层安全区', (tester) async {
-    BrowserChrome.registerBottom('probe', const Color(0xFF123456));
+    await tester.pumpWidget(const BrowserBarChrome.bottom(
+        color: Color(0xFF123456), child: SizedBox()));
     expect(BrowserChrome.bottom.value, const Color(0xFF123456));
-    BrowserChrome.unregisterBottom('probe');
-    expect(BrowserChrome.bottom.value, isNull);
 
     await tester.pumpWidget(_withBar());
     await tester.pump();

@@ -27,11 +27,11 @@
   <meta name="description" content="KeenChat 工作台与平台运营后台">
 
   <!-- iOS meta tags & icons -->
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#F6F6FF">
   <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <!-- black-translucent：内容铺进状态栏；顶色由采样条实色决定，避免 iOS 26 冷启动毛玻璃发糊 -->
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- 浅色工作台由 iOS 绘制常规状态栏，页面只避让实际覆盖内容的安全区。 -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="KeenChat AI 客服">
   <link rel="icon" type="image/png" sizes="192x192" href="/console/icons/Icon-192.png?v=20261227a">
   <link rel="icon" type="image/png" sizes="64x64" href="/console/favicon.png?v=20261227a">
@@ -59,7 +59,7 @@
         try {
           if (typeof tg.ready === 'function') tg.ready();
           if (typeof tg.expand === 'function') tg.expand();
-          if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#FAF8FF');
+          if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#F6F6FF');
         } catch (e) {}
         var params = new URLSearchParams(location.search || '');
         if (params.get('surface') === 'platform') return;
@@ -102,44 +102,33 @@
       document.head.appendChild(sdk);
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=20261227a">
+  <link rel="manifest" href="manifest.json">
   <!-- HTML 渲染器下由浏览器绘制中文；避免缺字变成方框 -->
   <style>
     html, body {
       margin: 0;
-      background-color: var(--tongyu-page-bg, #FAF8FF);
+      background-color: var(--tongyu-page-bg, #F6F6FF);
       height: 100%;
       font-family: "Plus Jakarta Sans", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
         "Noto Sans SC", "Segoe UI", sans-serif;
     }
-    /*
-      iOS 26 忽略 theme-color，改采贴边 fixed 的 background-color。
-      冷启动时启动遮罩 z 极高，采样条须先压在上面，否则采到透明 → 状态栏毛玻璃发糊并锁定到下次启动。
-    */
+    /* 仅作系统取色和回弹露底，始终在 Flutter 画布下，避免盖住底栏、键盘和模态遮罩。 */
     #safari-top-tint, #safari-bottom-tint {
       position: fixed;
       left: 0;
-      width: 100%;
-      height: 12px;
-      margin: 0;
-      padding: 0;
-      border: 0;
+      right: 0;
       pointer-events: none;
-      z-index: 0;
-      background-color: #ffffff;
+      z-index: -1;
     }
-    #safari-top-tint { top: 0; }
+    #safari-top-tint {
+      top: 0;
+      height: env(safe-area-inset-top, 0px);
+      background-color: var(--tongyu-top-bg, #F6F6FF);
+    }
     #safari-bottom-tint {
       bottom: 0;
-      /* 仅覆盖系统 Home 区，不能盖住导航文字。 */
       height: env(safe-area-inset-bottom, 0px);
-    }
-    /* 主屏幕独立态下状态栏为透明浮层，无需置顶采样条，避免实色遮挡 Flutter 页头 */
-    html.tongyu-ios-standalone #safari-top-tint {
-      display: none !important;
-    }
-    html.tongyu-ios-standalone #safari-bottom-tint {
-      z-index: 100000;
+      background-color: var(--tongyu-bottom-bg, #F6F6FF);
     }
     flt-glass-pane, flt-scene-host, flutter-view {
       background: transparent !important;
@@ -148,7 +137,7 @@
     }
 
     /* 启动层必须写实色 background-color；渐变/插画不算采样色 */
-    #tongyu-loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background-color:var(--tongyu-page-bg,#FAF8FF);color:#131B2E;z-index:99999;opacity:1;transition:opacity .22s ease;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif}
+    #tongyu-loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background-color:var(--tongyu-page-bg,#F6F6FF);color:#131B2E;z-index:99999;opacity:1;transition:opacity .22s ease;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif}
     #tongyu-loading.leaving{opacity:0;pointer-events:none}
     .tongyu-start-identity{text-align:center;padding:24px;transform:translateY(-20px)}
     .tongyu-start-icon{position:relative;display:grid;place-items:center;width:96px;height:96px;margin:0 auto 18px}
@@ -166,43 +155,37 @@
     @media(prefers-reduced-motion:reduce){#tongyu-loading,.tongyu-start-icon svg,.tongyu-start-icon img,.tongyu-start-activity:after{animation:none;transition:none}}
   </style>
   <script>
-    // Flutter 全屏网页引擎会重建 viewport，保留 cover 才能读取四边安全距离。
-    function retainSafeViewport() {
+    // Flutter 全屏引擎会重建 viewport 和主题色，保留 cover 以及当前页的实色。
+    function retainBrowserChrome() {
+      // SystemChrome 为原生透明状态栏写入第二个 theme-color，浏览器只保留页面提供的实色。
+      document.head.querySelector('meta#flutterweb-theme[name="theme-color"]')?.remove();
       const meta = document.querySelector('meta[name="viewport"]');
       if (meta && !meta.content.includes('viewport-fit=cover')) meta.content += ', viewport-fit=cover';
     }
-    new MutationObserver(retainSafeViewport).observe(document.head,
+    new MutationObserver(retainBrowserChrome).observe(document.head,
         {childList:true,subtree:true,attributes:true,attributeFilter:['content']});
-    retainSafeViewport();
-    // 首帧前读取已保存的外观，避免深色登录页与白色网页安全区域拼接。
+    retainBrowserChrome();
+    // 启动页、浏览器主题和画布边缘共用同一套颜色。
     window.tongyuSyncTheme = function(color, dark, topColor, bottomColor) {
-      if (!/^#[0-9a-f]{6}$/i.test(color)) return;
-      const top = (typeof topColor === 'string' && /^#[0-9a-f]{6}$/i.test(topColor)) ? topColor : color;
-      // 只有贴底栏登记了颜色才盖住 Home 条；没有底栏时不拿页面底色去垫。
-      const hasBottom = typeof bottomColor === 'string' && /^#[0-9a-f]{6}$/i.test(bottomColor);
-      window.tongyuHasBottomBar = hasBottom;
-      const bottom = hasBottom ? bottomColor : color;
+      const valid = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+      if (!valid(color)) return;
+      const top = valid(topColor) ? topColor : color;
+      const bottom = valid(bottomColor) ? bottomColor : color;
       const root = document.documentElement;
       root.style.setProperty('--tongyu-page-bg', color);
-      root.style.backgroundColor = color;
+      root.style.setProperty('--tongyu-top-bg', top);
+      root.style.setProperty('--tongyu-bottom-bg', bottom);
+      root.style.backgroundColor = top;
       root.dataset.tongyuTheme = dark ? 'dark' : 'light';
       root.style.colorScheme = dark ? 'dark' : 'light';
       root.style.color = dark ? '#e2e8f0' : '#425466';
-      // 状态栏采顶色。底部安全区用贴底栏颜色，避免登录蓝头把底部也染蓝。
       document.querySelector('meta[name="theme-color"]').content = top;
       document.querySelector('meta[name="color-scheme"]').content = dark ? 'dark' : 'light';
-      if (document.body) document.body.style.backgroundColor = color;
-      const loading = document.getElementById('tongyu-loading');
-      if (loading) { loading.style.backgroundColor = color; loading.style.color = dark ? '#e2e8f0' : '#425466'; }
-      const topTint = document.getElementById('safari-top-tint');
-      const bottomTint = document.getElementById('safari-bottom-tint');
-      if (topTint) topTint.style.backgroundColor = top;
-      if (bottomTint) bottomTint.style.backgroundColor = bottom;
-      if (typeof window.tongyuPlaceSafariTints === 'function') window.tongyuPlaceSafariTints();
+      if (document.body) document.body.style.backgroundColor = bottom;
     };
     // Product is light-theme only; ignore OS preference and any legacy dark preference.
     try { localStorage.setItem('flutter.tongyu.themeMode', JSON.stringify('light')); } catch (_) {}
-    window.tongyuSyncTheme('#ffffff', false);
+    window.tongyuSyncTheme('#F6F6FF', false);
   </script>
 </head>
 <body>
@@ -329,7 +312,7 @@
       return !ios && !/Android/i.test(ua);
     }
     function tongyuBootConsole() {
-      var bust = /*__SPORTS_JS_BUST__*/'20270102104442';
+      var bust = /*__SPORTS_JS_BUST__*/'20270102141500';
       tongyuAppendBootstrap('flutter_bootstrap.js?v=' + bust);
     }
     // 立即拉起 Flutter 主入口，不阻塞等待 ServiceWorker 查询；

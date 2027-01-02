@@ -177,7 +177,9 @@ class _MustChangePasswordPageState extends State<MustChangePasswordPage> {
           color: Color(0xFF131B2E),
         ),
         decoration: InputDecoration(
-          hintText: helperText ?? '请输入$label',
+          hintText: '请输入$label',
+          helperText: helperText,
+          helperMaxLines: 2,
           prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
           suffixIcon: IconButton(
             tooltip: obscure ? '显示此密码' : '隐藏此密码',

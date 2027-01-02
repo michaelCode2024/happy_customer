@@ -53,6 +53,11 @@ index_html = re.sub(
     f"tongyuAppendBootstrap('flutter_bootstrap.js?release={release}')",
     index_html,
 )
+# 安装清单也使用本次构建的缓存键，避免旧 worker 继续返回上一版启动色。
+index_html = index_html.replace(
+    'href="manifest.json"',
+    f'href="manifest.json?release={release}"',
+)
 index_html = index_html.replace(
     'src="pwa-client.js"',
     f'src="pwa-client.js?release={release}"',
@@ -92,7 +97,7 @@ version = hashlib.sha256(
     + main_bytes
     + (root / 'apps/agent_console/web/tongyu-push-sw.js').read_bytes()
 ).hexdigest()[:16]
-versioned_entries = {'flutter_bootstrap.js', 'pwa-client.js', 'push-client.js'}
+versioned_entries = {'flutter_bootstrap.js', 'manifest.json', 'pwa-client.js', 'push-client.js'}
 assets = [
     '/console/' + (f + '?release=' + release if f in versioned_entries else f)
     for f in files

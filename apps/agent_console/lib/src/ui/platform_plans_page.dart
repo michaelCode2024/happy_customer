@@ -213,6 +213,7 @@ class PlatformPlansPage extends StatelessWidget {
                 for (var i = 0; i < plans.length; i++) ...[
                   if (i > 0) const SizedBox(height: 16),
                   _PlanCard(
+                      stacked: true,
                       plan: plans[i],
                       onChoose: () =>
                           controller.beginPlanAssignment(plans[i].code)),
@@ -266,6 +267,8 @@ class _PromoStrip extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final stacked = constraints.maxWidth < 760;
+              Widget cell(Widget child) =>
+                  stacked ? child : Expanded(child: child);
               final cells = <Widget>[
                 for (var i = 0; i < items.length; i++) ...[
                   if (i > 0)
@@ -273,8 +276,8 @@ class _PromoStrip extends StatelessWidget {
                         ? Divider(height: 1, color: scheme.outlineVariant)
                         : VerticalDivider(
                             width: 1, color: scheme.outlineVariant),
-                  Expanded(
-                    child: Padding(
+                  cell(
+                    Padding(
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,7 +303,9 @@ class _PromoStrip extends StatelessWidget {
                 ],
               ];
               return stacked
-                  ? Column(children: cells)
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: cells)
                   : IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -353,7 +358,9 @@ class _PlanOffer {
 }
 
 class _PlanCard extends StatelessWidget {
-  const _PlanCard({required this.plan, required this.onChoose});
+  const _PlanCard(
+      {required this.plan, required this.onChoose, this.stacked = false});
+  final bool stacked;
 
   final _PlanOffer plan;
   final VoidCallback onChoose;
@@ -452,7 +459,7 @@ class _PlanCard extends StatelessWidget {
               ),
             ),
           // 把价格区顶到卡片底部，四张卡价格/按钮对齐。
-          const Spacer(),
+          if (!stacked) const Spacer(),
           const SizedBox(height: 8),
           SizedBox(
             height: 36,

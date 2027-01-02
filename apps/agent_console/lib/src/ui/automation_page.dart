@@ -866,8 +866,11 @@ class _AutomationPageState extends State<AutomationPage> {
         const SizedBox(height: 16),
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 '场景话术（点哪条改哪条）',
@@ -987,7 +990,10 @@ class _AutomationPageState extends State<AutomationPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               title,
@@ -997,7 +1003,6 @@ class _AutomationPageState extends State<AutomationPage> {
                                 color: Color(0xFF1E293B),
                               ),
                             ),
-                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 2),
@@ -1956,32 +1961,37 @@ class _AutomationPageState extends State<AutomationPage> {
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _description('选择可以接待此渠道的客服，立即保存成员关联；机器人转人工时沿用该入口的分配规则。'),
         for (final agent in _agents)
-          CheckboxListTile(
-              value: ((agent['inboxIds'] as List?) ?? []).contains(_inbox),
-              title: Text(asString(agent['displayName'])),
-              subtitle: Text(
-                  '${agent['email']} · ${agent['presence'] == 'ONLINE' ? '在线' : '离线'}'),
-              onChanged: _saving
-                  ? null
-                  : (v) async {
-                      final ids =
-                          List<String>.from((agent['inboxIds'] as List?) ?? []);
-                      if (v == true) {
-                        ids.add(_inbox!);
-                      } else {
-                        ids.remove(_inbox);
-                      }
-                      setState(() => _saving = true);
-                      try {
-                        await widget.api.adminWrite('PUT',
-                            'agents/${agent['id']}/inboxes', {'inboxIds': ids});
-                        if (mounted) setState(() => agent['inboxIds'] = ids);
-                      } catch (e) {
-                        if (mounted) setState(() => _error = '$e');
-                      } finally {
-                        if (mounted) setState(() => _saving = false);
-                      }
-                    })
+          Material(
+            type: MaterialType.transparency,
+            child: CheckboxListTile(
+                value: ((agent['inboxIds'] as List?) ?? []).contains(_inbox),
+                title: Text(asString(agent['displayName'])),
+                subtitle: Text(
+                    '${agent['email']} · ${agent['presence'] == 'ONLINE' ? '在线' : '离线'}'),
+                onChanged: _saving
+                    ? null
+                    : (v) async {
+                        final ids = List<String>.from(
+                            (agent['inboxIds'] as List?) ?? []);
+                        if (v == true) {
+                          ids.add(_inbox!);
+                        } else {
+                          ids.remove(_inbox);
+                        }
+                        setState(() => _saving = true);
+                        try {
+                          await widget.api.adminWrite(
+                              'PUT',
+                              'agents/${agent['id']}/inboxes',
+                              {'inboxIds': ids});
+                          if (mounted) setState(() => agent['inboxIds'] = ids);
+                        } catch (e) {
+                          if (mounted) setState(() => _error = '$e');
+                        } finally {
+                          if (mounted) setState(() => _saving = false);
+                        }
+                      }),
+          ),
       ]);
   Future<void> _viewMessages(Map<String, dynamic> conversation) async {
     await showDialog<void>(
@@ -2077,14 +2087,15 @@ class _AutomationPageState extends State<AutomationPage> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text(
-                '自动回复',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+              if (ModalRoute.of(context)?.settings.name != '/more/automation')
+                const Text(
+                  '自动回复',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
                 ),
-              ),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
@@ -2185,75 +2196,126 @@ class _AutomationPageState extends State<AutomationPage> {
   }
 
   /// 构造带 KeenChat 彩色微立体小图标的 4 项胶囊分段切换器。
-  Widget _buildAutomationSegmentedTabs() {
+  Widget _buildAutomationSegmentedTabs({bool phone = false}) {
     const specs = [
       LuminousSegmentedTabSpec(
         label: '话术与防打扰',
+        mobileLabel: '接待话术',
         icon: Icons.chat_bubble_outline_rounded,
         glyph: KeenChatGlyph.messages,
         palette: KeenChatIconPalettes.inbox,
       ),
       LuminousSegmentedTabSpec(
         label: '营业时间与值班',
+        mobileLabel: '营业时间',
         icon: Icons.schedule_rounded,
         glyph: KeenChatGlyph.overview,
         palette: KeenChatIconPalettes.overview,
       ),
       LuminousSegmentedTabSpec(
         label: '关键词与转人工',
+        mobileLabel: '关键词',
         icon: Icons.bolt_rounded,
         glyph: KeenChatGlyph.canned,
         palette: KeenChatIconPalettes.groups,
       ),
       LuminousSegmentedTabSpec(
         label: '常见问题与引流',
+        mobileLabel: '常见问题',
         icon: Icons.auto_awesome_rounded,
         glyph: KeenChatGlyph.aiSparkle,
         palette: KeenChatIconPalettes.knowledge,
       ),
     ];
 
+    if (phone) {
+      return MobileWorkspaceTabs(
+        specs: const [
+          ...specs,
+          LuminousSegmentedTabSpec(
+            label: '访客预览',
+            icon: Icons.visibility_outlined,
+            palette: KeenChatIconPalettes.ai,
+          ),
+        ],
+        selectedIndex: _mobilePreview ? specs.length : _tab,
+        onSelected: (index) => setState(() {
+          _mobilePreview = index == specs.length;
+          if (!_mobilePreview) _tab = index;
+        }),
+      );
+    }
     return LuminousSegmentedTabs(
         specs: specs,
         selectedIndex: _tab,
         onSelected: (i) => setState(() => _tab = i));
   }
 
+  Widget _mobileChannelTabs() {
+    const items = [
+      ('渠道设置', Icons.settings_rounded, KeenChatIconPalettes.inbox),
+      ('渠道客服', Icons.support_agent_rounded, KeenChatIconPalettes.overview),
+      ('快捷方式', Icons.bolt_rounded, KeenChatIconPalettes.knowledge),
+      ('图文模板', Icons.photo_rounded, KeenChatIconPalettes.groups),
+      ('自定菜单', Icons.menu_rounded, KeenChatIconPalettes.ai),
+      ('用户消息', Icons.forum_rounded, KeenChatIconPalettes.enterprise),
+    ];
+    return MobileWorkspaceTabs(
+      specs: [
+        for (var i = 0; i < items.length; i++)
+          LuminousSegmentedTabSpec(
+            label: _channelTabs[i],
+            mobileLabel: items[i].$1,
+            icon: items[i].$2,
+            palette: items[i].$3,
+          ),
+      ],
+      selectedIndex: _tab,
+      onSelected: (index) {
+        setState(() => _tab = index);
+        if (index == 5) _loadMessages();
+      },
+    );
+  }
+
   /// 构造重构后的自动回复主页面（Luminous 浅色紫靛双栏 + 右侧拟真手机端预览）。
   Widget _buildAutomationRedesign(BuildContext context, double maxWidth) {
     final twoCol = maxWidth >= 960;
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6F6FF),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildAutomationHeader(),
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF1F2),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFFECDD3)),
-                      ),
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Color(0xFFE11D48),
-                        ),
+    final phone = MobileWorkspaceTabs.forPhone(context);
+    final content = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : SingleChildScrollView(
+            key: phone ? PageStorageKey('automation-${_mobilePreview ? 4 : _tab}') : null,
+            padding: phone
+                ? const EdgeInsets.fromLTRB(14, 12, 14, 28)
+                : const EdgeInsets.fromLTRB(22, 18, 22, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildAutomationHeader(),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF1F2),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFFECDD3)),
+                    ),
+                    child: Text(
+                      _error!,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFFE11D48),
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 18),
-                  if (!twoCol) ...[
+                  ),
+                ],
+                const SizedBox(height: 18),
+                if (!twoCol) ...[
+                  if (!phone) ...[
                     Row(
                       children: [
                         ChoiceChip(
@@ -2272,42 +2334,55 @@ class _AutomationPageState extends State<AutomationPage> {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    if (_mobilePreview)
-                      Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 400),
-                          child: _buildVisitorPreview(),
-                        ),
-                      )
-                    else ...[
+                  ],
+                  if (_mobilePreview)
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 400),
+                        child: _buildVisitorPreview(),
+                      ),
+                    )
+                  else ...[
+                    if (!phone) ...[
                       _buildAutomationSegmentedTabs(),
                       const SizedBox(height: 16),
-                      _editor(),
                     ],
-                  ] else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildAutomationSegmentedTabs(),
-                              const SizedBox(height: 16),
-                              _editor(),
-                            ],
-                          ),
+                    _editor(),
+                  ],
+                ] else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildAutomationSegmentedTabs(),
+                            const SizedBox(height: 16),
+                            _editor(),
+                          ],
                         ),
-                        const SizedBox(width: 24),
-                        SizedBox(
-                          width: 396,
-                          child: _buildVisitorPreview(),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
+                      ),
+                      const SizedBox(width: 24),
+                      SizedBox(
+                        width: 396,
+                        child: _buildVisitorPreview(),
+                      ),
+                    ],
+                  ),
+              ],
             ),
+          );
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F6FF),
+      body: phone
+          ? Column(
+              children: [
+                _buildAutomationSegmentedTabs(phone: true),
+                Expanded(child: content),
+              ],
+            )
+          : content,
     );
   }
 
@@ -2342,6 +2417,7 @@ class _AutomationPageState extends State<AutomationPage> {
             body: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : Column(children: [
+                    if (MobileWorkspaceTabs.forPhone(context)) _mobileChannelTabs(),
                     Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 24, vertical: 12),
@@ -2393,7 +2469,7 @@ class _AutomationPageState extends State<AutomationPage> {
                                 ])),
                           Expanded(
                               child: Column(children: [
-                            if (!wide)
+                            if (!wide && !MobileWorkspaceTabs.forPhone(context))
                               SizedBox(
                                   height: 48,
                                   child: ListView(

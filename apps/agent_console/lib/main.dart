@@ -35,18 +35,9 @@ import 'package:tongyu_agent_console/src/util/web_emoji_font.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   if (runningOnAndroid) {
-    // 手势条/导航键区域与白色底部导航栏一体：旧系统给实色白；
-    // Android 15+ 强制全面屏会忽略实色并自动加半透明对比遮罩，这里关掉遮罩露出应用白底。
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-      systemStatusBarContrastEnforced: false,
-      systemNavigationBarColor: Colors.white,
-      systemNavigationBarDividerColor: Colors.white,
-      systemNavigationBarIconBrightness: Brightness.dark,
-      systemNavigationBarContrastEnforced: false,
-    ));
+    // Android 14 等旧系统也让 Flutter 画到手势区，图标和背景随可见页面更新。
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    SystemChrome.setSystemUIOverlayStyle(BrowserChrome.overlayFor(Colors.white));
   }
   runApp(const TongYuConsoleApp());
 }
@@ -283,15 +274,14 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
               return ValueListenableBuilder<Color?>(
                 valueListenable: BrowserChrome.bottom,
                 builder: (context, bottomBar, _) {
-                  // 顶栏跟着登录头部/滚上来的卡片变。底部不整页留白，
-                  // Home 条颜色只同步给真正贴底的那条栏。
-                  _syncBrowserThemeIfChanged(
-                    theme.colorScheme.surface.toARGB32(),
-                    theme.brightness == Brightness.dark,
-                    topRgb: top?.toARGB32(),
-                    bottomRgb: bottomBar?.toARGB32(),
-                  );
                   final topColor = top ?? theme.colorScheme.surface;
+                  final bottomColor = bottomBar ?? theme.scaffoldBackgroundColor;
+                  _syncBrowserThemeIfChanged(
+                    theme.scaffoldBackgroundColor.toARGB32(),
+                    theme.brightness == Brightness.dark,
+                    topRgb: topColor.toARGB32(),
+                    bottomRgb: bottomColor.toARGB32(),
+                  );
                   return DeskNoticeScope(
                     hub: _noticeHub,
                     child: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -301,11 +291,13 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
                         child: ValueListenableBuilder<EdgeInsets>(
                           valueListenable: browserSafeInsets,
                           builder: (context, insets, content) => AppSafeArea(
-                            browserInsets: isHostedConsole ? EdgeInsets.zero : insets,
+                            browserInsets:
+                                isHostedConsole ? EdgeInsets.zero : insets,
+                            bottomBarColor: bottomBar,
                             child: content!,
                           ),
                           child: ColoredBox(
-                            color: bottomBar ?? theme.colorScheme.surface,
+                            color: bottomColor,
                             child: Stack(
                               fit: StackFit.expand,
                               children: [

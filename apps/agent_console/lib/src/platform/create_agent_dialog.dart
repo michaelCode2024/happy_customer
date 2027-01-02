@@ -8,9 +8,10 @@ import 'package:tongyu_agent_console/src/api/api_exception.dart';
 /// 平台独有的直接建号入口；密码不写本地存储，也不走邀请邮件。
 class CreateAgentDialog extends StatefulWidget {
   const CreateAgentDialog(
-      {super.key, required this.controller, required this.tenantId});
+      {super.key, required this.controller, required this.tenantId, this.tenantLabel = ''});
   final PlatformController controller;
   final String tenantId;
+  final String tenantLabel;
   @override
   State<CreateAgentDialog> createState() => _CreateAgentDialogState();
 }
@@ -70,6 +71,11 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
           autovalidateMode: AutovalidateMode.onUserInteraction,
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (widget.tenantLabel.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text('所属企业 · ${widget.tenantLabel}'),
+              ),
             ConsoleFormSection('成员资料',
                 child: ConsoleFormGrid(children: [
                   ConsoleField('成员姓名',
@@ -101,7 +107,9 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
                           enableSuggestions: false,
                           autocorrect: false,
                           decoration: InputDecoration(
-                              hintText: '不少于 8 位，首次登录后须尽快修改',
+                              hintText: '不少于 8 位',
+                              helperText: '首次登录后须尽快修改',
+                              helperMaxLines: 2,
                               suffixIcon: IconButton(
                                   tooltip: _showPassword ? '隐藏密码' : '显示密码',
                                   onPressed: () => setState(

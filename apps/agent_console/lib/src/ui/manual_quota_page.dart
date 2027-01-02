@@ -386,7 +386,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                                   DataCell(Text(
                                       '${quotaNumber(q['usedAi'])} / ${quotaNumber(qi(q, 'monthlyAiLimit') + qi(q, 'aiBonus'))}')),
                                   DataCell(Text(
-                                      '${q['usedSeats']} / ${q['seatLimit']}')),
+                                      '${q['usedSeats'] ?? '—'} / ${q['seatLimit'] ?? '—'}')),
                                   DataCell(Text(
                                       beijingTimeFromRaw(q['createdAt']))),
                                   DataCell(Text(
@@ -538,7 +538,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
             '${q['name']} · ${planLabel('${q['plan']}')} · ${billingStatusLabel('${q['status'] ?? 'ACTIVE'}')}',
             style: const TextStyle(fontWeight: FontWeight.w600)),
         Text(
-            '${q['slug']}${('${q['owner'] ?? ''}'.trim().isNotEmpty) ? ' · 管理员 ${q['owner']}' : ''} · 坐席 ${q['usedSeats']}/${q['seatLimit']}'),
+            '${q['slug']}${('${q['owner'] ?? ''}'.trim().isNotEmpty) ? ' · 管理员 ${q['owner']}' : ''} · 坐席 ${q['usedSeats'] ?? '—'}/${q['seatLimit'] ?? '—'}'),
         Text(
             '消息 ${quotaNumber(q['usedMessages'])} / ${quotaNumber(qi(q, 'monthlyMessageLimit') + qi(q, 'messageBonus'))}'),
         Text(
@@ -601,7 +601,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('坐席 ${b['seatLimit']} → ${a['seatLimit']}',
+            Text('坐席 ${b['seatLimit'] ?? '—'} → ${a['seatLimit'] ?? '—'}',
                 style: const TextStyle(fontSize: 12)),
             Text(
               '到期 ${quotaDate(b['serviceEndsAt'] ?? b['trialEndsAt'])} → ${quotaDate(a['serviceEndsAt'] ?? a['trialEndsAt'])}',
@@ -644,7 +644,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
           Text(
               '消息：${quotaNumber(qi(b, 'monthlyMessageLimit') + qi(b, 'messageBonus'))} → ${quotaNumber(qi(a, 'monthlyMessageLimit') + qi(a, 'messageBonus'))}  ·  AI：${quotaNumber(qi(b, 'monthlyAiLimit') + qi(b, 'aiBonus'))} → ${quotaNumber(qi(a, 'monthlyAiLimit') + qi(a, 'aiBonus'))}'),
           Text(
-              '坐席：${b['seatLimit']} → ${a['seatLimit']}  ·  ${planLabel('${b['plan']}')} → ${planLabel('${a['plan']}')}'),
+              '坐席：${b['seatLimit'] ?? '—'} → ${a['seatLimit'] ?? '—'}  ·  ${planLabel('${b['plan']}')} → ${planLabel('${a['plan']}')}'),
           Text(
               '到期：${quotaDate(b['serviceEndsAt'] ?? b['trialEndsAt'])} → ${quotaDate(a['serviceEndsAt'] ?? a['trialEndsAt'])}'),
           Text(
@@ -722,9 +722,9 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
         _q = q;
         _plan = '${q['plan']}';
         _status = '${q['status']}';
-        _seats.text = '${q['seatLimit']}';
-        _messages.text = '${q['monthlyMessageLimit']}';
-        _ai.text = '${q['monthlyAiLimit']}';
+        _seats.text = '${q['seatLimit'] ?? ''}';
+        _messages.text = '${q['monthlyMessageLimit'] ?? ''}';
+        _ai.text = '${q['monthlyAiLimit'] ?? ''}';
         _start = DateTime.tryParse('${q['serviceStartsAt']}')?.toLocal() ??
             DateTime.now();
         _end = DateTime.tryParse('${q['serviceEndsAt'] ?? q['trialEndsAt']}')

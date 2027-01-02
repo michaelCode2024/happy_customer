@@ -427,7 +427,7 @@ class _PlatformAdminsPageState extends State<PlatformAdminsPage> {
                         columns: const [
                           DataColumn(label: Text('账号 / 邮箱')),
                           DataColumn(label: Text('显示姓名')),
-                          DataColumn(label: Text('角色')),
+                          DataColumn(label: Text('角色 · 平台全局')),
                           DataColumn(label: Text('状态')),
                           DataColumn(label: Text('来源与申请说明')),
                           DataColumn(label: Text('申请 / 审批时间')),

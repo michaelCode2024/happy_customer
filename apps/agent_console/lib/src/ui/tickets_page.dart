@@ -5,6 +5,7 @@ import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/state/session_controller.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
+import 'package:tongyu_agent_console/src/ui/console_form_dialog.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
@@ -305,37 +306,31 @@ class _TicketsPageState extends State<TicketsPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
+              ConsoleFormGrid(
                 children: [
-                  Expanded(
-                    child: LuminousDropdownField<String>(
-                      label: '优先级',
-                      value: priority,
-                      options: const [
-                        LuminousDropdownOption(value: 'LOW', label: '低'),
-                        LuminousDropdownOption(value: 'NORMAL', label: '普通'),
-                        LuminousDropdownOption(value: 'HIGH', label: '高'),
-                        LuminousDropdownOption(value: 'URGENT', label: '紧急'),
-                      ],
-                      onChanged: (v) => setDlgState(() => priority = v),
-                    ),
+                  LuminousDropdownField<String>(
+                    label: '优先级',
+                    value: priority,
+                    options: const [
+                      LuminousDropdownOption(value: 'LOW', label: '低'),
+                      LuminousDropdownOption(value: 'NORMAL', label: '普通'),
+                      LuminousDropdownOption(value: 'HIGH', label: '高'),
+                      LuminousDropdownOption(value: 'URGENT', label: '紧急'),
+                    ],
+                    onChanged: (v) => setDlgState(() => priority = v),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: LuminousDropdownField<String>(
-                      label: '负责人',
-                      value: assigneeId,
-                      options: [
-                        const LuminousDropdownOption(
-                            value: '', label: '默认指派给我'),
-                        for (final a in widget.workbench.agents)
-                          LuminousDropdownOption(
-                            value: a.id,
-                            label: a.displayName,
-                          ),
-                      ],
-                      onChanged: (v) => setDlgState(() => assigneeId = v),
-                    ),
+                  LuminousDropdownField<String>(
+                    label: '负责人',
+                    value: assigneeId,
+                    options: [
+                      const LuminousDropdownOption(value: '', label: '默认指派给我'),
+                      for (final a in widget.workbench.agents)
+                        LuminousDropdownOption(
+                          value: a.id,
+                          label: a.displayName,
+                        ),
+                    ],
+                    onChanged: (v) => setDlgState(() => assigneeId = v),
                   ),
                 ],
               ),
@@ -447,6 +442,7 @@ class _TicketsPageState extends State<TicketsPage> {
               (showInlineDrawer ? 430 : 0) -
               (constraints.maxWidth < 650 ? 24 : 40);
           final mobile = constraints.maxWidth < 650;
+          final phone = MobileWorkspaceTabs.forPhone(context);
           return Stack(
             children: [
               Column(children: [
@@ -470,6 +466,8 @@ class _TicketsPageState extends State<TicketsPage> {
                         onPressed: _showCreateTicketDialog,
                       ),
                     ]),
+                if (phone) _mobileStatusTabs(),
+                if (phone) const SizedBox(height: 8),
                 Expanded(
                     child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -525,13 +523,45 @@ class _TicketsPageState extends State<TicketsPage> {
     );
   }
 
-  Widget _buildFilterToolbar(double width) {
-    const statusOptions = <(String, String)>[
-      ('', '全部状态'),
-      ('OPEN', '待处理'),
-      ('IN_PROGRESS', '处理中'),
-      ('RESOLVED', '已解决'),
+  static const _statusOptions = <(String, String)>[
+    ('', '全部状态'),
+    ('OPEN', '待处理'),
+    ('IN_PROGRESS', '处理中'),
+    ('RESOLVED', '已解决'),
+  ];
+
+  void _setStatus(int index) {
+    setState(() {
+      _statusFilter = _statusOptions[index].$1;
+      _page = 1;
+    });
+    unawaited(_loadTickets());
+  }
+
+  int get _statusIndex => _statusOptions.indexWhere((o) => o.$1 == _statusFilter);
+
+  Widget _mobileStatusTabs() {
+    const icons = [
+      (Icons.confirmation_number_rounded, KeenChatIconPalettes.inbox),
+      (Icons.schedule_rounded, KeenChatIconPalettes.warning),
+      (Icons.pending_actions_rounded, KeenChatIconPalettes.overview),
+      (Icons.check_circle_outline_rounded, KeenChatIconPalettes.groups),
     ];
+    return MobileWorkspaceTabs(
+      selectedIndex: _statusIndex,
+      onSelected: _setStatus,
+      specs: [
+        for (var i = 0; i < _statusOptions.length; i++)
+          LuminousSegmentedTabSpec(
+            label: _statusOptions[i].$2,
+            icon: icons[i].$1,
+            palette: icons[i].$2,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildFilterToolbar(double width) {
     final search = TextField(
       controller: _searchCtrl,
       onSubmitted: (_) {
@@ -540,7 +570,7 @@ class _TicketsPageState extends State<TicketsPage> {
       },
       style: const TextStyle(fontSize: 13),
       decoration: InputDecoration(
-        hintText: '搜索编号、主题或联系人…',
+        hintText: width < 370 ? '搜索工单' : '编号、主题或联系人',
         isDense: true,
         prefixIcon: const Icon(Icons.search_rounded, size: 17),
         suffixIcon: _searchCtrl.text.isEmpty
@@ -578,15 +608,10 @@ class _TicketsPageState extends State<TicketsPage> {
       },
     );
     final status = WorkspaceTabs(
-        labels: [for (final option in statusOptions) option.$2],
-        selectedIndex: statusOptions.indexWhere((o) => o.$1 == _statusFilter),
-        onSelected: (i) {
-          setState(() {
-            _statusFilter = statusOptions[i].$1;
-            _page = 1;
-          });
-          unawaited(_loadTickets());
-        });
+      labels: [for (final option in _statusOptions) option.$2],
+      selectedIndex: _statusIndex,
+      onSelected: _setStatus,
+    );
     final tools = Row(children: [
       Expanded(child: SizedBox(height: 36, child: search)),
       const SizedBox(width: 8),
@@ -603,7 +628,9 @@ class _TicketsPageState extends State<TicketsPage> {
             color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: RelayTheme.borderLight)),
-        child: width < 740
+        child: MobileWorkspaceTabs.forPhone(context)
+            ? tools
+            : width < 740
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [tools, const SizedBox(height: 4), status])

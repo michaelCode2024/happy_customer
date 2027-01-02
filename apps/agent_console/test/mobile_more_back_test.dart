@@ -12,6 +12,8 @@ import 'package:tongyu_agent_console/src/ui/app_safe_area.dart';
 import 'package:tongyu_agent_console/src/ui/mobile_workbench_nav.dart';
 import 'package:tongyu_agent_console/src/ui/settings_page.dart';
 import 'package:tongyu_agent_console/src/ui/workbench_page.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
+import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 
 class _Session extends SessionController {
   _Session(this.client);
@@ -60,6 +62,7 @@ _Session _createSession() {
 
 void main() {
   for (final scenario in [
+    ('无刘海', 0.0, 0.0, 0.0),
     ('PWA', 0.0, 59.0, 34.0),
     ('Android', 32.0, 0.0, 24.0),
     ('PWA + native', 47.0, 47.0, 34.0),
@@ -107,11 +110,64 @@ void main() {
           expect(tester.getTopLeft(find.text('新建工单').first).dy,
               greaterThanOrEqualTo(top));
         }
+        expect(BrowserChrome.top.value,
+            tab == '更多' ? const Color(0xFFF2F4F8) : RelayTheme.surfaceLavender,
+            reason: '状态栏应跟随当前页头');
+        if (tab != '更多') {
+          final header = tester.getRect(find.byType(WorkspaceHeaderBackground));
+          expect(header.top, top, reason: tab);
+          expect(header.height, 56, reason: '单行标题栏高度应一致');
+          final tabs = tester.getRect(find.byType(MobileWorkspaceTabs));
+          expect(tabs, Rect.fromLTWH(0, header.bottom, size.width, 69));
+        }
+        expect(BrowserChrome.bottom.value, Colors.white);
+        expect(tester.getSize(nav).height, 64 + scenario.$4);
+        expect(BrowserChrome.bottomHeight.value, tester.getSize(nav).height);
         expect(tester.getBottomLeft(nav).dy, size.height);
         expect(size.height - tester.getBottomLeft(label).dy,
             inInclusiveRange(scenario.$4, scenario.$4 + 6));
         expect(tester.takeException(), isNull);
       }
+    });
+  }
+
+  for (final width in [320.0, 360.0, 393.0]) {
+    testWidgets('手机会话页仅有一组筛选，切换队列、清空搜索与返回 $width', (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final session = _createSession();
+      await tester.pumpWidget(MaterialApp(
+        theme: RelayTheme.light(),
+        home: WorkbenchPage(session: session),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('待接待'), findsOneWidget);
+      expect(find.text('我的会话'), findsNothing);
+      expect(find.text('知识库'), findsOneWidget);
+      expect(find.byTooltip('刷新队列'), findsOneWidget);
+      expect(tester.getBottomLeft(find.text('已结束')).dy, lessThan(155));
+      expect(
+          tester
+              .getSize(find.byKey(const ValueKey('desk-notifications-open')))
+              .width,
+          greaterThanOrEqualTo(44));
+      await tester.tap(find.text('待接待'));
+      await tester.pumpAndSettle();
+      expect(find.text('待接待队列已清空'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'demo');
+      await tester.pump(const Duration(milliseconds: 320));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('更多').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('会话').last);
+      await tester.pumpAndSettle();
+      expect(find.text('demo'), findsOneWidget);
+      await tester.tap(find.byTooltip('清空搜索'));
+      await tester.pumpAndSettle();
+      expect(find.text('待接待队列已清空'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   }
 
@@ -124,6 +180,13 @@ void main() {
     final session = _createSession();
     await tester.pumpWidget(MaterialApp(
       theme: RelayTheme.light(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          padding: const EdgeInsets.only(bottom: 16),
+          viewPadding: const EdgeInsets.only(bottom: 16),
+        ),
+        child: child!,
+      ),
       home: WorkbenchPage(session: session),
     ));
     await tester.pumpAndSettle();
@@ -132,9 +195,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MobileMoreHubPage), findsOneWidget);
 
+    for (final label in ['客户与群聊', '团队与套餐', '自动回复与值班', '网站接入与装修']) {
+      await tester.ensureVisible(find.text(label).first);
+      await tester.tap(find.text(label).first);
+      await tester.pumpAndSettle();
+      final tabs = tester.getRect(find.byType(MobileWorkspaceTabs));
+      expect(tabs.top, 56, reason: label);
+      expect(tabs.height, 69, reason: label);
+      final page = find.ancestor(
+        of: find.byType(MobileWorkspaceTabs),
+        matching: find.byType(Scaffold),
+      ).first;
+      expect(tester.getBottomLeft(page).dy, 844 - 16, reason: label);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.text('设置').first);
     await tester.tap(find.text('设置').first);
     await tester.pumpAndSettle();
     expect(find.byType(SettingsPage), findsOneWidget);
+    expect(BrowserChrome.top.value, RelayTheme.canvasLight);
+    expect(BrowserChrome.bottom.value, isNull);
     expect(find.byType(MobileMoreHubPage), findsNothing);
 
     // 系统返回 / 手势路径：只退二级，回到「更多」枢纽。
@@ -142,6 +223,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MobileMoreHubPage), findsOneWidget);
     expect(find.byType(SettingsPage), findsNothing);
+    expect(BrowserChrome.top.value, const Color(0xFFF2F4F8));
+    expect(BrowserChrome.bottom.value, Colors.white);
     // 底栏仍停在「更多」，没有被重置成消息首页。
     expect(find.text('日常接待'), findsWidgets);
   });

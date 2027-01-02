@@ -55,6 +55,7 @@ import 'package:tongyu_agent_console/src/util/attachment_picker.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/web_emoji_font.dart';
 import 'package:tongyu_agent_console/src/util/browser_history.dart';
+import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 import 'package:tongyu_agent_console/src/util/voice_player.dart';
 
 /// The console's top-level sections.
@@ -78,6 +79,31 @@ enum WorkbenchSection {
 
   /// 手机底栏「更多」枢纽页；宽屏侧栏不展示此项。
   more,
+}
+
+// 安卓无底栏的二级页只延伸背景到手势区，防止滚动内容被系统横条盖住。
+Widget _mobilePageEdge(BuildContext context, Widget page) {
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: SafeArea(top: false, left: false, right: false, child: page),
+    );
+  }
+  if (!BrowserChrome.fixedNavigationBar ||
+      MediaQuery.viewInsetsOf(context).bottom > 0) {
+    return page;
+  }
+  return DecoratedBox(
+    position: DecorationPosition.foreground,
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.bottomCenter,
+        end: Alignment(0, .985),
+        colors: [Colors.white, Color(0x00FFFFFF)],
+      ),
+    ),
+    child: page,
+  );
 }
 
 /// The signed-in shell: a rail of sections, the conversation queue, the open
@@ -125,6 +151,23 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
 
   /// 桌面端左侧分组侧栏折叠状态；宽屏默认展开 216px，可手动收起为 68px 图标轨。
   bool _sidebarCollapsed = false;
+  int _enterpriseTab = 0;
+  int _createMemberRequest = 0;
+
+  void _openEnterprise([int tab = 0, bool create = false]) {
+    setState(() {
+      _section = WorkbenchSection.enterprise;
+      _enterpriseTab = tab;
+      _createMemberRequest = create ? _createMemberRequest + 1 : 0;
+    });
+  }
+
+  String get _tenantLabel {
+    final tenant = widget.session.tenant;
+    final parts = [tenant?.name, tenant?.slug]
+        .whereType<String>().map((s) => s.trim()).where((s) => s.isNotEmpty);
+    return parts.isEmpty ? AppLocale.tr('企业信息暂不可用', 'Workspace unavailable') : parts.join(' · ');
+  }
 
   /// 手机「更多」点进的二级页路由；与 section 切换分开，避免外层返回条 + 路由 pop 叠两次动画。
   BrowserBackPageRoute<void>? _moreChildRoute;
@@ -839,7 +882,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
     final page = _moreChildPage(section);
     final route = BrowserBackPageRoute<void>(
       settings: RouteSettings(name: '/more/${section.name}'),
-      builder: (_) => page,
+      builder: (context) => _mobilePageEdge(context, page),
     );
     _moreChildRoute = route;
     // 压一条 History，边缘滑动才进 Flutter 栈，而不是浏览器直接退到站外首页。
@@ -849,6 +892,13 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       _moreBrowserHistory.syncAfterLocalPop();
     });
   }
+
+  PreferredSizeWidget _mobileChildBar(String title) => AppBar(
+        toolbarHeight: WbTokens.mobileHeaderHeight,
+        titleSpacing: 0,
+        title: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+        flexibleSpace: const WorkspaceHeaderBackground(child: SizedBox.expand()),
+      );
 
   /// 二级页本体；自带 AppBar 的直接推，没有的包一层带返回的壳。
   Widget _moreChildPage(WorkbenchSection section) {
@@ -867,7 +917,6 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         );
       case WorkbenchSection.visitors:
         return Scaffold(
-          appBar: AppBar(title: const Text('客户与群聊')),
           body: VisitorsCrmPage(
             session: widget.session,
             workbench: _workbench,
@@ -886,27 +935,27 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       case WorkbenchSection.stats:
         return StatsPage(session: widget.session, workbench: _workbench);
       case WorkbenchSection.settings:
-        return SettingsPage(
-          session: widget.session,
-          workbench: _workbench,
-          themeMode: widget.themeMode,
-          onThemeModeChanged: widget.onThemeModeChanged,
+        return BrowserBarChrome.top(
+          color: RelayTheme.canvasLight,
+          child: SettingsPage(
+            session: widget.session,
+            workbench: _workbench,
+            themeMode: widget.themeMode,
+            onThemeModeChanged: widget.onThemeModeChanged,
+          ),
         );
       case WorkbenchSection.integrations:
       case WorkbenchSection.channels:
-        return Scaffold(
-          appBar: AppBar(
-              title: Text(AppLocale.tr('渠道与接入', 'Channels & Integrations'))),
-          body: IntegrationPage(
-            api: widget.session.api,
-            canIntegrations: _has('integrations'),
-            canIdentity: _has('identity'),
-            canChannels: _has('channels'),
-          ),
+        return IntegrationPage(
+          mobile: true,
+          api: widget.session.api,
+          canIntegrations: _has('integrations'),
+          canIdentity: _has('identity'),
+          canChannels: _has('channels'),
         );
       case WorkbenchSection.automation:
         return Scaffold(
-          appBar: AppBar(title: Text(AppLocale.tr('自动回复', 'Automation'))),
+          appBar: _mobileChildBar(AppLocale.tr('自动回复', 'Automation')),
           body: !_has('automation')
               ? _ProFeatureGate(
                   title: AppLocale.tr('智能自动回复（PRO）', 'Automated Replies (PRO)'),
@@ -916,13 +965,14 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                   ),
                   onUpgrade: () {
                     Navigator.of(context).pop();
-                    setState(() => _section = WorkbenchSection.enterprise);
+                    _openEnterprise();
                   },
                 )
               : AutomationPage(api: widget.session.api),
         );
       case WorkbenchSection.enterprise:
         return TenantAdminPage(
+          tenantLabel: _tenantLabel,
           api: widget.session.api,
           tenantSlug: widget.session.tenant?.slug ?? '',
           supportVisitorName: supportVisitorLabel(
@@ -981,7 +1031,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                 unawaited(_workbench.select(conversation.id));
               },
               // 接待区按当前侧栏实际宽度铺满剩余空间。
-              child: _bodyFor(useRail ? width - sidebarWidth : width),
+              child: _bodyFor(useRail ? width - sidebarWidth : width, desktop: useRail),
             );
             final body = Column(children: [
               // 打开通知只留顶栏这一条，进工作台不再另弹居中卡片。
@@ -1039,44 +1089,56 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                       ),
               );
             }
-            final currentSpec = sections.firstWhere(
-              (s) => s.section == _section,
-              orElse: () => sections.first,
-            );
+            // 只展开已经通过权限和菜单配置过滤的入口，移动端继续共用原有入口。
+            final rail = <({WorkspaceNavItem item, bool selected, VoidCallback open})>[];
+            for (final spec in sections) {
+              if (spec.section == WorkbenchSection.enterprise) {
+                void addTab(int tab, String id, String label, IconData icon, {bool create = false}) {
+                  rail.add((
+                    item: WorkspaceNavItem(label, icon, id: id, group: spec.label),
+                    selected: !create && _section == spec.section && _enterpriseTab == tab,
+                    open: () => _openEnterprise(tab, create),
+                  ));
+                }
+                addTab(1, 'createMember', AppLocale.tr('新建客服账号', 'New agent'), Icons.person_add_alt_1_rounded, create: true);
+                addTab(1, 'groups', AppLocale.tr('团队成员', 'Team'), Icons.groups_rounded);
+                addTab(2, 'channels', AppLocale.tr('客服入口', 'Inboxes'), Icons.inbox_rounded);
+                addTab(0, 'plans', AppLocale.tr('套餐与续费', 'Billing'), Icons.workspace_premium_rounded);
+                addTab(3, 'history', AppLocale.tr('操作记录', 'Audit log'), Icons.history_rounded);
+              } else {
+                final selected = _section == spec.section;
+                rail.add((
+                  item: WorkspaceNavItem(
+                    spec.label,
+                    selected ? spec.selectedIcon : spec.icon,
+                    id: spec.id,
+                    group: spec.group,
+                    count: switch (spec.section) {
+                      WorkbenchSection.conversations => _workbench.unread,
+                      WorkbenchSection.tickets => _workbench.openTicketCount,
+                      _ => 0,
+                    },
+                  ),
+                  selected: selected,
+                  open: () => setState(() => _section = spec.section),
+                ));
+              }
+            }
+            final selectedIndex = rail.indexWhere((entry) => entry.selected);
+            final currentLabel = selectedIndex < 0
+                ? AppLocale.tr('个人中心', 'Personal Center')
+                : rail[selectedIndex].item.label;
             return Scaffold(
               body: _withPushOverlay(Row(children: [
-                ListenableBuilder(
-                    listenable: _workbench,
-                    builder: (context, _) => ConsoleIconRail(
-                          selectedIndex: sections
-                              .indexWhere((spec) => spec.section == _section),
-                          collapsed: effectiveCollapsed,
-                          onToggleCollapse: width >= 960
-                              ? () => setState(
-                                    () => _sidebarCollapsed =
-                                        !_sidebarCollapsed,
-                                  )
-                              : null,
-                          onSelected: (index) => setState(
-                              () => _section = sections[index].section),
-                          items: [
-                            for (final spec in sections)
-                              WorkspaceNavItem(
-                                spec.label,
-                                _section == spec.section
-                                    ? spec.selectedIcon
-                                    : spec.icon,
-                                id: spec.id,
-                                group: spec.group,
-                                count: spec.section ==
-                                        WorkbenchSection.conversations
-                                    ? _workbench.unread
-                                    : spec.section == WorkbenchSection.tickets
-                                        ? _workbench.openTicketCount
-                                        : 0,
-                              ),
-                          ],
-                        )),
+                ConsoleIconRail(
+                  selectedIndex: selectedIndex,
+                  collapsed: effectiveCollapsed,
+                  onToggleCollapse: width >= 960
+                      ? () => setState(() => _sidebarCollapsed = !_sidebarCollapsed)
+                      : null,
+                  onSelected: (index) => rail[index].open(),
+                  items: [for (final entry in rail) entry.item],
+                ),
                 Expanded(
                     child: Column(children: [
                   Container(
@@ -1090,46 +1152,23 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                                       .colorScheme
                                       .outlineVariant))),
                       child: Row(children: [
-                        Text(widget.session.tenant?.name ?? '工作空间',
-                            style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant)),
-                        const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8),
-                            child: Text('/',
-                                style: TextStyle(
-                                    color: Color(0xFFBDC7D6), fontSize: 13))),
-                        Text(
-                            _section == WorkbenchSection.settings
-                                ? AppLocale.tr('个人中心', 'Personal Center')
-                                : currentSpec.label,
-                            style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: Theme.of(context).colorScheme.primary)),
-                        if (_section == WorkbenchSection.conversations) ...[
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              AppLocale.tr(
-                                '实时多渠道会话接待与 AI 协同',
-                                'Live omnichannel inbox & AI assist',
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
+                        Expanded(
+                          child: Tooltip(
+                            message: _tenantLabel,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(currentLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700,
+                                        color: Theme.of(context).colorScheme.primary)),
+                                Text('${AppLocale.tr("所属企业", "Workspace")} · $_tenantLabel',
+                                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                              ],
                             ),
                           ),
-                        ] else
-                          const Spacer(),
+                        ),
                         // 顶栏右侧统一收口：在线状态切换胶囊 → 连接点 → 语种 → 通知中心 → 桌面/声音提醒中心 → 账户芯片。
                         _PresenceSwitcherPill(workbench: _workbench),
                         const SizedBox(width: 6),
@@ -1162,9 +1201,8 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                           agent: agent,
                           plan: _currentPlan,
                           showName: width >= 1120,
-                          onOpenEnterprise: () => setState(
-                            () => _section = WorkbenchSection.enterprise,
-                          ),
+                          tenantLabel: _tenantLabel,
+                          onOpenEnterprise: _openEnterprise,
                           onOpenSettings: () => setState(
                             () => _section = WorkbenchSection.settings,
                           ),
@@ -1205,7 +1243,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
     );
   }
 
-  Widget _bodyFor(double width) {
+  Widget _bodyFor(double width, {required bool desktop}) {
     switch (_section) {
       case WorkbenchSection.more:
         final extras = _moreExtras(_sections(widget.session.agent));
@@ -1265,7 +1303,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
               ? () => setState(() => _section = WorkbenchSection.integrations)
               : null,
           onEnterprise: admin
-              ? () => setState(() => _section = WorkbenchSection.enterprise)
+              ? () => _openEnterprise()
               : null,
         );
       case WorkbenchSection.stats:
@@ -1296,12 +1334,16 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
               '关键词自动回复、无人在线兜底与自定义菜单为 PRO 套餐专属能力，升级后即可启用。',
               'Keyword auto-replies, offline fallback, and custom menus require a PRO plan.',
             ),
-            onUpgrade: () => setState(() => _section = WorkbenchSection.enterprise),
+            onUpgrade: () => _openEnterprise(),
           );
         }
         return AutomationPage(api: widget.session.api);
       case WorkbenchSection.enterprise:
         return TenantAdminPage(
+            tenantLabel: _tenantLabel,
+            initialTab: _enterpriseTab,
+            onTabChanged: desktop ? _openEnterprise : null,
+            createMemberRequest: _createMemberRequest,
             api: widget.session.api,
             tenantSlug: widget.session.tenant?.slug ?? '',
             supportVisitorName: supportVisitorLabel(
@@ -1636,6 +1678,7 @@ class _AgentAccountMenu extends StatelessWidget {
     required this.agent,
     required this.plan,
     required this.showName,
+    required this.tenantLabel,
     required this.onOpenEnterprise,
     required this.onOpenSettings,
     required this.onSignOut,
@@ -1646,6 +1689,7 @@ class _AgentAccountMenu extends StatelessWidget {
   final AgentProfile? agent;
   final String plan;
   final bool showName;
+  final String tenantLabel;
   final VoidCallback onOpenEnterprise;
   final VoidCallback onOpenSettings;
   final VoidCallback onSignOut;
@@ -1701,6 +1745,19 @@ class _AgentAccountMenu extends StatelessWidget {
             }
           },
           itemBuilder: (context) => <PopupMenuEntry<String>>[
+            PopupMenuItem<String>(
+              enabled: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${agent?.displayName ?? ""} · ${supportRoleLabel(agent?.role ?? "")}',
+                      style: theme.textTheme.titleSmall),
+                  Text('${AppLocale.tr("所属企业", "Workspace")} · $tenantLabel',
+                      style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const PopupMenuDivider(),
             if (showPlan)
               PopupMenuItem<String>(
                 value: 'enterprise',
@@ -1925,7 +1982,8 @@ class _AgentAccountMenu extends StatelessWidget {
                 if (showName && (agent?.displayName.isNotEmpty == true)) ...[
                   const SizedBox(width: 7),
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 96),
+                    constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width >= 1280 ? 176 : 132),
                     child: Text(
                       agent!.displayName,
                       maxLines: 1,
@@ -2142,9 +2200,20 @@ class MobileConversationFlowState extends State<MobileConversationFlow> {
                     final profileRoute = BrowserBackPageRoute<void>(
                       settings: RouteSettings(
                           name: '/conversation/$conversationId/profile'),
-                      builder: (_) => Scaffold(
-                        appBar: AppBar(title: const Text('客户资料')),
-                        body: VisitorSidebar(workbench: widget.workbench),
+                      builder: (context) => _mobilePageEdge(
+                        context,
+                        Scaffold(
+                          appBar: AppBar(
+                            backgroundColor: BrowserChrome.fixedStatusBar
+                                ? RelayTheme.canvasLight
+                                : null,
+                            title: const Text('客户资料'),
+                          ),
+                          body: VisitorSidebar(
+                            workbench: widget.workbench,
+                            showHeader: false,
+                          ),
+                        ),
                       ),
                     );
                     _profileRoute = profileRoute;

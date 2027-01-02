@@ -191,27 +191,31 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                   size: 40,
                 ),
                 SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '平台营收与订阅订单',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '平台营收与订阅订单',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      '基于真实收银到账与租户注册审计汇总全平台实收趋势、套餐占比与转化率',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                    ),
-                  ],
+                      SizedBox(height: 2),
+                      Text(
+                        '基于真实收银到账与租户注册审计汇总全平台实收趋势、套餐占比与转化率',
+                        style:
+                            TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 6,
               children: [
                 for (final d in const [7, 30, 90, 365])
                   Padding(

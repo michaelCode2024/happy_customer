@@ -87,9 +87,8 @@ class KsTableLoadingOverlay extends StatelessWidget {
 
 /// 通用列表与表格分页控件，1:1 对齐 KitSpry UI `KsPagination` 浅色紫靛视觉规范。
 ///
-/// 全部控件统一采用 `32px` 高度、`9px` 圆角与 `#E2E7FF` 描边，宽屏单行两端对齐，
-/// 窄栏（`< 560px`）自动收紧为紧凑单行（总数 + 条数切换 + 图标翻页与页码），杜绝错位与折行；
-/// 当总条数不超过 10 条时自动隐藏。
+/// 宽屏单行两端对齐，窄栏收起跳页输入框并缩减页码，空间不足时按组换行。
+/// 总数不超过 10 且只有一页时隐藏。
 class KsTablePagination extends StatefulWidget {
   /// 创建表格分页栏。
   const KsTablePagination({
@@ -156,14 +155,21 @@ class _KsTablePaginationState extends State<KsTablePagination> {
   static const double _controlHeight = 32;
   static const double _controlRadius = 9;
 
-  late final TextEditingController _jumpCtrl =
-      TextEditingController(text: '${math.max(1, widget.page)}');
+  late final TextEditingController _jumpCtrl = TextEditingController(
+      text:
+          '${KsTablePagination.clampPage(widget.page, widget.total, widget.pageSize)}');
 
   @override
   void didUpdateWidget(KsTablePagination oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final clamped = KsTablePagination.clampPage(
-        widget.page, widget.total, widget.pageSize);
+    final clamped =
+        KsTablePagination.clampPage(widget.page, widget.total, widget.pageSize);
+    if (oldWidget.page == widget.page &&
+        oldWidget.total == widget.total &&
+        oldWidget.pageSize == widget.pageSize &&
+        oldWidget.loading == widget.loading) {
+      return;
+    }
     if (_jumpCtrl.text != '$clamped') {
       _jumpCtrl.text = '$clamped';
     }
@@ -191,7 +197,7 @@ class _KsTablePaginationState extends State<KsTablePagination> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.total <= 10) {
+    if (widget.total <= math.min(10, math.max(1, widget.pageSize))) {
       return const SizedBox.shrink();
     }
     final safeSize = math.max(1, widget.pageSize);
@@ -201,6 +207,7 @@ class _KsTablePaginationState extends State<KsTablePagination> {
     final busy = widget.loading;
 
     return Container(
+      width: double.infinity,
       padding: widget.padding,
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -208,115 +215,25 @@ class _KsTablePaginationState extends State<KsTablePagination> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final compact = constraints.maxWidth < 560;
-          final pages = compact
-              ? _compactPages(current, totalPages)
-              : _visiblePages(current, totalPages);
+          final width = constraints.maxWidth;
+          // 为较长页码及加载提示预留空间，避免把跳页输入框挤到第二行。
+          final fullWidth = switch (totalPages) {
+            > 99 => 960,
+            > 4 => 810,
+            _ => 680,
+          };
+          final compact = width < fullWidth;
+          final pages = !compact
+              ? _visiblePages(current, totalPages)
+              : width < 450
+                  ? [current]
+                  : _compactPages(current, totalPages);
 
-          if (compact) {
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text.rich(
-                      TextSpan(
-                        text: '共 ',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Color(0xFF64748B),
-                        ),
-                        children: [
-                          TextSpan(
-                            text: '${widget.total}',
-                            style: const TextStyle(
-                              color: Color(0xFF131B2E),
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const TextSpan(text: ' 条'),
-                        ],
-                      ),
-                    ),
-                    if (busy) ...<Widget>[
-                      const SizedBox(width: 8),
-                      const SizedBox(
-                        width: 13,
-                        height: 13,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Color(0xFF701CEB),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: <Widget>[
-                    if (widget.onPageSizeChanged != null) ...<Widget>[
-                      _SizeChanger(
-                        value: widget.pageSizeOptions.contains(safeSize)
-                            ? safeSize
-                            : widget.pageSizeOptions.first,
-                        options: widget.pageSizeOptions,
-                        compact: true,
-                        disabled: busy,
-                        onChanged: (next) {
-                          if (next != safeSize) {
-                            widget.onPageSizeChanged!(next);
-                          }
-                        },
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    _IconNavButton(
-                      icon: Icons.chevron_left_rounded,
-                      tooltip: '上一页',
-                      enabled: !busy && current > 1,
-                      onTap: () => widget.onPageChanged(current - 1),
-                    ),
-                    const SizedBox(width: 4),
-                    for (final p in pages) ...<Widget>[
-                      if (p == -1)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 3),
-                          child: Text(
-                            '…',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: Color(0xFF68758C),
-                            ),
-                          ),
-                        )
-                      else
-                        _PagePill(
-                          page: p,
-                          active: p == current,
-                          enabled: !busy,
-                          onTap: () => widget.onPageChanged(p),
-                        ),
-                      const SizedBox(width: 4),
-                    ],
-                    _IconNavButton(
-                      icon: Icons.chevron_right_rounded,
-                      tooltip: '下一页',
-                      enabled: !busy && current < totalPages,
-                      onTap: () => widget.onPageChanged(current + 1),
-                    ),
-                  ],
-                ),
-              ],
-            );
-          }
-
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
+          return Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: <Widget>[
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -351,126 +268,142 @@ class _KsTablePaginationState extends State<KsTablePagination> {
                         color: Color(0xFF701CEB),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    const Text(
-                      '正在加载…',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF701CEB),
-                        fontWeight: FontWeight.w600,
+                    if (!compact) const SizedBox(width: 6),
+                    if (!compact)
+                      const Text(
+                        '正在加载…',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF701CEB),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
                   ],
                 ],
               ),
-              Flexible(
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: <Widget>[
-                    if (widget.onPageSizeChanged != null)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 4),
-                        child: _SizeChanger(
-                          value: widget.pageSizeOptions.contains(safeSize)
-                              ? safeSize
-                              : widget.pageSizeOptions.first,
-                          options: widget.pageSizeOptions,
-                          compact: false,
-                          disabled: busy,
-                          onChanged: (next) {
-                            if (next != safeSize) {
-                              widget.onPageSizeChanged!(next);
-                            }
-                          },
-                        ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: compact ? 4 : 6,
+                runSpacing: 6,
+                children: <Widget>[
+                  if (widget.onPageSizeChanged != null &&
+                      widget.pageSizeOptions.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _SizeChanger(
+                        value: widget.pageSizeOptions.contains(safeSize)
+                            ? safeSize
+                            : widget.pageSizeOptions.first,
+                        options: widget.pageSizeOptions,
+                        compact: compact,
+                        disabled: busy,
+                        onChanged: (next) {
+                          if (next != safeSize) {
+                            widget.onPageSizeChanged!(next);
+                          }
+                        },
                       ),
+                    ),
+                  if (compact)
+                    _IconNavButton(
+                      icon: Icons.chevron_left_rounded,
+                      tooltip: '上一页',
+                      enabled: !busy && current > 1,
+                      onTap: () => widget.onPageChanged(current - 1),
+                    )
+                  else
                     _NavButton(
                       label: '上一页',
                       enabled: !busy && current > 1,
                       onTap: () => widget.onPageChanged(current - 1),
                     ),
-                    for (final p in pages)
-                      if (p == -1)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(
-                            '…',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Color(0xFF68758C),
-                            ),
+                  for (final p in pages)
+                    if (p == -1)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          '…',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF68758C),
                           ),
-                        )
-                      else
-                        _PagePill(
-                          page: p,
-                          active: p == current,
-                          enabled: !busy,
-                          onTap: () => widget.onPageChanged(p),
                         ),
+                      )
+                    else
+                      _PagePill(
+                        page: p,
+                        active: p == current,
+                        enabled: !busy,
+                        onTap: () => widget.onPageChanged(p),
+                      ),
+                  if (compact)
+                    _IconNavButton(
+                      icon: Icons.chevron_right_rounded,
+                      tooltip: '下一页',
+                      enabled: !busy && current < totalPages,
+                      onTap: () => widget.onPageChanged(current + 1),
+                    )
+                  else
                     _NavButton(
                       label: '下一页',
                       enabled: !busy && current < totalPages,
                       onTap: () => widget.onPageChanged(current + 1),
                     ),
-                    if (totalPages > 1) ...<Widget>[
-                      const SizedBox(width: 4),
-                      const Text(
-                        '跳至',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: Color(0xFF64748B),
-                        ),
+                  if (!compact && totalPages > 1) ...<Widget>[
+                    const SizedBox(width: 4),
+                    const Text(
+                      '跳至',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF64748B),
                       ),
-                      Container(
-                        width: 50,
-                        height: _controlHeight,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: busy ? const Color(0xFFF6F7FB) : Colors.white,
-                          borderRadius: BorderRadius.circular(_controlRadius),
-                          border: Border.all(color: const Color(0xFFE6E4F6)),
-                        ),
-                        child: TextField(
-                          controller: _jumpCtrl,
-                          enabled: !busy,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          textAlignVertical: TextAlignVertical.center,
-                          inputFormatters: <TextInputFormatter>[
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            height: 1.1,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF131B2E),
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                          decoration: const InputDecoration(
-                            isCollapsed: true,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            disabledBorder: InputBorder.none,
-                            filled: false,
-                            contentPadding:
-                                EdgeInsets.symmetric(horizontal: 6, vertical: 0),
-                          ),
-                          onSubmitted: (_) => _submitJump(totalPages, current),
-                        ),
+                    ),
+                    Container(
+                      width: 50,
+                      height: _controlHeight,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: busy ? const Color(0xFFF6F7FB) : Colors.white,
+                        borderRadius: BorderRadius.circular(_controlRadius),
+                        border: Border.all(color: const Color(0xFFE6E4F6)),
                       ),
-                      _NavButton(
-                        label: '直达',
+                      child: TextField(
+                        controller: _jumpCtrl,
                         enabled: !busy,
-                        onTap: () => _submitJump(totalPages, current),
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        textAlignVertical: TextAlignVertical.center,
+                        inputFormatters: <TextInputFormatter>[
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          height: 1.1,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF131B2E),
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                        decoration: const InputDecoration(
+                          isCollapsed: true,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          filled: false,
+                          contentPadding:
+                              EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+                        ),
+                        onSubmitted: (_) => _submitJump(totalPages, current),
                       ),
-                    ],
+                    ),
+                    _NavButton(
+                      label: '直达',
+                      enabled: !busy,
+                      onTap: () => _submitJump(totalPages, current),
+                    ),
                   ],
-                ),
+                ],
               ),
             ],
           );
@@ -645,20 +578,20 @@ class _NavButton extends StatelessWidget {
             color: enabled ? Colors.white : const Color(0xFFF8FAFC),
             borderRadius: BorderRadius.circular(9),
             border: Border.all(
-              color: enabled
-                  ? const Color(0xFFE6E4F6)
-                  : const Color(0xFFEEF1FA),
+              color:
+                  enabled ? const Color(0xFFE6E4F6) : const Color(0xFFEEF1FA),
             ),
           ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: enabled
-                  ? const Color(0xFF475569)
-                  : const Color(0xFFA0A8B8),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color:
+                    enabled ? const Color(0xFF475569) : const Color(0xFFA0A8B8),
+              ),
             ),
           ),
         ),
@@ -700,18 +633,16 @@ class _IconNavButton extends StatelessWidget {
               color: enabled ? Colors.white : const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(9),
               border: Border.all(
-                color: enabled
-                    ? const Color(0xFFE6E4F6)
-                    : const Color(0xFFEEF1FA),
+                color:
+                    enabled ? const Color(0xFFE6E4F6) : const Color(0xFFEEF1FA),
               ),
             ),
             alignment: Alignment.center,
             child: Icon(
               icon,
               size: 17,
-              color: enabled
-                  ? const Color(0xFF475569)
-                  : const Color(0xFFA0A8B8),
+              color:
+                  enabled ? const Color(0xFF475569) : const Color(0xFFA0A8B8),
             ),
           ),
         ),
@@ -769,14 +700,16 @@ class _PagePill extends StatelessWidget {
                   ]
                 : null,
           ),
-          alignment: Alignment.center,
-          child: Text(
-            '$page',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: active ? Colors.white : const Color(0xFF475569),
-              fontFeatures: const [FontFeature.tabularFigures()],
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              '$page',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: active ? Colors.white : const Color(0xFF475569),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ),

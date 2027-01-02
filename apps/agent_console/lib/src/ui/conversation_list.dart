@@ -133,6 +133,7 @@ class _ConversationListPanelState extends State<ConversationListPanel> {
                               (QueueFilter.resolved, '已结束'),
                             ])
                               Expanded(
+                                flex: entry.$2.length,
                                 child: _InboxFilterTab(
                                   label: entry.$2,
                                   selected: workbench.filter == entry.$1,
@@ -143,26 +144,6 @@ class _ConversationListPanelState extends State<ConversationListPanel> {
                         ),
                       ),
                     ),
-                    if (workbench.receptionWaiting > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: Tooltip(
-                          message: '待领取或派给你尚未确认的会话',
-                          child: InkWell(
-                            onTap: workbench.showReceptionQueue,
-                            borderRadius: BorderRadius.circular(8),
-                            child: _QueueChip(count: workbench.receptionWaiting),
-                          ),
-                        ),
-                      ),
-                    if (workbench.unread > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: Tooltip(
-                          message: '未读消息 ${workbench.unread} 条',
-                          child: _CountPill(count: workbench.unread),
-                        ),
-                      ),
                     const SizedBox(width: 4),
                     KsRefreshIconButton(
                       tooltip: '刷新',
@@ -232,33 +213,58 @@ class _ConversationListPanelState extends State<ConversationListPanel> {
                         },
                       ),
                     ),
-                    if (multiInbox) ...[
-                      const SizedBox(width: 6),
-                      LuminousCompactDropdown<String?>(
-                        value: workbench.inboxFilter,
-                        tooltip: '按客服入口筛选',
-                        maxWidth: 120,
-                        options: <LuminousDropdownOption<String?>>[
-                          const LuminousDropdownOption<String?>(
-                            value: null,
-                            label: '全部客服入口',
-                            icon: Icons.all_inbox_rounded,
-                            palette: KeenChatIconPalettes.inbox,
+                    if (workbench.receptionWaiting > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Tooltip(
+                          message: '待领取或派给你尚未确认的会话',
+                          child: InkWell(
+                            onTap: workbench.showReceptionQueue,
+                            borderRadius: BorderRadius.circular(8),
+                            child:
+                                _QueueChip(count: workbench.receptionWaiting),
                           ),
-                          for (final inbox in widget.session.inboxes)
-                            LuminousDropdownOption<String?>(
-                              value: inbox.id,
-                              label: inbox.name,
-                              icon: Icons.inbox_rounded,
-                              palette: KeenChatIconPalettes.overview,
-                            ),
-                        ],
-                        onChanged: (value) => workbench.setInboxFilter(value),
+                        ),
                       ),
-                    ],
+                    if (workbench.unread > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Tooltip(
+                          message: '未读消息 ${workbench.unread} 条',
+                          child: _CountPill(count: workbench.unread),
+                        ),
+                      ),
                   ],
                 ),
               ),
+              if (multiInbox)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: LuminousCompactDropdown<String?>(
+                      value: workbench.inboxFilter,
+                      tooltip: '按客服入口筛选',
+                      maxWidth: 240,
+                      options: <LuminousDropdownOption<String?>>[
+                        const LuminousDropdownOption<String?>(
+                          value: null,
+                          label: '全部客服入口',
+                          icon: Icons.all_inbox_rounded,
+                          palette: KeenChatIconPalettes.inbox,
+                        ),
+                        for (final inbox in widget.session.inboxes)
+                          LuminousDropdownOption<String?>(
+                            value: inbox.id,
+                            label: inbox.name,
+                            icon: Icons.inbox_rounded,
+                            palette: KeenChatIconPalettes.overview,
+                          ),
+                      ],
+                      onChanged: (value) => workbench.setInboxFilter(value),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
@@ -465,8 +471,8 @@ class _ConversationRow extends StatelessWidget {
                                         conversation.title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style:
-                                            theme.textTheme.bodyMedium?.copyWith(
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
                                           fontWeight: unread || selected
                                               ? FontWeight.w700
                                               : FontWeight.w600,

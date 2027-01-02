@@ -102,46 +102,39 @@ Future<void> openPlatformSupport(
   }
   await showDialog<void>(
     context: context,
-    builder: (dialogContext) {
-      final size = MediaQuery.sizeOf(dialogContext);
-      final width = size.width < 520 ? size.width - 24 : 420.0;
-      final height = size.height < 760 ? size.height - 48 : 640.0;
-      return Dialog(
-        insetPadding: const EdgeInsets.all(12),
-        child: SizedBox(
-          width: width,
-          height: height,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
-                child: Row(children: [
-                  const Expanded(
-                    child: Text('KeenChat 技术支持',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600)),
-                  ),
-                  IconButton(
-                    tooltip: '关闭',
-                    onPressed: () => Navigator.pop(dialogContext),
-                    icon: const Icon(Icons.close),
-                  ),
-                ]),
-              ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(
-                  '账号停用和重置密码，请先联系本企业客服主管。这里只接KeenChat 技术支持。',
-                  style: TextStyle(fontSize: 12, height: 1.4),
+    builder: (dialogContext) => Dialog(
+      insetPadding: const EdgeInsets.all(12),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: SizedBox(
+        width: 480,
+        height: 640,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 聊天窗口已有品牌标题，外层只保留账号提示与关闭操作。
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 4),
+              child: Row(children: [
+                Icon(Icons.info_outline_rounded,
+                    size: 16, color: Theme.of(dialogContext).colorScheme.primary),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text('账号停用或重置密码，请先联系本企业客服主管。',
+                      style: TextStyle(fontSize: 12, height: 1.4)),
                 ),
-              ),
-              Expanded(child: PlatformSupportFrame(url: page.toString())),
-            ],
-          ),
+                IconButton(
+                  tooltip: '关闭',
+                  onPressed: () => Navigator.pop(dialogContext),
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                ),
+              ]),
+            ),
+            Expanded(child: PlatformSupportFrame(url: page.toString())),
+          ],
         ),
-      );
-    },
+      ),
+    ),
   );
 }
 

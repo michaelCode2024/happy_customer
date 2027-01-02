@@ -205,7 +205,6 @@ void main() {
     addTearDown(() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
-      BrowserChrome.setTop(null);
     });
     await boot(tester, MemoryCredentialStore());
     expect(BrowserChrome.top.value, const Color(0xFFF6F6FF));

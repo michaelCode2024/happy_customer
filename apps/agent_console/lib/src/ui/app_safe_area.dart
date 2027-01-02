@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 
 /// 顶部和两侧由应用外壳让出，覆盖没有 AppBar 的工单、知识库及弹层。
 /// 底部交给导航和输入栏绘制，保持背景延伸到 Home 条。
@@ -8,10 +9,12 @@ class AppSafeArea extends StatelessWidget {
     super.key,
     required this.child,
     this.browserInsets = EdgeInsets.zero,
+    this.bottomBarColor,
   });
 
   final Widget child;
   final EdgeInsets browserInsets;
+  final Color? bottomBarColor;
 
   /// 贴底栏应让出的高度。键盘弹起时为 0。
   static double resolveBottom(MediaQueryData media, double browserBottom) =>
@@ -30,16 +33,39 @@ class AppSafeArea extends StatelessWidget {
     );
     final bottom = resolveBottom(media, browserInsets.bottom);
     final physical = math.max(media.viewPadding.bottom, browserInsets.bottom);
-    return Padding(
-      padding: reserved,
-      child: MediaQuery(
-        data: media.copyWith(
-          size: reserved.deflateSize(media.size),
-          padding: EdgeInsets.only(bottom: bottom),
-          viewPadding: EdgeInsets.only(bottom: physical),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // 横屏时侧边也要接续贴底栏。只画底色，不改变可点击范围或安全距离。
+        if (reserved.horizontal > 0 && bottomBarColor != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: media.viewInsets.bottom,
+            child: ValueListenableBuilder<double>(
+              valueListenable: BrowserChrome.bottomHeight,
+              builder: (_, height, __) => SizedBox(
+                height: height,
+                child: ColoredBox(color: bottomBarColor!),
+              ),
+            ),
+          ),
+        Padding(
+          padding: reserved,
+          child: MediaQuery(
+            data: media.copyWith(
+              size: reserved.deflateSize(media.size),
+              padding: EdgeInsets.only(bottom: bottom),
+              viewPadding: EdgeInsets.only(bottom: physical),
+            ),
+            // 横屏侧边已由外壳延伸背景，避免导航栏的左右投影在手势区留下竖线。
+            child: ClipRect(
+              clipBehavior: reserved.horizontal > 0 ? Clip.hardEdge : Clip.none,
+              child: child,
+            ),
+          ),
         ),
-        child: child,
-      ),
+      ],
     );
   }
 }

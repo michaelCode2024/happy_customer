@@ -7,11 +7,10 @@ import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 
-/// 移动端专属会话列表视图：
-/// 专为手机触控、单手操作设计，具备原生移动 IM 风格的搜索栏、胶囊筛选条、卡片式会话 Cell、
-/// 下拉刷新、触感反馈与长按快捷操作抽屉。
+/// 手机会话列表。队列切换、未读数和接待数共用一排，列表支持下拉刷新和长按操作。
 class MobileConversationListView extends StatefulWidget {
   const MobileConversationListView({
     super.key,
@@ -41,6 +40,8 @@ class _MobileConversationListViewState
   @override
   void initState() {
     super.initState();
+    _search.text = widget.workbench.search;
+    _receptionQueueRequest = widget.workbench.receptionQueueRequest;
     _scroll.addListener(_onScroll);
   }
 
@@ -56,7 +57,9 @@ class _MobileConversationListViewState
     if (!_scroll.hasClients) return;
     final remaining =
         _scroll.position.maxScrollExtent - _scroll.position.pixels;
-    if (remaining < 320 && !widget.workbench.loadingList) {
+    if (remaining < 320 &&
+        _scroll.position.maxScrollExtent > 0 &&
+        !widget.workbench.loadingList) {
       widget.workbench.refreshConversations(silent: true);
     }
   }
@@ -73,8 +76,6 @@ class _MobileConversationListViewState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
     return ListenableBuilder(
       listenable: widget.workbench,
       builder: (context, _) {
@@ -86,7 +87,7 @@ class _MobileConversationListViewState
         }
 
         return Container(
-          color: isDark ? theme.colorScheme.surface : RelayTheme.canvasLight,
+          color: theme.colorScheme.surface,
           child: Column(
             children: [
               // 移动端顶部搜索与筛选区
@@ -108,150 +109,211 @@ class _MobileConversationListViewState
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? scheme.surface : Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark
-                ? scheme.outlineVariant.withAlpha(50)
-                : const Color(0xFFE8EEF5),
-            width: 0.8,
-          ),
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+    final phone = MobileWorkspaceTabs.forPhone(context);
+    final hasInboxes = widget.session.inboxes.length > 1;
+    return Material(
+      color: scheme.surface,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 手机专属圆角搜索栏
-          Container(
-            height: 38,
-            decoration: BoxDecoration(
-              color: isDark
-                  ? scheme.surfaceContainerHighest
-                  : const Color(0xFFF1F4F9),
-              borderRadius: BorderRadius.circular(19),
-            ),
-            child: TextField(
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              style: const TextStyle(fontSize: 13.5),
-              decoration: InputDecoration(
-                contentPadding: const EdgeInsets.symmetric(vertical: 9),
-                hintText: '搜索客户姓名、会话内容…',
-                hintStyle: TextStyle(
-                  fontSize: 13,
-                  color: isDark ? scheme.outline : RelayTheme.muted,
+          if (phone) _mobileQueues(workbench),
+          Padding(
+            padding: EdgeInsets.fromLTRB(14, 7, 6, phone ? 5 : 0),
+            child: Row(children: [
+              Expanded(
+                child: TextField(
+                  controller: _search,
+                  textInputAction: TextInputAction.search,
+                  style: const TextStyle(fontSize: 14),
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: isDark
+                        ? scheme.surfaceContainerHighest
+                        : const Color(0xFFF3F4F8),
+                    constraints: const BoxConstraints(minHeight: 40),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    hintText: '搜索客户或会话',
+                    hintStyle:
+                        const TextStyle(fontSize: 14, color: RelayTheme.muted),
+                    prefixIcon: const Icon(Icons.search_rounded,
+                        size: 21, color: RelayTheme.muted),
+                    prefixIconConstraints:
+                        const BoxConstraints(minWidth: 40, minHeight: 40),
+                    enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none),
+                    focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: RelayTheme.blue)),
+                    isDense: true,
+                    suffixIconConstraints:
+                        const BoxConstraints.tightFor(width: 40, height: 40),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: '清空搜索',
+                            icon: const Icon(Icons.cancel_rounded, size: 18),
+                            color: RelayTheme.muted,
+                            onPressed: () {
+                              _searchDebounce?.cancel();
+                              setState(_search.clear);
+                              workbench.setSearch('');
+                            },
+                          ),
+                  ),
+                  onSubmitted: (value) {
+                    _searchDebounce?.cancel();
+                    workbench.setSearch(value.trim());
+                  },
+                  onChanged: (value) {
+                    setState(() {});
+                    _debouncedSearch(value);
+                  },
                 ),
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  size: 19,
-                  color: RelayTheme.muted,
-                ),
-                prefixIconConstraints:
-                    const BoxConstraints(minWidth: 38, minHeight: 38),
-                border: InputBorder.none,
-                isDense: true,
-                suffixIcon: _search.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear_rounded, size: 17),
-                        color: RelayTheme.muted,
-                        onPressed: () {
-                          _searchDebounce?.cancel();
-                          _search.clear();
-                          widget.workbench.setSearch('');
-                          setState(() {});
-                        },
-                      )
-                    : null,
               ),
-              onSubmitted: (value) {
-                _searchDebounce?.cancel();
-                widget.workbench.setSearch(value.trim());
-              },
-              onChanged: (value) {
-                setState(() {});
-                _debouncedSearch(value);
-              },
-            ),
+              if (hasInboxes) _buildInboxFilter(context, workbench),
+              IconButton(
+                tooltip: '刷新队列',
+                constraints:
+                    const BoxConstraints.tightFor(width: 44, height: 44),
+                onPressed: _refreshingQueue
+                    ? null
+                    : () => _handleQueueRefresh(workbench),
+                icon: AnimatedRotation(
+                  turns: _refreshTurns,
+                  duration: const Duration(milliseconds: 500),
+                  child: const Icon(Icons.refresh_rounded, size: 23),
+                ),
+              ),
+            ]),
           ),
-          const SizedBox(height: 10),
-          // 移动端彩色快捷入口条：单手一键切待接待、我的未读、知识库与刷新队列。
-          Row(
-            children: [
-              _buildQuickAction(
-                label: '待接待',
-                icon: Icons.support_agent_rounded,
-                palette: KeenChatIconPalettes.warning,
-                badge: workbench.receptionWaiting > 0
-                    ? '${workbench.receptionWaiting}'
-                    : null,
-                onTap: () => workbench.setFilter(QueueFilter.unassigned),
-              ),
-              const SizedBox(width: 8),
-              _buildQuickAction(
-                label: '我的会话',
-                icon: Icons.chat_bubble_rounded,
-                palette: KeenChatIconPalettes.inbox,
-                badge: workbench.unread > 0 ? '${workbench.unread}' : null,
-                onTap: () => workbench.setFilter(QueueFilter.mine),
-              ),
-              if (widget.onOpenKnowledge != null) ...[
-                const SizedBox(width: 8),
-                _buildQuickAction(
-                  label: '知识库',
-                  icon: Icons.menu_book_rounded,
-                  palette: KeenChatIconPalettes.knowledge,
-                  onTap: widget.onOpenKnowledge!,
-                ),
+          if (!phone)
+            Row(
+              children: [
+                for (final filter in [
+                  QueueFilter.all,
+                  QueueFilter.unassigned,
+                  QueueFilter.mine,
+                  QueueFilter.resolved
+                ])
+                  _queueTab(workbench, filter),
               ],
-              const SizedBox(width: 8),
-              _buildQuickAction(
-                label: '刷新队列',
-                icon: Icons.refresh_rounded,
-                palette: KeenChatIconPalettes.groups,
-                turns: _refreshTurns,
-                busy: _refreshingQueue,
-                onTap: () => _handleQueueRefresh(workbench),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _buildFilterChip(
-                label: '全部',
-                selected: workbench.filter == QueueFilter.all,
-                onTap: () => workbench.setFilter(QueueFilter.all),
-              ),
-              _buildFilterChip(
-                label: '待接待',
-                count: workbench.receptionWaiting > 0
-                    ? workbench.receptionWaiting
-                    : null,
-                countIsAlert: true,
-                selected: workbench.filter == QueueFilter.unassigned,
-                onTap: () => workbench.setFilter(QueueFilter.unassigned),
-              ),
-              _buildFilterChip(
-                label: '我的',
-                count: workbench.unread > 0 ? workbench.unread : null,
-                selected: workbench.filter == QueueFilter.mine,
-                onTap: () => workbench.setFilter(QueueFilter.mine),
-              ),
-              _buildFilterChip(
-                label: '已结束',
-                selected: workbench.filter == QueueFilter.resolved,
-                onTap: () => workbench.setFilter(QueueFilter.resolved),
-              ),
-              if (widget.session.inboxes.length > 1)
-                _buildInboxFilter(context, workbench),
-            ],
-          ),
+            ),
+          const Divider(height: 1, thickness: .7, color: Color(0xFFE8EAF1)),
         ],
+      ),
+    );
+  }
+
+  Widget _mobileQueues(WorkbenchController workbench) {
+    const filters = [
+      QueueFilter.all,
+      QueueFilter.unassigned,
+      QueueFilter.mine,
+      QueueFilter.resolved,
+    ];
+    return MobileWorkspaceTabs(
+      selectedIndex: filters.indexOf(workbench.filter),
+      onSelected: (index) {
+        FocusScope.of(context).unfocus();
+        HapticFeedback.selectionClick();
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+        workbench.setFilter(filters[index]);
+      },
+      specs: [
+        LuminousSegmentedTabSpec(
+          label: QueueFilter.all.label,
+          icon: Icons.forum_rounded,
+          glyph: KeenChatGlyph.messages,
+          palette: KeenChatIconPalettes.inbox,
+        ),
+        LuminousSegmentedTabSpec(
+          label: QueueFilter.unassigned.label,
+          icon: Icons.schedule_rounded,
+          palette: KeenChatIconPalettes.warning,
+          badge: workbench.receptionWaiting > 0 ? '${workbench.receptionWaiting}' : null,
+        ),
+        LuminousSegmentedTabSpec(
+          label: QueueFilter.mine.label,
+          icon: Icons.person_rounded,
+          glyph: KeenChatGlyph.profile,
+          palette: KeenChatIconPalettes.overview,
+          badge: workbench.unread > 0 ? '${workbench.unread}' : null,
+        ),
+        LuminousSegmentedTabSpec(
+          label: QueueFilter.resolved.label,
+          icon: Icons.check_circle_outline_rounded,
+          glyph: KeenChatGlyph.resolve,
+          palette: KeenChatIconPalettes.groups,
+        ),
+      ],
+    );
+  }
+
+  Widget _queueTab(WorkbenchController workbench, QueueFilter filter) {
+    final selected = workbench.filter == filter;
+    final count = switch (filter) {
+      QueueFilter.unassigned => workbench.receptionWaiting,
+      QueueFilter.mine => workbench.unread,
+      _ => 0,
+    };
+    return Expanded(
+      flex: filter == QueueFilter.unassigned ? 6 : 5,
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          onTap: () {
+            FocusScope.of(context).unfocus();
+            HapticFeedback.selectionClick();
+            if (_scroll.hasClients) _scroll.jumpTo(0);
+            workbench.setFilter(filter);
+          },
+          child: SizedBox(
+            height: 46,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(filter.label,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color:
+                                selected ? RelayTheme.blue : RelayTheme.muted,
+                          )),
+                      if (count > 0) ...[
+                        const SizedBox(width: 4),
+                        Badge(
+                          backgroundColor: filter == QueueFilter.unassigned
+                              ? const Color(0xFFDB530C)
+                              : RelayTheme.blue,
+                          label: Text(count > 99 ? '99+' : '$count'),
+                        ),
+                      ],
+                    ]),
+                  ),
+                ),
+                if (selected)
+                  Positioned(
+                      bottom: 0,
+                      child: Container(
+                        width: 26,
+                        height: 3,
+                        decoration: BoxDecoration(
+                            color: RelayTheme.blue,
+                            borderRadius: BorderRadius.circular(3)),
+                      )),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -278,223 +340,22 @@ class _MobileConversationListViewState
     }
   }
 
-  /// 构建移动端顶部单手彩色快捷入口按钮。
-  Widget _buildQuickAction({
-    required String label,
-    required IconData icon,
-    required KeenChatIconPalette palette,
-    String? badge,
-    double turns = 0,
-    bool busy = false,
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    return Expanded(
-      child: InkWell(
-        onTap: busy
-            ? null
-            : () {
-                HapticFeedback.lightImpact();
-                onTap();
-              },
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          decoration: BoxDecoration(
-            color: isDark
-                ? theme.colorScheme.surfaceContainerLow
-                : RelayTheme.pageBg,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isDark
-                  ? theme.colorScheme.outlineVariant.withAlpha(80)
-                  : const Color(0xFFECEFFA),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  AnimatedRotation(
-                    turns: turns,
-                    duration: const Duration(milliseconds: 720),
-                    curve: Curves.linear,
-                    child: KeenChatColorBadge(
-                      icon: icon,
-                      palette: palette,
-                      size: 32,
-                      iconSize: 16,
-                      radius: 10,
-                      elevated: false,
-                    ),
-                  ),
-                  if (badge != null)
-                    Positioned(
-                      top: -4,
-                      right: -6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 4.5, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF3B30),
-                          borderRadius: BorderRadius.circular(99),
-                          border: Border.all(color: Colors.white, width: 1.2),
-                        ),
-                        child: Text(
-                          badge,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 5),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilterChip({
-    required String label,
-    int? count,
-    bool countIsAlert = false,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return InkWell(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-      borderRadius: BorderRadius.circular(16),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected
-              ? RelayTheme.blue
-              : (isDark
-                  ? theme.colorScheme.surfaceContainerHighest
-                  : const Color(0xFFEDF2F9)),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: RelayTheme.blue.withAlpha(70),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected
-                    ? Colors.white
-                    : (isDark
-                        ? theme.colorScheme.onSurface
-                        : const Color(0xFF4A5A74)),
-              ),
-            ),
-            if (count != null && count > 0) ...[
-              const SizedBox(width: 5),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 5.5, vertical: 1.5),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? Colors.white
-                      : (countIsAlert
-                          ? const Color(0xFFF97316)
-                          : RelayTheme.blue),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? RelayTheme.blue : Colors.white,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildInboxFilter(
       BuildContext context, WorkbenchController workbench) {
-    return PopupMenuButton<String?>(
-      initialValue: workbench.inboxFilter,
-      onSelected: (val) => workbench.setInboxFilter(val),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: workbench.inboxFilter != null
-              ? RelayTheme.blueSoft
-              : const Color(0xFFEDF2F9),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.inbox_outlined, size: 14, color: RelayTheme.muted),
-            const SizedBox(width: 4),
-            Text(
-              workbench.inboxFilter != null
-                  ? (widget.session.inboxes
-                      .firstWhere((i) => i.id == workbench.inboxFilter,
-                          orElse: () => widget.session.inboxes.first)
-                      .name)
-                  : '入口筛选',
-              style: const TextStyle(fontSize: 12, color: RelayTheme.muted),
-            ),
-            const Icon(Icons.arrow_drop_down,
-                size: 16, color: RelayTheme.muted),
-          ],
-        ),
-      ),
+    final selected = workbench.inboxFilter;
+    final active =
+        widget.session.inboxes.where((i) => i.id == selected).firstOrNull;
+    // PopupMenuButton 把 null 当作关闭，全部入口用空串显式清除筛选。
+    return PopupMenuButton<String>(
+      initialValue: selected ?? '',
+      tooltip: active == null ? '入口筛选' : '当前入口：${active.name}',
+      icon: Icon(Icons.filter_alt_outlined,
+          color: selected == null ? RelayTheme.muted : RelayTheme.blue),
+      onSelected: (val) => workbench.setInboxFilter(val.isEmpty ? null : val),
       itemBuilder: (ctx) => [
-        const PopupMenuItem<String?>(
-          value: null,
-          child: Text('全部客服入口'),
-        ),
+        const PopupMenuItem(value: '', child: Text('全部客服入口')),
         for (final inbox in widget.session.inboxes)
-          PopupMenuItem<String?>(
-            value: inbox.id,
-            child: Text(inbox.name),
-          ),
+          PopupMenuItem(value: inbox.id, child: Text(inbox.name)),
       ],
     );
   }
@@ -532,7 +393,7 @@ class _MobileConversationListViewState
             : switch (workbench.filter) {
                 QueueFilter.mine => '暂无进行中的会话',
                 QueueFilter.unassigned => '待接待队列已清空',
-                QueueFilter.all => '没有符合条件的会话',
+                QueueFilter.all => '暂无会话',
                 QueueFilter.resolved => '还没有已结束的会话',
               },
         message: workbench.search.isNotEmpty
@@ -609,8 +470,8 @@ class _MobileConversationListViewState
     final isDark = theme.brightness == Brightness.dark;
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

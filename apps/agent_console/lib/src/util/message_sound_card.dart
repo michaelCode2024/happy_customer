@@ -18,17 +18,30 @@ class MessageSoundPillButton extends StatelessWidget {
     required this.onToggleEnabled,
     required this.onOpenSettings,
     this.tooltip,
+    this.mobileToolbar = false,
   });
 
   final bool enabled;
   final VoidCallback onToggleEnabled;
   final VoidCallback onOpenSettings;
   final String? tooltip;
+  final bool mobileToolbar;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+
+    if (mobileToolbar) {
+      return IconButton(
+        tooltip: enabled ? '声音提醒已开启，长按静音' : '已静音，长按开启声音',
+        onPressed: onOpenSettings,
+        onLongPress: onToggleEnabled,
+        icon: Icon(enabled ? Icons.volume_up_outlined : Icons.volume_off_outlined,
+            size: 24, color: enabled ? theme.colorScheme.onSurface : theme.colorScheme.error),
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      );
+    }
 
     final bg = enabled
         ? Colors.transparent

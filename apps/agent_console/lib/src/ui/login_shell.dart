@@ -1,6 +1,7 @@
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
-import 'package:flutter/services.dart';
 import 'package:tongyu_agent_console/src/ui/brand.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
@@ -25,7 +26,7 @@ enum LoginHeroKind {
 ///    零闪烁分段胶囊、置顶标签输入框与底部 44×44 圆形 Google 快捷登录入口。
 /// 窄屏移动端（视口宽度 < 880px）自动收起左栏，采用顶部锚定的单栏纯白圆角卡片并展示正圆品牌主标，
 /// 确保切换登录与注册标签时卡片位置及高度保持稳定不跳动。
-class LoginShell extends StatefulWidget {
+class LoginShell extends StatelessWidget {
   /// 构建统一登录页壳层。
   ///
   /// [title] 与 [subtitle] 为右栏表单区顶部的固定主副标题；
@@ -83,38 +84,15 @@ class LoginShell extends StatefulWidget {
   /// 是否在表单下方渲染「其他登录方式」及 Google 圆形快捷登录按钮。
   final bool showGoogleSignInFooter;
 
-  @override
-  State<LoginShell> createState() => _LoginShellState();
-}
-
-class _LoginShellState extends State<LoginShell> {
   static const Color _mobileCanvasBg = Color(0xFFF6F6FF);
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      BrowserChrome.setTop(_mobileCanvasBg);
-    });
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (BrowserChrome.top.value == _mobileCanvasBg) {
-        BrowserChrome.setTop(null);
-      }
-    });
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final platform = widget.heroKind == LoginHeroKind.platform;
+    final platform = heroKind == LoginHeroKind.platform;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: BrowserChrome.overlayFor(Colors.white),
+    return BrowserBarChrome.top(
+      color: _mobileCanvasBg,
       child: Scaffold(
         backgroundColor: Colors.white,
         body: LayoutBuilder(
@@ -129,8 +107,8 @@ class _LoginShellState extends State<LoginShell> {
                     flex: 46,
                     child: _SplitBrandShowcasePane(
                       platform: platform,
-                      brandTitle: widget.brandTitle,
-                      brandSubtitle: widget.brandSubtitle,
+                      brandTitle: brandTitle,
+                      brandSubtitle: brandSubtitle,
                     ),
                   ),
                   Expanded(
@@ -143,7 +121,7 @@ class _LoginShellState extends State<LoginShell> {
                           children: [
                             _LoginTopToolbar(
                               platform: platform,
-                              onSurfaceSwitch: widget.onSurfaceSwitch,
+                              onSurfaceSwitch: onSurfaceSwitch,
                             ),
                             Expanded(
                               child: LayoutBuilder(
@@ -169,12 +147,12 @@ class _LoginShellState extends State<LoginShell> {
                                             theme: theme,
                                             platform: platform,
                                             showTopLogo: false,
-                                            title: widget.title,
-                                            subtitle: widget.subtitle,
-                                            supportOrigin: widget.supportOrigin,
+                                            title: title,
+                                            subtitle: subtitle,
+                                            supportOrigin: supportOrigin,
                                             showGoogleSignInFooter:
-                                                widget.showGoogleSignInFooter,
-                                            child: widget.child,
+                                                showGoogleSignInFooter,
+                                            child: child,
                                           ),
                                         ),
                                       ),
@@ -200,7 +178,7 @@ class _LoginShellState extends State<LoginShell> {
                   children: [
                     _LoginTopToolbar(
                       platform: platform,
-                      onSurfaceSwitch: widget.onSurfaceSwitch,
+                      onSurfaceSwitch: onSurfaceSwitch,
                     ),
                     Expanded(
                       child: SingleChildScrollView(
@@ -234,12 +212,12 @@ class _LoginShellState extends State<LoginShell> {
                                 theme: theme,
                                 platform: platform,
                                 showTopLogo: true,
-                                title: widget.title,
-                                subtitle: widget.subtitle,
-                                supportOrigin: widget.supportOrigin,
+                                title: title,
+                                subtitle: subtitle,
+                                supportOrigin: supportOrigin,
                                 showGoogleSignInFooter:
-                                    widget.showGoogleSignInFooter,
-                                child: widget.child,
+                                    showGoogleSignInFooter,
+                                child: child,
                               ),
                             ),
                           ),
@@ -694,6 +672,29 @@ class LoginModeSegmentedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (MobileWorkspaceTabs.forPhone(context)) {
+      return IgnorePointer(
+        ignoring: busy,
+        child: MobileWorkspaceTabs(
+          specs: [
+            LuminousSegmentedTabSpec(
+              label: firstLabel,
+              icon: Icons.person_rounded,
+              palette: KeenChatIconPalettes.inbox,
+            ),
+            LuminousSegmentedTabSpec(
+              label: secondLabel,
+              icon: Icons.person_add_alt_1_rounded,
+              palette: KeenChatIconPalettes.groups,
+            ),
+          ],
+          selectedIndex: secondSelected ? 1 : 0,
+          onSelected: (index) {
+            if (!busy && secondSelected != (index == 1)) onSelectSecond(index == 1);
+          },
+        ),
+      );
+    }
     return Container(
       height: 42,
       padding: const EdgeInsets.all(4),

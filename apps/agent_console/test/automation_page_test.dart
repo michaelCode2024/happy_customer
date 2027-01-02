@@ -60,7 +60,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await select('关键词与转人工');
+    await select('关键词');
     await select('添加规则');
     await tester.pumpAndSettle();
     final inputs = find.descendant(
@@ -76,7 +76,7 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
     expect(find.text('服务时间'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await select('话术与防打扰');
+    await select('接待话术');
     await tester.enterText(find.widgetWithText(TextField, '原欢迎语'), '新的欢迎语');
     await tester.pump();
     await select('保存修改');

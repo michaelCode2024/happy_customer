@@ -13,6 +13,7 @@ import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/mobile_workbench_nav.dart';
 import 'package:tongyu_agent_console/src/ui/tickets_page.dart';
 import 'package:tongyu_agent_console/src/ui/visitors_crm_page.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 
 class _Session extends SessionController {
   _Session(this.client);
@@ -72,14 +73,25 @@ void main() {
       addTearDown(wb.dispose);
       addTearDown(api.close);
 
-      Future<void> show(Widget page) async {
+      Future<void> show(Widget page, int count) async {
         await t.pumpWidget(
             MaterialApp(theme: RelayTheme.light(), home: Scaffold(body: page)));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
+        final bar = find.byType(MobileWorkspaceTabs);
+        if (width >= 760) {
+          expect(bar, findsNothing);
+          return;
+        }
+        expect(t.getRect(bar), Rect.fromLTWH(0, 56, width, 69));
+        final tabs = find.descendant(of: bar, matching: find.byType(Tab));
+        expect(tabs.hitTestable(), findsNWidgets(count));
+        for (var i = 0; i < count; i++) {
+          expect(t.getCenter(tabs.at(i)).dx, closeTo((i + .5) * width / count, 1));
+        }
       }
 
-      await show(TicketsPage(session: s, workbench: wb));
+      await show(TicketsPage(session: s, workbench: wb), 4);
       final before = t.getRect(find.text('新建工单'));
       await t.tap(find.text('私有化部署报价咨询'));
       await t.pumpAndSettle();
@@ -93,7 +105,7 @@ void main() {
       expect(t.takeException(), isNull);
       Navigator.of(t.element(find.byType(LuminousDialog))).pop();
       await t.pumpAndSettle();
-      await show(KnowledgePage(session: s, workbench: wb));
+      await show(KnowledgePage(session: s, workbench: wb), 6);
       if (width < 960) {
         await t.tap(find.text('AI 实测台'));
         await t.pumpAndSettle();
@@ -105,7 +117,7 @@ void main() {
       expect(t.takeException(), isNull);
       Navigator.of(t.element(find.byType(LuminousDialog))).pop();
       await t.pumpAndSettle();
-      await show(VisitorsCrmPage(session: s, workbench: wb));
+      await show(VisitorsCrmPage(session: s, workbench: wb), 3);
       expect(find.text('历史客户名录'), findsOneWidget);
     });
   }

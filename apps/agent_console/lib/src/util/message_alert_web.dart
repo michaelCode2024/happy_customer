@@ -700,10 +700,15 @@ Future<void> _dispatchMessageAlert(String name, String body,
   }
 }
 
-Widget messageSoundButton({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
+Widget messageSoundButton({
+  TongYuApi? api,
+  VoidCallback? onTestInAppPush,
+  bool mobileToolbar = false,
+}) =>
     ValueListenableBuilder<bool>(
       valueListenable: _soundEnabled,
       builder: (context, enabled, _) => MessageSoundPillButton(
+        mobileToolbar: mobileToolbar,
         enabled: enabled,
         tooltip: enabled
             ? '声音提醒：${_soundChoices[_soundChoice]}（点击左侧快速静音，右侧调音色）'

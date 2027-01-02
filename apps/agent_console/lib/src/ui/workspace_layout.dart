@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
@@ -8,6 +9,7 @@ import 'package:tongyu_agent_console/src/util/app_locale.dart';
 ///
 /// 集中约束 16px 圆角、柔和弥散阴影与留白，保证全部功能页视觉一致。
 abstract final class WbTokens {
+  static const double mobileHeaderHeight = 56;
   static const double cardRadius = 16;
   static const double controlRadius = 12;
   static const EdgeInsets pagePadding = EdgeInsets.fromLTRB(24, 16, 24, 28);
@@ -111,6 +113,43 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
+/// 波纹在顶部渐隐到状态栏同色，避免安全区和图片之间出现横向色阶。
+class WorkspaceHeaderBackground extends StatelessWidget {
+  const WorkspaceHeaderBackground({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = BrowserChrome.fixedStatusBar
+        ? RelayTheme.canvasLight
+        : RelayTheme.surfaceLavender;
+    return BrowserBarChrome.top(
+      color: color,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: RelayTheme.canvasLight,
+          image: DecorationImage(
+            image: AssetImage('assets/icons/kc-wave.webp'),
+            fit: BoxFit.cover,
+            opacity: .6,
+          ),
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.center,
+              colors: [color, color.withAlpha(0)],
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 /// 页面标题与操作。窄屏把操作换到下一行，避免和标题挤在同一行。
 class WorkspacePageHeader extends StatelessWidget {
   const WorkspacePageHeader(
@@ -127,15 +166,20 @@ class WorkspacePageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
+      final phone = MobileWorkspaceTabs.forPhone(context);
       final small =
-          box.maxWidth < 650 || MediaQuery.sizeOf(context).height < 660;
+          phone || box.maxWidth < 650 || MediaQuery.sizeOf(context).height < 660;
       final back =
           ModalRoute.of(context)?.settings.name?.startsWith('/more/') == true &&
               Scaffold.maybeOf(context)?.widget.appBar == null;
       final text =
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisSize: MainAxisSize.min, children: [
-          if (back) const BackButton(),
+          if (back)
+            if (phone)
+              const SizedBox(width: 56, height: 48, child: BackButton())
+            else
+              const BackButton(),
           if (small && !back) ...[
             if (mobileAsset != null)
               Image.asset(mobileAsset!, width: 26, excludeFromSemantics: true)
@@ -166,17 +210,22 @@ class WorkspacePageHeader extends StatelessWidget {
           alignment: WrapAlignment.end,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: actions);
-      return Container(
-          decoration: const BoxDecoration(
-              image: DecorationImage(
-                  image: AssetImage('assets/icons/kc-wave.webp'),
-                  fit: BoxFit.cover,
-                  opacity: .6)),
+      final atTop = MediaQuery.sizeOf(context).width < 900 &&
+          Scaffold.maybeOf(context)?.widget.appBar == null;
+      final status = MediaQuery.paddingOf(context).top;
+      // 二级页的返回按钮保留 48 的触控高度，和 AppBar 一样占满 56 的标题栏。
+      final phoneBack = phone && back;
+      final vertical = phoneBack ? 4.0 : (small ? (atTop ? 8.0 : 12.0) : 20.0);
+      final header = Container(
+          constraints: atTop
+              ? BoxConstraints(minHeight: WbTokens.mobileHeaderHeight + status)
+              : null,
+          alignment: atTop ? Alignment.centerLeft : null,
           padding: EdgeInsets.fromLTRB(
+              phoneBack ? 0 : (small ? 14 : 24),
+              status + vertical,
               small ? 14 : 24,
-              MediaQuery.paddingOf(context).top + (small ? 12 : 20),
-              small ? 14 : 24,
-              small ? 12 : 20),
+              vertical),
           child: OverflowBar(
               alignment: MainAxisAlignment.spaceBetween,
               spacing: 8,
@@ -189,6 +238,16 @@ class WorkspacePageHeader extends StatelessWidget {
                     child: text),
                 if (actions.isNotEmpty) buttons
               ]));
+      if (atTop) return WorkspaceHeaderBackground(child: header);
+      return DecoratedBox(
+        decoration: const BoxDecoration(
+          image: DecorationImage(
+              image: AssetImage('assets/icons/kc-wave.webp'),
+              fit: BoxFit.cover,
+              opacity: .6),
+        ),
+        child: header,
+      );
     });
   }
 }
@@ -277,8 +336,8 @@ class WorkspaceCard extends StatelessWidget {
             padding: headerPadding ?? const EdgeInsets.fromLTRB(16, 12, 14, 10),
             decoration: BoxDecoration(
               border: Border(
-                bottom:
-                    BorderSide(color: scheme.outlineVariant.withValues(alpha: .7)),
+                bottom: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: .7)),
               ),
             ),
             child: Row(
@@ -737,7 +796,8 @@ class WorkspaceListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final content = Container(
-      color: selected ? scheme.primary.withValues(alpha: .05) : Colors.transparent,
+      color:
+          selected ? scheme.primary.withValues(alpha: .05) : Colors.transparent,
       padding: padding,
       child: Row(children: [
         if (leading != null)
@@ -1419,6 +1479,7 @@ class LuminousSegmentedTabSpec {
     required this.icon,
     required this.palette,
     this.glyph,
+    this.mobileLabel,
     this.badge,
     this.pro = false,
   });
@@ -1427,8 +1488,117 @@ class LuminousSegmentedTabSpec {
   final IconData icon;
   final KeenChatIconPalette palette;
   final KeenChatGlyph? glyph;
+  final String? mobileLabel;
   final String? badge;
   final bool pro;
+}
+
+/// 页签数量与选中项以业务状态为准，兼容权限变更和页面内的跳转。
+class MobileWorkspaceTabs extends StatefulWidget {
+  const MobileWorkspaceTabs({
+    super.key,
+    required this.specs,
+    required this.selectedIndex,
+    required this.onSelected,
+  }) : assert(selectedIndex >= 0 && selectedIndex < specs.length);
+
+  final List<LuminousSegmentedTabSpec> specs;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  // 按整个窗口判断，桌面工作台的窄栏仍使用桌面控件。
+  static bool forPhone(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 760;
+
+  @override
+  State<MobileWorkspaceTabs> createState() => _MobileWorkspaceTabsState();
+}
+
+class _MobileWorkspaceTabsState extends State<MobileWorkspaceTabs>
+    with TickerProviderStateMixin {
+  late TabController _controller = _createController();
+
+  TabController _createController() => TabController(
+        vsync: this,
+        length: widget.specs.length,
+        initialIndex: widget.selectedIndex,
+      );
+
+  @override
+  void didUpdateWidget(MobileWorkspaceTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_controller.length != widget.specs.length) {
+      _controller.dispose();
+      _controller = _createController();
+    } else if (_controller.index != widget.selectedIndex) {
+      _controller.animateTo(widget.selectedIndex);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _tab(LuminousSegmentedTabSpec spec) {
+    final badge = spec.badge;
+    final icon = KeenChatColorBadge(
+      icon: spec.icon,
+      glyph: spec.glyph,
+      palette: spec.palette,
+      size: 25,
+      iconSize: 16,
+      radius: 8,
+      elevated: false,
+    );
+    final tab = Tab(
+      height: 66,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (badge == null)
+            icon
+          else
+            Badge(
+              backgroundColor: const Color(0xFFE53935),
+              label: Text((int.tryParse(badge) ?? 0) > 99 ? '99+' : badge),
+              child: icon,
+            ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(spec.mobileLabel ?? spec.label,
+                semanticsLabel: spec.label, maxLines: 1),
+          ),
+        ],
+      ),
+    );
+    return spec.mobileLabel == null
+        ? tab
+        : Tooltip(message: spec.label, excludeFromSemantics: true, child: tab);
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Theme.of(context).colorScheme.surface,
+        child: TabBar(
+          controller: _controller,
+          onTap: widget.onSelected,
+          tabAlignment: TabAlignment.fill,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 3),
+          labelColor: RelayTheme.seed,
+          unselectedLabelColor: RelayTheme.muted,
+          labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          unselectedLabelStyle:
+              const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          indicatorSize: TabBarIndicatorSize.label,
+          indicatorColor: RelayTheme.seed,
+          indicatorWeight: 3,
+          dividerColor: RelayTheme.borderLight,
+          tabs: [for (final spec in widget.specs) _tab(spec)],
+        ),
+      );
 }
 
 /// 业务页通用页签，保留彩色图标、权限标志与数量徽章。

@@ -352,10 +352,15 @@ Future<bool> openBatteryOptimizationSettings() async {
 }
 
 /// 构建顶栏声音快捷开关胶囊按钮。
-Widget messageSoundButton({TongYuApi? api, VoidCallback? onTestInAppPush}) =>
+Widget messageSoundButton({
+  TongYuApi? api,
+  VoidCallback? onTestInAppPush,
+  bool mobileToolbar = false,
+}) =>
     ValueListenableBuilder<bool>(
       valueListenable: _enabled,
       builder: (context, enabled, _) => MessageSoundPillButton(
+        mobileToolbar: mobileToolbar,
         enabled: enabled,
         tooltip: enabled
             ? '声音提醒与发送者播报已开启（点击左侧快速静音）'

@@ -27,12 +27,16 @@ class IntegrationPage extends StatefulWidget {
   const IntegrationPage({
     super.key,
     required this.api,
+    this.mobile = false,
     this.canIntegrations = true,
     this.canIdentity = false,
     this.canChannels = true,
   });
 
   final TongYuApi api;
+
+  /// 从手机「更多」进入时，本页同时管理标题栏和四个等宽页签。
+  final bool mobile;
 
   /// 是否具备开放集成能力（Webhook、服务端 API 密钥与 Telegram 桥接）；免费体验版仍开放多端基础挂件代码与预览。
   final bool canIntegrations;
@@ -976,12 +980,14 @@ class _IntegrationPageState extends State<IntegrationPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final mobile = widget.mobile;
     return Scaffold(
+      appBar: mobile ? _mobileAppBar() : null,
       backgroundColor: const Color(0xFFF6F6FF),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _heroHeader(theme),
+          if (mobile) _mobileTabs() else _heroHeader(theme),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -1005,14 +1011,13 @@ class _IntegrationPageState extends State<IntegrationPage> {
                     : Scrollbar(
                         thumbVisibility: true,
                         child: SingleChildScrollView(
-                          key: const PageStorageKey<String>('integration_scroll'),
-                          padding: const EdgeInsets.fromLTRB(24, 18, 24, 40),
-                          child: switch (_tab) {
-                            0 => _embedAndPreviewTab(theme),
-                            1 => _appearanceTab(theme),
-                            2 => _telegramTab(theme),
-                            _ => _developerTab(theme),
-                          },
+                          key: PageStorageKey<String>(mobile
+                              ? 'integration_scroll_$_tab'
+                              : 'integration_scroll'),
+                          padding: mobile
+                              ? const EdgeInsets.fromLTRB(14, 14, 14, 28)
+                              : const EdgeInsets.fromLTRB(24, 18, 24, 40),
+                          child: _tabBody(theme),
                         ),
                       ),
           ),
@@ -1020,6 +1025,68 @@ class _IntegrationPageState extends State<IntegrationPage> {
       ),
     );
   }
+
+  Widget _tabBody(ThemeData theme) {
+    final content = switch (_tab) {
+      0 => _embedAndPreviewTab(theme),
+      1 => _appearanceTab(theme),
+      2 => _telegramTab(theme),
+      _ => _developerTab(theme),
+    };
+    if (!widget.mobile || _inboxes.isEmpty) return content;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _inboxSelectorPill(theme),
+        const SizedBox(height: 12),
+        content,
+      ],
+    );
+  }
+
+  PreferredSizeWidget _mobileAppBar() {
+    final showSave =
+        _tab < 2 && _canChannels && (_channelDirty || _channelSaving);
+    final docs = AppLocale.tr('接口文档', 'API Docs');
+    return AppBar(
+      toolbarHeight: WbTokens.mobileHeaderHeight,
+      titleSpacing: 0,
+      flexibleSpace: const WorkspaceHeaderBackground(child: SizedBox.expand()),
+      title: Text(
+        AppLocale.tr('网站接入与装修', 'Channels & Integrations'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+      ),
+      actions: [
+        if (showSave) ...[
+          IconButton(
+            tooltip: docs,
+            icon: const Icon(Icons.menu_book_rounded, size: 21),
+            onPressed: () => _openDocs(),
+          ),
+          TextButton(
+            onPressed: _channelSaving ? null : _saveChannelConfig,
+            child: Text(_channelSaving
+                ? AppLocale.tr('保存中…', 'Saving…')
+                : AppLocale.tr('保存', 'Save')),
+          ),
+        ] else
+          TextButton.icon(
+            onPressed: () => _openDocs(),
+            icon: const Icon(Icons.menu_book_rounded, size: 18),
+            label: Text(docs),
+          ),
+        const SizedBox(width: 6),
+      ],
+    );
+  }
+
+  Widget _mobileTabs() => MobileWorkspaceTabs(
+        specs: _tabSpecs(),
+        selectedIndex: _tab,
+        onSelected: (index) => setState(() => _tab = index),
+      );
 
   /// 顶部浅紫虹彩概览头：固定单行与稳定右侧槽位，避免切换页签时保存按钮显隐导致整排控件和页面高度跳动。
   Widget _heroHeader(ThemeData theme) {
@@ -1048,7 +1115,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
               Text(
                 AppLocale.tr('网站接入与装修', 'Channels & Integrations'),
                 style: RelayTheme.uiText(
-                  fontSize: MediaQuery.sizeOf(context).width<650 ? 19:26,
+                  fontSize: MediaQuery.sizeOf(context).width < 650 ? 19 : 26,
                   fontWeight: FontWeight.w800,
                   color: scheme.onSurface,
                 ),
@@ -1280,12 +1347,13 @@ class _IntegrationPageState extends State<IntegrationPage> {
     );
   }
 
-  /// 四段式彩色微立体图标胶囊分段器，复用共享 [LuminousSegmentedTabs]。
-  Widget _segmentedTabs() {
-    return LuminousSegmentedTabs(
-      selectedIndex: _tab,
-      onSelected: (i) => setState(() => _tab = i),
-      specs: [
+  Widget _segmentedTabs() => LuminousSegmentedTabs(
+        selectedIndex: _tab,
+        onSelected: (i) => setState(() => _tab = i),
+        specs: _tabSpecs(),
+      );
+
+  List<LuminousSegmentedTabSpec> _tabSpecs() => [
         LuminousSegmentedTabSpec(
           label: AppLocale.tr('多端接入', 'Embed'),
           icon: Icons.code_rounded,
@@ -1310,9 +1378,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
           glyph: KeenChatGlyph.menuTune,
           palette: KeenChatIconPalettes.analytics,
         ),
-      ],
-    );
-  }
+      ];
 
   /// 页签 0：多端接入（左配置卡 + 右实时效果预览）。
   Widget _embedAndPreviewTab(ThemeData theme) {
@@ -1556,25 +1622,28 @@ class _IntegrationPageState extends State<IntegrationPage> {
             hint: '-1001234567890',
           ),
           const SizedBox(height: 14),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _tgForumTopics,
-            onChanged: (v) => setState(() => _tgForumTopics = v),
-            title: Text(
-              AppLocale.tr('启用话题分组模式（一客一话题）', 'Enable Forum Topics'),
-              style: RelayTheme.uiText(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _tgForumTopics,
+              onChanged: (v) => setState(() => _tgForumTopics = v),
+              title: Text(
+                AppLocale.tr('启用话题分组模式（一客一话题）', 'Enable Forum Topics'),
+                style: RelayTheme.uiText(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            subtitle: Text(
-              AppLocale.tr(
-                '在开启话题功能的超级群中，为每位访客自动创建独立线程，消息不串台。',
-                'Create an isolated topic thread per visitor in Telegram supergroups.',
-              ),
-              style: RelayTheme.uiText(
-                fontSize: 12,
-                color: scheme.onSurfaceVariant,
+              subtitle: Text(
+                AppLocale.tr(
+                  '在开启话题功能的超级群中，为每位访客自动创建独立线程，消息不串台。',
+                  'Create an isolated topic thread per visitor in Telegram supergroups.',
+                ),
+                style: RelayTheme.uiText(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
