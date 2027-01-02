@@ -8,7 +8,7 @@ import 'package:tongyu_agent_console/src/ui/login_shell.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
 import 'package:tongyu_agent_console/src/util/server_hint.dart';
 
-/// 平台运营后台登录页，支持「账号登录 / 申请注册」切换、账密输入框置顶与底部居中 Google 快捷登录。
+/// 平台运营后台登录页，支持「账号登录 / 申请注册」零闪烁切换、置顶标签输入框与底部居中 Google 快捷登录。
 ///
 /// 认证成功后根路由根据 [PlatformPhase.ready] 进入运营主页；
 /// 退出登录后回到锁定态并停留在当前页面，不跳回坐席登录页。
@@ -22,7 +22,10 @@ class PlatformLoginPage extends StatefulWidget {
     required this.onAgentLogin,
   });
 
+  /// 平台运营鉴权控制器。
   final PlatformController controller;
+
+  /// 切换至坐席工作台登录入口的回调。
   final VoidCallback onAgentLogin;
 
   @override
@@ -52,7 +55,10 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
 
   Future<void> _prefillEmail() async {
     final saved = await widget.controller.rememberedEmail();
-    if (mounted && saved != null && saved.isNotEmpty && _emailCtrl.text.isEmpty) {
+    if (mounted &&
+        saved != null &&
+        saved.isNotEmpty &&
+        _emailCtrl.text.isEmpty) {
       _emailCtrl.text = saved;
     }
   }
@@ -70,12 +76,24 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
 
   String _resolvedServer() => initialServerHint(widget.controller.server);
 
+  void _switchMode(bool register) {
+    if (_registerMode == register) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _registerMode = register;
+      _localError = null;
+      _successMsg = null;
+      widget.controller.clearError();
+    });
+  }
+
   Future<void> _submitLogin() async {
     final email = _emailCtrl.text.trim();
     final password = _passwordCtrl.text;
     if (email.isEmpty || password.isEmpty) {
       setState(() {
-        _localError = AppLocale.tr('请输入账号或邮箱及登录密码', 'Enter account and password');
+        _localError =
+            AppLocale.tr('请输入管理员账号或邮箱及登录密码', 'Enter account and password');
         _successMsg = null;
       });
       return;
@@ -107,7 +125,7 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
     if (email.length < 3 || password.length < 8) {
       setState(() {
         _localError = AppLocale.tr(
-          '请填写有效账号/邮箱，且密码不少于 8 位',
+          '请填写有效账号或邮箱，且密码不少于 8 位',
           'Provide a valid account and an 8+ char password',
         );
         _successMsg = null;
@@ -144,16 +162,151 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
     }
   }
 
+  Widget _buildLoginFields(bool busy) {
+    const inputTextStyle = TextStyle(
+      fontFamily: 'SportsChinese',
+      fontSize: 13.5,
+      color: Color(0xFF131B2E),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LoginLabeledField(
+          label: AppLocale.tr('管理员账号', 'Admin Account'),
+          child: TextField(
+            controller: _emailCtrl,
+            enabled: !busy,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.username],
+            textInputAction: TextInputAction.next,
+            style: inputTextStyle,
+            decoration: InputDecoration(
+              hintText: AppLocale.tr('请输入登录账号或邮箱', 'admin@example.com'),
+              prefixIcon: const Icon(Icons.person_outline_rounded, size: 18),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        LoginLabeledField(
+          label: AppLocale.tr('登录密码', 'Password'),
+          child: TextField(
+            controller: _passwordCtrl,
+            enabled: !busy,
+            obscureText: _obscureLogin,
+            autofillHints: const [AutofillHints.password],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submitLogin(),
+            style: inputTextStyle,
+            decoration: InputDecoration(
+              hintText: AppLocale.tr('请输入登录密码', 'Enter password'),
+              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
+              suffixIcon: IconButton(
+                onPressed: () => setState(() => _obscureLogin = !_obscureLogin),
+                icon: Icon(
+                  _obscureLogin
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 18,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRegisterFields(bool busy) {
+    const inputTextStyle = TextStyle(
+      fontFamily: 'SportsChinese',
+      fontSize: 13.5,
+      color: Color(0xFF131B2E),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: LoginLabeledField(
+                label: AppLocale.tr('账号或邮箱', 'Account'),
+                child: TextField(
+                  controller: _regEmailCtrl,
+                  enabled: !busy,
+                  keyboardType: TextInputType.emailAddress,
+                  style: inputTextStyle,
+                  decoration: const InputDecoration(
+                    hintText: 'admin@domain.com',
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: LoginLabeledField(
+                label: AppLocale.tr('显示姓名', 'Name'),
+                child: TextField(
+                  controller: _regNameCtrl,
+                  enabled: !busy,
+                  style: inputTextStyle,
+                  decoration: InputDecoration(
+                    hintText: AppLocale.tr('如：运营专员', 'Display name'),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        LoginLabeledField(
+          label: AppLocale.tr('设置密码', 'Password'),
+          child: TextField(
+            controller: _regPasswordCtrl,
+            enabled: !busy,
+            obscureText: _obscureReg,
+            style: inputTextStyle,
+            decoration: InputDecoration(
+              hintText: AppLocale.tr('请设置 8 位以上密码', 'At least 8 characters'),
+              suffixIcon: IconButton(
+                onPressed: () => setState(() => _obscureReg = !_obscureReg),
+                icon: Icon(
+                  _obscureReg
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 18,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        LoginLabeledField(
+          label: AppLocale.tr('申请说明（选填）', 'Note (Optional)'),
+          child: TextField(
+            controller: _regNoteCtrl,
+            enabled: !busy,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submitRegister(),
+            style: inputTextStyle,
+            decoration: InputDecoration(
+              hintText: AppLocale.tr('简述职责与访问用途', 'Brief reason'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return LoginShell(
-      icon: Icons.admin_panel_settings_outlined,
-      title: AppLocale.tr('平台控制台', 'Platform Console'),
+      title: AppLocale.tr('欢迎回来', 'Welcome Back'),
       subtitle: AppLocale.tr(
-        '使用已授权账号登录，或提交管理访问申请。',
-        'Sign in with an authorized account or apply for access.',
+        '请使用管理员账号或授权 Google 账号登录',
+        'Sign in with an admin account or authorized Google account',
       ),
-      badgeLabel: AppLocale.tr('管理验证', 'Console'),
       heroKind: LoginHeroKind.platform,
       showGoogleSignInFooter: true,
       onSurfaceSwitch:
@@ -168,49 +321,14 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              // 账号登录 / 申请注册紧凑切换条
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF3F4FC),
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: const Color(0xFFE2E7FF)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _ModeSegmentButton(
-                        label: AppLocale.tr('账号登录', 'Sign In'),
-                        active: !_registerMode,
-                        onTap: busy
-                            ? null
-                            : () => setState(() {
-                                  _registerMode = false;
-                                  _localError = null;
-                                  _successMsg = null;
-                                  widget.controller.clearError();
-                                }),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: _ModeSegmentButton(
-                        label: AppLocale.tr('申请注册', 'Apply'),
-                        active: _registerMode,
-                        onTap: busy
-                            ? null
-                            : () => setState(() {
-                                  _registerMode = true;
-                                  _localError = null;
-                                  _successMsg = null;
-                                  widget.controller.clearError();
-                                }),
-                      ),
-                    ),
-                  ],
-                ),
+              LoginModeSegmentedBar(
+                firstLabel: AppLocale.tr('账号登录', 'Sign In'),
+                secondLabel: AppLocale.tr('申请注册', 'Apply'),
+                secondSelected: _registerMode,
+                busy: busy,
+                onSelectSecond: _switchMode,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               if (errorText != null && errorText.isNotEmpty) ...<Widget>[
                 ErrorBanner(
                   message: errorText,
@@ -223,8 +341,8 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
               ],
               if (_successMsg != null && _successMsg!.isNotEmpty) ...<Widget>[
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
                     color: const Color(0xFFECFDF5),
                     borderRadius: BorderRadius.circular(10),
@@ -233,6 +351,7 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
                   child: Text(
                     _successMsg!,
                     style: const TextStyle(
+                      fontFamily: 'SportsChinese',
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF047857),
@@ -241,246 +360,27 @@ class _PlatformLoginPageState extends State<PlatformLoginPage> {
                 ),
                 const SizedBox(height: 12),
               ],
-              if (!_registerMode) ...[
-                TextField(
-                  controller: _emailCtrl,
-                  enabled: !busy,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.username],
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: AppLocale.tr('账号或邮箱', 'Account or Email'),
-                    hintText: AppLocale.tr('请输入管理员账号或邮箱', 'admin@example.com'),
-                    prefixIcon: const Icon(Icons.person_outline_rounded, size: 19),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _passwordCtrl,
-                  enabled: !busy,
-                  obscureText: _obscureLogin,
-                  autofillHints: const [AutofillHints.password],
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submitLogin(),
-                  decoration: InputDecoration(
-                    labelText: AppLocale.tr('登录密码', 'Password'),
-                    hintText: AppLocale.tr('请输入登录密码', 'Enter password'),
-                    prefixIcon: const Icon(Icons.lock_outline_rounded, size: 19),
-                    suffixIcon: IconButton(
-                      onPressed: () =>
-                          setState(() => _obscureLogin = !_obscureLogin),
-                      icon: Icon(
-                        _obscureLogin
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _PlatformGradientSubmitButton(
-                  busy: busy,
-                  label: AppLocale.tr('登录控制台', 'Sign In'),
-                  busyLabel: AppLocale.tr('正在验证…', 'Signing in…'),
-                  onPressed: busy ? null : _submitLogin,
-                ),
-              ] else ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _regEmailCtrl,
-                        enabled: !busy,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: InputDecoration(
-                          labelText: AppLocale.tr('账号 / 邮箱', 'Account'),
-                          hintText: 'admin@domain.com',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _regNameCtrl,
-                        enabled: !busy,
-                        decoration: InputDecoration(
-                          labelText: AppLocale.tr('显示姓名', 'Name'),
-                          hintText: AppLocale.tr('如：运营专员', 'Display name'),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _regPasswordCtrl,
-                  enabled: !busy,
-                  obscureText: _obscureReg,
-                  decoration: InputDecoration(
-                    labelText: AppLocale.tr('设置密码（至少 8 位）', 'Password (8+ chars)'),
-                    suffixIcon: IconButton(
-                      onPressed: () =>
-                          setState(() => _obscureReg = !_obscureReg),
-                      icon: Icon(
-                        _obscureReg
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _regNoteCtrl,
-                  enabled: !busy,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submitRegister(),
-                  decoration: InputDecoration(
-                    labelText: AppLocale.tr('申请说明（选填）', 'Note (Optional)'),
-                    hintText: AppLocale.tr('简述职责与用途', 'Brief reason'),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _PlatformGradientSubmitButton(
-                  busy: busy,
-                  label: AppLocale.tr('提交注册申请', 'Submit Application'),
-                  busyLabel: AppLocale.tr('提交中…', 'Submitting…'),
-                  onPressed: busy ? null : _submitRegister,
-                ),
-              ],
+              LoginStableHeightStack(
+                showSecond: _registerMode,
+                firstChild: _buildLoginFields(busy),
+                secondChild: _buildRegisterFields(busy),
+              ),
+              const SizedBox(height: 18),
+              LoginSubmitButton(
+                busy: busy,
+                label: _registerMode
+                    ? AppLocale.tr('提交注册申请', 'Submit Application')
+                    : AppLocale.tr('立即登录', 'Sign In'),
+                busyLabel: _registerMode
+                    ? AppLocale.tr('提交中…', 'Submitting…')
+                    : AppLocale.tr('正在验证…', 'Signing in…'),
+                onPressed: busy
+                    ? null
+                    : (_registerMode ? _submitRegister : _submitLogin),
+              ),
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _ModeSegmentButton extends StatelessWidget {
-  const _ModeSegmentButton({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool active;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: active ? Colors.white : Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
-      elevation: active ? 1 : 0,
-      shadowColor: const Color(0x14131B2E),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          height: 32,
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: active
-                  ? const Color(0xFF5347EE)
-                  : const Color(0xFF64748B),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PlatformGradientSubmitButton extends StatelessWidget {
-  const _PlatformGradientSubmitButton({
-    required this.busy,
-    required this.label,
-    required this.busyLabel,
-    required this.onPressed,
-  });
-
-  final bool busy;
-  final String label;
-  final String busyLabel;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final disabled = busy || onPressed == null;
-    const radius = 12.0;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: disabled
-            ? null
-            : const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
-              ),
-        color: disabled ? const Color(0xFF94A3B8) : null,
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: disabled
-            ? null
-            : const [
-                BoxShadow(
-                  color: Color(0x3D635BFF),
-                  blurRadius: 14,
-                  offset: Offset(0, 5),
-                ),
-              ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(radius),
-          onTap: disabled ? null : onPressed,
-          child: SizedBox(
-            height: 44,
-            child: Center(
-              child: busy
-                  ? Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 9),
-                        Text(
-                          busyLabel,
-                          style: const TextStyle(
-                            fontFamily: 'SportsChinese',
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    )
-                  : Text(
-                      label,
-                      style: const TextStyle(
-                        fontFamily: 'SportsChinese',
-                        color: Colors.white,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:tongyu_agent_console/src/util/apk_install.dart';
 import 'package:tongyu_agent_console/src/util/apk_install_api.dart';
@@ -218,12 +219,15 @@ Uri? resolveReleaseUri(String serverBase, String relativeOrAbsolute) {
   return base.resolveUri(parsed);
 }
 
-/// 拉取官网发行清单并与本机安装包对比。仅安卓原生包有意义。
+/// 拉取官网发行清单并与本机安装包（Android / Windows / macOS）对比版本与构建号。
 Future<AppUpdateCheckResult> checkAndroidAppUpdate(String serverBase) async {
   final info = await PackageInfo.fromPlatform();
   final localVersion = info.version;
   final localBuild = int.tryParse(info.buildNumber) ?? 0;
-  if (!runningOnAndroid) {
+  final platformKey = runningOnAndroid
+      ? 'android'
+      : (runningOnDesktopClient ? desktopPlatformKey : '');
+  if (platformKey.isEmpty) {
     return AppUpdateCheckResult(
       localVersion: localVersion,
       localBuildNumber: localBuild,
@@ -250,21 +254,21 @@ Future<AppUpdateCheckResult> checkAndroidAppUpdate(String serverBase) async {
         error: '版本信息格式无效',
       );
     }
-    final android = body['android'];
-    if (android is! Map) {
+    final targetNode = body[platformKey];
+    if (targetNode is! Map) {
       return AppUpdateCheckResult(
         localVersion: localVersion,
         localBuildNumber: localBuild,
-        error: '未发布安卓安装包',
+        error: '尚未发布当前平台最新安装包',
       );
     }
     final remote =
-        AndroidReleaseInfo.fromJson(Map<String, dynamic>.from(android));
+        AndroidReleaseInfo.fromJson(Map<String, dynamic>.from(targetNode));
     if (!remote.isValid) {
       return AppUpdateCheckResult(
         localVersion: localVersion,
         localBuildNumber: localBuild,
-        error: '安卓版本信息不完整',
+        error: '客户端版本信息不完整',
       );
     }
     final newer = isRemoteNewer(
@@ -279,7 +283,9 @@ Future<AppUpdateCheckResult> checkAndroidAppUpdate(String serverBase) async {
     var available = newer || belowMin;
     if (available && !force) {
       final prefs = await SharedPreferences.getInstance();
-      final skipped = prefs.getInt(_skipBuildKey) ?? 0;
+      final skipped = prefs.getInt('$_skipBuildKey.$platformKey') ??
+          prefs.getInt(_skipBuildKey) ??
+          0;
       final remoteKey =
           remote.buildNumber > 0 ? remote.buildNumber : remote.version.hashCode;
       if (skipped == remoteKey) {
@@ -306,7 +312,10 @@ Future<void> skipAndroidUpdate(AndroidReleaseInfo remote) async {
   final prefs = await SharedPreferences.getInstance();
   final key =
       remote.buildNumber > 0 ? remote.buildNumber : remote.version.hashCode;
-  await prefs.setInt(_skipBuildKey, key);
+  final platformKey = runningOnAndroid
+      ? 'android'
+      : (runningOnDesktopClient ? desktopPlatformKey : 'android');
+  await prefs.setInt('$_skipBuildKey.$platformKey', key);
 }
 
 /// 只接受本站 `/downloads/*.apk`，避免发行清单被改写后跳到陌生域名。
@@ -323,15 +332,32 @@ Uri? allowedAndroidApkUri(String serverBase, String relativeOrAbsolute) {
   return uri;
 }
 
-/// 登录后静默检查；有更新再弹窗。设置页可强制弹出结果。
+/// 校验并返回仅限同源 `/downloads/` 下的桌面客户端安装包地址。
+Uri? allowedDesktopPackageUri(String serverBase, String relativeOrAbsolute) {
+  final uri = resolveReleaseUri(serverBase, relativeOrAbsolute);
+  if (uri == null) return null;
+  final base = Uri.tryParse(serverBase.trim());
+  final lower = uri.path.toLowerCase();
+  if (base == null ||
+      uri.origin != base.origin ||
+      !uri.path.startsWith('/downloads/') ||
+      !(lower.endsWith('.exe') ||
+          lower.endsWith('.zip') ||
+          lower.endsWith('.dmg'))) {
+    return null;
+  }
+  return uri;
+}
+
+/// 登录后自动检查原生客户端（Android / Windows / macOS）更新；设置页手动点击时即时反馈检查结果。
 Future<void> promptAndroidAppUpdateIfNeeded(
   BuildContext context, {
   required String serverBase,
   bool manual = false,
 }) async {
-  if (!runningOnAndroid) {
+  if (!runningOnAndroid && !runningOnDesktopClient) {
     if (manual && context.mounted) {
-      showDeskNotice(context, '当前不是安卓安装包，请使用网页版的检查更新');
+      showDeskNotice(context, '当前为网页版，新版本发布后会自动提示刷新更新');
     }
     return;
   }
@@ -345,7 +371,9 @@ Future<void> promptAndroidAppUpdateIfNeeded(
     return;
   }
   if (!result.updateAvailable || result.remote == null) {
-    await clearDownloadedApk();
+    if (runningOnAndroid) {
+      await clearDownloadedApk();
+    }
     if (!context.mounted) return;
     if (manual) {
       showDeskNotice(
@@ -353,6 +381,17 @@ Future<void> promptAndroidAppUpdateIfNeeded(
         '已是最新版本（${result.localVersion} · ${result.localBuildNumber}）',
       );
     }
+    return;
+  }
+  if (runningOnDesktopClient) {
+    await _showDesktopUpdateDialog(
+      context,
+      serverBase: serverBase,
+      localVersion: result.localVersion,
+      localBuild: result.localBuildNumber,
+      remote: result.remote!,
+      force: result.forceUpdate,
+    );
     return;
   }
   final readyBytes = await readyDownloadedApkBytes(result.remote!);
@@ -366,6 +405,102 @@ Future<void> promptAndroidAppUpdateIfNeeded(
     force: result.forceUpdate,
     alreadyDownloaded: readyBytes != null,
     downloadedBytes: readyBytes ?? 0,
+  );
+}
+
+Future<void> _showDesktopUpdateDialog(
+  BuildContext context, {
+  required String serverBase,
+  required String localVersion,
+  required int localBuild,
+  required AndroidReleaseInfo remote,
+  required bool force,
+}) {
+  final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+  final downloadUri = allowedDesktopPackageUri(serverBase, remote.url);
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: !force,
+    builder: (ctx) => PopScope(
+      canPop: !force,
+      child: AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.system_update_alt_rounded, color: Color(0xFF635BFF)),
+            SizedBox(width: 8),
+            Text('发现桌面端新版本'),
+          ],
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '当前 $localVersion（$localBuild） → 最新 ${remote.version}'
+                '${remote.buildNumber > 0 ? '（${remote.buildNumber}）' : ''}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              if (remote.updatedAt.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '发布于 ${remote.updatedAt}',
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              ],
+              if (remote.notes.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  '更新说明',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
+                for (final note in remote.notes)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('· '),
+                        Expanded(child: Text(note)),
+                      ],
+                    ),
+                  ),
+              ],
+              const SizedBox(height: 10),
+              Text(
+                '点击「立即下载更新」获取最新桌面安装器，运行后可直接覆盖升级并保留登录状态。',
+                style: TextStyle(fontSize: 12.5, color: muted),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          if (!force)
+            TextButton(
+              onPressed: () async {
+                await skipAndroidUpdate(remote);
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('稍后再说'),
+            ),
+          FilledButton.icon(
+            onPressed: downloadUri == null
+                ? null
+                : () async {
+                    await launchUrl(
+                      downloadUri,
+                      mode: LaunchMode.externalApplication,
+                    );
+                    if (!force && ctx.mounted) Navigator.pop(ctx);
+                  },
+            icon: const Icon(Icons.download_rounded, size: 18),
+            label: const Text('立即下载更新'),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

@@ -620,6 +620,7 @@ void setDeskAlertsEnabled(bool enabled) {
 
 void messageAlert(String name, String body,
     {String senderName = '',
+    String conversationId = '',
     bool foregroundNotice = false,
     bool suppressSound = false,
     String spoken = ''}) {

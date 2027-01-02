@@ -1035,6 +1035,7 @@ class WorkbenchController extends ChangeNotifier {
     } else {
       messageAlert(id, body,
           senderName: name,
+          conversationId: conversationId,
           foregroundNotice: foregroundNotice,
           suppressSound: suppressSound,
           spoken: _receptionSpoken(conversationId));

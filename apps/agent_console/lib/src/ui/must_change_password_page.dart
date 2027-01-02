@@ -159,27 +159,35 @@ class _MustChangePasswordPageState extends State<MustChangePasswordPage> {
     TextInputAction action = TextInputAction.next,
     ValueChanged<String>? onSubmitted,
   }) {
-    return TextField(
-      controller: controller,
-      enabled: !_busy,
-      obscureText: obscure,
-      autocorrect: false,
-      enableSuggestions: false,
-      autofillHints: autofillHints,
-      textInputAction: action,
-      keyboardType: TextInputType.visiblePassword,
-      onSubmitted: onSubmitted,
-      decoration: InputDecoration(
-        labelText: label,
-        helperText: helperText,
-        helperMaxLines: 2,
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        prefixIcon: const Icon(Icons.lock_outline),
-        suffixIcon: IconButton(
-          tooltip: obscure ? '显示此密码' : '隐藏此密码',
-          onPressed: _busy ? null : onToggle,
-          icon: Icon(
-            obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+    return LoginLabeledField(
+      label: label,
+      child: TextField(
+        controller: controller,
+        enabled: !_busy,
+        obscureText: obscure,
+        autocorrect: false,
+        enableSuggestions: false,
+        autofillHints: autofillHints,
+        textInputAction: action,
+        keyboardType: TextInputType.visiblePassword,
+        onSubmitted: onSubmitted,
+        style: const TextStyle(
+          fontFamily: 'SportsChinese',
+          fontSize: 13.5,
+          color: Color(0xFF131B2E),
+        ),
+        decoration: InputDecoration(
+          hintText: helperText ?? '请输入$label',
+          prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
+          suffixIcon: IconButton(
+            tooltip: obscure ? '显示此密码' : '隐藏此密码',
+            onPressed: _busy ? null : onToggle,
+            icon: Icon(
+              obscure
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+              size: 18,
+            ),
           ),
         ),
       ),

@@ -3,8 +3,11 @@ package server
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"html/template"
+	"io"
 	"io/fs"
 	"net/http"
 	"os"
@@ -63,6 +66,9 @@ func (a *API) registerStatic(mux *http.ServeMux) {
 		w.Header().Set("Content-Disposition", `attachment; filename="tongyu-ios.mobileconfig"`)
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, filepath.Join(downloadDir, "tongyu-ios.mobileconfig"))
+	})
+	mux.HandleFunc("GET /downloads/release.json", func(w http.ResponseWriter, r *http.Request) {
+		a.serveClientReleaseManifest(w, r, downloadDir)
 	})
 	mux.Handle("GET /downloads/", http.StripPrefix("/downloads/", http.FileServer(http.Dir(downloadDir))))
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -503,4 +509,159 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
+}
+
+type cachedArtifactDigest struct {
+	modUnixNano int64
+	size        int64
+	sha256Hex   string
+	updatedDate string
+}
+
+var releaseDigestCache sync.Map
+
+// computeCachedFileDigest 按文件修改时间与字节大小缓存安装包 SHA-256 摘要，避免高频更新检查重复全盘哈希大体积安装包。
+func computeCachedFileDigest(fullPath string) (cachedArtifactDigest, bool) {
+	info, err := os.Stat(fullPath)
+	if err != nil || info.IsDir() || info.Size() <= 0 {
+		return cachedArtifactDigest{}, false
+	}
+	modNano := info.ModTime().UnixNano()
+	size := info.Size()
+	if raw, ok := releaseDigestCache.Load(fullPath); ok {
+		prev := raw.(cachedArtifactDigest)
+		if prev.modUnixNano == modNano && prev.size == size && prev.sha256Hex != "" {
+			return prev, true
+		}
+	}
+	f, err := os.Open(fullPath)
+	if err != nil {
+		return cachedArtifactDigest{}, false
+	}
+	defer f.Close()
+	hasher := sha256.New()
+	if _, err := io.Copy(hasher, f); err != nil {
+		return cachedArtifactDigest{}, false
+	}
+	entry := cachedArtifactDigest{
+		modUnixNano: modNano,
+		size:        size,
+		sha256Hex:   hex.EncodeToString(hasher.Sum(nil)),
+		updatedDate: info.ModTime().UTC().Format("2006-01-02"),
+	}
+	releaseDigestCache.Store(fullPath, entry)
+	return entry, true
+}
+
+// parseDateBuildNumber 将四段日期版本号（如 2027.01.02.2）转换为 10 位整数构建号（如 2027010202）。
+func parseDateBuildNumber(version string) int {
+	parts := strings.Split(strings.TrimSpace(version), ".")
+	if len(parts) < 4 {
+		return 0
+	}
+	y, err1 := strconv.Atoi(parts[0])
+	m, err2 := strconv.Atoi(parts[1])
+	d, err3 := strconv.Atoi(parts[2])
+	s, err4 := strconv.Atoi(parts[3])
+	if err1 != nil || err2 != nil || err3 != nil || err4 != nil {
+		return 0
+	}
+	if y < 2024 || m < 1 || m > 12 || d < 1 || d > 31 || s < 0 || s >= 100 {
+		return 0
+	}
+	return y*1000000 + m*10000 + d*100 + s
+}
+
+// serveClientReleaseManifest 输出包含 Android、Windows、macOS 与 iOS 真实安装包哈希及构建号的发行清单，
+// 供安卓应用内在线升级与桌面客户端新版本检测统一校验。
+func (a *API) serveClientReleaseManifest(w http.ResponseWriter, _ *http.Request, downloadDir string) {
+	baseManifest := map[string]any{}
+	if raw, err := os.ReadFile(filepath.Join(downloadDir, "release.json")); err == nil {
+		_ = json.Unmarshal(raw, &baseManifest)
+	}
+
+	pwaVersion := ""
+	var pwaNotes []string
+	pwaPath := filepath.Join(a.cfg.StaticDir, "console", "pwa-release.json")
+	if raw, err := os.ReadFile(pwaPath); err == nil {
+		var pwa struct {
+			Version string   `json:"version"`
+			Notes   []string `json:"notes"`
+		}
+		if json.Unmarshal(raw, &pwa) == nil {
+			pwaVersion = strings.TrimSpace(pwa.Version)
+			for _, n := range pwa.Notes {
+				if trimmed := strings.TrimSpace(n); trimmed != "" {
+					pwaNotes = append(pwaNotes, trimmed)
+				}
+			}
+		}
+	}
+
+	version := pwaVersion
+	if version == "" {
+		if v, ok := baseManifest["version"].(string); ok && strings.TrimSpace(v) != "" {
+			version = strings.TrimSpace(v)
+		} else {
+			version = time.Now().UTC().Format("2006.01.02") + ".1"
+		}
+	}
+	buildNumber := parseDateBuildNumber(version)
+	if len(pwaNotes) == 0 {
+		pwaNotes = []string{"功能体验优化与客户端稳定性提升"}
+	}
+	updatedAt := time.Now().UTC().Format("2006-01-02")
+	if u, ok := baseManifest["updatedAt"].(string); ok && strings.TrimSpace(u) != "" {
+		updatedAt = strings.TrimSpace(u)
+	}
+
+	buildPlatformEntry := func(filename string) map[string]any {
+		digest, ok := computeCachedFileDigest(filepath.Join(downloadDir, filename))
+		if !ok {
+			return nil
+		}
+		return map[string]any{
+			"version":        version,
+			"buildNumber":    buildNumber,
+			"url":            "/downloads/" + filename,
+			"updatedAt":      digest.updatedDate,
+			"sha256":         digest.sha256Hex,
+			"bytes":          digest.size,
+			"notes":          pwaNotes,
+			"force":          false,
+			"minBuildNumber": 0,
+		}
+	}
+
+	platforms := []string{"ios"}
+	out := map[string]any{
+		"version":     version,
+		"buildNumber": buildNumber,
+		"updatedAt":   updatedAt,
+		"notes":       pwaNotes,
+		"ios": map[string]any{
+			"url": "/downloads/keenchat.mobileconfig",
+		},
+	}
+
+	if entry := buildPlatformEntry("keenchat-android.apk"); entry != nil {
+		out["android"] = entry
+		platforms = append(platforms, "android")
+	} else if existing, ok := baseManifest["android"].(map[string]any); ok {
+		out["android"] = existing
+		platforms = append(platforms, "android")
+	}
+	if entry := buildPlatformEntry("keenchat-macos.zip"); entry != nil {
+		out["macos"] = entry
+		platforms = append(platforms, "macos")
+	}
+	if entry := buildPlatformEntry("keenchat-windows.exe"); entry != nil {
+		out["windows"] = entry
+		platforms = append(platforms, "windows")
+	}
+	out["platforms"] = platforms
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(out)
 }
