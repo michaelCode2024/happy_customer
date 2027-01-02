@@ -32,7 +32,7 @@ const homeCopy = computed(() => {
       kicker: 'KeenChat Cloud · 6 语种智能客服',
       heroPre: '让每一次访客咨询，都在 ',
       heroHl: '3 秒内获得专业回应',
-      heroSub: '融合 AI 知识库自动接待、多语种实时互译、多端坐席工作台与私有化容器交付，帮助跨境团队用更低成本承接全球咨询。',
+      heroSub: '免费试用 7 天。让 AI 解答常见问题，客服用自己的语言接待海外访客，所有对话都在一个工作台处理。',
       ctaTrial: '免费注册体验 7 天',
       ctaDocs: '查看开放接口文档',
       ctaDl: '下载全端客户端',
@@ -52,12 +52,12 @@ const homeCopy = computed(() => {
       plans: [
         {
           key: 'monthly',
-          name: '月付标准版',
+          name: '标准版',
           desc: '适合初创与跨境小团队快速上线 AI 接待',
           monthlyUsd: 29,
           yearlyUsd: 299,
           features: ['7 天全功能免费试用，零门槛验证转化', 'AI 知识库智能检索与多语种自动互译', '无限访客会话与 Web / H5 挂件嵌入', 'Telegram 通知直连与工单流转'],
-          ctaText: '选择月付标准版'
+          ctaText: '选择标准版'
         },
         {
           key: 'annual',
@@ -84,7 +84,7 @@ const homeCopy = computed(() => {
       kicker: 'KeenChat Cloud · 6-Language AI Support',
       heroPre: 'Answer every visitor inquiry in ',
       heroHl: 'under 3 seconds with AI',
-      heroSub: 'Combine AI knowledge-base auto-replies, real-time multilingual translation, multi-platform agent consoles, and private container deployment.',
+      heroSub: 'Try it free for 7 days. Let AI handle common questions and reply to international visitors in your own language from one inbox.',
       ctaTrial: 'Start 7-Day Free Trial',
       ctaDocs: 'View Open API Docs',
       ctaDl: 'Download Client Apps',
@@ -104,7 +104,7 @@ const homeCopy = computed(() => {
       plans: [
         {
           key: 'monthly',
-          name: 'Monthly Starter',
+          name: 'Starter',
           desc: 'Ideal for startups and small global teams launching AI support',
           monthlyUsd: 29,
           yearlyUsd: 299,
@@ -136,7 +136,7 @@ const homeCopy = computed(() => {
       kicker: 'KeenChat Cloud · Soporte IA en 6 Idiomas',
       heroPre: 'Responde a cada visitante en ',
       heroHl: 'menos de 3 segundos con IA',
-      heroSub: 'Une respuestas automáticas con base de conocimiento IA, traducción multilingüe en tiempo real y despliegue privado.',
+      heroSub: 'Prueba gratis 7 días. La IA resuelve dudas frecuentes y tu equipo responde en su idioma desde una sola bandeja.',
       ctaTrial: 'Prueba Gratis 7 Días',
       ctaDocs: 'Ver Docs API',
       ctaDl: 'Descargar Apps',
@@ -154,7 +154,7 @@ const homeCopy = computed(() => {
       pricingHeading: 'Planes Transparentes · Activación Inmediata',
       pricingSub: 'Pago con stablecoins multicadena y Apple Pay / Google Pay con activación en 3 segundos',
       plans: [
-        { key: 'monthly', name: 'Mensual Starter', desc: 'Ideal para startups y equipos pequeños', monthlyUsd: 29, yearlyUsd: 299, features: ['Prueba gratuita completa de 7 días', 'Base de conocimiento IA y traducción', 'Chats ilimitados y widget Web/H5', 'Alertas en Telegram y tickets'], ctaText: 'Elegir Starter' },
+        { key: 'monthly', name: 'Starter', desc: 'Ideal para startups y equipos pequeños', monthlyUsd: 29, yearlyUsd: 299, features: ['Prueba gratuita completa de 7 días', 'Base de conocimiento IA y traducción', 'Chats ilimitados y widget Web/H5', 'Alertas en Telegram y tickets'], ctaText: 'Elegir Starter' },
         { key: 'annual', name: 'Cloud Growth', desc: 'Asientos ilimitados y múltiples marcas', monthlyUsd: 29, yearlyUsd: 299, popular: true, features: ['Asientos ilimitados y bandejas multimarca', 'Vista previa en vivo y respuestas rápidas', 'API abierta completa y Webhooks', 'Factura electrónica y soporte prioritario'], ctaText: 'Elegir Growth' },
         { key: 'private', name: 'Privado Autoalojado', desc: '100% control de datos en tu servidor', monthlyUsd: 149, yearlyUsd: 1499, features: ['Despliegue en servidor propio 100% local', 'Marca blanca en consola y clientes', 'Base de datos dedicada y dominio propio', 'Actualizaciones anuales y soporte'], ctaText: 'Elegir Privado' }
       ]
@@ -163,7 +163,7 @@ const homeCopy = computed(() => {
       kicker: 'KeenChat Cloud · 6言語 AI カスタマーサポート',
       heroPre: 'すべての問い合わせに ',
       heroHl: '3 秒以内で的確に応答',
-      heroSub: 'AI ナレッジ自動応答、6言語リアルタイム翻訳、マルチプラットフォーム対応コンソールとプライベート構築を一元提供。',
+      heroSub: '7日間無料。よくある質問はAIに任せ、海外のお客様にも普段の言葉で対応できます。',
       ctaTrial: '7日間無料で試す',
       ctaDocs: 'API ドキュメント',
       ctaDl: 'アプリをダウンロード',
@@ -181,7 +181,7 @@ const homeCopy = computed(() => {
       pricingHeading: '明朗な料金プラン · 決済後すぐ利用可能',
       pricingSub: 'マルチチェーン安定通貨および Apple Pay / Google Pay 決済確認後 3 秒で自動開通',
       plans: [
-        { key: 'monthly', name: '月額スターター', desc: '小規模チーム・新規立ち上げ向け', monthlyUsd: 29, yearlyUsd: 299, features: ['7日間フル機能無料トライアル', 'AI ナレッジ検索と多言語翻訳', '訪問者チャット無制限・Web/H5埋め込み', 'Telegram 通知とチケット管理'], ctaText: 'スターターを選択' },
+        { key: 'monthly', name: 'スターター', desc: '小規模チーム・新規立ち上げ向け', monthlyUsd: 29, yearlyUsd: 299, features: ['7日間フル機能無料トライアル', 'AI ナレッジ検索と多言語翻訳', '訪問者チャット無制限・Web/H5埋め込み', 'Telegram 通知とチケット管理'], ctaText: 'スターターを選択' },
         { key: 'annual', name: 'クラウド年額版', desc: '席数無制限・複数ブランド対応の定番プラン', monthlyUsd: 29, yearlyUsd: 299, popular: true, features: ['オペレーター席数無制限・複数受信箱', '入力プレビューとスラッシュ定型文', '完全公開 API と Webhook 通知', '電子領収書・優先技術サポート'], ctaText: '年額版を選択' },
         { key: 'private', name: 'プライベート構築版', desc: '自社サーバー完結でデータ完全保有', monthlyUsd: 149, yearlyUsd: 1499, features: ['自社サーバー独立デプロイ', 'コンソール・アプリのホワイトラベル対応', '専用 DB と独自ドメイン証明書', '年間アップデートと導入支援'], ctaText: 'プライベート版を選択' }
       ]
@@ -190,7 +190,7 @@ const homeCopy = computed(() => {
       kicker: 'KeenChat Cloud · 6개 언어 AI 고객지원',
       heroPre: '모든 방문객 문의에 ',
       heroHl: '3초 이내 전문 응답',
-      heroSub: 'AI 지식베이스 자동 응대, 실시간 다국어 번역, 멀티 플랫폼 상담 콘솔 및 프라이빗 컨테이너 배포를 제공합니다.',
+      heroSub: '7일 무료 체험으로 자주 묻는 질문은 AI에 맡기고 해외 고객에게 한국어로 답하세요.',
       ctaTrial: '7일 무료 체험 시작',
       ctaDocs: '오픈 API 문서',
       ctaDl: '클라이언트 다운로드',
@@ -208,7 +208,7 @@ const homeCopy = computed(() => {
       pricingHeading: '투명한 구독 요금제 · 즉시 활성화',
       pricingSub: '멀티체인 스테이블코인 및 Apple Pay / Google Pay 지원, 확인 후 3초 내 자동 개통',
       plans: [
-        { key: 'monthly', name: '월간 스타터', desc: '스타트업 및 소규모 글로벌 팀에 적합', monthlyUsd: 29, yearlyUsd: 299, features: ['7일 전체 기능 무료 체험', 'AI 지식 검색 및 다국어 자동 번역', '무제한 방문객 채팅 및 Web/H5 위젯', 'Telegram 알림 및 티켓 연동'], ctaText: '스타터 선택' },
+        { key: 'monthly', name: '스타터', desc: '스타트업 및 소규모 글로벌 팀에 적합', monthlyUsd: 29, yearlyUsd: 299, features: ['7일 전체 기능 무료 체험', 'AI 지식 검색 및 다국어 자동 번역', '무제한 방문객 채팅 및 Web/H5 위젯', 'Telegram 알림 및 티켓 연동'], ctaText: '스타터 선택' },
         { key: 'annual', name: '클라우드 그로스', desc: '무제한 좌석과 멀티 브랜드 수신함', monthlyUsd: 29, yearlyUsd: 299, popular: true, features: ['무제한 상담원 좌석 및 다중 채널', '실시간 입력 미리보기 및 빠른 답변', '전체 오픈 API 및 Webhook 이벤트', '전자 영수증 및 우선 기술 지원'], ctaText: '그로스 선택' },
         { key: 'private', name: '프라이빗 구축형', desc: '자체 서버 100% 데이터 주권 보장', monthlyUsd: 149, yearlyUsd: 1499, features: ['자체 서버 독립 배포 및 로컬 보관', '상담 콘솔·앱 화이트라벨 커스텀', '독립 DB 및 커스텀 도메인 인증서', '연간 업그레이드 및 아키텍처 지원'], ctaText: '프라이빗 선택' }
       ]
@@ -217,7 +217,7 @@ const homeCopy = computed(() => {
       kicker: 'KeenChat Cloud · Suporte IA em 6 Idiomas',
       heroPre: 'Responda cada visitante em ',
       heroHl: 'menos de 3 segundos com IA',
-      heroSub: 'Combine base de conhecimento IA, tradução em tempo real, console multicanal e entrega em contêiner privado.',
+      heroSub: 'Teste grátis por 7 dias. A IA responde às dúvidas frequentes e sua equipe atende em seu idioma em uma única caixa de entrada.',
       ctaTrial: 'Testar Grátis por 7 Dias',
       ctaDocs: 'Ver Docs API',
       ctaDl: 'Baixar Aplicativos',
@@ -235,7 +235,7 @@ const homeCopy = computed(() => {
       pricingHeading: 'Planos Transparentes · Ativação Imediata',
       pricingSub: 'Aceita stablecoins multicadeia e Apple Pay / Google Pay com ativação automática em 3 segundos',
       plans: [
-        { key: 'monthly', name: 'Mensal Starter', desc: 'Ideal para startups e pequenas equipes', monthlyUsd: 29, yearlyUsd: 299, features: ['Teste grátis completo de 7 dias', 'Base de conhecimento IA e tradução', 'Chats ilimitados e widget Web/H5', 'Alertas no Telegram e tickets'], ctaText: 'Escolher Starter' },
+        { key: 'monthly', name: 'Starter', desc: 'Ideal para startups e pequenas equipes', monthlyUsd: 29, yearlyUsd: 299, features: ['Teste grátis completo de 7 dias', 'Base de conhecimento IA e tradução', 'Chats ilimitados e widget Web/H5', 'Alertas no Telegram e tickets'], ctaText: 'Escolher Starter' },
         { key: 'annual', name: 'Cloud Growth', desc: 'Assentos ilimitados e múltiplas marcas', monthlyUsd: 29, yearlyUsd: 299, popular: true, features: ['Assentos ilimitados e caixas multimarca', 'Prévia ao vivo e respostas rápidas', 'API aberta completa e Webhooks', 'Recibo eletrônico e suporte prioritário'], ctaText: 'Escolher Growth' },
         { key: 'private', name: 'Privado Auto-hospedado', desc: '100% controle de dados no seu servidor', monthlyUsd: 149, yearlyUsd: 1499, features: ['Implantação dedicada no seu servidor', 'Marca branca no console e clientes', 'Banco dedicado e domínio próprio', 'Atualizações anuais e suporte técnico'], ctaText: 'Escolher Privado' }
       ]
@@ -283,7 +283,7 @@ function handleCheckoutSubmit(payload: {
         <KsButton variant="primary" size="lg" @click="goToRegister">
           {{ homeCopy.ctaTrial }}
         </KsButton>
-        <KsButton variant="secondary" size="lg" @click="emit('navigate', 'docs')">
+        <KsButton variant="ghost" size="lg" @click="emit('navigate', 'docs')">
           {{ homeCopy.ctaDocs }}
         </KsButton>
         <KsButton variant="ghost" size="lg" @click="emit('navigate', 'downloads')">

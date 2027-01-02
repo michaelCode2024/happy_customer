@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { siteLocales } from './siteLocales'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { KsSiteShell } from '@kitspry/ui'
 import HomeView from './views/HomeView.vue'
@@ -50,6 +51,7 @@ const activePage = ref<PageKey>(
   typeof window !== 'undefined' ? resolvePageFromPath(window.location.pathname) : 'home'
 )
 const locale = ref(resolveInitialLocale())
+if (typeof document !== 'undefined') document.documentElement.lang = locale.value
 
 const shortLang = computed(() => SHORT_LANG_MAP[locale.value] || locale.value.toLowerCase().slice(0, 2) || 'zh')
 
@@ -58,6 +60,9 @@ function handleLocaleUpdate(next: string) {
   locale.value = LANG_MAP[code] || 'zh-CN'
   if (typeof document !== 'undefined') document.documentElement.lang = locale.value
   try {
+    const address = new URL(window.location.href)
+    address.searchParams.set('lang', code)
+    window.history.replaceState(window.history.state, '', address)
     window.localStorage.setItem('keenchat_site_lang', code)
   } catch {}
 }
@@ -151,13 +156,14 @@ onUnmounted(() => {
 
 <template>
   <KsSiteShell
+    :locales="siteLocales"
     :brand-name="shellCopy.brandName"
     brand-tag="Cloud"
     brand-logo="/website/favicon-64.png"
     :nav-items="navItems"
     :active-nav="activePage"
     nav-variant="segmented"
-    :locale="locale"
+    :locale="shortLang === 'zh' ? 'zh-CN' : shortLang"
     :quick-link-text="shellCopy.quickLink"
     :login-text="shellCopy.login"
     :footer-columns="footerColumns"
@@ -168,6 +174,22 @@ onUnmounted(() => {
     @login="goToConsole"
   >
     <HomeView v-if="activePage === 'home'" :locale="locale" @navigate="handleNavChange" />
-    <DownloadsView v-else />
+    <DownloadsView v-else :locale="locale" />
   </KsSiteShell>
 </template>
+
+<style>
+@media (max-width: 760px) {
+  .ks-site-shell .ks-site-topbar__inner { padding-inline: 10px; gap: 6px; }
+  .ks-site-shell .ks-site-topbar__left, .ks-site-shell .ks-site-brand { min-width: 0; max-width: 100%; flex-shrink: 1; }
+  .ks-site-shell .ks-site-brand__name { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ks-site-shell .ks-site-brand > .ks-tag, .ks-site-shell .ks-site-quick-link,
+  .ks-site-shell .ks-locale__sub { display: none; }
+  .ks-site-shell .ks-site-topbar__right, .ks-site-shell .ks-site-i18n-zone { gap: 4px; }
+  .ks-site-shell .ks-site-auth-slot button, .ks-site-shell .ks-locale__trigger { padding-inline: 6px; white-space: nowrap; }
+  .ks-site-shell .ks-site-footer__col { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 520px) {
+  .ks-site-shell .ks-locale__native { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+</style>

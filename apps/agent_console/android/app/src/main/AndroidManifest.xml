@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
     <application
         android:allowBackup="false"
-        android:label="通语客服"
+        android:label="KeenChat"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- 安卓本机轮询提醒（非云推送）；杀进程不保活。iOS 用 PWA。 -->
