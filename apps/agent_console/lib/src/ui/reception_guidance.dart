@@ -177,7 +177,7 @@ class _ReceptionActionState extends State<ReceptionAction> {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            colors.primaryContainer.withOpacity(0.22),
+            colors.primaryContainer.withValues(alpha: 0.22),
             colors.surface,
           ],
         ),

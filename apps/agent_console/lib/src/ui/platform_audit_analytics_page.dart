@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
-import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 
@@ -369,7 +368,7 @@ class _PlatformAuditAnalyticsPageState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(WbTokens.cardRadius),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
         boxShadow: WbTokens.cardShadow(context),
       ),
       child: Column(
@@ -417,9 +416,9 @@ class _PlatformAuditAnalyticsPageState
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFAF8FF),
+                    color: const Color(0xFFF6F6FF),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E7FF)),
+                    border: Border.all(color: const Color(0xFFE6E4F6)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -430,7 +429,7 @@ class _PlatformAuditAnalyticsPageState
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                            colors: [Color(0xFF701CEB), Color(0xFF7928CA)],
                           ),
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -505,7 +504,7 @@ class _PlatformAuditAnalyticsPageState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(WbTokens.cardRadius),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
         boxShadow: WbTokens.softShadow(context),
       ),
       child: Wrap(
@@ -529,7 +528,7 @@ class _PlatformAuditAnalyticsPageState
                   decoration: BoxDecoration(
                     gradient: selected
                         ? const LinearGradient(
-                            colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                            colors: [Color(0xFF701CEB), Color(0xFF7928CA)],
                           )
                         : null,
                     color: selected ? null : const Color(0xFFF4F3FF),
@@ -537,7 +536,7 @@ class _PlatformAuditAnalyticsPageState
                     border: Border.all(
                       color: selected
                           ? Colors.transparent
-                          : const Color(0xFFE2E7FF),
+                          : const Color(0xFFE6E4F6),
                     ),
                   ),
                   child: Text(
@@ -573,21 +572,21 @@ class _PlatformAuditAnalyticsPageState
                         },
                       ),
                 filled: true,
-                fillColor: const Color(0xFFFAF8FF),
+                fillColor: const Color(0xFFF6F6FF),
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFE2E7FF)),
+                  borderSide: const BorderSide(color: Color(0xFFE6E4F6)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFE2E7FF)),
+                  borderSide: const BorderSide(color: Color(0xFFE6E4F6)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
                   borderSide: const BorderSide(
-                      color: Color(0xFF635BFF), width: 1.4),
+                      color: Color(0xFF701CEB), width: 1.4),
                 ),
               ),
             ),
@@ -605,7 +604,7 @@ class _PlatformAuditAnalyticsPageState
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(WbTokens.cardRadius),
-          border: Border.all(color: const Color(0xFFE2E7FF)),
+          border: Border.all(color: const Color(0xFFE6E4F6)),
         ),
         child: const CircularProgressIndicator(strokeWidth: 2.2),
       );
@@ -632,7 +631,7 @@ class _PlatformAuditAnalyticsPageState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(WbTokens.cardRadius),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
         boxShadow: WbTokens.cardShadow(context),
       ),
       child: Column(
@@ -662,7 +661,7 @@ class _PlatformAuditAnalyticsPageState
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E7FF)),
+          const Divider(height: 1, color: Color(0xFFE6E4F6)),
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -711,7 +710,7 @@ class _TimeWindowPillBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -726,7 +725,7 @@ class _TimeWindowPillBar extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: active
                     ? const LinearGradient(
-                        colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                        colors: [Color(0xFF701CEB), Color(0xFF7928CA)],
                       )
                     : null,
                 borderRadius: BorderRadius.circular(999),
@@ -770,7 +769,7 @@ class _AuditKpiCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(WbTokens.cardRadius),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
         boxShadow: WbTokens.cardShadow(context),
       ),
       child: Row(
@@ -1125,7 +1124,7 @@ class _FrostedAuditEmptyCard extends StatelessWidget {
               colors: [Color(0xF5FFFFFF), Color(0xEAF4F2FF)],
             ),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E7FF)),
+            border: Border.all(color: const Color(0xFFE6E4F6)),
             boxShadow: WbTokens.cardShadow(context),
           ),
           child: Column(

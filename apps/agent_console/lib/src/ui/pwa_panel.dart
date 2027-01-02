@@ -2,11 +2,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../api/tongyu_api.dart';
-import '../util/pwa_bridge.dart';
-import 'desk_bar.dart';
-import 'desk_notice.dart';
-import 'keenchat_color_icons.dart';
+import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
+import 'package:tongyu_agent_console/src/util/pwa_bridge.dart';
+import 'package:tongyu_agent_console/src/ui/desk_bar.dart';
+import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 
 /// 安装、离线就绪和版本更新使用同一个入口，避免把浏览器权限误当成已开启。
 class PwaPanel extends StatefulWidget {
@@ -33,12 +33,10 @@ class _PwaPanelState extends State<PwaPanel> {
   Map<String, dynamic> _status = {};
   bool _busy = false;
   bool _prompting = false;
-  bool _offline = false;
   @override
   void initState() {
     super.initState();
     _status = pwaStatus();
-    _offline = browserOffline || (widget.api?.isOffline ?? false);
     if (kIsWeb &&
         !widget.settingsOnly &&
         Uri.base.queryParameters['install'] == '1') {
@@ -50,17 +48,17 @@ class _PwaPanelState extends State<PwaPanel> {
     if (widget.autoPrompt) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _offerUpdate());
     }
-    if (kIsWeb)
+    if (kIsWeb) {
       _timer = Timer.periodic(const Duration(seconds: 2), (_) {
         if (!mounted) return;
         final wasBrowserOffline = _status['offline'] == true;
         setState(() {
           _status = pwaStatus();
-          _offline = browserOffline || (widget.api?.isOffline ?? false);
         });
         if (widget.autoPrompt) unawaited(_offerUpdate());
         if (wasBrowserOffline && !browserOffline) unawaited(_reconnect());
       });
+    }
   }
 
   @override
@@ -74,11 +72,14 @@ class _PwaPanelState extends State<PwaPanel> {
         widget.settingsOnly ||
         _prompting ||
         _status['update'] != true ||
-        ModalRoute.of(context)?.isCurrent != true) return;
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     _prompting = true;
     try {
-      if (await pwaAction('claimUpdatePrompt') == 'show' && mounted)
+      if (await pwaAction('claimUpdatePrompt') == 'show' && mounted) {
         await _confirmUpdate();
+      }
     } finally {
       _prompting = false;
     }
@@ -149,9 +150,10 @@ class _PwaPanelState extends State<PwaPanel> {
       await widget.api?.me();
       await widget.onReconnect?.call();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         showDeskNotice(context, '暂时无法同步，请检查网络后重试',
             icon: Icons.error_outline, accent: const Color(0xFFE03131));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -159,8 +161,9 @@ class _PwaPanelState extends State<PwaPanel> {
 
   Future<void> _action(String action) async {
     final message = await pwaAction(action);
-    if (mounted && message.isNotEmpty)
+    if (mounted && message.isNotEmpty) {
       showDeskNotice(context, message);
+    }
   }
 
   void _openIosDownload() {
@@ -244,7 +247,7 @@ class _PwaPanelState extends State<PwaPanel> {
                   FilledButton(
                       onPressed: () async {
                         final result = await pwaAction('install');
-                        if (mounted && ctx.mounted)
+                        if (mounted && ctx.mounted) {
                           showDialog<void>(
                               context: ctx,
                               builder: (c) => AlertDialog(
@@ -255,6 +258,7 @@ class _PwaPanelState extends State<PwaPanel> {
                                             onPressed: () => Navigator.pop(c),
                                             child: const Text('知道了'))
                                       ]));
+                        }
                       },
                       child: const Text('继续安装')),
                 TextButton(
@@ -346,7 +350,7 @@ class _PwaPanelState extends State<PwaPanel> {
                         style: TextStyle(
                           fontSize: 12,
                           color: update
-                              ? const Color(0xFF635BFF)
+                              ? const Color(0xFF701CEB)
                               : scheme.onSurfaceVariant,
                         ),
                       ),
@@ -356,7 +360,7 @@ class _PwaPanelState extends State<PwaPanel> {
                 const SizedBox(width: 8),
                 update
                     ? const Icon(Icons.circle,
-                        size: 10, color: Color(0xFF635BFF))
+                        size: 10, color: Color(0xFF701CEB))
                     : Icon(Icons.chevron_right_rounded,
                         size: 20, color: scheme.onSurfaceVariant),
               ],

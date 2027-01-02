@@ -8,7 +8,6 @@ import 'package:tongyu_agent_console/src/util/format.dart';
 import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
     if (dart.library.html) 'package:tongyu_agent_console/src/util/message_alert_web.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
-import 'package:tongyu_agent_console/src/ui/support_assets_page.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
@@ -67,25 +66,21 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   /// 套餐对比区当前选中的计费周期月数（1=按月开通，12=按年开通 85 折）。
   int _billingMonths = 1;
 
-  /// 正在发起星汇多链收银台下单的套餐标识；为空表示当前无进行中的下单请求。
-  String? _creatingCheckoutPlan;
-
   /// 最近一次创建的星汇多链收银台订单信息，用于在页面内联展示支付链接与自动监听状态。
   Map<String, dynamic>? _latestCheckout;
 
   /// 星汇多链收银台订单自动轮询定时器，每 3 秒静默检查到账状态。
   Timer? _checkoutPollTimer;
 
-  /// 当前激活的企业管理页签索引（0=套餐与续费, 1=团队成员, 2=客服入口, 3=操作记录, 4=团队素材）。
+  /// 当前激活的企业管理页签索引（0=套餐与续费, 1=团队成员, 2=客服入口, 3=操作记录）。
   late int _activeTab;
-
-  /// 同步触发嵌入式团队素材子页刷新的递增计数器。
-  int _assetsRefreshTick = 0;
 
   @override
   void initState() {
     super.initState();
-    _activeTab = widget.initialTab.clamp(0, 4);
+    _activeTab = widget.initialTab >= 0 && widget.initialTab <= 3
+        ? widget.initialTab
+        : 0;
     _load();
   }
 
@@ -138,7 +133,6 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     setState(() {
       _loading = true;
       _error = null;
-      _assetsRefreshTick++;
     });
     try {
       final results = await Future.wait([
@@ -318,88 +312,23 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     }
   }
 
-  /// 构造企业管理页的磨砂顶栏控制条（珊瑚玫红微立体盾牌图标 + 带 Loading 的唯一刷新按钮）。
-  Widget _buildEnterpriseHeader() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha(235),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x16635BFF),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
+  /// 团队页标题与刷新操作。
+  Widget _buildEnterpriseHeader() => WorkspacePageHeader(
+        title: AppLocale.tr('团队与套餐', 'Team & Plans'),
+        description: AppLocale.tr('管理商业套餐、成员权限、客服入口与操作记录。',
+            'Manage plans, members, inboxes and activity.'),
+        icon: Icons.people_alt_outlined,
+        actions: [
+          KsRefreshIconButton(
+              tooltip: AppLocale.tr('刷新', 'Refresh'),
+              loading: _loading,
+              onPressed: _loading ? null : _load)
         ],
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 16,
-        runSpacing: 12,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const KeenChatColorBadge(
-                icon: Icons.apartment_outlined,
-                glyph: KeenChatGlyph.enterprise,
-                palette: KeenChatIconPalettes.enterprise,
-                size: 40,
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    AppLocale.tr('企业管理', 'Organization'),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    AppLocale.tr(
-                      '统一管理商业套餐、团队成员权限、客服入口、共用素材与操作记录',
-                      'Manage plans, team seats, inboxes, assets, and audit logs',
-                    ),
-                    style: const TextStyle(
-                        fontSize: 11.5, color: Color(0xFF94A3B8)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              KsRefreshIconButton(
-                tooltip: AppLocale.tr('刷新', 'Refresh'),
-                loading: _loading,
-                onPressed: _loading ? null : _load,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+      );
 
-  /// 构造企业管理 5 项彩色微立体图标胶囊分段切换器。
   Widget _buildEnterpriseTabs() {
-    final specs = <({
-      String label,
-      IconData icon,
-      KeenChatGlyph glyph,
-      KeenChatIconPalette palette,
-      String? badge,
-      bool pro,
-    })>[
-      (
+    final specs = [
+      LuminousSegmentedTabSpec(
         label: AppLocale.tr('套餐与续费', 'Plans & Billing'),
         icon: Icons.workspace_premium_outlined,
         glyph: KeenChatGlyph.crownPro,
@@ -407,7 +336,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         badge: null,
         pro: false,
       ),
-      (
+      LuminousSegmentedTabSpec(
         label: AppLocale.tr('团队成员', 'Team'),
         icon: Icons.people_outline_rounded,
         glyph: KeenChatGlyph.profile,
@@ -415,7 +344,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         badge: _members.isEmpty ? null : '${_members.length}',
         pro: false,
       ),
-      (
+      LuminousSegmentedTabSpec(
         label: AppLocale.tr('客服入口', 'Inboxes'),
         icon: Icons.inbox_outlined,
         glyph: KeenChatGlyph.channels,
@@ -423,7 +352,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         badge: _inboxes.isEmpty ? null : '${_inboxes.length}',
         pro: false,
       ),
-      (
+      LuminousSegmentedTabSpec(
         label: AppLocale.tr('操作记录', 'Audit Log'),
         icon: Icons.history_rounded,
         glyph: KeenChatGlyph.stats,
@@ -433,118 +362,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
       ),
     ];
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Container(
-        padding: const EdgeInsets.all(5),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF1F2FF),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE5E8FF)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < specs.length; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                splashFactory: NoSplash.splashFactory,
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                hoverColor: Colors.transparent,
-                onTap: () => setState(() => _activeTab = i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: _activeTab == i
-                        ? Colors.white
-                        : const Color(0x00FFFFFF),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _activeTab == i
-                            ? const Color(0x22635BFF)
-                            : const Color(0x00635BFF),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      KeenChatColorBadge(
-                        icon: specs[i].icon,
-                        glyph: specs[i].glyph,
-                        palette: specs[i].palette,
-                        size: 22,
-                        radius: 6,
-                        elevated: false,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        specs[i].label,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: _activeTab == i
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: _activeTab == i
-                              ? const Color(0xFF4F46E5)
-                              : const Color(0xFF64748B),
-                        ),
-                      ),
-                      if (specs[i].pro) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF635BFF), Color(0xFF7C3AED)],
-                            ),
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: const Text(
-                            'PRO',
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ] else if (specs[i].badge != null) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEEF2FF),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            specs[i].badge!,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF4F46E5),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+    return LuminousSegmentedTabs(
+        specs: specs,
+        selectedIndex: _activeTab,
+        onSelected: (i) => setState(() => _activeTab = i));
   }
 
   @override
@@ -554,17 +375,18 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
       builder: (context, _, __) => Scaffold(
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? Theme.of(context).scaffoldBackgroundColor
-            : const Color(0xFFFAF8FF),
+            : const Color(0xFFF6F6FF),
         body: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
+          padding: const EdgeInsets.only(bottom: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildEnterpriseHeader(),
-              const SizedBox(height: 14),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _buildEnterpriseTabs(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _buildEnterpriseTabs()),
               ),
               const SizedBox(height: 12),
               Expanded(
@@ -573,11 +395,11 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                     : _error != null
                         ? Padding(
                             padding: const EdgeInsets.all(16),
-                            child: ErrorBanner(
-                                message: _error!, onDismiss: _load),
+                            child:
+                                ErrorBanner(message: _error!, onDismiss: _load),
                           )
                         : IndexedStack(
-                            index: _activeTab > 3 ? 0 : _activeTab,
+                            index: _activeTab,
                             children: [
                               _usage(),
                               _memberList(),
@@ -637,7 +459,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         final usedSeats = asInt(_subscription['usedSeats']);
         final seatsLeft =
             seatLimit > 0 ? (seatLimit - usedSeats).clamp(0, seatLimit) : 0;
-        final isTrial = asString(_subscription['plan']).toUpperCase() == 'TRIAL';
+        final isTrial =
+            asString(_subscription['plan']).toUpperCase() == 'TRIAL';
         final atSeatCap = isTrial && seatLimit > 0 && usedSeats >= seatLimit;
         return ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -663,7 +486,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 child: Row(children: [
                   Expanded(
                       child: _memberMetric('团队成员', _members.length,
-                          Icons.groups_2_outlined, const Color(0xFF635BFF))),
+                          Icons.groups_2_outlined, const Color(0xFF701CEB))),
                   const SizedBox(width: 10),
                   Expanded(
                       child: _memberMetric('在线成员', online, Icons.bolt_rounded,
@@ -686,9 +509,9 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                             : 240,
                         child: TextField(
                             onChanged: (v) => setState(() {
-                              _memberQuery = v;
-                              _memberPage = 1;
-                            }),
+                                  _memberQuery = v;
+                                  _memberPage = 1;
+                                }),
                             style: const TextStyle(fontSize: 12.5),
                             decoration: const InputDecoration(
                                 isDense: true,
@@ -715,124 +538,125 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                           return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                  if (constraints.maxWidth >= 850)
-                                    SingleChildScrollView(
-                                        scrollDirection: Axis.horizontal,
-                                        child: ConstrainedBox(
-                                            constraints: BoxConstraints(
-                                                minWidth:
-                                                    constraints.maxWidth - 42),
-                                            child: DataTable(columns: const [
-                                              DataColumn(label: Text('成员')),
-                                              DataColumn(label: Text('登录用户名')),
-                                              DataColumn(label: Text('角色')),
-                                              DataColumn(label: Text('接待渠道')),
-                                              DataColumn(label: Text('会话并发')),
-                                              DataColumn(label: Text('状态')),
-                                              DataColumn(label: Text('创建时间')),
-                                              DataColumn(label: Text('最近在线')),
-                                              DataColumn(label: Text('操作'))
-                                            ], rows: [
-                                              for (final member in pagedMembers)
-                                                DataRow(cells: [
-                                                  DataCell(Row(children: [
-                                                    Container(
-                                                      width: 24,
-                                                      height: 24,
-                                                      decoration: BoxDecoration(
-                                                        color: theme
-                                                            .colorScheme.primary
-                                                            .withOpacity(.09),
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                                6),
-                                                      ),
-                                                      alignment: Alignment.center,
-                                                      child: Text(
-                                                          asString(member[
-                                                                      'displayName'])
-                                                                  .isEmpty
-                                                              ? '人'
-                                                              : asString(member[
-                                                                      'displayName'])
-                                                                  .substring(0, 1),
-                                                          style: TextStyle(
-                                                              fontSize: 11,
-                                                              fontWeight:
-                                                                  FontWeight.w600,
-                                                              color: theme
-                                                                  .colorScheme
-                                                                  .primary)),
+                                if (constraints.maxWidth >= 850)
+                                  SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                              minWidth:
+                                                  constraints.maxWidth - 42),
+                                          child: DataTable(columns: const [
+                                            DataColumn(label: Text('成员')),
+                                            DataColumn(label: Text('登录用户名')),
+                                            DataColumn(label: Text('角色')),
+                                            DataColumn(label: Text('接待渠道')),
+                                            DataColumn(label: Text('会话并发')),
+                                            DataColumn(label: Text('状态')),
+                                            DataColumn(label: Text('创建时间')),
+                                            DataColumn(label: Text('最近在线')),
+                                            DataColumn(label: Text('操作'))
+                                          ], rows: [
+                                            for (final member in pagedMembers)
+                                              DataRow(cells: [
+                                                DataCell(Row(children: [
+                                                  Container(
+                                                    width: 24,
+                                                    height: 24,
+                                                    decoration: BoxDecoration(
+                                                      color: theme
+                                                          .colorScheme.primary
+                                                          .withValues(alpha: .09),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              6),
                                                     ),
-                                                    const SizedBox(width: 8),
-                                                    Text(asString(
-                                                        member['displayName']))
-                                                  ])),
-                                                  DataCell(Text(
-                                                      asString(member['email']))),
-                                                  DataCell(
-                                                      Text(_role(member['role']))),
-                                                  DataCell(Text(
-                                                      '${asList(member['inboxIds']).length} 个渠道')),
-                                                  DataCell(Text(
-                                                      '${asInt(member['openConversations'])} / ${asInt(member['maxConcurrent']) > 0 ? asInt(member['maxConcurrent']) : 5}')),
-                                                  DataCell(Row(children: [
-                                                    Icon(Icons.circle,
-                                                        size: 7,
-                                                        color: member['status'] !=
-                                                                'ACTIVE'
-                                                            ? Colors.grey
-                                                            : member['presence'] ==
-                                                                    'ONLINE'
-                                                                ? const Color(
-                                                                    0xff34a853)
-                                                                : Colors.grey),
-                                                    const SizedBox(width: 6),
-                                                    Text(
-                                                        member['status'] != 'ACTIVE'
-                                                            ? '已停用'
-                                                            : member['presence'] ==
-                                                                    'ONLINE'
-                                                                ? '在线'
-                                                                : '离线')
-                                                  ])),
-                                                  DataCell(Text(
-                                                      beijingTimeFromRaw(
-                                                          member['createdAt']))),
-                                                  DataCell(Text(
-                                                      beijingTimeFromRaw(
-                                                          member['lastSeenAt']))),
-                                                  DataCell(TextButton(
-                                                      onPressed: () =>
-                                                          _member(member),
-                                                      child: const Text('编辑'))),
-                                                ])
-                                            ]))),
-                                  if (constraints.maxWidth < 850)
-                                    for (final member in pagedMembers)
-                                      ListTile(
-                                          dense: true,
-                                          contentPadding: EdgeInsets.zero,
-                                          title:
-                                              Text(asString(member['displayName'])),
-                                          subtitle: Text(
-                                              '${member['email']} · ${_role(member['role'])} · ${asList(member['inboxIds']).length} 个渠道 · 并发 ${asInt(member['openConversations'])}/${asInt(member['maxConcurrent']) > 0 ? asInt(member['maxConcurrent']) : 5}\n创建：${beijingTimeFromRaw(member['createdAt'])} · 最近在线：${beijingTimeFromRaw(member['lastSeenAt'])}'),
-                                          isThreeLine: true,
-                                          trailing: TextButton(
-                                              onPressed: () => _member(member),
-                                              child: const Text('编辑'))),
-                                  KsTablePagination(
-                                    total: members.length,
-                                    page: currentMemberPage,
-                                    pageSize: _memberPageSize,
-                                    onPageChanged: (next) =>
-                                        setState(() => _memberPage = next),
-                                    onPageSizeChanged: (nextSize) => setState(() {
-                                      _memberPageSize = nextSize;
-                                      _memberPage = 1;
-                                    }),
-                                  ),
-                                ]);
+                                                    alignment: Alignment.center,
+                                                    child: Text(
+                                                        asString(member[
+                                                                    'displayName'])
+                                                                .isEmpty
+                                                            ? '人'
+                                                            : asString(member[
+                                                                    'displayName'])
+                                                                .substring(
+                                                                    0, 1),
+                                                        style: TextStyle(
+                                                            fontSize: 11,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                            color: theme
+                                                                .colorScheme
+                                                                .primary)),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Text(asString(
+                                                      member['displayName']))
+                                                ])),
+                                                DataCell(Text(
+                                                    asString(member['email']))),
+                                                DataCell(Text(
+                                                    _role(member['role']))),
+                                                DataCell(Text(
+                                                    '${asList(member['inboxIds']).length} 个渠道')),
+                                                DataCell(Text(
+                                                    '${asInt(member['openConversations'])} / ${asInt(member['maxConcurrent']) > 0 ? asInt(member['maxConcurrent']) : 5}')),
+                                                DataCell(Row(children: [
+                                                  Icon(Icons.circle,
+                                                      size: 7,
+                                                      color: member['status'] !=
+                                                              'ACTIVE'
+                                                          ? Colors.grey
+                                                          : member['presence'] ==
+                                                                  'ONLINE'
+                                                              ? const Color(
+                                                                  0xff34a853)
+                                                              : Colors.grey),
+                                                  const SizedBox(width: 6),
+                                                  Text(member['status'] !=
+                                                          'ACTIVE'
+                                                      ? '已停用'
+                                                      : member['presence'] ==
+                                                              'ONLINE'
+                                                          ? '在线'
+                                                          : '离线')
+                                                ])),
+                                                DataCell(Text(
+                                                    beijingTimeFromRaw(
+                                                        member['createdAt']))),
+                                                DataCell(Text(
+                                                    beijingTimeFromRaw(
+                                                        member['lastSeenAt']))),
+                                                DataCell(TextButton(
+                                                    onPressed: () =>
+                                                        _member(member),
+                                                    child: const Text('编辑'))),
+                                              ])
+                                          ]))),
+                                if (constraints.maxWidth < 850)
+                                  for (final member in pagedMembers)
+                                    ListTile(
+                                        dense: true,
+                                        contentPadding: EdgeInsets.zero,
+                                        title: Text(
+                                            asString(member['displayName'])),
+                                        subtitle: Text(
+                                            '${member['email']} · ${_role(member['role'])} · ${asList(member['inboxIds']).length} 个渠道 · 并发 ${asInt(member['openConversations'])}/${asInt(member['maxConcurrent']) > 0 ? asInt(member['maxConcurrent']) : 5}\n创建：${beijingTimeFromRaw(member['createdAt'])} · 最近在线：${beijingTimeFromRaw(member['lastSeenAt'])}'),
+                                        isThreeLine: true,
+                                        trailing: TextButton(
+                                            onPressed: () => _member(member),
+                                            child: const Text('编辑'))),
+                                KsTablePagination(
+                                  total: members.length,
+                                  page: currentMemberPage,
+                                  pageSize: _memberPageSize,
+                                  onPageChanged: (next) =>
+                                      setState(() => _memberPage = next),
+                                  onPageSizeChanged: (nextSize) => setState(() {
+                                    _memberPageSize = nextSize;
+                                    _memberPage = 1;
+                                  }),
+                                ),
+                              ]);
                         }()),
             ]);
       });
@@ -840,9 +664,9 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   Widget _memberMetric(String label, int count, IconData icon, Color tone) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final palette = tone.value == 0xFF31977C
+    final palette = tone.toARGB32() == 0xFF31977C
         ? KeenChatIconPalettes.groups
-        : tone.value == 0xFF7C5CFC
+        : tone.toARGB32() == 0xFF7C5CFC
             ? KeenChatIconPalettes.ai
             : KeenChatIconPalettes.inbox;
     return Container(
@@ -1007,7 +831,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Row(
               children: [
-                const Icon(Icons.verified_outlined, size: 20, color: Color(0xFF635BFF)),
+                const Icon(Icons.verified_outlined,
+                    size: 20, color: Color(0xFF701CEB)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -1016,19 +841,26 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                       Row(
                         children: [
                           Text(
-                            AppLocale.tr('去除访客端底部品牌标识', 'Remove Powered-by Branding'),
-                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                            AppLocale.tr(
+                                '去除访客端底部品牌标识', 'Remove Powered-by Branding'),
+                            style: const TextStyle(
+                                fontSize: 13.5, fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(width: 8),
-                          _statusPill('PRO', const Color(0xFF635BFF)),
+                          _statusPill('PRO', const Color(0xFF701CEB)),
                         ],
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        (asString(_subscription['plan']).toUpperCase() == 'GROWTH' ||
-                                asString(_subscription['plan']).toUpperCase() == 'ENTERPRISE')
-                            ? AppLocale.tr('当前套餐已自动隐藏访客端底部 KeenChat 品牌标识', 'White-label branding removal is active on your plan')
-                            : AppLocale.tr('体验版与基础版默认展示 KeenChat 标识，升级年付或私有化版本自动去除', 'Requires Growth or Enterprise plan to hide visitor widget branding'),
+                        (asString(_subscription['plan']).toUpperCase() ==
+                                    'GROWTH' ||
+                                asString(_subscription['plan']).toUpperCase() ==
+                                    'ENTERPRISE')
+                            ? AppLocale.tr('当前套餐已自动隐藏访客端底部 KeenChat 品牌标识',
+                                'White-label branding removal is active on your plan')
+                            : AppLocale.tr(
+                                '体验版与基础版默认展示 KeenChat 标识，升级年付或私有化版本自动去除',
+                                'Requires Growth or Enterprise plan to hide visitor widget branding'),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
@@ -1057,8 +889,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         if (inbox['aiEnabled'] == true) ...[
                           const WorkspaceTag(
-                              text: 'AI 已启用',
-                              tone: Color(0xFF635BFF)),
+                              text: 'AI 已启用', tone: Color(0xFF701CEB)),
                           const SizedBox(width: 6),
                         ],
                         WorkspaceTag(
@@ -1089,6 +920,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
           ];
         }(),
       ]);
+
   /// 渲染「套餐与续费」页签，包含当前套餐状态、三列自助升级对比区及订阅账单记录。
   Widget _usage() {
     final isEn = AppLocale.isEn;
@@ -1161,7 +993,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         border: Border.all(
           color: dark
               ? scheme.outlineVariant.withAlpha(110)
-              : const Color(0xFFE2E7FF),
+              : const Color(0xFFE6E4F6),
         ),
         boxShadow: WbTokens.cardShadow(context),
       ),
@@ -1235,9 +1067,9 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                     Uri.parse(asString(_subscription['proSourceUrl'])),
                     mode: LaunchMode.externalApplication,
                   ),
-                  icon: const Icon(Icons.download_for_offline_outlined, size: 16),
-                  label: Text(
-                      AppLocale.tr('私有化源码包', 'Self-Hosted Kit')),
+                  icon:
+                      const Icon(Icons.download_for_offline_outlined, size: 16),
+                  label: Text(AppLocale.tr('私有化源码包', 'Self-Hosted Kit')),
                 ),
             ],
           ),
@@ -1251,7 +1083,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   used: usedSeats,
                   limit: seatLimit,
                   glyph: KeenChatGlyph.groups,
-                  tone: const Color(0xFF635BFF),
+                  tone: const Color(0xFF701CEB),
                 ),
                 _quotaTile(
                   label: AppLocale.tr('本月消息额度', 'Monthly Messages'),
@@ -1381,8 +1213,9 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               value: ratio,
               minHeight: 5,
               color: tone,
-              backgroundColor:
-                  dark ? scheme.surfaceContainerHighest : const Color(0xFFE2E7FF),
+              backgroundColor: dark
+                  ? scheme.surfaceContainerHighest
+                  : const Color(0xFFE6E4F6),
             ),
           ),
         ],
@@ -1549,8 +1382,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                     '支持多链 USDT / USDC 实时结算，链上确认后自动叠加服务有效期',
                     'Multi-chain USDT/USDC settlement; validity extends automatically upon confirmation',
                   ),
-                  style: TextStyle(
-                      fontSize: 12.5, color: scheme.onSurfaceVariant),
+                  style:
+                      TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -1670,7 +1503,6 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
       plan,
       localMonthlyEquivText: localMonthlyEquivText,
     );
-    final isSubmitting = _creatingCheckoutPlan == planKey;
 
     final accentBorder = isHighlighted
         ? RelayTheme.indigo
@@ -1704,8 +1536,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
               ),
               if (isCurrent)
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 9, vertical: 3.5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                   decoration: BoxDecoration(
                     gradient: RelayTheme.actionGradient,
                     borderRadius: BorderRadius.circular(999),
@@ -1758,8 +1590,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
                   priceMetaLabel,
-                  style: TextStyle(
-                      fontSize: 12, color: scheme.onSurfaceVariant),
+                  style:
+                      TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                 ),
               ),
             ],
@@ -1814,15 +1646,14 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                   : '${AppLocale.tr('折合约', 'Approx.')} $localMonthlyEquivText/${AppLocale.tr('月', 'mo')} · ${AppLocale.tr('不限坐席数量 · 云端全托管', 'Unlimited seats · Fully managed cloud')}',
               style: TextStyle(
                 fontSize: 11.5,
-                color: isHighlighted
-                    ? RelayTheme.indigo
-                    : scheme.onSurfaceVariant,
+                color:
+                    isHighlighted ? RelayTheme.indigo : scheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ],
           const SizedBox(height: 14),
-          Divider(color: scheme.outlineVariant.withOpacity(.7), height: 1),
+          Divider(color: scheme.outlineVariant.withValues(alpha: .7), height: 1),
           const SizedBox(height: 12),
           for (final item in highlights)
             Padding(
@@ -1854,21 +1685,12 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             height: 42,
             child: isHighlighted
                 ? FilledButton.icon(
-                    onPressed: _creatingCheckoutPlan != null
-                        ? null
-                        : () => _openPlanACheckoutDrawer(
-                              planKey: planKey,
-                              monthsOverride: isAnnualPlan ? 12 : _billingMonths,
-                              displayPrice: localPayableText,
-                            ),
-                    icon: isSubmitting
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.bolt_rounded, size: 17),
+                    onPressed: () => _openPlanACheckoutDrawer(
+                      planKey: planKey,
+                      monthsOverride: isAnnualPlan ? 12 : _billingMonths,
+                      displayPrice: localPayableText,
+                    ),
+                    icon: const Icon(Icons.bolt_rounded, size: 17),
                     label: Text(
                       isCurrent
                           ? AppLocale.tr('续期当前套餐', 'Renew Current Plan')
@@ -1890,20 +1712,12 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: _creatingCheckoutPlan != null
-                        ? null
-                        : () => _openPlanACheckoutDrawer(
-                              planKey: planKey,
-                              monthsOverride: isAnnualPlan ? 12 : _billingMonths,
-                              displayPrice: localPayableText,
-                            ),
-                    icon: isSubmitting
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.payments_outlined, size: 16),
+                    onPressed: () => _openPlanACheckoutDrawer(
+                      planKey: planKey,
+                      monthsOverride: isAnnualPlan ? 12 : _billingMonths,
+                      displayPrice: localPayableText,
+                    ),
+                    icon: const Icon(Icons.payments_outlined, size: 16),
                     label: Text(
                       isUpgrade
                           ? AppLocale.tr('升级到此版本', 'Upgrade to This Tier')
@@ -2039,15 +1853,14 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                     if (i > 0)
                       Divider(
                           height: 1,
-                          color: scheme.outlineVariant.withOpacity(.6)),
+                          color: scheme.outlineVariant.withValues(alpha: .6)),
                     _buildOrderRow(pagedOrders[i], isEn),
                   ],
                   KsTablePagination(
                     total: orders.length,
                     page: currentOrderPage,
                     pageSize: _ordersPageSize,
-                    onPageChanged: (next) =>
-                        setState(() => _ordersPage = next),
+                    onPageChanged: (next) => setState(() => _ordersPage = next),
                     onPageSizeChanged: (nextSize) => setState(() {
                       _ordersPageSize = nextSize;
                       _ordersPage = 1;
@@ -2081,7 +1894,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: (isPaid ? Colors.green : scheme.primary).withOpacity(.10),
+              color: (isPaid ? Colors.green : scheme.primary).withValues(alpha: .10),
               borderRadius: BorderRadius.circular(9),
             ),
             child: Icon(
@@ -2118,8 +1931,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 const SizedBox(height: 3),
                 Text(
                   '${AppLocale.tr('单号', 'Order')}: $orderNo · ${beijingTimeFromRaw(timeRaw)}',
-                  style: TextStyle(
-                      fontSize: 11.5, color: scheme.onSurfaceVariant),
+                  style:
+                      TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -2195,8 +2008,9 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
           color: Colors.transparent,
           child: StatefulBuilder(
             builder: (ctx, setDrawerState) {
-              final checkoutUrl =
-                  createdOrder == null ? '' : asString(createdOrder!['checkoutUrl']);
+              final checkoutUrl = createdOrder == null
+                  ? ''
+                  : asString(createdOrder!['checkoutUrl']);
               final orderNo = createdOrder == null
                   ? ''
                   : firstNonEmpty(
@@ -2226,8 +2040,8 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: active
-                              ? const Color(0xFF635BFF)
-                              : const Color(0xFFE2E7FF),
+                              ? const Color(0xFF701CEB)
+                              : const Color(0xFFE6E4F6),
                           width: active ? 1.8 : 1,
                         ),
                       ),
@@ -2271,7 +2085,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE2E7FF)),
+                  border: Border.all(color: const Color(0xFFE6E4F6)),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x28131B2E),
@@ -2335,7 +2149,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                               color: const Color(0xFFF6F7FF),
                               borderRadius: BorderRadius.circular(14),
                               border:
-                                  Border.all(color: const Color(0xFFE2E7FF)),
+                                  Border.all(color: const Color(0xFFE6E4F6)),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2359,7 +2173,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                       style: const TextStyle(
                                         fontSize: 17,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF635BFF),
+                                        color: Color(0xFF701CEB),
                                       ),
                                     ),
                                   ],
@@ -2416,10 +2230,10 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                             Container(
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFAF8FF),
+                                color: const Color(0xFFF6F6FF),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                    color: const Color(0xFFE2E7FF)),
+                                border:
+                                    Border.all(color: const Color(0xFFE6E4F6)),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2490,7 +2304,7 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: const [
                                 BoxShadow(
-                                  color: Color(0x38635BFF),
+                                  color: Color(0x0B635BFF),
                                   blurRadius: 16,
                                   offset: Offset(0, 6),
                                 ),
@@ -2535,11 +2349,13 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
                                         if (url.isNotEmpty) {
                                           unawaited(launchUrl(
                                             Uri.parse(url),
-                                            mode: LaunchMode.externalApplication,
+                                            mode:
+                                                LaunchMode.externalApplication,
                                           ));
                                         }
                                       } on ApiException catch (e) {
-                                        setDrawerState(() => submitting = false);
+                                        setDrawerState(
+                                            () => submitting = false);
                                         if (mounted) _notice(e.message);
                                       }
                                     },
@@ -2614,122 +2430,6 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
     );
   }
 
-  /// 调用 `POST checkout/create` 生成在线收银台订单并启动自动到账轮询。
-  Future<void> _createCheckoutOrder(String planKey,
-      {int? monthsOverride}) async {
-    setState(() => _creatingCheckoutPlan = planKey);
-    try {
-      final res = await widget.api.adminWrite('POST', 'checkout/create', {
-        'plan': planKey,
-        'months': monthsOverride ?? _billingMonths,
-        'lang': AppLocale.current.value,
-      });
-      if (!mounted) return;
-      setState(() => _latestCheckout = res);
-      _startCheckoutPolling(asString(res['mchOrderNo']));
-      await _load();
-      if (!mounted) return;
-      await _showCheckoutCreatedDialog(res);
-    } on ApiException catch (e) {
-      if (mounted) _notice(e.message);
-    } finally {
-      if (mounted) setState(() => _creatingCheckoutPlan = null);
-    }
-  }
-
-  /// 弹窗展示新建的在线收银台链接与复制按钮。
-  Future<void> _showCheckoutCreatedDialog(Map<String, dynamic> order) async {
-    final url = asString(order['checkoutUrl']);
-    final orderNo = firstNonEmpty(
-        asString(order['orderNo']), asString(order['mchOrderNo']));
-    final amountUsd = asString(order['amountUsd']);
-    final plan = asString(order['plan']);
-    final months = asInt(order['months']);
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocale.tr('在线收银台已就绪', 'Checkout Ready')),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${_localizedPlanName(plan, AppLocale.isEn)} · $months ${AppLocale.tr('个月', 'mo')} · ${_formatOrderAmountSummary(amountUsd)}',
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '${AppLocale.tr('订单号', 'Order No')}: $orderNo',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(ctx).colorScheme.onSurfaceVariant),
-              ),
-              if (url.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Theme.of(ctx).colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: Theme.of(ctx).colorScheme.outlineVariant),
-                  ),
-                  child: SelectableText(
-                    url,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(ctx).colorScheme.primary),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                decoration: BoxDecoration(
-                  color: Theme.of(ctx).colorScheme.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                      color: Theme.of(ctx).colorScheme.primary.withValues(alpha: 0.22)),
-                ),
-                child: Text(
-                  AppLocale.tr(
-                    '正在自动监听链上到账，付款确认后自动开通套餐 · 多付金额自动顺延服务天数',
-                    'Listening for on-chain payment automatically · Overpaid amount extends validity',
-                  ),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(ctx).colorScheme.primary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(AppLocale.tr('稍后查看', 'Close')),
-          ),
-          if (url.isNotEmpty)
-            FilledButton.icon(
-              onPressed: () => launchUrl(
-                Uri.parse(url),
-                mode: LaunchMode.externalApplication,
-              ),
-              icon: const Icon(Icons.north_east_rounded, size: 16),
-              label: Text(AppLocale.tr('前往收银台支付', 'Open Checkout')),
-            ),
-        ],
-      ),
-    );
-  }
-
   /// 返回后端下发的套餐目录，若尚未下发则回退至标准三档商业套餐目录。
   List<Map<String, dynamic>> _resolvedPlanCatalog() {
     final catalog = asMapList(_subscription['catalog']);
@@ -2741,8 +2441,16 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         'titleEn': 'Pro Monthly Plan',
         'billingCycle': 'monthly',
         'priceUsd': '29',
-        'highlightsZh': ['灵活按月订阅 · 不限坐席数量', '网站/H5 实时聊天 + AI 知识库与开放 API', 'Telegram 新消息实时推送与双向回复'],
-        'highlightsEn': ['Flexible monthly billing · unlimited seats', 'Web/H5 live chat, AI knowledge base & Open API', 'Instant Telegram notifications & 2-way replies'],
+        'highlightsZh': [
+          '灵活按月订阅 · 不限坐席数量',
+          '网站/H5 实时聊天 + AI 知识库与开放 API',
+          'Telegram 新消息实时推送与双向回复'
+        ],
+        'highlightsEn': [
+          'Flexible monthly billing · unlimited seats',
+          'Web/H5 live chat, AI knowledge base & Open API',
+          'Instant Telegram notifications & 2-way replies'
+        ],
       },
       {
         'plan': 'GROWTH',
@@ -2750,8 +2458,16 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         'titleEn': 'Managed Cloud (Annual)',
         'billingCycle': 'annual',
         'priceUsd': '299',
-        'highlightsZh': ['不限坐席数量（免按坐席加收费用）· 折合约 \$24.9/月', 'AI 知识库全天候自动接待 + 坐席助手', 'Telegram 双向实时回复、多渠道引导与 3 个域名'],
-        'highlightsEn': ['Unlimited agent seats · \$0 per-agent fee (~\$24.9/mo)', '24/7 AI Knowledge Base Auto-Reply & Agent Copilot', '2-Way Telegram live replies & up to 3 domains'],
+        'highlightsZh': [
+          '不限坐席数量（免按坐席加收费用）· 折合约 \$24.9/月',
+          'AI 知识库全天候自动接待 + 坐席助手',
+          'Telegram 双向实时回复、多渠道引导与 3 个域名'
+        ],
+        'highlightsEn': [
+          'Unlimited agent seats · \$0 per-agent fee (~\$24.9/mo)',
+          '24/7 AI Knowledge Base Auto-Reply & Agent Copilot',
+          '2-Way Telegram live replies & up to 3 domains'
+        ],
       },
       {
         'plan': 'ENTERPRISE',
@@ -2759,8 +2475,16 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
         'titleEn': 'Private VPS (Annual)',
         'billingCycle': 'annual',
         'priceUsd': '1499',
-        'highlightsZh': ['独立服务器整套部署 · 100% 数据主权', '不限坐席与域名 · 服务端访客 SSO 票据', '全量白标去版权、S3 归档与 1v1 交付运维'],
-        'highlightsEn': ['Dedicated Private VPS deployment · 100% data ownership', 'Unlimited seats & domains · Verified Visitor SSO', '100% White-Label, S3 storage & dedicated onboarding'],
+        'highlightsZh': [
+          '独立服务器整套部署 · 100% 数据主权',
+          '不限坐席与域名 · 服务端访客 SSO 票据',
+          '全量白标去版权、S3 归档与 1v1 交付运维'
+        ],
+        'highlightsEn': [
+          'Dedicated Private VPS deployment · 100% data ownership',
+          'Unlimited seats & domains · Verified Visitor SSO',
+          '100% White-Label, S3 storage & dedicated onboarding'
+        ],
       },
     ];
   }
@@ -2849,99 +2573,82 @@ class _TenantAdminPageState extends State<TenantAdminPage> {
   Widget _statusPill(String text, Color tone) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
         decoration: BoxDecoration(
-          color: tone.withOpacity(.10),
+          color: tone.withValues(alpha: .10),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: tone.withOpacity(.28)),
+          border: Border.all(color: tone.withValues(alpha: .28)),
         ),
         child: Text(
           text,
-          style: TextStyle(
-              fontSize: 11, fontWeight: FontWeight.w600, color: tone),
+          style:
+              TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: tone),
         ),
       );
 
   /// 返回首个非空字符串；均为空时返回空串。
   String firstNonEmpty(String a, String b) => a.trim().isNotEmpty ? a : b;
 
-  Widget _usageRow(String label, int used, int limit) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(
-              child: Text(label,
-                  style: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w500))),
-          Text('$used / $limit',
-              style: TextStyle(
-                  fontSize: 11.5,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        ]),
-        const SizedBox(height: 7),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-              value: limit > 0 ? (used / limit).clamp(0, 1).toDouble() : 0,
-              minHeight: 6,
-              backgroundColor:
-                  Theme.of(context).colorScheme.surfaceContainerHigh),
-        ),
-      ]);
   Widget _auditList() {
     final currentAuditPage =
         KsTablePagination.clampPage(_auditPage, _audit.length, _auditPageSize);
     final pagedAudit =
         KsTablePagination.slice(_audit, currentAuditPage, _auditPageSize);
-    return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
-      const WorkspaceHeading('操作记录', '最近的管理操作与执行人'),
-      WorkspaceListCard(
-        title: '最近的管理操作',
-        icon: Icons.history_rounded,
+    return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
-          for (final item in pagedAudit)
-            WorkspaceListRow(
+          const WorkspaceHeading('操作记录', '最近的管理操作与执行人'),
+          WorkspaceListCard(
+            title: '最近的管理操作',
+            icon: Icons.history_rounded,
+            empty: const WorkspaceEmptyState(
               icon: Icons.history_rounded,
-              title: asString(item['targetType']).isNotEmpty
-                  ? '${auditActionLabel(asString(item['action']))} · ${asString(item['targetType'])}'
-                  : auditActionLabel(asString(item['action'])),
-              subtitle: () {
-                final actor = asString(item['actorName']).isNotEmpty
-                    ? asString(item['actorName'])
-                    : (item['actorType'] == 'PLATFORM' ? '平台管理员' : '团队成员');
-                final detail = item['detail'];
-                var summary = '';
-                if (detail is Map && detail.isNotEmpty) {
-                  if (asString(detail['reason']).trim().isNotEmpty) {
-                    summary = asString(detail['reason']).trim();
-                  } else if (asString(detail['mchOrderNo']).trim().isNotEmpty) {
-                    summary = '订单号：${asString(detail['mchOrderNo'])}';
-                  } else if (asString(detail['email']).trim().isNotEmpty) {
-                    summary = asString(detail['email']).trim();
-                  } else if (asString(detail['name']).trim().isNotEmpty) {
-                    summary = asString(detail['name']).trim();
-                  }
-                }
-                final base = '$actor · ${beijingTimeFromRaw(item['createdAt'])}';
-                return summary.isEmpty ? base : '$base · $summary';
-              }(),
+              title: '还没有管理操作',
+              description: '成员、入口和套餐变更会记录在这里。',
+              compact: true,
             ),
-          KsTablePagination(
-            total: _audit.length,
-            page: currentAuditPage,
-            pageSize: _auditPageSize,
-            onPageChanged: (next) => setState(() => _auditPage = next),
-            onPageSizeChanged: (nextSize) => setState(() {
-              _auditPageSize = nextSize;
-              _auditPage = 1;
-            }),
+            children: [
+              for (final item in pagedAudit)
+                WorkspaceListRow(
+                  icon: Icons.history_rounded,
+                  title: asString(item['targetType']).isNotEmpty
+                      ? '${auditActionLabel(asString(item['action']))} · ${asString(item['targetType'])}'
+                      : auditActionLabel(asString(item['action'])),
+                  subtitle: () {
+                    final actor = asString(item['actorName']).isNotEmpty
+                        ? asString(item['actorName'])
+                        : (item['actorType'] == 'PLATFORM' ? '平台管理员' : '团队成员');
+                    final detail = item['detail'];
+                    var summary = '';
+                    if (detail is Map && detail.isNotEmpty) {
+                      if (asString(detail['reason']).trim().isNotEmpty) {
+                        summary = asString(detail['reason']).trim();
+                      } else if (asString(detail['mchOrderNo'])
+                          .trim()
+                          .isNotEmpty) {
+                        summary = '订单号：${asString(detail['mchOrderNo'])}';
+                      } else if (asString(detail['email']).trim().isNotEmpty) {
+                        summary = asString(detail['email']).trim();
+                      } else if (asString(detail['name']).trim().isNotEmpty) {
+                        summary = asString(detail['name']).trim();
+                      }
+                    }
+                    final base =
+                        '$actor · ${beijingTimeFromRaw(item['createdAt'])}';
+                    return summary.isEmpty ? base : '$base · $summary';
+                  }(),
+                ),
+              KsTablePagination(
+                total: _audit.length,
+                page: currentAuditPage,
+                pageSize: _auditPageSize,
+                onPageChanged: (next) => setState(() => _auditPage = next),
+                onPageSizeChanged: (nextSize) => setState(() {
+                  _auditPageSize = nextSize;
+                  _auditPage = 1;
+                }),
+              ),
+            ],
           ),
-        ],
-        empty: const WorkspaceEmptyState(
-          icon: Icons.history_rounded,
-          title: '还没有管理操作',
-          description: '成员、入口和套餐变更会记录在这里。',
-          compact: true,
-        ),
-      ),
-    ]);
+        ]);
   }
 
   /// 当体验版达到坐席或入口上限时弹出 PRO 升级提示，并支持一键跳转「套餐与续费」页签。
@@ -3067,8 +2774,7 @@ class _MemberDialogState extends State<_MemberDialog> {
                                   palette: KeenChatIconPalettes.enterprise,
                                 ),
                               ],
-                              onChanged: (v) =>
-                                  setState(() => _roleValue = v)),
+                              onChanged: (v) => setState(() => _roleValue = v)),
                           const SizedBox(height: 16),
                           TextFormField(
                               controller: _capacity,
@@ -3422,10 +3128,11 @@ class _InboxDialogState extends State<_InboxDialog> {
                                     'maxConcurrent'] ??
                                 5,
                           });
-                          if (mounted) Navigator.pop(context, true);
+                          if (context.mounted) Navigator.pop(context, true);
                         } catch (e) {
-                          if (mounted)
+                          if (mounted) {
                             setState(() => _error = '保存失败，请修改后重试：$e');
+                          }
                         } finally {
                           if (mounted) setState(() => _busy = false);
                         }
@@ -3542,7 +3249,8 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
     } catch (_) {}
   }
 
-  _TenantNoticeEntry _parseEntry(Map<String, dynamic> raw, {required bool read}) {
+  _TenantNoticeEntry _parseEntry(Map<String, dynamic> raw,
+      {required bool read}) {
     final action = asString(raw['action']).trim();
     final lower = action.toLowerCase();
     final category = lower.contains('checkout') ||
@@ -3675,7 +3383,8 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
                 style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             Text('发生时间：${item.createdAtText}（北京时间）',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+                style:
+                    const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -3743,7 +3452,7 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
                   Container(
                     decoration: const BoxDecoration(
                       border: Border(
-                        bottom: BorderSide(color: Color(0xFFE2E7FF)),
+                        bottom: BorderSide(color: Color(0xFFE6E4F6)),
                       ),
                     ),
                     child: Row(
@@ -3768,7 +3477,7 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
                                         border: Border(
                                           bottom: BorderSide(
                                             color: filter == tab.$1
-                                                ? const Color(0xFF635BFF)
+                                                ? const Color(0xFF701CEB)
                                                 : Colors.transparent,
                                             width: 2,
                                           ),
@@ -3782,7 +3491,7 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
                                               ? FontWeight.w700
                                               : FontWeight.w500,
                                           color: filter == tab.$1
-                                              ? const Color(0xFF635BFF)
+                                              ? const Color(0xFF701CEB)
                                               : const Color(0xFF64748B),
                                         ),
                                       ),
@@ -3825,7 +3534,8 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
                                       unawaited(_persistReadIds());
                                       refresh(() {});
                                     },
-                              child: Text(AppLocale.tr('全部已读', 'Mark all read')),
+                              child:
+                                  Text(AppLocale.tr('全部已读', 'Mark all read')),
                             ),
                           ],
                         ),
@@ -3837,7 +3547,8 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
                     child: filtered.isEmpty
                         ? Center(
                             child: Text(
-                              AppLocale.tr('当前分类暂无动态', 'No notices in this category'),
+                              AppLocale.tr(
+                                  '当前分类暂无动态', 'No notices in this category'),
                               style: const TextStyle(color: Color(0xFF64748B)),
                             ),
                           )
@@ -3866,7 +3577,7 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
                                   decoration: BoxDecoration(
                                     color: item.read
                                         ? Colors.white
-                                        : const Color(0xFFFAF8FF),
+                                        : const Color(0xFFF6F6FF),
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
                                       color: item.read
@@ -3927,7 +3638,7 @@ class _TenantNoticeBellState extends State<_TenantNoticeBell> {
                                             item.createdAtText,
                                             style: const TextStyle(
                                               fontSize: 11,
-                                              color: Color(0xFF94A3B8),
+                                              color: Color(0xFF68758C),
                                             ),
                                           ),
                                         ],

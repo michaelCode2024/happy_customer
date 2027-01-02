@@ -72,13 +72,13 @@ class TongYuHero extends StatelessWidget {
         decoration: BoxDecoration(
             gradient: LinearGradient(
                 colors: dark
-                    ? [scheme.primaryContainer.withOpacity(.4), scheme.surface]
+                    ? [scheme.primaryContainer.withValues(alpha: .4), scheme.surface]
                     : const [
                         Color(0xFFEDF2FF),
                         Color(0xFFF3F0FF),
                         Color(0xFFE8EFFD)
                       ]),
-            border: Border.all(color: scheme.primary.withOpacity(.08)),
+            border: Border.all(color: scheme.primary.withValues(alpha: .08)),
             borderRadius: BorderRadius.circular(20)),
         child: narrow && !compact
             ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -105,7 +105,7 @@ class TongYuAiWelcome extends StatelessWidget {
       return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-              color: scheme.primaryContainer.withOpacity(.45),
+              color: scheme.primaryContainer.withValues(alpha: .45),
               borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
             const TongYuArtwork(ai: true, size: 62),

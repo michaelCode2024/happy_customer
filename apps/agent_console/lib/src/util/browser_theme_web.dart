@@ -1,7 +1,7 @@
-// ignore_for_file: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
 import 'dart:js_interop';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
 @JS('tongyuSyncTheme')
@@ -24,18 +24,44 @@ void syncBrowserTheme(int rgb, bool dark, {int? topRgb, int? bottomRgb}) {
   }
 }
 
-/// iOS 网页引擎可能不把 CSS 安全距离传给 MediaQuery，补齐后交由 Flutter 统一消费。
-html.DivElement? _safeAreaProbe;
-double get browserSafeBottom {
-  final body = html.document.body;
-  if (body == null) return 0;
-  final probe = _safeAreaProbe ??= html.DivElement()
-    ..style.cssText =
-        'position:fixed;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)';
-  if (probe.parent == null) body.append(probe);
-  final raw = probe.getComputedStyle().paddingBottom;
-  return double.tryParse(raw.replaceAll('px', '')) ?? 0;
+/// 与应用窗口同寿命。独立 PWA 在启动、恢复和旋转时都可能重新计算 CSS 安全区。
+final ValueListenable<EdgeInsets> browserSafeInsets = _observeSafeInsets();
+
+ValueListenable<EdgeInsets> _observeSafeInsets() {
+  final probe = web.HTMLDivElement()
+    ..id = 'tongyu-safe-area-probe'
+    ..setAttribute('aria-hidden', 'true')
+    ..style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;'
+        'pointer-events:none;box-sizing:content-box;width:0;height:0;'
+        'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) '
+        'env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  web.document.body!.appendChild(probe);
+  final insets = ValueNotifier(EdgeInsets.zero);
+  double pixels(String value) =>
+      double.tryParse(value.replaceAll('px', '')) ?? 0;
+  void measure() {
+    final style = web.window.getComputedStyle(probe);
+    insets.value = EdgeInsets.fromLTRB(
+      pixels(style.paddingLeft),
+      pixels(style.paddingTop),
+      pixels(style.paddingRight),
+      pixels(style.paddingBottom),
+    );
+  }
+
+  measure();
+  // 只变 padding 时内容盒尺寸仍为零，必须观察边框盒。
+  web.ResizeObserver(
+          ((JSArray<web.ResizeObserverEntry> _, web.ResizeObserver __) {
+    measure();
+  }).toJS)
+      .observe(probe, web.ResizeObserverOptions(box: 'border-box'));
+  final refresh = ((web.Event _) => measure()).toJS;
+  web.window.addEventListener('resize', refresh);
+  web.window.addEventListener('pageshow', refresh);
+  web.document.onVisibilityChange.listen((_) => measure());
+  return insets;
 }
 
 void markAppReady() =>
-    html.window.dispatchEvent(html.CustomEvent('tongyu-app-ready'));
+    web.window.dispatchEvent(web.CustomEvent('tongyu-app-ready'));

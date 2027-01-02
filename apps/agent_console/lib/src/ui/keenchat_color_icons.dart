@@ -581,7 +581,7 @@ class _KeenChatVectorPainter extends CustomPainter {
             : math.max(duotoneOpacity, 0.56).clamp(0.0, 1.0))
         : duotoneOpacity.clamp(0.0, 1.0);
     final fill = Paint()
-      ..color = color.withOpacity(boostedOpacity)
+      ..color = color.withValues(alpha: boostedOpacity)
       ..style = PaintingStyle.fill;
 
     final solidFill = Paint()
@@ -613,7 +613,7 @@ class _KeenChatVectorPainter extends CustomPainter {
           back,
           isSolidTray
               ? (Paint()
-                ..color = color.withOpacity(0.56)
+                ..color = color.withValues(alpha: 0.56)
                 ..style = PaintingStyle.fill)
               : fill,
         );

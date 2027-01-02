@@ -136,7 +136,8 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
               spacing: 10,
               runSpacing: 8,
               children: [
-                _infoChip('地区', visitor.country.isEmpty ? '未知' : visitor.country),
+                _infoChip(
+                    '地区', visitor.country.isEmpty ? '未知' : visitor.country),
                 _infoChip('邮箱', visitor.email.isEmpty ? '未留存' : visitor.email),
                 _infoChip('电话', visitor.phone.isEmpty ? '未留存' : visitor.phone),
                 _infoChip('会话数', '${visitor.conversationCount} 次'),
@@ -145,13 +146,15 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
             if (visitor.currentPageUrl.isNotEmpty) ...[
               const SizedBox(height: 14),
               const Text('当前浏览页面',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  style:
+                      TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               InkWell(
                 onTap: () {
                   final uri = Uri.tryParse(visitor.currentPageUrl);
                   if (uri != null) {
-                    unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+                    unawaited(
+                        launchUrl(uri, mode: LaunchMode.externalApplication));
                   }
                 },
                 child: Text(
@@ -178,7 +181,8 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
                   shrinkWrap: true,
                   itemCount: visitor.recentPages.length,
                   itemBuilder: (_, idx) {
-                    final pv = visitor.recentPages[visitor.recentPages.length - 1 - idx];
+                    final pv = visitor
+                        .recentPages[visitor.recentPages.length - 1 - idx];
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Row(
@@ -187,7 +191,7 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
                             width: 8,
                             height: 8,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF635BFF),
+                              color: Color(0xFF701CEB),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -227,7 +231,8 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(conv.title,
                       maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(relativeTime(conv.lastMessageAt ?? conv.createdAt)),
+                  subtitle:
+                      Text(relativeTime(conv.lastMessageAt ?? conv.createdAt)),
                   trailing: widget.onOpenConversation == null
                       ? null
                       : TextButton(
@@ -257,7 +262,7 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
       decoration: BoxDecoration(
         color: const Color(0xFFF6F7FF),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
       ),
       child: Text(
         '$label：$value',
@@ -284,6 +289,18 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          WorkspacePageHeader(
+              title: '客户与群聊',
+              description: '查看实时访客与客户档案，跟进会话。',
+              icon: Icons.people_alt_outlined,
+              actions: [
+                if (_tab != 2)
+                  KsRefreshIconButton(
+                      tooltip: '刷新列表',
+                      loading: _loading,
+                      onPressed:
+                          _loading ? null : () => unawaited(_loadVisitors()))
+              ]),
           WorkspaceTabs(
             labels: labels,
             selectedIndex: _tab,
@@ -307,7 +324,10 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
                       children: [
                         _buildToolbar(dark),
                         const SizedBox(height: 12),
-                        Expanded(child: _buildVisitorTable(dark)),
+                        Expanded(
+                            child: LayoutBuilder(
+                                builder: (_, box) => _buildVisitorTable(
+                                    dark, box.maxWidth < 640))),
                       ],
                     ),
                   ),
@@ -324,31 +344,36 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
         color: dark ? const Color(0xFF1A202E) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: dark ? const Color(0xFF283142) : const Color(0xFFE2E7FF),
+          color: dark ? const Color(0xFF283142) : const Color(0xFFE6E4F6),
         ),
       ),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (_tab == 0) ...[
-            Container(
-              width: 9,
-              height: 9,
-              decoration: const BoxDecoration(
-                color: Color(0xFF10B981),
-                shape: BoxShape.circle,
+          if (_tab == 0)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 9,
+                height: 9,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF10B981),
+                  shape: BoxShape.circle,
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '当前在线 $_total 位访客',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-            ),
-          ] else
+              const SizedBox(width: 8),
+              Text(
+                '当前在线 $_total 位访客',
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+            ])
+          else
             Text(
               '共 $_total 位客户档案',
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
-          const Spacer(),
           SizedBox(
             width: 240,
             height: 36,
@@ -378,91 +403,86 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          KsRefreshIconButton(
-            tooltip: '刷新列表',
-            loading: _loading,
-            onPressed: _loading ? null : () => unawaited(_loadVisitors()),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildVisitorTable(bool dark) {
+  Widget _buildVisitorTable(bool dark, bool small) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF1A202E) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: dark ? const Color(0xFF283142) : const Color(0xFFE2E7FF),
+          color: dark ? const Color(0xFF283142) : const Color(0xFFE6E4F6),
         ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xFF1F2638) : const Color(0xFFF2F3FF),
-              border: Border(
-                bottom: BorderSide(
-                  color: dark
-                      ? const Color(0xFF283142)
-                      : const Color(0xFFE2E7FF),
+          if (!small)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF1F2638) : const Color(0xFFF2F3FF),
+                border: Border(
+                  bottom: BorderSide(
+                    color: dark
+                        ? const Color(0xFF283142)
+                        : const Color(0xFFE6E4F6),
+                  ),
                 ),
               ),
+              child: const Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Text('客户与状态',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569))),
+                  ),
+                  SizedBox(
+                    width: 90,
+                    child: Text('地区',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569))),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text('当前 / 最近访问页面',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569))),
+                  ),
+                  SizedBox(
+                    width: 80,
+                    child: Text('会话数',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569))),
+                  ),
+                  SizedBox(
+                    width: 116,
+                    child: Text('最近活跃',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569))),
+                  ),
+                ],
+              ),
             ),
-            child: const Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Text('客户与状态',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-                SizedBox(
-                  width: 90,
-                  child: Text('地区',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Text('当前 / 最近访问页面',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-                SizedBox(
-                  width: 80,
-                  child: Text('会话数',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-                SizedBox(
-                  width: 116,
-                  child: Text('最近活跃',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-              ],
-            ),
-          ),
           Expanded(
             child: KsTableLoadingOverlay(
               loading: _loading,
@@ -509,53 +529,164 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
                                   horizontal: 16,
                                   vertical: 10,
                                 ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    Expanded(
-                                      flex: 2,
-                                      child: Row(
+                                child: small
+                                    ? Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Container(
-                                            width: 8,
-                                            height: 8,
-                                            decoration: BoxDecoration(
-                                              color: item.isOnline
-                                                  ? const Color(0xFF10B981)
-                                                  : const Color(0xFF94A3B8),
-                                              shape: BoxShape.circle,
+                                            Row(children: [
+                                              Icon(Icons.circle,
+                                                  size: 9,
+                                                  color: item.isOnline
+                                                      ? RelayTheme.teal
+                                                      : RelayTheme.tertiary),
+                                              const SizedBox(width: 6),
+                                              Expanded(
+                                                  child: Text(item.label,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                          fontWeight: FontWeight
+                                                              .w600))),
+                                              Text(
+                                                  relativeTime(
+                                                      item.lastSeenAt ??
+                                                          item.createdAt),
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodySmall),
+                                            ]),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                                [
+                                                  item.email,
+                                                  item.phone,
+                                                  item.country
+                                                ]
+                                                    .where((s) => s.isNotEmpty)
+                                                    .join(' · '),
+                                                maxLines: 1,
+                                                overflow:
+                                                    TextOverflow.ellipsis),
+                                            Text(
+                                                item.currentPageTitle.isEmpty
+                                                    ? item.currentPageUrl
+                                                    : item.currentPageTitle,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall)
+                                          ])
+                                    : Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          Expanded(
+                                            flex: 2,
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  width: 8,
+                                                  height: 8,
+                                                  decoration: BoxDecoration(
+                                                    color: item.isOnline
+                                                        ? const Color(
+                                                            0xFF10B981)
+                                                        : const Color(
+                                                            0xFF68758C),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        item.label,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: 13,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                      if (item.email
+                                                              .isNotEmpty ||
+                                                          item.phone.isNotEmpty)
+                                                        Text(
+                                                          [
+                                                            if (item.email
+                                                                .isNotEmpty)
+                                                              item.email,
+                                                            if (item.phone
+                                                                .isNotEmpty)
+                                                              item.phone,
+                                                          ].join(' · '),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 11.5,
+                                                            color: scheme
+                                                                .onSurfaceVariant,
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                          const SizedBox(width: 10),
+                                          SizedBox(
+                                            width: 90,
+                                            child: Text(
+                                              item.country.isEmpty
+                                                  ? '—'
+                                                  : item.country,
+                                              textAlign: TextAlign.center,
+                                              style:
+                                                  const TextStyle(fontSize: 12),
+                                            ),
+                                          ),
                                           Expanded(
+                                            flex: 3,
                                             child: Column(
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  item.label,
+                                                  item.currentPageTitle
+                                                          .isNotEmpty
+                                                      ? item.currentPageTitle
+                                                      : (item.currentPageUrl
+                                                              .isNotEmpty
+                                                          ? item.currentPageUrl
+                                                          : '暂无页面记录'),
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: const TextStyle(
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w600,
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w500,
                                                   ),
                                                 ),
-                                                if (item.email.isNotEmpty ||
-                                                    item.phone.isNotEmpty)
+                                                if (item.currentPageUrl
+                                                        .isNotEmpty &&
+                                                    item.currentPageTitle
+                                                        .isNotEmpty)
                                                   Text(
-                                                    [
-                                                      if (item.email.isNotEmpty)
-                                                        item.email,
-                                                      if (item.phone.isNotEmpty)
-                                                        item.phone,
-                                                    ].join(' · '),
+                                                    item.currentPageUrl,
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
                                                     style: TextStyle(
-                                                      fontSize: 11.5,
+                                                      fontSize: 11,
                                                       color: scheme
                                                           .onSurfaceVariant,
                                                     ),
@@ -563,77 +694,31 @@ class _VisitorsCrmPageState extends State<VisitorsCrmPage> {
                                               ],
                                             ),
                                           ),
-                                        ],
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 90,
-                                      child: Text(
-                                        item.country.isEmpty
-                                            ? '—'
-                                            : item.country,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 3,
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            item.currentPageTitle.isNotEmpty
-                                                ? item.currentPageTitle
-                                                : (item.currentPageUrl.isNotEmpty
-                                                    ? item.currentPageUrl
-                                                    : '暂无页面记录'),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w500,
+                                          SizedBox(
+                                            width: 80,
+                                            child: Text(
+                                              '${item.conversationCount}',
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                             ),
                                           ),
-                                          if (item.currentPageUrl.isNotEmpty &&
-                                              item.currentPageTitle.isNotEmpty)
-                                            Text(
-                                              item.currentPageUrl,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
+                                          SizedBox(
+                                            width: 116,
+                                            child: Text(
+                                              relativeTime(item.lastSeenAt ??
+                                                  item.createdAt),
+                                              textAlign: TextAlign.right,
                                               style: TextStyle(
-                                                fontSize: 11,
+                                                fontSize: 12,
                                                 color: scheme.onSurfaceVariant,
                                               ),
                                             ),
+                                          ),
                                         ],
                                       ),
-                                    ),
-                                    SizedBox(
-                                      width: 80,
-                                      child: Text(
-                                        '${item.conversationCount}',
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 116,
-                                      child: Text(
-                                        relativeTime(
-                                            item.lastSeenAt ?? item.createdAt),
-                                        textAlign: TextAlign.right,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
                               ),
                             );
                           },

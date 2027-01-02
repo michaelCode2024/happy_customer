@@ -1,6 +1,6 @@
 # Widget HTTP 与实时消息 API
 
-2026-10-23 对照当前路由复核。基础地址为目标实例的 `{BASE_URL}`；生产使用 HTTPS 和 WSS。本机端口应从实际实例取得，不使用文档端口推定运行状态。
+基础地址为目标实例的 `{BASE_URL}`；生产使用 HTTPS 和 WSS。本机端口应从实际实例取得，不使用文档端口推定运行状态。
 
 ## 初始化
 
@@ -24,6 +24,10 @@
 - `GET /api/v1/widget/conversations`：访客的会话列表
 - `GET /api/v1/widget/conversations/{id}/messages?after=0`：增量拉取消息，最多 100 条
 - `POST /api/v1/widget/conversations/{id}/messages`：发送文本消息
+- `GET /api/v1/widget/conversations/{id}`：会话详情
+- `GET /api/v1/widget/conversations/{id}/search`：查询参数 `q` 必填，`limit` 默认 30，最多 100，返回 `items` 和 `query`
+- `POST /api/v1/widget/conversations/{id}/delivered`：消息进入本地列表后上报送达，正文 `{"sequence":12}`
+- `POST /api/v1/widget/conversations/{id}/read`：用户实际看到消息后上报已读，正文 `{"sequence":12}`
 
 发送消息示例：
 
@@ -33,6 +37,74 @@
   "content": "你好，我需要帮助"
 }
 ```
+
+## 访客交互与工单
+
+以下请求使用 `Authorization: Bearer <访客令牌>`。`{id}` 为当前访客在本入口的会话 ID。请求体使用 JSON。
+
+### 记录页面访问
+
+`POST /api/v1/widget/pageview`
+
+url 必填，最多 1024 字符。title 和 referrer 可选，分别保留 200 和 1024 字符。访客和入口取自令牌。
+
+字段包括 `url`、`title`、`referrer`、`visitorId`、`inboxId`。
+
+```json
+{"url": "https://example.org/help"}
+```
+
+HTTP 200，返回字段包括 `status`、`recentCount`。
+
+### 提交离线工单
+
+`POST /api/v1/widget/tickets`
+
+subject（180 字）和 description（4000 字）至少填一项。可传联系人姓名、邮箱、电话及本人会话 ID。priority 可选 LOW、NORMAL、HIGH 或 URGENT。
+
+字段包括 `subject`、`description`、`contactName`、`contactEmail`、`contactPhone`、`priority`、`conversationId`。
+
+```json
+{"subject": "订单咨询"}
+```
+
+HTTP 201，返回字段包括 `id`、`ticketNo`、`subject`、`status`、`priority`。
+
+### 上报输入状态
+
+`POST /api/v1/widget/conversations/{id}/typing`
+
+typing 默认为 true，停止时传 false。可选 draft 会发给坐席，最多 200 字，避免传递敏感内容。
+
+字段包括 `typing`、`draft`。
+
+```json
+{"typing": false}
+```
+
+HTTP 202，返回字段包括 `status`。
+
+### 提交会话评价
+
+`POST /api/v1/widget/conversations/{id}/rating`
+
+score 必填，取 1 至 5 的整数。comment 可选，最多保留 500 字。重复提交更新原评价。
+
+字段包括 `score`、`comment`。
+
+```json
+{"score": 5}
+```
+
+HTTP 201，返回字段包括 `status`、`score`、`createdAt`。
+
+### 请求转人工
+
+`POST /api/v1/widget/conversations/{id}/handoff`
+
+无需请求体。若已暂停 AI 回复，重复调用仍会返回成功。
+
+HTTP 200，返回字段包括 `status`。
 
 ## 实时连接
 

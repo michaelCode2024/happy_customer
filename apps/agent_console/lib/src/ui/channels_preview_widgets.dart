@@ -752,7 +752,7 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
                               width: 20,
                               height: 20,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFCBD5E1).withOpacity(0.6),
+                                color: const Color(0xFFCBD5E1).withValues(alpha: 0.6),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                             ),
@@ -761,7 +761,7 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
                               width: 56,
                               height: 8,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFCBD5E1).withOpacity(0.55),
+                                color: const Color(0xFFCBD5E1).withValues(alpha: 0.55),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
@@ -770,7 +770,7 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
                               width: 34,
                               height: 7,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFCBD5E1).withOpacity(0.45),
+                                color: const Color(0xFFCBD5E1).withValues(alpha: 0.45),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
@@ -779,7 +779,7 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
                               width: 34,
                               height: 7,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFCBD5E1).withOpacity(0.45),
+                                color: const Color(0xFFCBD5E1).withValues(alpha: 0.45),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
@@ -790,7 +790,7 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
                           width: 140,
                           height: 12,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFCBD5E1).withOpacity(0.5),
+                            color: const Color(0xFFCBD5E1).withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(6),
                           ),
                         ),
@@ -799,7 +799,7 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
                           width: 200,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFCBD5E1).withOpacity(0.38),
+                            color: const Color(0xFFCBD5E1).withValues(alpha: 0.38),
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
@@ -1448,7 +1448,7 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
                               overflow: TextOverflow.ellipsis,
                               style: RelayTheme.uiText(
                                 fontSize: 10.5,
-                                color: Colors.white.withOpacity(0.9),
+                                color: Colors.white.withValues(alpha: 0.9),
                               ),
                             ),
                           ),
@@ -1462,7 +1462,7 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.18),
+                    color: Colors.white.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -1540,37 +1540,41 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
               ),
             ),
           ),
-          SizedBox(
-            width: 54,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (isApp)
-                  Container(
-                    margin: const EdgeInsets.only(right: 4),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.22),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Text(
-                      'APP',
-                      style: TextStyle(
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+          Flexible(
+            fit: FlexFit.loose,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isApp)
+                    Container(
+                      margin: const EdgeInsets.only(right: 4),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'APP',
+                        style: TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-                const Icon(Icons.signal_cellular_alt_rounded,
-                    size: 11.5, color: Colors.white),
-                const SizedBox(width: 2),
-                const Icon(Icons.wifi_rounded, size: 11.5, color: Colors.white),
-                const SizedBox(width: 2),
-                const Icon(Icons.battery_full_rounded,
-                    size: 13, color: Colors.white),
-              ],
+                  const Icon(Icons.signal_cellular_alt_rounded,
+                      size: 11.5, color: Colors.white),
+                  const SizedBox(width: 2),
+                  const Icon(Icons.wifi_rounded, size: 11.5, color: Colors.white),
+                  const SizedBox(width: 2),
+                  const Icon(Icons.battery_full_rounded,
+                      size: 13, color: Colors.white),
+                ],
+              ),
             ),
           ),
         ],
@@ -1776,7 +1780,6 @@ class _ChannelLivePreviewStageState extends State<ChannelLivePreviewStage> {
 
   Widget _channelChip(Map<String, dynamic> item, {required bool isLinkBar}) {
     final title = asString(item['title']).trim();
-    final isLink = asString(item['action']) == 'LINK';
     final label = title.isEmpty ? AppLocale.tr('服务入口', 'Item') : title;
 
     return InkWell(

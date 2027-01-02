@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tongyu_agent_console/src/ui/brand.dart';
-import 'manual_quota_page.dart';
-import 'platform_audit_analytics_page.dart';
-import 'platform_plans_page.dart';
-import 'platform_revenue_page.dart';
+import 'package:tongyu_agent_console/src/ui/manual_quota_page.dart';
+import 'package:tongyu_agent_console/src/ui/platform_audit_analytics_page.dart';
+import 'package:tongyu_agent_console/src/ui/platform_plans_page.dart';
+import 'package:tongyu_agent_console/src/ui/platform_revenue_page.dart';
 import 'package:tongyu_agent_console/src/ui/product_brand.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/api/api_exception.dart';
@@ -346,7 +346,7 @@ class _PlatformPageState extends State<PlatformPage> {
     switch (widget.controller.section) {
       case PlatformSection.history:
         return ManualQuotaPage(
-            key: const ValueKey("history"),
+            key: const ValueKey('history'),
             controller: widget.controller,
             history: true);
       case PlatformSection.auditAnalytics:
@@ -425,7 +425,7 @@ class _TenantsSection extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xFFF2F3FF),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E7FF)),
+              border: Border.all(color: const Color(0xFFE6E4F6)),
             ),
             child: Row(children: [
               Expanded(
@@ -480,7 +480,7 @@ class _TenantsSection extends StatelessWidget {
             width: listWidth,
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(right: BorderSide(color: Color(0xFFE2E7FF))),
+              border: Border(right: BorderSide(color: Color(0xFFE6E4F6))),
             ),
             child: listPane,
           ),
@@ -554,10 +554,10 @@ class _EmptyDetail extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white.withAlpha(235),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFE2E7FF)),
+          border: Border.all(color: const Color(0xFFE6E4F6)),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x12635BFF),
+              color: Color(0x06635BFF),
               blurRadius: 24,
               offset: Offset(0, 10),
             ),
@@ -608,7 +608,7 @@ class _EmptyDetail extends StatelessWidget {
                       child: const Icon(
                         Icons.apartment_rounded,
                         size: 20,
-                        color: Color(0xFF635BFF),
+                        color: Color(0xFF701CEB),
                       ),
                     ),
                   ),
@@ -710,14 +710,14 @@ class _AiSection extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0xFFF4F5FF),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E7FF)),
+                border: Border.all(color: const Color(0xFFE6E4F6)),
               ),
               child: Row(
                 children: <Widget>[
                   const Icon(
                     Icons.info_outline_rounded,
                     size: 18,
-                    color: Color(0xFF5347EE),
+                    color: Color(0xFF641BCF),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1004,7 +1004,7 @@ class _AboutSection extends StatelessWidget {
                   : constraints.maxWidth >= 560
                       ? 3
                       : 2;
-              final gap = 12.0;
+              const gap = 12.0;
               final itemW = (constraints.maxWidth - gap * (cols - 1)) / cols;
               return Wrap(
                 spacing: gap,
@@ -1016,9 +1016,9 @@ class _AboutSection extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFAF8FF),
+                          color: const Color(0xFFF6F6FF),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E7FF)),
+                          border: Border.all(color: const Color(0xFFE6E4F6)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1090,7 +1090,7 @@ class _AboutSection extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: const Color(0xFFF4F5FF),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E7FF)),
+                          border: Border.all(color: const Color(0xFFE6E4F6)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -1098,7 +1098,7 @@ class _AboutSection extends StatelessWidget {
                             const Icon(
                               Icons.check_circle_rounded,
                               size: 15,
-                              color: Color(0xFF635BFF),
+                              color: Color(0xFF701CEB),
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -1134,34 +1134,6 @@ class _AboutSection extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// A big number with a caption.
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.value, this.tone});
-
-  final String label;
-  final String value;
-  final Color? tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final icon =
-        label.contains('企业') || label.contains('使用') || label.contains('停用')
-            ? Icons.business_outlined
-            : label.contains('坐席')
-                ? Icons.people_outline
-                : label.contains('连接')
-                    ? Icons.wifi
-                    : label.contains('AI')
-                        ? Icons.auto_awesome_outlined
-                        : Icons.chat_bubble_outline;
-    return SizedBox(
-      width: MediaQuery.sizeOf(context).width < 600 ? 280 : 236,
-      child:
-          WorkspaceKpiCard(label: label, value: value, icon: icon, tone: tone),
     );
   }
 }
@@ -1207,45 +1179,6 @@ class _Metric extends StatelessWidget {
         Text(
           value.isEmpty ? '—' : value,
           style: theme.textTheme.bodyMedium,
-        ),
-      ],
-    );
-  }
-}
-
-/// 侧栏底部会话区：刷新、切客服门面、退出（退出后留在平台登录页）。
-class _PlatformSessionFooter extends StatelessWidget {
-  const _PlatformSessionFooter({
-    required this.server,
-    required this.onSignOut,
-    required this.onAgentLogin,
-    this.onRefresh,
-  });
-
-  final String server;
-  final VoidCallback? onRefresh;
-  final VoidCallback onSignOut;
-  final VoidCallback onAgentLogin;
-
-  @override
-  Widget build(BuildContext context) {
-    // 图标轨只有 72 宽，文字按钮放不下，改成图标并保留原来的操作。
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        KsRefreshIconButton(
-          tooltip: server.isEmpty ? '刷新当前页' : '刷新当前页\n$server',
-          onPressed: onRefresh,
-        ),
-        IconButton(
-          tooltip: '切换到客服登录',
-          onPressed: onAgentLogin,
-          icon: const Icon(Icons.support_agent_outlined, size: 20),
-        ),
-        IconButton(
-          tooltip: '退出登录',
-          onPressed: onSignOut,
-          icon: const Icon(Icons.logout, size: 20),
         ),
       ],
     );
@@ -1386,7 +1319,7 @@ class _PlatformTopBar extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         decoration: BoxDecoration(
                           color: inProfile
-                              ? const Color(0xFFEEF0FF)
+                              ? const Color(0xFFF2EFFF)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -1412,7 +1345,7 @@ class _PlatformTopBar extends StatelessWidget {
                                   shape: BoxShape.circle,
                                   gradient: LinearGradient(
                                     colors: [
-                                      Color(0xFF635BFF),
+                                      Color(0xFF701CEB),
                                       Color(0xFF7928CA),
                                     ],
                                   ),
@@ -1811,7 +1744,7 @@ class _PlatformAnnouncementsSectionState extends State<_PlatformAnnouncementsSec
                                     '更新于 ${beijingTimeFromRaw(paged[i]['updatedAt'])}（北京时间）',
                                     style: const TextStyle(
                                       fontSize: 11.5,
-                                      color: Color(0xFF94A3B8),
+                                      color: Color(0xFF68758C),
                                     ),
                                   ),
                                 ],
@@ -2364,12 +2297,12 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
           _PlatformNoticeCategory.info => Icons.notifications_active_outlined,
         },
         accent: switch (top.category) {
-          _PlatformNoticeCategory.order => const Color(0xFF635BFF),
+          _PlatformNoticeCategory.order => const Color(0xFF701CEB),
           _PlatformNoticeCategory.tenant => const Color(0xFF059669),
           _PlatformNoticeCategory.risk => top.soundLevel == 'ERROR'
               ? const Color(0xFFE11D48)
               : const Color(0xFFD97706),
-          _PlatformNoticeCategory.info => const Color(0xFF4F46E5),
+          _PlatformNoticeCategory.info => const Color(0xFF641BCF),
         },
       ));
     } catch (_) {
@@ -2434,7 +2367,7 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
                                     horizontal: 11, vertical: 6),
                                 decoration: BoxDecoration(
                                   color: filter == tab.$1
-                                      ? const Color(0xFF635BFF)
+                                      ? const Color(0xFF701CEB)
                                       : const Color(0xFFF3F0FF),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
@@ -2526,7 +2459,7 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
                               final (tagColor, tagBg, tagLabel) =
                                   switch (item.category) {
                                 _PlatformNoticeCategory.order => (
-                                    const Color(0xFF635BFF),
+                                    const Color(0xFF701CEB),
                                     const Color(0xFFEEF2FF),
                                     '订单',
                                   ),
@@ -2572,7 +2505,7 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
                                   decoration: BoxDecoration(
                                     color: item.read
                                         ? Colors.white
-                                        : const Color(0xFFFAF8FF),
+                                        : const Color(0xFFF6F6FF),
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
                                       color: item.read
@@ -2662,7 +2595,7 @@ class _PlatformNoticeBellState extends State<_PlatformNoticeBell> {
                                             item.createdAtText,
                                             style: const TextStyle(
                                               fontSize: 11,
-                                              color: Color(0xFF94A3B8),
+                                              color: Color(0xFF68758C),
                                             ),
                                           ),
                                         ],

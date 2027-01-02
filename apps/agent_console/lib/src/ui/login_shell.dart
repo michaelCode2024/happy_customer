@@ -1005,7 +1005,7 @@ class _SplitBrandShowcasePane extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 15, 8),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.88),
+        color: Colors.white.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(11),
         border: Border.all(color: const Color(0xFFE6E4F6)),
         boxShadow: const [

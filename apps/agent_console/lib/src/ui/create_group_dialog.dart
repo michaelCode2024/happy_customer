@@ -119,11 +119,12 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       });
       if (mounted) Navigator.of(context).pop(id);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _busy = false;
           _error = '创建失败，请检查后重试：$e';
         });
+      }
     }
   }
 
@@ -157,12 +158,13 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                                     '客户服务群',
                                     '客服与客户在同一群沟通，需要关联客服入口。',
                                     Icons.support_agent);
-                                if (constraints.maxWidth < 480)
+                                if (constraints.maxWidth < 480) {
                                   return Column(children: [
                                     internal,
                                     const SizedBox(height: 10),
                                     service
                                   ]);
+                                }
                                 return IntrinsicHeight(
                                     child: Row(
                                         crossAxisAlignment:
@@ -186,8 +188,9 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                                   validator: (v) {
                                     final name = (v ?? '').trim();
                                     if (name.isEmpty) return '请填写群名称';
-                                    if (name.runes.length > 120)
+                                    if (name.runes.length > 120) {
                                       return '群名称不能超过120个字符';
+                                    }
                                     return null;
                                   }),
                               if (_kind == 'SERVICE') ...[

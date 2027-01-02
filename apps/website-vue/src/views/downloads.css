@@ -1,0 +1,96 @@
+.downloads{display:grid;grid-template-columns:minmax(0,1.88fr) minmax(360px,1fr);gap:22px;overflow-wrap:anywhere}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:20px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(36px,3.5vw,50px);letter-spacing:-.035em;line-height:1.25;font-weight:800}
+h1 span{color:var(--kc-primary)}
+h2{font-size:23px;line-height:1.35;display:flex;align-items:center;gap:10px}
+p{font-size:15px;color:#555c7c;line-height:1.65}
+.quick-links{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.quick-links .pill{flex:none}
+header p{margin-top:5px;font-size:18px}
+.box{padding:clamp(18px,1.65vw,26px)}
+a,button{appearance:none;text-decoration:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;border:0;background:transparent}
+.pill,.picker button,.direct a,.features span{display:inline-flex;justify-content:center;align-items:center;gap:8px;text-align:center}
+.pill,.picker button{border-radius:999px;min-height:42px;padding:8px 18px;background:white;border:1px solid #d7c4f7;color:var(--kc-primary);font-size:15px;line-height:1.4;transition:filter .16s}
+.pill:hover,.picker button:hover{filter:brightness(.97)}
+.pill:active,.picker button:active{filter:brightness(.91)}
+.pill.primary{background:var(--kc-gradient);color:white;min-height:46px;border:none}
+.primary svg{filter:brightness(0) invert(1)}
+.globe{width:17px;height:17px;border:1.6px solid;border-radius:100%;position:relative}
+.globe:before,.globe:after{content:"";position:absolute;inset:-1px 3px;border:1.4px solid;border-radius:100%}
+.globe:after{inset:46% 0 auto;border-width:1.4px 0 0}
+.desktop{display:flex;flex-direction:column;gap:15px}
+.picker{display:flex;gap:12px}
+.picker button{flex:1;min-width:0;border-color:var(--kc-line);color:inherit;padding:8px 5px;gap:6px}
+.picker button[aria-pressed=true]{border-color:#a469ff;background:#f7f1ff;color:var(--kc-primary)}
+.picker button[aria-pressed=true]::after{content:"✓";width:14px;height:14px;border:1px solid;border-radius:50%;font-size:10px;line-height:12px}
+ol{margin:0;padding:0;list-style:none;counter-reset:guide;flex:1;display:grid;gap:14px;align-content:center}
+li{position:relative;padding-left:39px;line-height:1.55;font-size:15px}
+li:before{counter-increment:guide;content:counter(guide);position:absolute;left:0;top:-2px;width:28px;height:28px;text-align:center;font-weight:700;border-radius:50%;line-height:28px;background:#edeaff;color:#641bcf}
+.browser{background:#efeffb;padding:10px;border-radius:12px;margin-top:12px}
+.browser i{display:block;width:8px;height:8px;border-radius:50%;background:#ff656f;box-shadow:13px 0 #f9bf40,26px 0 #43ce8c;margin:0 0 8px 3px}
+.browser div{background:white;display:flex;align-items:center;justify-content:space-between;gap:4px;border-radius:7px;padding:7px 10px;font-size:13px}
+.browser svg{color:#6a26ec;background:#f0eaff}
+.installer{font-size:13px;color:var(--kc-primary);text-align:center;align-self:center}
+.installer:hover,.direct a:hover{text-decoration:underline}
+.downloads .kc-panel.mobile-banner{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:4%;background:linear-gradient(95deg,#efecff 0%,#efecff 29%,transparent 53%),url('/kc-phones.webp') right -45px top 10% / auto 110% no-repeat,#efecff}
+.mobile-banner h2{font-size:30px}
+.mobile-banner p{max-width:40%}
+.direct{display:flex;flex-wrap:wrap;gap:20px;padding:6px 0}
+.qr-inline{display:flex;gap:12px;align-items:center;justify-content:center;text-align:start;background:white;border:1px solid var(--kc-line);border-radius:16px;padding:4px 16px 4px 4px;color:#1c1840;max-width:100%}
+.qr-inline img{display:block;flex:none}
+.qr-inline span{display:grid;gap:5px;min-width:0;max-width:13ch}
+.qr-inline small{color:var(--kc-primary);font-size:13px}
+.qr-inline:hover{border-color:var(--kc-primary)}
+.mobile-banner .qr-inline{max-width:54%}
+dialog{border:none;border-radius:20px;margin:auto;padding:30px 16px 18px;text-align:center;max-width:calc(100% - 24px)}
+dialog img{display:block;width:min(264px,100%);margin:6px auto}
+dialog strong{display:block;margin:0 24px}
+.qr-mobile .qr-inline{width:100%;gap:20px;border:none}
+.qr-mobile .qr-inline span{max-width:none}
+@media(min-width:901px) and (max-width:1120px){.mobile-banner .qr-inline{max-width:62%;gap:6px}}
+dialog::backdrop{background:#15133780}
+dialog button{position:absolute;right:12px;top:4px;width:40px;height:40px;font-size:24px}
+.faq h2{margin-bottom:14px}
+details{border-top:1px solid var(--kc-line)}
+summary{display:flex;justify-content:space-between;align-items:center;padding:14px 0;gap:12px;font-size:15px;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--kc-primary);font-size:18px;font-weight:400}
+details[open] summary:after{content:"−"}
+details p{font-size:14px;padding-bottom:12px}
+.phone{display:none}
+@media(max-width:900px){
+  .downloads{display:flex;flex-direction:column;gap:16px}
+  .downloads .pc,.downloads .pc.mobile-banner{display:none}
+  .phone{display:block}
+  .pill.phone{display:inline-flex}
+  header{justify-content:center;text-align:center}
+  h1{font-size:clamp(27px,7.6vw,34px)}
+  h1 .phone{display:inline}
+  header p{font-size:14px}
+  .mobile-install{margin-inline:-15px}
+  .phones{display:block;width:100%;max-height:390px;object-fit:cover;object-position:50% 15%}
+  .mobile-install .box{position:relative;margin-top:-17px;border-radius:24px 24px 0 0;border:none;padding:19px 18px 13px}
+  .mobile-install .pill{width:100%;font-size:15px}
+  .mobile-install .primary{margin-top:13px}
+  .meta{text-align:center;font-size:12px;margin:8px 0 12px}
+  .features{display:flex;gap:4px;justify-content:space-around;margin-top:18px}
+  .features span{font-weight:500;font-size:12px;gap:4px}
+  .features img{width:20px;height:20px}
+  .box{padding:16px}
+  h2{font-size:18px}
+  .step{display:flex;align-items:center;gap:14px;padding:14px 0;font-size:14px}
+  .step+.step{border-top:1px solid var(--kc-line)}
+  .step:last-child{padding-bottom:0}
+  .step p{font-size:13px;margin-top:4px}
+  .illustration{flex:0 0 31%;display:grid;place-items:center;padding:9px 6px;background:linear-gradient(120deg,#e9e4ff,#edf5ff);border-radius:11px}
+  .illustration div{width:100%;text-align:center;background:#fff;padding:8px 2px;font-size:10px;border-radius:8px}
+  .illustration span{display:block;color:var(--kc-primary);background:#f5f2ff;border-radius:9px;margin-top:6px}
+  .illustration img{width:16px;vertical-align:middle}
+  .laptop{width:100%;border-radius:12px;aspect-ratio:2.2;object-fit:cover}
+  .desktop{gap:12px}
+  .desktop input{width:100%}
+  .faq h2{margin-bottom:8px}
+  summary{font-size:14px}
+}
+@media(min-width:761px) and (max-width:900px){.mobile-install{margin-inline:0}}

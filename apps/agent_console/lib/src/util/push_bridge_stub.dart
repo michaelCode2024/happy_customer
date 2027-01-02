@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import '../api/tongyu_api.dart';
-import 'message_alert_stub.dart';
+import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
+import 'package:tongyu_agent_console/src/util/message_alert_stub.dart';
 
 /// 原生客户端后台提醒桥接，统一适配 Android 值班服务与 Windows / macOS 桌面系统通知。
 final ValueNotifier<int> _pushRevision = ValueNotifier<int>(0);

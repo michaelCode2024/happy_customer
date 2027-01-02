@@ -5,12 +5,11 @@ import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
-import 'package:tongyu_agent_console/src/ui/widgets/ks_refresh_icon_button.dart';
 import 'package:tongyu_agent_console/src/ui/widgets/ks_table_pagination.dart';
-import '../platform/platform_controller.dart';
-import '../api/api_exception.dart';
-import '../util/format.dart';
-import '../util/labels.dart';
+import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
+import 'package:tongyu_agent_console/src/api/api_exception.dart';
+import 'package:tongyu_agent_console/src/util/format.dart';
+import 'package:tongyu_agent_console/src/util/labels.dart';
 
 String quotaNumber(dynamic value) {
   final raw = '${value ?? 0}';
@@ -81,8 +80,6 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
   int _logsGeneration = 0;
   int _lastRefreshTick = 0;
   Timer? _debounce;
-
-  bool get _loading => _rowsLoading || _logsLoading;
 
   @override
   void initState() {
@@ -201,7 +198,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
       decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E7FF)),
+          border: Border.all(color: const Color(0xFFE6E4F6)),
           boxShadow: const [
             BoxShadow(
               color: Color(0x0D635BFF),
@@ -224,7 +221,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                 ),
-                border: Border.all(color: const Color(0xFFE2E7FF)),
+                border: Border.all(color: const Color(0xFFE6E4F6)),
                 borderRadius: BorderRadius.circular(14)),
             child: const Row(children: [
               KeenChatColorBadge(
@@ -569,7 +566,7 @@ class _ManualQuotaPageState extends State<ManualQuotaPage> {
             const SizedBox(height: 3),
             WorkspaceTag(
               text: isAdd ? '一次性追加' : '修改月额度',
-              tone: isAdd ? const Color(0xFF059669) : const Color(0xFF635BFF),
+              tone: isAdd ? const Color(0xFF059669) : const Color(0xFF701CEB),
               dense: true,
             ),
           ],
@@ -739,11 +736,12 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
       });
       if (widget.initialPlan != null) _defaults(widget.initialPlan!);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _loading = false;
           _error = e is ApiException ? e.message : '读取额度失败';
         });
+      }
     }
   }
 
@@ -784,7 +782,7 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
         initialDate: initial,
         firstDate: DateTime(2020),
         lastDate: DateTime(2100));
-    if (d != null && mounted)
+    if (d != null && mounted) {
       setState(() {
         if (start) {
           _start = d;
@@ -792,12 +790,15 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
           _end = DateTime(d.year, d.month, d.day, 23, 59, 59);
         }
       });
+    }
   }
 
   Future<void> _save() async {
     if (_saving ||
         !widget.controller.isSuperAdmin ||
-        !_form.currentState!.validate()) return;
+        !_form.currentState!.validate()) {
+      return;
+    }
     if (_mode == 'ADD' && _number(_extraMessages) + _number(_extraAI) == 0) {
       setState(() => _error = '请填写需要追加的消息或AI额度');
       return;
@@ -835,11 +836,12 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
       showDeskNotice(context, '额度分配成功', icon: Icons.check_rounded);
       Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _saving = false;
           _error = e is ApiException ? e.message : '保存失败，请重试';
         });
+      }
     }
   }
 
@@ -944,12 +946,13 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
                                   LayoutBuilder(builder: (context, c) {
                                     final form = _settings();
                                     final preview = _preview(q);
-                                    if (c.maxWidth < 900)
+                                    if (c.maxWidth < 900) {
                                       return Column(children: [
                                         form,
                                         const SizedBox(height: 16),
                                         preview
                                       ]);
+                                    }
                                     return Row(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
@@ -1086,7 +1089,7 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
               _field('每月消息额度', _messages, min: 1),
               _field('每月 AI 回复额度', _ai)
             ];
-            if (c.maxWidth >= 540)
+            if (c.maxWidth >= 540) {
               return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1095,6 +1098,7 @@ class _ManualQuotaEditorState extends State<ManualQuotaEditor> {
                       Expanded(child: fields[i])
                     ]
                   ]);
+            }
             return Column(children: [
               for (var i = 0; i < fields.length; i++) ...[
                 if (i > 0) const SizedBox(height: 18),

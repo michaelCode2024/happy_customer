@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// 全生态统一的 Luminous 方形旋转加载刷新按钮（默认 `36×36`，`10px` 圆角）。
+/// 全生态统一的 Luminous 圆形旋转加载刷新按钮（默认 `36×36`，`18px` 圆角）。
 ///
 /// 点击触发异步或同步回调期间自动禁用重复点击并播放 `720ms` 线性旋转动画，
 /// 确保最短 `280ms` 的视觉反馈；同时支持通过 [loading] 同步外部加载状态。
 class KsRefreshIconButton extends StatefulWidget {
-  /// 创建一个 Luminous 方形刷新按钮。
+  /// 创建一个 Luminous 圆形刷新按钮。
   ///
   /// [onPressed] 为点击回调（支持同步或异步返回 [Future]）；[loading] 为外部加载态标志；
   /// [tooltip] 为悬停提示文本；[size] 默认 `36`；[iconSize] 默认 `16`。
@@ -120,14 +120,14 @@ class _KsRefreshIconButtonState extends State<KsRefreshIconButton>
     final borderColor = widget.borderless
         ? Colors.transparent
         : (activeHighlight
-            ? const Color(0xFF635BFF)
+            ? const Color(0xFF701CEB)
             : (dark
                 ? scheme.outlineVariant.withAlpha(140)
-                : const Color(0xFFE2E7FF)));
+                : const Color(0xFFE6E4F6)));
     final iconColor = activeHighlight
-        ? const Color(0xFF635BFF)
+        ? const Color(0xFF701CEB)
         : (dark ? scheme.onSurfaceVariant : const Color(0xFF475569));
-    final radius = widget.borderless ? 9.0 : 10.0;
+    final radius = widget.size / 2;
 
     final child = MouseRegion(
       cursor: enabled

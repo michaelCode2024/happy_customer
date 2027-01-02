@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/util/app_locale.dart';
-import '../api/tongyu_api.dart';
-import '../api/models.dart';
-import '../util/message_alert_stub.dart'
+import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
+import 'package:tongyu_agent_console/src/api/models.dart';
+import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
     if (dart.library.html) '../util/message_alert_web.dart';
-import '../util/push_bridge_stub.dart'
+import 'package:tongyu_agent_console/src/util/push_bridge_stub.dart'
     if (dart.library.html) '../util/push_bridge_web.dart';
 
 /// 站内消息通知中心组件：通知记录由服务端统一持久化，同时承载客户会话提醒与离线留言工单提醒。
@@ -97,7 +97,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
     _busy = true;
     try {
       final data = await widget.api.notificationRequest('GET', '');
-      if (mounted)
+      if (mounted) {
         setState(() {
           _quietUntil = DateTime.tryParse(asString(data['quietUntil']));
           setMessageQuietUntil(_quietUntil);
@@ -105,6 +105,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
           _unread = asInt(data['unread']);
           _error = null;
         });
+      }
     } catch (_) {
       if (mounted) setState(() => _error = '消息暂未加载，请重试');
     } finally {
@@ -151,7 +152,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                           Container(
                             decoration: const BoxDecoration(
                               border: Border(
-                                bottom: BorderSide(color: Color(0xFFE2E7FF)),
+                                bottom: BorderSide(color: Color(0xFFE6E4F6)),
                               ),
                             ),
                             child: Row(
@@ -169,7 +170,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                         border: Border(
                                           bottom: BorderSide(
                                             color: filterUnreadOnly == tab.$1
-                                                ? const Color(0xFF635BFF)
+                                                ? const Color(0xFF701CEB)
                                                 : Colors.transparent,
                                             width: 2,
                                           ),
@@ -183,7 +184,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                               ? FontWeight.w700
                                               : FontWeight.w500,
                                           color: filterUnreadOnly == tab.$1
-                                              ? const Color(0xFF635BFF)
+                                              ? const Color(0xFF701CEB)
                                               : const Color(0xFF64748B),
                                         ),
                                       ),
@@ -199,12 +200,12 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                       minimumSize: const Size(48, 30),
                                     ),
                                     icon: const Icon(Icons.done_all,
-                                        size: 15, color: Color(0xFF635BFF)),
+                                        size: 15, color: Color(0xFF701CEB)),
                                     label: Text(
                                       AppLocale.tr('全部已读', 'Mark all read'),
                                       style: const TextStyle(
                                           fontSize: 12,
-                                          color: Color(0xFF635BFF)),
+                                          color: Color(0xFF701CEB)),
                                     ),
                                     onPressed: () async {
                                       try {
@@ -271,8 +272,8 @@ class _NotificationCenterState extends State<NotificationCenter> {
                               ),
                               _quickToggleChip(
                                 active: desktopOn,
-                                activeColor: const Color(0xFF635BFF),
-                                activeBg: const Color(0xFFEEF0FF),
+                                activeColor: const Color(0xFF701CEB),
+                                activeBg: const Color(0xFFF2EFFF),
                                 icon: desktopOn
                                     ? Icons.bolt_rounded
                                     : Icons.notifications_paused_outlined,
@@ -356,7 +357,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                                 Icons
                                                     .chat_bubble_outline_rounded,
                                                 size: 26,
-                                                color: Color(0xFF94A3B8),
+                                                color: Color(0xFF68758C),
                                               ),
                                             ),
                                             const SizedBox(height: 12),
@@ -379,7 +380,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                               textAlign: TextAlign.center,
                                               style: const TextStyle(
                                                 fontSize: 12,
-                                                color: Color(0xFF94A3B8),
+                                                color: Color(0xFF68758C),
                                               ),
                                             ),
                                           ],
@@ -589,7 +590,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                                                     ? const Color(
                                                                         0xFFE53935)
                                                                     : const Color(
-                                                                        0xFF94A3B8),
+                                                                        0xFF68758C),
                                                               ),
                                                             ),
                                                           ],
@@ -620,7 +621,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                                                       ? const Color(
                                                                           0xFF475569)
                                                                       : const Color(
-                                                                          0xFF94A3B8),
+                                                                          0xFF68758C),
                                                                 ),
                                                               ),
                                                             ),
@@ -707,7 +708,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
             border: Border.all(
               color: active
                   ? activeColor.withValues(alpha: 0.35)
-                  : const Color(0xFFE2E7FF),
+                  : const Color(0xFFE6E4F6),
             ),
             boxShadow: const [
               BoxShadow(
@@ -746,11 +747,6 @@ class _NotificationCenterState extends State<NotificationCenter> {
     final hasUnread = _unread > 0;
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final iconColor = hasUnread
-        ? const Color(0xFFE11D48)
-        : (dark
-            ? theme.colorScheme.onSurfaceVariant
-            : const Color(0xFF475569));
     final bg = hasUnread
         ? (dark ? const Color(0xFF3B121D) : const Color(0xFFFFF1F2))
         : Colors.transparent;

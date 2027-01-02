@@ -29,7 +29,8 @@ var openAPIPage = template.Must(template.New("openapi").Parse(`<!doctype html>
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
-html{scroll-behavior:smooth}
+/* 原生锚点一次定位，避免滚动经过的每个标题依次触发目录跟随。 */
+html{scroll-behavior:auto;scrollbar-gutter:stable}
 body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.75 var(--font-sans);-webkit-font-smoothing:antialiased}
 a{color:var(--brand);text-decoration:none}
 a:hover{text-decoration:underline}
@@ -42,15 +43,12 @@ header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,
 .brand{display:flex;align-items:center;gap:10px;color:inherit;min-width:0;flex-shrink:0;white-space:nowrap}
 .brand:hover{text-decoration:none}
 .mark{width:30px;height:30px;flex:none;display:block;border-radius:50%;object-fit:cover;filter:drop-shadow(0 4px 10px rgba(99,91,255,.2))}
-.brand-name{font-size:15.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
-.brand-sub{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.brand-name{font-size:15px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
+.brand-sub{margin-left:-6px;font-size:15px;font-weight:800;color:var(--ink);white-space:nowrap}
 .top-meta{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .pill{display:inline-block;font:700 11px/1 var(--font-mono);letter-spacing:.04em;white-space:nowrap;
   padding:4px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand-deep);border:1px solid #D8E0FF}
-.upd{font-size:12px;color:var(--muted);white-space:nowrap}
-.top-links{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;flex-shrink:0}
-.top-links a.top-anchor{padding:6px 10px;border-radius:8px;color:var(--ink2);font-weight:600;white-space:nowrap;flex-shrink:0}
-.top-links a.top-anchor:hover{background:var(--brand-soft);text-decoration:none;color:var(--brand-deep)}
+.top-links{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;flex-shrink:0}
 /* 彩色矢量国旗浮层语言切换器（全自营统一规范，杜绝原生 select 黑字 CN） */
 .ks-lang-dd{position:relative;display:inline-flex;align-items:center;flex-shrink:0}
 .ks-lang-trigger{list-style:none;outline:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 10px 0 8px;
@@ -64,7 +62,13 @@ header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,
 .ks-lang-dd[open] .ks-lang-chev{transform:rotate(180deg);stroke:var(--brand)}
 .ks-lang-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:90;min-width:220px;padding:6px;border-radius:12px;
   background:#FFFFFF;border:1px solid var(--line);box-shadow:0 16px 38px -8px rgba(19,27,46,.16);display:flex;flex-direction:column;gap:3px}
-.ks-doc-dd .ks-lang-menu{right:auto;left:0;min-width:200px}
+.ks-doc-dd{margin:14px 12px 0;flex:none}
+.ks-doc-dd .ks-lang-trigger{width:100%;height:42px;justify-content:flex-start;padding:0 10px;gap:8px}
+.ks-doc-dd .ks-lang-chev{margin-left:auto}
+.ks-doc-dd .ks-lang-item{justify-content:flex-start;gap:8px;min-height:40px;padding:4px 8px}
+.ks-doc-dd .ks-lang-menu{right:0;left:0;min-width:0;max-height:min(434px,60dvh);overflow-y:auto;gap:2px}
+.top-links .ks-lang-trigger{height:30px;border-radius:999px}
+.ks-lang-trigger:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .ks-lang-item{width:100%;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:space-between;
   gap:10px;padding:7px 10px;border-radius:8px;color:var(--ink);font:500 12.8px/1.25 var(--font-sans);white-space:nowrap;text-align:left;text-decoration:none}
 .ks-lang-item:hover{background:#F4F5FF;text-decoration:none}
@@ -72,19 +76,19 @@ header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,
 .ks-lang-left{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .ks-lang-sub{font-size:11.5px;color:#94A3B8;font-weight:500}
 .ks-lang-item.is-active .ks-lang-sub{color:var(--brand)}
-.top-cta{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:8px;
-  background:linear-gradient(180deg,#6b63ff 0%,#584ef2 100%);color:#FFFFFF !important;font-size:12.5px;font-weight:600;white-space:nowrap;flex-shrink:0;
+.top-cta{display:inline-flex;align-items:center;height:30px;padding:0 14px;border-radius:999px;
+  background:var(--brand-grad);color:#FFFFFF !important;font-size:12.5px;font-weight:600;white-space:nowrap;flex-shrink:0;
   border:1px solid rgba(76,66,230,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(19,27,46,.12),0 2px 6px -1px rgba(88,78,242,.22)}
 .top-cta:hover{text-decoration:none !important;background:linear-gradient(180deg,#5f56fa 0%,#4c42e6 100%)}
 
 /* ---------- 100% 视口全屏三栏工作台布局（左搜索分类目录 + 中流式正文与代码 + 右本页目录） ---------- */
 .wrap{width:100%;max-width:none;margin:0;padding:0;min-height:calc(100dvh - 52px);
-  display:grid;grid-template-columns:264px minmax(0,1fr) 232px;gap:0;align-items:stretch}
+  display:grid;grid-template-columns:276px minmax(0,1fr) 228px;gap:0;align-items:stretch}
 
-/* ---------- 左栏（264px 浅灰磨砂分组导航 + 彩色立体圆角托盘图标） ---------- */
+/* ---------- 左栏（276px 浅灰磨砂分组导航 + 业务分组立体图标） ---------- */
 .side{position:sticky;top:52px;display:flex;flex-direction:column;height:calc(100dvh - 52px);
   background:var(--sidebar-bg);border-right:1px solid var(--line)}
-.search{position:relative;padding:14px 12px 12px;border-bottom:1px solid var(--line);flex:none}
+.search{position:relative;padding:14px 12px;flex:none}
 .search svg{position:absolute;left:22px;top:24px;width:14px;height:14px;stroke:#94A3B8;fill:none;stroke-width:2.2}
 #doc-search{width:100%;height:34px;padding:0 28px 0 31px;border:1px solid var(--line);border-radius:9px;
   background:#FFFFFF;font:inherit;font-size:12.8px;color:var(--ink);outline:none}
@@ -105,41 +109,41 @@ header.top{position:sticky;top:0;z-index:40;height:52px;background:rgba(255,255,
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hit-text mark{background:#FEF08A;color:inherit;border-radius:2px;padding:0 1px}
 .no-hit{padding:14px 12px;color:var(--muted);font-size:13px;text-align:center}
-.toc{overflow-y:auto;padding:12px 10px 28px;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.35) transparent}
+.toc,.onpage-toc{scrollbar-gutter:stable;overflow-anchor:none;overscroll-behavior:contain}
+.toc{overflow-y:auto;padding:0 12px 28px;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.35) transparent}
 .toc::-webkit-scrollbar{width:4px}
 .toc::-webkit-scrollbar-thumb{background:rgba(148,163,184,.35);border-radius:99px}
-.nav-group{margin-bottom:6px}
+.nav-group{margin-bottom:8px;border:1px solid var(--line);border-radius:13px;padding:0 6px 7px;
+  background:var(--panel);box-shadow:0 1px 2px rgba(19,27,46,.04)}
+.nav-group.is-collapsed,.nav-group:has(.nav-sub:empty){padding-bottom:0;margin-bottom:2px;border-color:transparent;background:transparent;box-shadow:none}
+.nav-group:has(.nav-sub:empty) .nav-fold,.nav-sub:empty{display:none}
 .nav-row{display:flex;align-items:center;border-radius:9px}
 .nav-row:hover{background:rgba(226,231,255,.45)}
-.nav-row a.lv2{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 8px;font-size:13px;font-weight:700;
+.nav-row a.lv2{flex:1;min-width:0;min-height:38px;display:flex;align-items:center;gap:8px;padding:4px 8px;font-size:12.5px;line-height:22px;font-weight:700;
   color:#1E293B;border-radius:9px;overflow:hidden}
 .nav-row a.lv2:hover{text-decoration:none;color:var(--brand-deep)}
-.lv2-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nav-tray{width:20px;height:20px;border-radius:6px;flex:none;display:inline-flex;align-items:center;justify-content:center;
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.55),0 4px 9px -4px rgba(19,27,46,.28)}
-.tray-indigo{background:linear-gradient(135deg,#7C74FF 0%,#5347EE 100%)}
-.tray-violet{background:linear-gradient(135deg,#A855F7 0%,#7928CA 100%)}
-.tray-sky{background:linear-gradient(135deg,#38BDF8 0%,#0284C7 100%)}
-.tray-emerald{background:linear-gradient(135deg,#34D399 0%,#059669 100%)}
-.tray-amber{background:linear-gradient(135deg,#FBBF24 0%,#D97706 100%)}
-.tray-rose{background:linear-gradient(135deg,#FB7185 0%,#E11D48 100%)}
+.lv2-text{min-width:0;overflow-wrap:anywhere;line-height:1.5}
+.doc-icon{display:block;flex:none;width:30px;height:30px;overflow:hidden;mix-blend-mode:multiply;pointer-events:none}
+h1 .doc-icon,h2 .doc-icon{display:inline-block;vertical-align:middle;margin-right:10px}
+h1 .doc-icon{width:40px;height:40px;margin-right:12px}
 .nav-fold{flex:none;width:22px;height:24px;margin-right:2px;display:grid;place-items:center;border:0;
   background:transparent;cursor:pointer;border-radius:6px;color:#94A3B8;padding:0}
 .nav-fold:hover{background:rgba(226,231,255,.6);color:#475569}
 .nav-fold svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;transition:transform .16s}
 .nav-group.is-collapsed .nav-fold svg{transform:rotate(-90deg)}
-.nav-sub{display:flex;flex-direction:column;gap:1px;padding:2px 0 4px 10px}
+.nav-sub{display:flex;flex-direction:column;gap:2px;margin-top:3px}
 .nav-group.is-collapsed .nav-sub{display:none}
-.nav-sub a.lv3{position:relative;display:block;padding:5px 10px 5px 18px;font-size:12.6px;color:#475569;border-radius:8px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-sub a.lv3{position:relative;display:block;padding:6px 9px 6px 12px;min-height:33px;font-size:13px;line-height:1.5;font-weight:500;color:#475569;border-radius:8px;
+  overflow-wrap:anywhere}
 .nav-sub a.lv3:hover{background:rgba(226,231,255,.45);color:var(--brand-deep);text-decoration:none}
-.nav-sub a.lv3.is-active{color:var(--brand-deep);background:var(--brand-soft);font-weight:700}
-.nav-sub a.lv3.is-active::before{content:'';position:absolute;left:4px;top:6px;bottom:6px;width:3px;border-radius:99px;background:var(--brand)}
-a.lv2.is-active{color:var(--brand-deep);background:var(--brand-soft)}
+.nav-sub a.lv3.is-active{color:var(--brand);background:var(--brand-soft);text-shadow:0 0 .45px currentColor}
+.nav-sub a.lv3.is-active::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:99px;background:var(--brand)}
+.nav-row:has(a.lv2.is-active){background:var(--brand-soft)}
+.nav-row a.lv2.is-active{color:var(--brand)}
 
 /* ---------- 中栏（流式全宽自适应正文、参数表与多语言代码块） ---------- */
 .doc-center{background:var(--panel);min-width:0;display:flex;flex-direction:column;justify-content:space-between}
-article{padding:26px 48px 52px;min-width:0;width:100%}
+article{padding:26px 40px 56px;min-width:0;width:100%}
 .doc-breadcrumb{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px}
 .doc-breadcrumb-cur{color:var(--brand-deep);font-weight:700}
 .doc-ref-pill{display:inline-flex;align-items:center;padding:1.5px 8px;border-radius:6px;background:var(--brand-soft);
@@ -148,7 +152,7 @@ article{padding:26px 48px 52px;min-width:0;width:100%}
 .doc-meta{color:var(--muted);font-size:13px;margin:0 0 20px;padding-bottom:14px;
   border-bottom:1px solid var(--line);line-height:1.85}
 .doc-meta strong{color:#334155;font-weight:700}
-h1{font-size:28px;line-height:1.3;letter-spacing:-.02em;margin:6px 0 12px;font-weight:800;color:var(--ink)}
+h1{font-size:26px;line-height:1.3;letter-spacing:-.02em;margin:6px 0 12px;font-weight:800;color:var(--ink)}
 h2{font-size:20px;margin:42px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line);
   scroll-margin-top:70px;position:relative;font-weight:700;color:var(--ink)}
 h3{font-size:16px;margin:28px 0 10px;color:#131B2E;scroll-margin-top:70px;position:relative;font-weight:700}
@@ -169,7 +173,7 @@ a code{color:var(--brand-deep)}
 .note code{background:#E8EBFF;border-color:#D0D7FF}
 .note a{text-decoration:underline}
 
-/* ---------- 右栏（232px 吸顶本页目录 TOC，实时滚动高亮） ---------- */
+/* ---------- 右栏（228px 吸顶本页目录 TOC，实时滚动高亮） ---------- */
 .onpage-toc{position:sticky;top:52px;height:calc(100dvh - 52px);overflow-y:auto;background:var(--bg);
   border-left:1px solid var(--line);padding:22px 18px 36px;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.3) transparent}
 .onpage-toc::-webkit-scrollbar{width:4px}
@@ -180,7 +184,7 @@ a code{color:var(--brand-deep)}
   font-size:12.5px;line-height:1.45;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .14s,border-color .14s}
 .rtoc-link.rtoc-lv3{padding-left:23px;font-size:12px;color:#64748B}
 .rtoc-link:hover{color:var(--brand-deep);text-decoration:none}
-.rtoc-link.is-active{color:var(--brand-deep);font-weight:700;border-left-color:var(--brand)}
+.rtoc-link.is-active{color:var(--brand-deep);text-shadow:0 0 .45px currentColor;border-left-color:var(--brand)}
 
 /* ---------- Luminous 参数字典表 ---------- */
 .table-wrap{overflow-x:auto;margin:14px 0 22px;border:1px solid var(--line);border-radius:12px;background:#FFFFFF}
@@ -291,8 +295,8 @@ footer a{color:var(--brand-deep)}
 #to-top svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
 
 /* ---------- responsive ---------- */
-@media (max-width:1240px){
-  .wrap{grid-template-columns:252px minmax(0,1fr)}
+@media (max-width:1200px){
+  .wrap{grid-template-columns:248px minmax(0,1fr)}
   .onpage-toc{display:none}
 }
 @media (max-width:980px){
@@ -304,7 +308,7 @@ footer a{color:var(--brand-deep)}
 }
 @media (max-width:820px){
   .bar{padding:0 14px;gap:8px}
-  .brand-sub,.top-meta,.top-links a.top-anchor{display:none}
+  .brand-sub,.top-meta{display:none}
   article{padding:16px 16px 32px}
   h1{font-size:23px}
   h2{font-size:18px}
@@ -338,19 +342,8 @@ footer a{color:var(--brand-deep)}
     <span class="brand-name">KeenChat</span>
     <span class="brand-sub" data-doc-i18n="brandSub">· 开发者文档</span>
   </a>
-  <details id="doc-switch-dd" class="ks-lang-dd ks-doc-dd">
-    <summary class="ks-lang-trigger" aria-label="切换文档">
-      <span>{{range .Docs}}{{if .Active}}{{.Label}}{{end}}{{end}}</span>
-      <svg class="ks-lang-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
-    </summary>
-    <div class="ks-lang-menu" role="menu">
-      {{range .Docs}}<a class="ks-lang-item{{if .Active}} is-active{{end}}" href="/docs/{{.Slug}}">{{.Label}}</a>{{end}}
-    </div>
-  </details>
-  {{if .Version}}<div class="top-meta"><span class="pill">{{.Version}}</span>{{if .Updated}}<span class="upd"><span data-doc-i18n="updatedPrefix">更新</span> {{.Updated}}</span>{{end}}</div>{{end}}
+  {{if .Version}}<div class="top-meta"><span class="pill">{{.Version}}</span></div>{{end}}
   <div class="top-links">
-    {{if .HasIndex}}<a class="top-anchor" href="#s-接口目录" data-doc-i18n="apiCatalog">接口目录</a>{{end}}
-    {{if .HasCodes}}<a class="top-anchor" href="#s-错误码" data-doc-i18n="errorCodes">错误码</a>{{end}}
     <details id="docs-lang-dd" class="ks-lang-dd">
       <summary class="ks-lang-trigger" aria-label="Language">
         <span id="docs-lang-flag" aria-hidden="true"></span>
@@ -372,6 +365,15 @@ footer a{color:var(--brand-deep)}
 
 <div class="wrap">
   <aside class="side">
+    <details id="doc-switch-dd" class="ks-lang-dd ks-doc-dd">
+      <summary class="ks-lang-trigger" aria-label="切换文档">
+        {{range .Docs}}{{if .Active}}{{.Icon}}<span>{{.Label}}</span>{{end}}{{end}}
+        <svg class="ks-lang-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+      </summary>
+      <div class="ks-lang-menu" role="menu">
+        {{range .Docs}}<a class="ks-lang-item{{if .Active}} is-active{{end}}" href="/docs/{{.Slug}}">{{.Icon}}{{.Label}}</a>{{end}}
+      </div>
+    </details>
     <div class="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
       <input id="doc-search" type="search" placeholder="搜索接口、字段、错误码" autocomplete="off" spellcheck="false" aria-label="搜索文档">
@@ -416,12 +418,17 @@ footer a{color:var(--brand-deep)}
   var results = doc.getElementById('search-results');
   var toTop = doc.getElementById('to-top');
 
-  var switcher = doc.getElementById('doc-switch');
-  if (switcher) {
-    switcher.addEventListener('change', function () {
-      if (switcher.value) location.href = switcher.value;
-    });
-  }
+  // 侧栏切换文档时保留独立文档路由，点击外部或按 Escape 收起菜单。
+  var switcher = doc.getElementById('doc-switch-dd');
+  doc.addEventListener('click', function (event) {
+    if (switcher.open && !switcher.contains(event.target)) switcher.open = false;
+  });
+  doc.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && switcher.open) {
+      switcher.open = false;
+      switcher.querySelector('summary').focus();
+    }
+  });
 
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) {
@@ -433,37 +440,55 @@ footer a{color:var(--brand-deep)}
   var rtoc = doc.getElementById('right-toc');
   var navLinks = nav ? Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]')) : [];
   var rtocLinks = rtoc ? Array.prototype.slice.call(rtoc.querySelectorAll('a[href^="#"]')) : [];
-  var linkById = {};
+  var linkById = {}, rightById = {};
+  rtocLinks.forEach(function (a) { rightById[a.getAttribute('href').slice(1)] = a; });
   navLinks.forEach(function (a) { linkById[a.getAttribute('href').slice(1)] = a; });
   var heads = article ? Array.prototype.slice.call(article.querySelectorAll('h2[id],h3[id]')) : [];
   var activeId = '', ticking = false;
 
+  // Only move the overflowing pane, and only enough to reveal an offscreen link.
+  function reveal(pane, link) {
+    if (!pane || !link || !link.getClientRects().length) return;
+    var box = pane.getBoundingClientRect(), row = link.getBoundingClientRect();
+    if (row.top < box.top) pane.scrollTop += Math.floor(row.top - box.top);
+    else if (row.bottom > box.bottom) pane.scrollTop += Math.ceil(row.bottom - box.bottom);
+  }
+
   function setActive(id) {
     if (id === activeId || !nav) return;
+    [linkById, rightById].forEach(function (links) {
+      if (links[activeId]) {
+        links[activeId].classList.remove('is-active');
+        links[activeId].removeAttribute('aria-current');
+      }
+      if (links[id]) {
+        links[id].classList.add('is-active');
+        links[id].setAttribute('aria-current', 'location');
+      }
+    });
     activeId = id;
-    navLinks.forEach(function (a) {
-      a.classList.toggle('is-active', a.getAttribute('href') === '#' + id);
-    });
-    rtocLinks.forEach(function (a) {
-      a.classList.toggle('is-active', a.getAttribute('href') === '#' + id);
-    });
     var link = linkById[id];
-    if (!link) return;
-    if (window.innerWidth < 981) return;
-    var nr = nav.getBoundingClientRect(), ar = link.getBoundingClientRect();
-    if (ar.top < nr.top + 4 || ar.bottom > nr.bottom - 4) {
-      nav.scrollTop += (ar.top - nr.top) - nav.clientHeight / 2 + ar.height / 2;
+    if (link && link.closest('.is-collapsed')) {
+      var group = link.closest('.nav-group');
+      if (link.classList.contains('lv3') && doc.getElementById(id).matches(':target')) {
+        group.classList.remove('is-collapsed');
+        group.querySelector('.nav-fold').setAttribute('aria-expanded', 'true');
+      } else {
+        link = group.querySelector('.lv2');
+      }
     }
+    reveal(nav, link);
+    if (rtoc) reveal(rtoc.parentElement, rightById[id]);
   }
 
   /* ----- 6 语种文档顶栏与目录界面同步 ----- */
   var DOC_I18N = {
-    zh: { brandSub: '· 开发者文档', updatedPrefix: '更新', apiCatalog: '接口目录', errorCodes: '错误码', openConsole: '进入工作台', breadcrumbRoot: '开发者文档', onThisPage: '本页目录', footerTitle: '开发者接口中心', searchPh: '搜索接口、字段、错误码', privacyNotice: '隐私与统计说明：本公开文档页仅采集匿名访问指标与前端错误诊断以保障服务稳定性，绝不在控制台、登录或收银页启用录屏。' },
-    en: { brandSub: '· Developer Docs', updatedPrefix: 'Updated', apiCatalog: 'Endpoints', errorCodes: 'Error Codes', openConsole: 'Open Workbench', breadcrumbRoot: 'Developer Docs', onThisPage: 'On This Page', footerTitle: 'Developer API Center', searchPh: 'Search endpoints, fields, error codes...', privacyNotice: 'Privacy & Analytics: This public documentation collects anonymized traffic metrics and error diagnostics only; session replay is never enabled on consoles or checkouts.' },
-    es: { brandSub: '· Documentación API', updatedPrefix: 'Actualizado', apiCatalog: 'Endpoints', errorCodes: 'Códigos de Error', openConsole: 'Abrir Consola', breadcrumbRoot: 'Documentación', onThisPage: 'En Esta Página', footerTitle: 'Centro de API', searchPh: 'Buscar endpoints, campos o errores...', privacyNotice: 'Privacidad y analítica: Esta documentación pública solo recopila métricas anónimas de diagnóstico para estabilidad del servicio.' },
-    ja: { brandSub: '· 開発者ドキュメント', updatedPrefix: '更新', apiCatalog: 'エンドポイント一覧', errorCodes: 'エラーコード', openConsole: 'ワークベンチへ', breadcrumbRoot: '開発者ドキュメント', onThisPage: 'このページの目次', footerTitle: '開発者 API センター', searchPh: 'API・フィールド・エラーコードを検索...', privacyNotice: 'プライバシーと計測：本公開ドキュメントは安定運用のための匿名アクセス計測のみを行います。' },
-    ko: { brandSub: '· 개발자 문서', updatedPrefix: '업데이트', apiCatalog: 'API 목록', errorCodes: '오류 코드', openConsole: '워크벤치 열기', breadcrumbRoot: '개발자 문서', onThisPage: '페이지 목차', footerTitle: '개발자 API 센터', searchPh: 'API, 필드, 오류 코드 검색...', privacyNotice: '개인정보 및 통계: 본 공개 문서는 서비스 안정성을 위한 익명 진단 지표만 수집합니다.' },
-    pt: { brandSub: '· Documentação API', updatedPrefix: 'Atualizado', apiCatalog: 'Endpoints', errorCodes: 'Códigos de Erro', openConsole: 'Abrir Bancada', breadcrumbRoot: 'Documentação', onThisPage: 'Nesta Página', footerTitle: 'Central de API', searchPh: 'Pesquisar endpoints, campos ou erros...', privacyNotice: 'Privacidade e análise: Esta documentação pública coleta apenas métricas anônimas para estabilidade do serviço.' }
+    zh: { brandSub: '· 开发者文档', openConsole: '进入工作台', breadcrumbRoot: '开发者文档', onThisPage: '本页目录', footerTitle: '开发者接口中心', searchPh: '搜索接口、字段、错误码', privacyNotice: '隐私与统计说明：本公开文档页仅采集匿名访问指标与前端错误诊断以保障服务稳定性，绝不在控制台、登录或收银页启用录屏。' },
+    en: { brandSub: '· Developer Docs', openConsole: 'Workspace', breadcrumbRoot: 'Developer Docs', onThisPage: 'On This Page', footerTitle: 'Developer API Center', searchPh: 'Search endpoints, fields, error codes...', privacyNotice: 'Privacy & Analytics: This public documentation collects anonymized traffic metrics and error diagnostics only; session replay is never enabled on consoles or checkouts.' },
+    es: { brandSub: '· Documentación API', openConsole: 'Abrir Consola', breadcrumbRoot: 'Documentación', onThisPage: 'En Esta Página', footerTitle: 'Centro de API', searchPh: 'Buscar endpoints, campos o errores...', privacyNotice: 'Privacidad y analítica: Esta documentación pública solo recopila métricas anónimas de diagnóstico para estabilidad del servicio.' },
+    ja: { brandSub: '· 開発者ドキュメント', openConsole: 'ワークベンチへ', breadcrumbRoot: '開発者ドキュメント', onThisPage: 'このページの目次', footerTitle: '開発者 API センター', searchPh: 'API・フィールド・エラーコードを検索...', privacyNotice: 'プライバシーと計測：本公開ドキュメントは安定運用のための匿名アクセス計測のみを行います。' },
+    ko: { brandSub: '· 개발자 문서', openConsole: '워크벤치 열기', breadcrumbRoot: '개발자 문서', onThisPage: '페이지 목차', footerTitle: '개발자 API 센터', searchPh: 'API, 필드, 오류 코드 검색...', privacyNotice: '개인정보 및 통계: 본 공개 문서는 서비스 안정성을 위한 익명 진단 지표만 수집합니다.' },
+    pt: { brandSub: '· Documentação API', openConsole: 'Abrir Bancada', breadcrumbRoot: 'Documentação', onThisPage: 'Nesta Página', footerTitle: 'Central de API', searchPh: 'Pesquisar endpoints, campos ou erros...', privacyNotice: 'Privacidade e análise: Esta documentação pública coleta apenas métricas anônimas para estabilidade do serviço.' }
   };
   var DOC_FLAGS = {
     zh: '<svg class="ks-lang-flag" viewBox="0 0 24 18"><rect width="24" height="18" fill="#DE2910"/><polygon points="5,3 5.7,5.2 8,5.2 6.1,6.5 6.8,8.7 5,7.3 3.2,8.7 3.9,6.5 2,5.2 4.3,5.2" fill="#FFDE00"/><circle cx="9.8" cy="2.6" r=".8" fill="#FFDE00"/><circle cx="11.2" cy="4.4" r=".8" fill="#FFDE00"/><circle cx="11.2" cy="6.8" r=".8" fill="#FFDE00"/><circle cx="9.8" cy="8.6" r=".8" fill="#FFDE00"/></svg>',
@@ -528,6 +553,12 @@ footer a{color:var(--brand-deep)}
     for (var i = 0; i < heads.length; i++) {
       if (heads[i].getBoundingClientRect().top <= 92) current = heads[i]; else break;
     }
+    // At the end several anchors can share the same clamped scroll position.
+    if (window.scrollY + window.innerHeight >= doc.documentElement.scrollHeight - 1) {
+      var target = article.querySelector('h2:target,h3:target');
+      if (target && target.getBoundingClientRect().top >= 69) current = target;
+      else if (window.scrollY > 0) current = heads[heads.length - 1];
+    }
     setActive(current.id);
   }
 
@@ -538,6 +569,7 @@ footer a{color:var(--brand-deep)}
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
+  window.addEventListener('hashchange', onScroll);
   spy();
 
   if (toTop) {
@@ -676,7 +708,7 @@ footer a{color:var(--brand-deep)}
         var first = results ? results.querySelector('.hit') : null;
         if (first) {
           e.preventDefault();
-          location.hash = first.getAttribute('href');
+          first.click();
           results.hidden = true;
           input.blur();
         }
@@ -693,7 +725,7 @@ footer a{color:var(--brand-deep)}
 
   doc.addEventListener('click', function (e) {
     if (!results || results.hidden) return;
-    if (results.contains(e.target) || (input && input.contains(e.target))) return;
+    if (input && input.contains(e.target)) return;
     results.hidden = true;
   });
 

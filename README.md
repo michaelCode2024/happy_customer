@@ -16,7 +16,7 @@
 ## 2. 技术栈与目录结构
 
 - **服务端**：Go 1.27 + `pgx/v5`（PostgreSQL 16 + `pgvector`）+ WebSocket（`coder/websocket`）+ AWS S3/R2 SDK
-- **客服工作台**：Flutter 3.x（`apps/agent_console/`，统一覆盖 Web/PWA `/console/`、Android APK 与 Windows/macOS 独立桌面客户端，全端配备消息声音/语音播报、系统桌面弹窗/通知栏提醒、未读角标及基于 `/downloads/release.json` 的客户端在线更新检测）
+- **客服工作台**：Flutter 3.x（`apps/agent_console/`，统一覆盖 Web/PWA `/console/`、Android APK、iOS 主屏幕描述文件（`keenchat.mobileconfig`）/Safari PWA 与 Windows/macOS 独立桌面客户端，全端配备消息声音/语音播报、系统桌面弹窗/通知栏提醒、未读角标及基于 `/downloads/release.json` 的客户端在线更新检测）
 - **商业官网与文档（标准版）**：Vue 3 + TypeScript + Vite + `@kitspry/ui`（`apps/website-vue/`，包含首页收银、全端下载页与全屏开放接口文档）
 
 ```text

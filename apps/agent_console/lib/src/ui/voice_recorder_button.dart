@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../util/voice_recording.dart';
+import 'package:tongyu_agent_console/src/util/voice_recording.dart';
 
 class VoiceRecorderButton extends StatelessWidget {
   const VoiceRecorderButton(
@@ -75,8 +75,9 @@ class _RecordingDialogState extends State<_RecordingDialog> {
         if (_seconds >= 120) unawaited(_stop());
       });
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = e is StateError ? e.message.toString() : '$e');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

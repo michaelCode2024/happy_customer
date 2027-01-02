@@ -326,7 +326,8 @@ class _TicketsPageState extends State<TicketsPage> {
                       label: '负责人',
                       value: assigneeId,
                       options: [
-                        const LuminousDropdownOption(value: '', label: '默认指派给我'),
+                        const LuminousDropdownOption(
+                            value: '', label: '默认指派给我'),
                         for (final a in widget.workbench.agents)
                           LuminousDropdownOption(
                             value: a.id,
@@ -441,34 +442,62 @@ class _TicketsPageState extends State<TicketsPage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final showInlineDrawer =
-              _selected != null && constraints.maxWidth >= 1060;
+              _selected != null && constraints.maxWidth >= 1120;
+          final width = constraints.maxWidth -
+              (showInlineDrawer ? 430 : 0) -
+              (constraints.maxWidth < 650 ? 24 : 40);
+          final mobile = constraints.maxWidth < 650;
           return Stack(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _buildFilterToolbar(dark),
-                          const SizedBox(height: 14),
-                          Expanded(child: _buildTicketTableCard(dark)),
-                        ],
+              Column(children: [
+                WorkspacePageHeader(
+                    title: '工单中心',
+                    mobileAsset: 'assets/icons/nav_tickets.png',
+                    icon: Icons.confirmation_number_outlined,
+                    description: '集中处理客户留言，跟进工单与协作进度。',
+                    actions: [
+                      if (width >= 315)
+                        KsRefreshIconButton(
+                          tooltip: '刷新工单',
+                          loading: _loading,
+                          onPressed:
+                              _loading ? null : () => unawaited(_loadTickets()),
+                        ),
+                      LuminousPrimaryButton(
+                        label: '新建工单',
+                        height: mobile ? 40 : 34,
+                        icon: Icons.add_rounded,
+                        onPressed: _showCreateTicketDialog,
+                      ),
+                    ]),
+                Expanded(
+                    child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                            mobile ? 12 : 20, 0, mobile ? 12 : 20, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildFilterToolbar(width),
+                            const SizedBox(height: 14),
+                            Expanded(child: _buildTicketTableCard(dark, width)),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  if (showInlineDrawer) ...[
-                    Container(
-                      width: 410,
-                      margin: const EdgeInsets.fromLTRB(0, 16, 20, 20),
-                      child: _buildDetailDrawer(dark),
-                    ),
+                    if (showInlineDrawer) ...[
+                      Container(
+                        width: 410,
+                        margin: const EdgeInsets.fromLTRB(0, 0, 20, 12),
+                        child: _buildDetailDrawer(dark),
+                      ),
+                    ],
                   ],
-                ],
-              ),
+                ))
+              ]),
               if (_selected != null && !showInlineDrawer)
                 Positioned.fill(
                   child: GestureDetector(
@@ -496,135 +525,104 @@ class _TicketsPageState extends State<TicketsPage> {
     );
   }
 
-  Widget _buildFilterToolbar(bool dark) {
-    final statusOptions = const <(String, String)>[
+  Widget _buildFilterToolbar(double width) {
+    const statusOptions = <(String, String)>[
       ('', '全部状态'),
       ('OPEN', '待处理'),
       ('IN_PROGRESS', '处理中'),
       ('RESOLVED', '已解决'),
     ];
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xFF1A202E) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: dark ? const Color(0xFF283142) : const Color(0xFFE2E7FF),
-        ),
-        boxShadow: dark
+    final search = TextField(
+      controller: _searchCtrl,
+      onSubmitted: (_) {
+        _page = 1;
+        unawaited(_loadTickets());
+      },
+      style: const TextStyle(fontSize: 13),
+      decoration: InputDecoration(
+        hintText: '搜索编号、主题或联系人…',
+        isDense: true,
+        prefixIcon: const Icon(Icons.search_rounded, size: 17),
+        suffixIcon: _searchCtrl.text.isEmpty
             ? null
-            : const [
-                BoxShadow(
-                  color: Color(0x0A131B2E),
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-              ],
-      ),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: WrapAlignment.spaceBetween,
-        children: [
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final opt in statusOptions)
-                ChoiceChip(
-                  label: Text(opt.$2),
-                  selected: _statusFilter == opt.$1,
-                  onSelected: (_) {
-                    setState(() {
-                      _statusFilter = opt.$1;
-                      _page = 1;
-                    });
-                    unawaited(_loadTickets());
-                  },
-                ),
-              const SizedBox(width: 4),
-              LuminousCompactDropdown<String>(
-                value: _priorityFilter,
-                tooltip: '按优先级筛选',
-                options: const [
-                  LuminousDropdownOption(value: '', label: '全部优先级'),
-                  LuminousDropdownOption(value: 'URGENT', label: '紧急'),
-                  LuminousDropdownOption(value: 'HIGH', label: '高'),
-                  LuminousDropdownOption(value: 'NORMAL', label: '普通'),
-                  LuminousDropdownOption(value: 'LOW', label: '低'),
-                ],
-                onChanged: (v) {
-                  setState(() {
-                    _priorityFilter = v;
-                    _page = 1;
-                  });
+            : IconButton(
+                icon: const Icon(Icons.close_rounded, size: 15),
+                onPressed: () {
+                  _searchCtrl.clear();
+                  _page = 1;
                   unawaited(_loadTickets());
                 },
               ),
-            ],
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: 220,
-                height: 36,
-                child: TextField(
-                  controller: _searchCtrl,
-                  onSubmitted: (_) {
-                    _page = 1;
-                    unawaited(_loadTickets());
-                  },
-                  style: const TextStyle(fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: '搜索编号、主题或联系人…',
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search_rounded, size: 17),
-                    suffixIcon: _searchCtrl.text.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 15),
-                            onPressed: () {
-                              _searchCtrl.clear();
-                              _page = 1;
-                              unawaited(_loadTickets());
-                            },
-                          ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                  ),
-                ),
-              ),
-              KsRefreshIconButton(
-                tooltip: '刷新工单',
-                loading: _loading,
-                onPressed: _loading ? null : () => unawaited(_loadTickets()),
-              ),
-              LuminousPrimaryButton(
-                label: '新建工单',
-                onPressed: _showCreateTicketDialog,
-              ),
-            ],
-          ),
-        ],
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 8,
+        ),
       ),
     );
+    final priority = LuminousCompactDropdown<String>(
+      value: _priorityFilter,
+      tooltip: '按优先级筛选',
+      options: const [
+        LuminousDropdownOption(value: '', label: '全部优先级'),
+        LuminousDropdownOption(value: 'URGENT', label: '紧急'),
+        LuminousDropdownOption(value: 'HIGH', label: '高'),
+        LuminousDropdownOption(value: 'NORMAL', label: '普通'),
+        LuminousDropdownOption(value: 'LOW', label: '低'),
+      ],
+      onChanged: (v) {
+        setState(() {
+          _priorityFilter = v;
+          _page = 1;
+        });
+        unawaited(_loadTickets());
+      },
+    );
+    final status = WorkspaceTabs(
+        labels: [for (final option in statusOptions) option.$2],
+        selectedIndex: statusOptions.indexWhere((o) => o.$1 == _statusFilter),
+        onSelected: (i) {
+          setState(() {
+            _statusFilter = statusOptions[i].$1;
+            _page = 1;
+          });
+          unawaited(_loadTickets());
+        });
+    final tools = Row(children: [
+      Expanded(child: SizedBox(height: 36, child: search)),
+      const SizedBox(width: 8),
+      priority,
+      if (width < 315)
+        KsRefreshIconButton(
+            tooltip: '刷新工单',
+            loading: _loading,
+            onPressed: _loading ? null : () => unawaited(_loadTickets())),
+    ]);
+    return Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: RelayTheme.borderLight)),
+        child: width < 740
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [tools, const SizedBox(height: 4), status])
+            : Row(children: [
+                Expanded(child: status),
+                SizedBox(width: 350, child: tools)
+              ]));
   }
 
-  Widget _buildTicketTableCard(bool dark) {
+  Widget _buildTicketTableCard(bool dark, double width) {
+    final compact = width < 630;
+    final separateNumber = width >= 815;
     final scheme = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
         color: dark ? const Color(0xFF1A202E) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: dark ? const Color(0xFF283142) : const Color(0xFFE2E7FF),
+          color: dark ? const Color(0xFF283142) : const Color(0xFFE6E4F6),
         ),
         boxShadow: dark
             ? null
@@ -640,75 +638,77 @@ class _TicketsPageState extends State<TicketsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xFF1F2638) : const Color(0xFFF2F3FF),
-              border: Border(
-                bottom: BorderSide(
-                  color: dark
-                      ? const Color(0xFF283142)
-                      : const Color(0xFFE2E7FF),
+          if (!compact)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF1F2638) : const Color(0xFFF2F3FF),
+                border: Border(
+                  bottom: BorderSide(
+                    color: dark
+                        ? const Color(0xFF283142)
+                        : const Color(0xFFE6E4F6),
+                  ),
                 ),
               ),
+              child: Row(
+                children: [
+                  if (separateNumber)
+                    const SizedBox(
+                      width: 132,
+                      child: Text('工单编号',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF475569))),
+                    ),
+                  const Expanded(
+                    flex: 3,
+                    child: Text('主题与客户',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569))),
+                  ),
+                  const SizedBox(
+                    width: 82,
+                    child: Text('状态',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569))),
+                  ),
+                  const SizedBox(
+                    width: 72,
+                    child: Text('优先级',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569))),
+                  ),
+                  const SizedBox(
+                    width: 96,
+                    child: Text('负责人',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569))),
+                  ),
+                  const SizedBox(
+                    width: 112,
+                    child: Text('创建时间',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF475569))),
+                  ),
+                ],
+              ),
             ),
-            child: const Row(
-              children: [
-                SizedBox(
-                  width: 132,
-                  child: Text('工单编号',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Text('主题与客户',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-                SizedBox(
-                  width: 82,
-                  child: Text('状态',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-                SizedBox(
-                  width: 72,
-                  child: Text('优先级',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-                SizedBox(
-                  width: 96,
-                  child: Text('负责人',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-                SizedBox(
-                  width: 112,
-                  child: Text('创建时间',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569))),
-                ),
-              ],
-            ),
-          ),
           Expanded(
             child: KsTableLoadingOverlay(
               loading: _loading,
@@ -757,87 +757,145 @@ class _TicketsPageState extends State<TicketsPage> {
                                   horizontal: 16,
                                   vertical: 10,
                                 ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    SizedBox(
-                                      width: 132,
-                                      child: Text(
-                                        item.ticketNo,
-                                        style: RelayTheme.codeText(
-                                          fontSize: 12,
-                                          color: scheme.primary,
-                                        ).copyWith(fontWeight: FontWeight.w700),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 3,
-                                      child: Column(
+                                child: compact
+                                    ? Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            item.subject,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
+                                            Row(children: [
+                                              Expanded(
+                                                  child: Text(item.subject,
+                                                      maxLines: 2,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          fontSize: 15))),
+                                              const SizedBox(width: 6),
+                                              _statusBadge(item.status),
+                                            ]),
+                                            const SizedBox(height: 5),
+                                            Text(_contactSummary(item),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall),
+                                            const SizedBox(height: 8),
+                                            Wrap(
+                                                spacing: 10,
+                                                runSpacing: 4,
+                                                crossAxisAlignment:
+                                                    WrapCrossAlignment.center,
+                                                children: [
+                                                  Text(item.ticketNo,
+                                                      style: TextStyle(
+                                                          color: scheme.primary,
+                                                          fontSize: 12)),
+                                                  _priorityBadge(item.priority),
+                                                  Text(
+                                                      relativeTime(
+                                                          item.createdAt),
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .bodySmall),
+                                                ]),
+                                          ])
+                                    : Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          if (separateNumber)
+                                            SizedBox(
+                                              width: 132,
+                                              child: Text(
+                                                item.ticketNo,
+                                                style: RelayTheme.codeText(
+                                                  fontSize: 12,
+                                                  color: scheme.primary,
+                                                ).copyWith(
+                                                    fontWeight:
+                                                        FontWeight.w700),
+                                              ),
+                                            ),
+                                          Expanded(
+                                            flex: 3,
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  item.subject,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                                if (!separateNumber)
+                                                  Text(item.ticketNo,
+                                                      style: TextStyle(
+                                                          color: scheme.primary,
+                                                          fontSize: 11.5)),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  _contactSummary(item),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            _contactSummary(item),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              color: scheme.onSurfaceVariant,
+                                          SizedBox(
+                                            width: 82,
+                                            child: Center(
+                                              child: _statusBadge(item.status),
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: 72,
+                                            child: Center(
+                                              child:
+                                                  _priorityBadge(item.priority),
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: 96,
+                                            child: Text(
+                                              item.assigneeName.isEmpty
+                                                  ? '未指派'
+                                                  : item.assigneeName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: 112,
+                                            child: Text(
+                                              relativeTime(item.createdAt),
+                                              textAlign: TextAlign.right,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: scheme.onSurfaceVariant,
+                                              ),
                                             ),
                                           ),
                                         ],
                                       ),
-                                    ),
-                                    SizedBox(
-                                      width: 82,
-                                      child: Center(
-                                        child: _statusBadge(item.status),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 72,
-                                      child: Center(
-                                        child: _priorityBadge(item.priority),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 96,
-                                      child: Text(
-                                        item.assigneeName.isEmpty
-                                            ? '未指派'
-                                            : item.assigneeName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 112,
-                                      child: Text(
-                                        relativeTime(item.createdAt),
-                                        textAlign: TextAlign.right,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
                               ),
                             );
                           },
@@ -876,7 +934,7 @@ class _TicketsPageState extends State<TicketsPage> {
         color: dark ? const Color(0xFF1A202E) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: dark ? const Color(0xFF283142) : const Color(0xFFE2E7FF),
+          color: dark ? const Color(0xFF283142) : const Color(0xFFE6E4F6),
         ),
         boxShadow: const [
           BoxShadow(
@@ -899,16 +957,18 @@ class _TicketsPageState extends State<TicketsPage> {
             ),
             child: Row(
               children: [
-                Text(
+                Expanded(
+                    child: Text(
                   ticket.ticketNo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: RelayTheme.codeText(
                     fontSize: 13,
                     color: scheme.primary,
                   ).copyWith(fontWeight: FontWeight.w800),
-                ),
+                )),
                 const SizedBox(width: 8),
                 _statusBadge(ticket.status),
-                const Spacer(),
                 if (ticket.conversationId != null &&
                     ticket.conversationId!.isNotEmpty &&
                     widget.onOpenConversation != null)
@@ -946,7 +1006,7 @@ class _TicketsPageState extends State<TicketsPage> {
                           decoration: BoxDecoration(
                             color: dark
                                 ? const Color(0xFF141A26)
-                                : const Color(0xFFFAF8FF),
+                                : const Color(0xFFF6F6FF),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: scheme.outlineVariant.withAlpha(140),
@@ -1087,7 +1147,7 @@ class _TicketsPageState extends State<TicketsPage> {
                               border: Border.all(
                                 color: c.isInternal
                                     ? const Color(0xFFFDE68A)
-                                    : const Color(0xFFE2E7FF),
+                                    : const Color(0xFFE6E4F6),
                               ),
                             ),
                             child: Column(
@@ -1096,7 +1156,9 @@ class _TicketsPageState extends State<TicketsPage> {
                                 Row(
                                   children: [
                                     Text(
-                                      c.authorName.isEmpty ? '系统' : c.authorName,
+                                      c.authorName.isEmpty
+                                          ? '系统'
+                                          : c.authorName,
                                       style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
@@ -1163,9 +1225,8 @@ class _TicketsPageState extends State<TicketsPage> {
                   maxLines: 4,
                   style: const TextStyle(fontSize: 13),
                   decoration: InputDecoration(
-                    hintText: _commentInternal
-                        ? '记录仅团队可见的内部处理备注…'
-                        : '输入工单跟进回复内容…',
+                    hintText:
+                        _commentInternal ? '记录仅团队可见的内部处理备注…' : '输入工单跟进回复内容…',
                     isDense: true,
                   ),
                 ),
@@ -1211,7 +1272,8 @@ class _TicketsPageState extends State<TicketsPage> {
           Expanded(
             child: Text(
               value.isEmpty ? '—' : value,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+              style:
+                  const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -1230,7 +1292,11 @@ class _TicketsPageState extends State<TicketsPage> {
 
   Widget _statusBadge(String status) {
     final (label, bg, fg) = switch (status) {
-      'IN_PROGRESS' => ('处理中', const Color(0xFFEFF6FF), const Color(0xFF2563EB)),
+      'IN_PROGRESS' => (
+          '处理中',
+          const Color(0xFFEFF6FF),
+          const Color(0xFF2563EB)
+        ),
       'RESOLVED' => ('已解决', const Color(0xFFECFDF5), const Color(0xFF059669)),
       _ => ('待处理', const Color(0xFFFFF7ED), const Color(0xFFD97706)),
     };
@@ -1252,7 +1318,7 @@ class _TicketsPageState extends State<TicketsPage> {
       'URGENT' => ('紧急', const Color(0xFFFFF1F2), const Color(0xFFE11D48)),
       'HIGH' => ('高', const Color(0xFFFFF7ED), const Color(0xFFEA580C)),
       'LOW' => ('低', const Color(0xFFF1F5F9), const Color(0xFF64748B)),
-      _ => ('普通', const Color(0xFFEEF0FF), const Color(0xFF5347EE)),
+      _ => ('普通', const Color(0xFFF2EFFF), const Color(0xFF641BCF)),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

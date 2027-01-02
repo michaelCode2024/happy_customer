@@ -1,11 +1,10 @@
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
+import 'package:web/web.dart' as web;
 
 String? loadTabConsoleSurface() {
   final explicit = Uri.base.queryParameters['surface'];
   if (explicit == 'agent' || explicit == 'platform') return explicit;
   try {
-    return html.window.sessionStorage['tongyu.consoleSurface'];
+    return web.window.sessionStorage.getItem('tongyu.consoleSurface');
   } catch (_) {
     return null;
   }
@@ -13,14 +12,14 @@ String? loadTabConsoleSurface() {
 
 void saveTabConsoleSurface(String value) {
   try {
-    html.window.sessionStorage['tongyu.consoleSurface'] = value;
+    web.window.sessionStorage.setItem('tongyu.consoleSurface', value);
   } catch (_) {}
   // 官网显式指定企业/平台入口；页内切换时同步 URL，刷新后仍回到用户选择的门面。
   if (value == 'agent' || value == 'platform') {
     final uri = Uri.base;
     final query = Map<String, String>.from(uri.queryParameters)
       ..['surface'] = value;
-    html.window.history
+    web.window.history
         .replaceState(null, '', uri.replace(queryParameters: query).toString());
   }
 }
@@ -31,11 +30,15 @@ String? consumeSsoTokenFromUrl(String expectedSurface) {
   if (token == null || token.trim().isEmpty) return null;
   final surface = uri.queryParameters['surface'] ?? 'agent';
   if (surface != expectedSurface) return null;
-  final query = Map<String, String>.from(uri.queryParameters)..remove('sso_token');
+  final query = Map<String, String>.from(uri.queryParameters)
+    ..remove('sso_token');
   final cleaned = query.isEmpty
-      ? uri.replace(queryParameters: null).toString().replaceFirst(RegExp(r'\?$'), '')
+      ? uri
+          .replace(queryParameters: null)
+          .toString()
+          .replaceFirst(RegExp(r'\?$'), '')
       : uri.replace(queryParameters: query).toString();
-  html.window.history.replaceState(null, '', cleaned);
+  web.window.history.replaceState(null, '', cleaned);
   return token.trim();
 }
 
@@ -46,29 +49,32 @@ void consumeSsoFlagsFromUrl() {
   final query = Map<String, String>.from(uri.queryParameters);
   if (query.remove('sso_logged_out') == '1') {
     try {
-      html.window.sessionStorage['kc_logged_out'] = '1';
-      html.window.sessionStorage.remove('kc_sso_probed');
+      web.window.sessionStorage.setItem('kc_logged_out', '1');
+      web.window.sessionStorage.removeItem('kc_sso_probed');
     } catch (_) {}
     changed = true;
   }
   if (query.remove('sso_silent') == '0') {
     try {
-      html.window.sessionStorage['kc_sso_probed'] = '1';
+      web.window.sessionStorage.setItem('kc_sso_probed', '1');
     } catch (_) {}
     changed = true;
   }
   if (changed) {
     final cleaned = query.isEmpty
-        ? uri.replace(queryParameters: null).toString().replaceFirst(RegExp(r'\?$'), '')
+        ? uri
+            .replace(queryParameters: null)
+            .toString()
+            .replaceFirst(RegExp(r'\?$'), '')
         : uri.replace(queryParameters: query).toString();
-    html.window.history.replaceState(null, '', cleaned);
+    web.window.history.replaceState(null, '', cleaned);
   }
 }
 
 /// 判断当前标签页是否允许自动尝试统一认证登录（显式退出后不再自动拉回）。
 bool shouldAttemptAutoSso() {
   try {
-    return html.window.sessionStorage['kc_logged_out'] != '1';
+    return web.window.sessionStorage.getItem('kc_logged_out') != '1';
   } catch (_) {
     return true;
   }
@@ -77,8 +83,8 @@ bool shouldAttemptAutoSso() {
 /// 判断当前标签页是否允许发起一次 prompt=none 静默认证跳转。
 bool shouldAttemptSilentRedirect() {
   try {
-    return html.window.sessionStorage['kc_logged_out'] != '1' &&
-        html.window.sessionStorage['kc_sso_probed'] != '1';
+    return web.window.sessionStorage.getItem('kc_logged_out') != '1' &&
+        web.window.sessionStorage.getItem('kc_sso_probed') != '1';
   } catch (_) {
     return false;
   }
@@ -87,7 +93,7 @@ bool shouldAttemptSilentRedirect() {
 /// 发起单次 prompt=none 静默探测跳转，避免未登录时循环重定向，并透传套餐与支付意图参数。
 void startSilentSsoRedirect(String surface) {
   try {
-    html.window.sessionStorage['kc_sso_probed'] = '1';
+    web.window.sessionStorage.setItem('kc_sso_probed', '1');
   } catch (_) {}
   final current = Uri.base.queryParameters;
   final params = <String, String>{
@@ -101,23 +107,23 @@ void startSilentSsoRedirect(String surface) {
     }
   }
   final target = Uri(path: '/api/v1/auth/google', queryParameters: params);
-  html.window.location.replace(target.toString());
+  web.window.location.replace(target.toString());
 }
 
 /// 退出登录后跳转统一登录中心注销共享根域会话。
 void redirectSsoLogout(String surface) {
   try {
-    html.window.sessionStorage['kc_logged_out'] = '1';
+    web.window.sessionStorage.setItem('kc_logged_out', '1');
   } catch (_) {}
-  html.window.location.assign(
+  web.window.location.assign(
       '/api/v1/auth/sso-logout?surface=${Uri.encodeQueryComponent(surface)}');
 }
 
 /// 清除静默探测与退出拦截标记，用于手动点击登录按钮时恢复完整流程。
 void clearSsoSessionFlags() {
   try {
-    html.window.sessionStorage.remove('kc_logged_out');
-    html.window.sessionStorage.remove('kc_sso_probed');
+    web.window.sessionStorage.removeItem('kc_logged_out');
+    web.window.sessionStorage.removeItem('kc_sso_probed');
   } catch (_) {}
 }
 

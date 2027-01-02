@@ -2104,17 +2104,17 @@ class LanguageSwitchButton extends StatelessWidget {
                 ? theme.colorScheme.onSurface
                 : const Color(0xFF334155));
         final chevColor = lightOnDark
-            ? Colors.white.withOpacity(0.85)
+            ? Colors.white.withValues(alpha: 0.85)
             : const Color(0xFF64748B);
         final border = lightOnDark
-            ? Colors.white.withOpacity(0.30)
+            ? Colors.white.withValues(alpha: 0.30)
             : (dark
                 ? theme.colorScheme.outlineVariant
                 : const Color(0xFFE2E7FF));
         final bg = flat
             ? Colors.transparent
             : (lightOnDark
-                ? Colors.white.withOpacity(0.16)
+                ? Colors.white.withValues(alpha: 0.16)
                 : (dark ? theme.colorScheme.surfaceContainerHigh : Colors.white));
         final labelText = currentMeta.label;
 
@@ -2283,7 +2283,7 @@ class _LanguageMenuEntryState extends State<_LanguageMenuEntry> {
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
                           color: selected
-                              ? activeText.withOpacity(0.85)
+                              ? activeText.withValues(alpha: 0.85)
                               : (dark
                                   ? const Color(0xFF94A3B8)
                                   : const Color(0xFF94A3B8)),

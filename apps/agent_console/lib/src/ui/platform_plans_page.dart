@@ -122,11 +122,11 @@ class PlatformPlansPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        WorkspaceCard(
+        const WorkspaceCard(
           title: '计费与菜单开放范围',
           subtitle: '支持 USDT / USDC 自动核销，提供 7 天免费试用及三档商业方案',
           icon: Icons.layers_outlined,
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Wrap(
@@ -139,7 +139,7 @@ class PlatformPlansPage extends StatelessWidget {
                   ),
                   WorkspaceTag(
                     text: '月付版：增加群聊 · 应用接入',
-                    tone: Color(0xFF635BFF),
+                    tone: Color(0xFF701CEB),
                   ),
                   WorkspaceTag(
                     text: '年付版 / 私有部署版：增加自动回复 · 渠道管理 · AI 辅助',
@@ -250,7 +250,7 @@ class _PromoStrip extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     // 卖点三列等高；「去开通企业」只放一条，避免和下方四套餐卡错位成「每列一个链接」。
-    final items = const [
+    const items = [
       ('即时接待', '网页组件分钟级接入，访客消息实时进收件箱。'),
       ('团队协作', '分配、转派、内部备注与知识库，同一会话闭环。'),
       ('AI 增效', '辅助起草回复、知识检索与自动转人工。'),
@@ -370,14 +370,14 @@ class _PlanCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: plan.highlight
-              ? scheme.primary.withOpacity(0.55)
+              ? scheme.primary.withValues(alpha: 0.55)
               : scheme.outlineVariant,
           width: 1.5,
         ),
         boxShadow: [
           if (plan.highlight)
             BoxShadow(
-              color: scheme.primary.withOpacity(0.08),
+              color: scheme.primary.withValues(alpha: 0.08),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),

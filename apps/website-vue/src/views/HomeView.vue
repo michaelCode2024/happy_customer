@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProductPreview from './ProductPreview.vue'
 import { computed, ref } from 'vue'
 import {
   KsButton,
@@ -30,17 +31,17 @@ const homeCopy = computed(() => {
   const dict = {
     zh: {
       kicker: 'KeenChat Cloud · 6 语种智能客服',
-      heroPre: '让每一次访客咨询，都在 ',
-      heroHl: '3 秒内获得专业回应',
+      heroPre: '用自己的语言',
+      heroHl: '服务全球客户',
       heroSub: '免费试用 7 天。让 AI 解答常见问题，客服用自己的语言接待海外访客，所有对话都在一个工作台处理。',
-      ctaTrial: '免费注册体验 7 天',
+      ctaTrial: '免费试用 7 天',
       ctaDocs: '查看开放接口文档',
-      ctaDl: '下载全端客户端',
+      ctaDl: '查看客户端',
       caps: [
-        { title: '一行代码秒级嵌入', desc: '轻量挂件脚本支持异步加载与 ETag 缓存，原生适配官网、H5 与 WordPress 站点。', glyph: 'code' as const, tone: 'indigo' as const },
-        { title: 'AI 知识库与人工无缝接力', desc: '自动抓取网站文档构建向量知识库，低置信度问题一键转交在线人工坐席。', glyph: 'sparkles' as const, tone: 'purple' as const },
-        { title: '多语种实时双向互译', desc: '坐席使用母语回复，访客端自动呈现英语、西班牙语、日语、韩语、葡萄牙语等界面。', glyph: 'globe' as const, tone: 'blue' as const },
-        { title: '多链稳定币与快捷卡自动开通', desc: '接入星汇多链收银与快捷卡通道，支付确认后 3 秒内自动开通租户额度。', glyph: 'wallet' as const, tone: 'emerald' as const }
+        { title: '接入网站', desc: '轻量挂件脚本支持异步加载与 ETag 缓存，原生适配官网、H5 与 WordPress 站点。', glyph: 'code' as const, tone: 'indigo' as const },
+        { title: 'AI 接待', desc: '自动抓取网站文档构建向量知识库，低置信度问题一键转交在线人工坐席。', glyph: 'sparkles' as const, tone: 'purple' as const },
+        { title: '实时翻译', desc: '坐席使用母语回复，访客端自动呈现英语、西班牙语、日语、韩语、葡萄牙语等界面。', glyph: 'globe' as const, tone: 'blue' as const },
+        { title: '自助开通', desc: '支持多链收银与快捷卡，支付确认后自动开通。', glyph: 'wallet' as const, tone: 'emerald' as const }
       ],
       showTitle: '真实工作台与开放生态一览',
       show1Title: '多语种 AI 坐席工作台',
@@ -270,6 +271,7 @@ function handleCheckoutSubmit(payload: {
 <template>
   <div class="kc-home">
     <section class="kc-hero">
+      <div>
       <div class="kc-hero-badge">
         <span class="kc-kicker">{{ homeCopy.kicker }}</span>
       </div>
@@ -283,13 +285,12 @@ function handleCheckoutSubmit(payload: {
         <KsButton variant="primary" size="lg" @click="goToRegister">
           {{ homeCopy.ctaTrial }}
         </KsButton>
-        <KsButton variant="ghost" size="lg" @click="emit('navigate', 'docs')">
-          {{ homeCopy.ctaDocs }}
-        </KsButton>
         <KsButton variant="ghost" size="lg" @click="emit('navigate', 'downloads')">
           {{ homeCopy.ctaDl }}
         </KsButton>
       </div>
+      </div>
+      <ProductPreview :lang="lang" />
     </section>
 
     <section class="kc-cap-grid">
@@ -363,71 +364,19 @@ function handleCheckoutSubmit(payload: {
   padding: 20px 0 56px;
 }
 
-.kc-hero {
-  text-align: center;
-  padding: 52px 32px 48px;
-  border-radius: 24px;
-  border: 1px solid #e2e7ff;
-  background-color: #ffffff;
-  background-image:
-    radial-gradient(at 10% 12%, rgba(99, 91, 255, 0.16) 0px, transparent 55%),
-    radial-gradient(at 88% 8%, rgba(0, 212, 255, 0.18) 0px, transparent 50%),
-    radial-gradient(at 52% 40%, rgba(121, 40, 202, 0.12) 0px, transparent 55%),
-    radial-gradient(at 95% 45%, rgba(255, 94, 126, 0.12) 0px, transparent 50%),
-    radial-gradient(at 15% 75%, rgba(0, 212, 255, 0.1) 0px, transparent 50%);
-  box-shadow: 0 18px 42px -18px rgba(19, 27, 46, 0.08);
+.kc-hero {display:grid;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr);gap:5%;align-items:center;padding:20px 0}
+.kc-hero-badge{font-size:14px;color:#641bcf;font-weight:600}
+.kc-hero-title{font-size:clamp(36px,3.65vw,56px);line-height:1.24;margin:24px 0;letter-spacing:-.035em;text-wrap:balance}
+.kc-gradient-text{display:block;color:#6c39f5}
+.kc-hero-sub{max-width:30em;font-size:17px;line-height:1.8;color:#505677;text-wrap:pretty}
+.kc-hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+@media(max-width:850px){
+ .kc-hero{grid-template-columns:minmax(0,1fr);gap:24px;padding:0}
+ .kc-home{padding:0;gap:22px}
+ .kc-hero-title{margin:12px 0;font-size:clamp(30px,8vw,44px)}
+ .kc-hero-sub{font-size:15px}
+ .kc-hero-actions{margin-top:16px}
 }
-
-.kc-hero-badge {
-  margin-bottom: 16px;
-}
-
-.kc-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(238, 240, 255, 0.92);
-  border: 1px solid #e2e7ff;
-  color: #5347ee;
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.kc-hero-title {
-  margin: 0 auto 16px;
-  max-width: 860px;
-  font-size: clamp(28px, 3.8vw, 44px);
-  line-height: 1.2;
-  font-weight: 800;
-  color: #131b2e;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.kc-gradient-text {
-  background: linear-gradient(135deg, #635bff 0%, #7928ca 60%, #00d4ff 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.kc-hero-sub {
-  margin: 0 auto 28px;
-  max-width: 680px;
-  font-size: 16px;
-  line-height: 1.75;
-  color: #4a5568;
-}
-
-.kc-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-}
-
 .kc-cap-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -436,11 +385,11 @@ function handleCheckoutSubmit(payload: {
 
 .kc-cap-card {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 12px 32px -12px rgba(19, 27, 46, 0.06);
+  box-shadow: none;
 }
 
 .kc-cap-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   box-shadow: 0 18px 40px -12px rgba(99, 91, 255, 0.14);
 }
 
@@ -543,7 +492,7 @@ function handleCheckoutSubmit(payload: {
 }
 
 .kc-showcase-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   box-shadow: 0 20px 44px -14px rgba(99, 91, 255, 0.16);
 }
 

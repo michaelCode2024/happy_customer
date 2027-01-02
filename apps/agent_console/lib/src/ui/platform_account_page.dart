@@ -167,7 +167,7 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -215,8 +215,8 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
                       children: [
                         _MiniTag(
                           label: role == 'SUPER_ADMIN' ? '超级管理员' : '管理员',
-                          bg: const Color(0xFFEEF0FF),
-                          fg: const Color(0xFF5347EE),
+                          bg: const Color(0xFFF2EFFF),
+                          fg: const Color(0xFF641BCF),
                         ),
                         _MiniTag(
                           label: _sourceLabel(source),
@@ -262,7 +262,7 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E7FF)),
+            border: Border.all(color: const Color(0xFFE6E4F6)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,7 +324,7 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E7FF)),
+            border: Border.all(color: const Color(0xFFE6E4F6)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -394,7 +394,7 @@ class _PlatformAccountPageState extends State<PlatformAccountPage> {
                                   DataCell(_MiniTag(
                                     label: '${log['actionLabel'] ?? '系统操作'}',
                                     bg: const Color(0xFFF2F3FF),
-                                    fg: const Color(0xFF5347EE),
+                                    fg: const Color(0xFF641BCF),
                                   )),
                                   DataCell(Text('${log['summary'] ?? '-'}',
                                       style: const TextStyle(fontSize: 12.5))),
@@ -502,7 +502,7 @@ class _AvatarFallback extends StatelessWidget {
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(
-          colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+          colors: [Color(0xFF701CEB), Color(0xFF7928CA)],
         ),
       ),
       alignment: Alignment.center,

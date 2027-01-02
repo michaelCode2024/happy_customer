@@ -127,8 +127,9 @@ func TestVisitorReplyStartsNewConversation(t *testing.T) {
 	if err = db.QueryRow(ctx, `select count(*) from conversation where tenant_id=$1`, tenant).Scan(&threads); err != nil {
 		t.Fatal(err)
 	}
-	if threads != 4 {
-		t.Fatalf("each ended conversation must open one new conversation, got %d", threads)
+	// Both archived threads have the same visitor and inbox. Reuse the active round.
+	if threads != 3 || opened[recent] != opened[expired] {
+		t.Fatalf("expected two archived threads and one shared active round, got %d threads", threads)
 	}
 
 	second := uuid.New()
@@ -158,10 +159,13 @@ func TestVisitorReplyStartsNewConversation(t *testing.T) {
 	exec(`update inbox set reopen_grace_minutes=0 where id=$1`, inbox)
 	exec(`update conversation set status='RESOLVED', closed_at=now() where id=$1`, opened[recent])
 	assertForked(recent, "宽限期为 0 也另开一轮")
+	if opened[recent] == opened[expired] {
+		t.Fatal("closed round was reused")
+	}
 	if err = db.QueryRow(ctx, `select count(*) from conversation where tenant_id=$1`, tenant).Scan(&threads); err != nil {
 		t.Fatal(err)
 	}
-	if threads != 5 {
+	if threads != 4 {
 		t.Fatalf("closing the new round and speaking again must open another one, got %d", threads)
 	}
 }

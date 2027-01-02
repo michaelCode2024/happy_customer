@@ -7,6 +7,7 @@ import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('断线补拉仅提醒新增客户消息，历史、系统和自己回复不响，重复补拉不重响', () async {
     var sequence = 7;
     final alerts = <String>[];

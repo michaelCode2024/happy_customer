@@ -52,6 +52,10 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         decoration: BoxDecoration(
           color: barColor,
+          image: const DecorationImage(
+              image: AssetImage('assets/icons/kc-wave.webp'),
+              fit: BoxFit.cover,
+              opacity: .65),
           border: Border(
             bottom: BorderSide(
               color: isDark
@@ -77,7 +81,7 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
                       height: 34,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF635BFF), Color(0xFF4F46E5)],
+                          colors: [Color(0xFF701CEB), Color(0xFF641BCF)],
                         ),
                         shape: BoxShape.circle,
                         boxShadow: [
@@ -133,8 +137,11 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
                 children: [
                   Row(
                     children: [
-                      Text(
+                      Flexible(
+                          child: Text(
                         title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -142,7 +149,7 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
                               ? theme.colorScheme.onSurface
                               : RelayTheme.ink,
                         ),
-                      ),
+                      )),
                       if (workbench.queued > 0) ...[
                         const SizedBox(width: 8),
                         InkWell(
@@ -190,8 +197,7 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
             const SizedBox(width: 6),
             // 声音开关
             messageSoundButton(
-                api: session.api,
-                onTestInAppPush: workbench.previewInAppPush),
+                api: session.api, onTestInAppPush: workbench.previewInAppPush),
             const SizedBox(width: 4),
             // 通知中心
             NotificationCenter(
@@ -216,12 +222,14 @@ class MobileBottomNavBar extends StatelessWidget {
     required this.onTap,
     required this.unreadCount,
     this.showKnowledge = true,
+    this.showTickets = true,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
   final int unreadCount;
   final bool showKnowledge;
+  final bool showTickets;
 
   @override
   Widget build(BuildContext context) {
@@ -261,25 +269,26 @@ class MobileBottomNavBar extends StatelessWidget {
           children: [
             _buildNavItem(
               index: 0,
-              label: AppLocale.tr('消息', 'Chats'),
-              glyph: KeenChatGlyph.messages,
+              label: AppLocale.tr('会话', 'Chats'),
+              asset: 'assets/icons/nav_chat.png',
               badgeCount: unreadCount,
             ),
-            _buildNavItem(
-              index: 1,
-              label: AppLocale.tr('工作台', 'Desk'),
-              glyph: KeenChatGlyph.overview,
-            ),
+            if (showTickets)
+              _buildNavItem(
+                index: 1,
+                label: AppLocale.tr('工单', 'Tickets'),
+                asset: 'assets/icons/nav_tickets.png',
+              ),
             if (showKnowledge)
               _buildNavItem(
-                index: 2,
+                index: showTickets ? 2 : 1,
                 label: AppLocale.tr('知识库', 'KB'),
-                glyph: KeenChatGlyph.knowledge,
+                asset: 'assets/icons/nav_knowledge.png',
               ),
             _buildNavItem(
-              index: showKnowledge ? 3 : 2,
+              index: 1 + (showKnowledge ? 1 : 0) + (showTickets ? 1 : 0),
               label: AppLocale.tr('更多', 'More'),
-              glyph: KeenChatGlyph.more,
+              asset: 'assets/icons/nav_more.png',
             ),
           ],
         ),
@@ -291,96 +300,93 @@ class MobileBottomNavBar extends StatelessWidget {
   Widget _buildNavItem({
     required int index,
     required String label,
-    required KeenChatGlyph glyph,
+    required String asset,
     int? badgeCount,
   }) {
     final selected = currentIndex == index;
-    final fgColor =
-        selected ? RelayTheme.indigo : const Color(0xFF64748B);
-
     return Expanded(
-      child: InkWell(
-        onTap: () {
-          if (!selected) {
-            HapticFeedback.lightImpact();
-            onTap(index);
-          }
-        },
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(
-              color: selected
-                  ? const Color(0xFFEEF0FF)
-                  : const Color(0x00EEF0FF),
-              borderRadius: BorderRadius.circular(16),
-              border: selected
-                  ? Border.all(color: const Color(0xFFC7D2FE), width: 0.9)
-                  : null,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
+      child: Semantics(
+          selected: selected,
+          button: true,
+          child: InkWell(
+            onTap: () {
+              if (!selected) {
+                HapticFeedback.lightImpact();
+                onTap(index);
+              }
+            },
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: SizedBox(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    KeenChatVectorIcon(
-                      glyph: glyph,
-                      color: fgColor,
-                      size: 21,
-                      strokeWidth: selected ? 2.0 : 1.75,
-                      duotoneOpacity: selected ? 0.24 : 0.12,
-                    ),
-                    if (badgeCount != null && badgeCount > 0)
-                      Positioned(
-                        top: -5,
-                        right: -10,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 4.5, vertical: 1),
-                          constraints:
-                              const BoxConstraints(minWidth: 16, minHeight: 16),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFF3B30),
-                            borderRadius: BorderRadius.circular(99),
-                            border: Border.all(color: Colors.white, width: 1.2),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            badgeCount > 99 ? '99+' : '$badgeCount',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 56,
+                            height: 36,
+                            decoration: BoxDecoration(
+                                color: selected
+                                    ? RelayTheme.blueSoft
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(24)),
+                            alignment: Alignment.center,
+                            child: Image.asset(asset,
+                                width: selected ? 32 : 29,
+                                excludeFromSemantics: true,
+                                filterQuality: FilterQuality.high)),
+                        if (badgeCount != null && badgeCount > 0)
+                          Positioned(
+                            top: -1,
+                            right: -3,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 4.5, vertical: 1),
+                              constraints: const BoxConstraints(
+                                  minWidth: 16, minHeight: 16),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFF3B30),
+                                borderRadius: BorderRadius.circular(99),
+                                border:
+                                    Border.all(color: Colors.white, width: 1.2),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                badgeCount > 99 ? '99+' : '$badgeCount',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                        color: selected
+                            ? RelayTheme.indigo
+                            : const Color(0xFF55607A),
                       ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected
-                        ? RelayTheme.indigo
-                        : const Color(0xFF7B879E),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ),
+          )),
     );
   }
 }
@@ -658,7 +664,7 @@ class _MoreHubTile extends StatelessWidget {
               size: 36,
               iconSize: 18,
               radius: 10,
-              filled: false,
+              filled: true,
               elevated: false,
             ),
             const SizedBox(width: 12),

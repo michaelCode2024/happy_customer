@@ -3,7 +3,7 @@
   "info": {
     "title": "KeenChat开放接口",
     "version": "1.0.0",
-    "summary": "业务系统服务端对接 KeenChat客服",
+    "summary": "业务系统服务端对接KeenChat AI 客服",
     "description": "本规范覆盖 `/api/v1/open/` 服务端开放接口、群聊接口与 `/api/v1/widget/` 访客端接口。\n\n**调用方**：`/api/v1/open/` 与群聊接口必须由你的后端调用，携带 `X-KeenChat-Key`；密钥不得出现在浏览器、App 安装包或聊天页面中。访客端接口由前端携带访客令牌调用。\n\n**限流**：带密钥的请求按密钥计数，默认 600 次 / 分钟，超限返回 `429 RATE_LIMITED` 并带 `Retry-After`。\n\n**幂等**：`clientMessageId`、`externalGroupId`、额度 `requestId` 为幂等键，网络重试请沿用同一个值。\n\n**错误**：失败响应为 `{status, code, message, timestamp}`；`code` 只在鉴权、限流、套餐和业务冲突类错误中出现，程序判断请同时兼容两种结构，不要匹配中文 `message`。\n\n完整说明见 `/docs/open-api`。",
     "license": {
       "name": "商业许可",
@@ -1223,6 +1223,412 @@
         "responses": {
           "200": { "$ref": "#/components/responses/Ok" },
           "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/widget/pageview": {
+      "post": {
+        "tags": [
+          "访客端"
+        ],
+        "summary": "记录页面访问",
+        "operationId": "widgetPageview",
+        "description": "url 必填，最多 1024 字符。title 和 referrer 可选，分别保留 200 和 1024 字符。访客和入口取自令牌。",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "referrer": {
+                    "type": "string"
+                  },
+                  "visitorId": {
+                    "type": "string"
+                  },
+                  "inboxId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              },
+              "example": {
+                "url": "https://example.org/help"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "记录页面访问成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "recentCount": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数不合法"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/widget/tickets": {
+      "post": {
+        "tags": [
+          "访客端"
+        ],
+        "summary": "提交离线工单",
+        "operationId": "widgetTickets",
+        "description": "subject（180 字）和 description（4000 字）至少填一项。可传联系人姓名、邮箱、电话及本人会话 ID。priority 可选 LOW、NORMAL、HIGH 或 URGENT。",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "contactName": {
+                    "type": "string"
+                  },
+                  "contactEmail": {
+                    "type": "string"
+                  },
+                  "contactPhone": {
+                    "type": "string"
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": [
+                      "LOW",
+                      "NORMAL",
+                      "HIGH",
+                      "URGENT"
+                    ]
+                  },
+                  "conversationId": {
+                    "type": "string"
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "subject"
+                    ],
+                    "properties": {
+                      "subject": {
+                        "pattern": "\\S"
+                      }
+                    }
+                  },
+                  {
+                    "required": [
+                      "description"
+                    ],
+                    "properties": {
+                      "description": {
+                        "pattern": "\\S"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "subject": "订单咨询"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "提交离线工单成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "ticketNo": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "priority": {
+                      "type": "string",
+                      "enum": [
+                        "LOW",
+                        "NORMAL",
+                        "HIGH",
+                        "URGENT"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数不合法"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/widget/conversations/{id}/typing": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConversationId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "访客端"
+        ],
+        "summary": "上报输入状态",
+        "operationId": "widgetTyping",
+        "description": "typing 默认为 true，停止时传 false。可选 draft 会发给坐席，最多 200 字，避免传递敏感内容。",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "typing": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "draft": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "typing": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "上报输入状态成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数不合法"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/v1/widget/conversations/{id}/rating": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConversationId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "访客端"
+        ],
+        "summary": "提交会话评价",
+        "operationId": "widgetRating",
+        "description": "score 必填，取 1 至 5 的整数。comment 可选，最多保留 500 字。重复提交更新原评价。",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "comment": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "score"
+                ]
+              },
+              "example": {
+                "score": 5
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "提交会话评价成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "score": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数不合法"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/v1/widget/conversations/{id}/handoff": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ConversationId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "访客端"
+        ],
+        "summary": "请求转人工",
+        "operationId": "widgetHandoff",
+        "description": "无需请求体。若已暂停 AI 回复，重复调用仍会返回成功。",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求转人工成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数不合法"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
         }
       }
     }

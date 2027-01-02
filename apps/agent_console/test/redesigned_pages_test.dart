@@ -18,7 +18,7 @@ class _Session extends SessionController {
   @override
   TongYuApi get api => client;
   @override
-  AgentProfile get agent => AgentProfile(
+  AgentProfile get agent => const AgentProfile(
       id: 'a1',
       email: 'service@example.com',
       displayName: '客服小林',
@@ -49,13 +49,13 @@ void main() {
             if (r.method == 'PATCH') {
               status = jsonDecode(r.body)['status'];
               writes++;
-            } else if (route.endsWith('/knowledge-categories'))
+            } else if (route.endsWith('/knowledge-categories')) {
               body = {
                 'items': [
                   {'id': 'cat1', 'name': '产品说明'}
                 ]
               };
-            else if (route.endsWith('/knowledge-gaps')) {
+            } else if (route.endsWith('/knowledge-gaps')) {
               body = {
                 'items': [
                   {
@@ -80,7 +80,7 @@ void main() {
                   }
                 ]
               };
-            } else if (route.endsWith('/knowledge'))
+            } else if (route.endsWith('/knowledge')) {
               body = {
                 'items': [
                   {
@@ -100,6 +100,7 @@ void main() {
                   }
                 ]
               };
+            }
             return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
           }));
       final session = _Session(api);
@@ -111,16 +112,17 @@ void main() {
           theme: RelayTheme.light(),
           home: KnowledgePage(session: session, workbench: workbench)));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('产品说明').first);
+      await tester.tap(find.text('产品说明 (1)'));
       await tester.pumpAndSettle();
       expect(find.text('退换政策'), findsNothing);
       await tester.tap(find.text('App 接入指南').first);
       await tester.pumpAndSettle();
       expect(find.textContaining('结尾重要说明'), findsWidgets);
-      await Scrollable.ensureVisible(tester.element(find.text('停用')),
+      await Scrollable.ensureVisible(
+          tester.element(find.byKey(const ValueKey('knowledge-status-k1'))),
           alignment: .5);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('停用'));
+      await tester.tap(find.byKey(const ValueKey('knowledge-status-k1')));
       await tester.pumpAndSettle();
       expect(writes, 1);
       expect(status, 'DISABLED');
@@ -129,25 +131,31 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('测试此知识'));
       await tester.pumpAndSettle();
-      await Scrollable.ensureVisible(tester.element(find.text('生成回答')),
+      await Scrollable.ensureVisible(tester.element(find.text('AI 模拟回答')),
           alignment: .5);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('生成回答'));
+      await tester.tap(find.text('AI 模拟回答'));
       await tester.pumpAndSettle();
       expect(answers, 1);
       expect(find.text('这是根据资料生成的回答'), findsOneWidget);
       expect(find.text('完整引用内容'), findsOneWidget);
-      await tester.enterText(find.widgetWithText(TextField, '模拟客户提问'), '另一个问题');
+      await tester.enterText(
+          find.byKey(const ValueKey('knowledge-question')), '另一个问题');
       await tester.pumpAndSettle();
       expect(find.text('这是根据资料生成的回答'), findsNothing);
+      if (width < 960) {
+        await tester.tap(find.text('更多'));
+        await tester.pumpAndSettle();
+      }
       await tester.ensureVisible(find.text('未解决问题').first);
       await tester.tap(find.text('未解决问题').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('补充知识'));
+      await tester.ensureVisible(find.text('一键补录'));
+      await tester.tap(find.text('一键补录'));
       await tester.pumpAndSettle();
       expect(find.text('新增知识条目'), findsOneWidget);
-      final title =
-          tester.widget<TextField>(find.widgetWithText(TextField, '标题'));
+      final title = tester
+          .widget<TextField>(find.byKey(const ValueKey('knowledge-title')));
       expect(title.controller!.text, '业务退款需要多久');
       expect(tester.takeException(), isNull);
     });

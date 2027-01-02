@@ -513,7 +513,7 @@ class _ConversationRow extends StatelessWidget {
                                               ? const Color(0xFFFFF4E5)
                                               : conversation.isResolved
                                                   ? const Color(0xFFF1F5F9)
-                                                  : const Color(0xFFEEF0FF),
+                                                  : const Color(0xFFF2EFFF),
                                           borderRadius:
                                               BorderRadius.circular(6),
                                         ),
@@ -592,7 +592,7 @@ class _Avatar extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.white.withOpacity(0.5),
+            color: Colors.white.withValues(alpha: 0.5),
             blurRadius: 0,
             spreadRadius: 1,
             offset: Offset.zero,

@@ -1,20 +1,20 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'alert_enable_banner.dart';
-import 'pwa_panel.dart';
+import 'package:tongyu_agent_console/src/ui/alert_enable_banner.dart';
+import 'package:tongyu_agent_console/src/ui/pwa_panel.dart';
 import 'package:tongyu_agent_console/src/util/host_session.dart';
-import '../util/message_alert_stub.dart'
+import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
     if (dart.library.html) '../util/message_alert_web.dart';
 import 'package:tongyu_agent_console/src/util/group_window_stub.dart'
     if (dart.library.html) 'package:tongyu_agent_console/src/util/group_window_web.dart';
 import 'package:tongyu_agent_console/src/ui/groups_page.dart';
-import 'notification_center.dart';
-import 'desk_notice.dart';
-import 'notice_hub.dart';
+import 'package:tongyu_agent_console/src/ui/notification_center.dart';
+import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
+import 'package:tongyu_agent_console/src/ui/notice_hub.dart';
 import 'package:tongyu_agent_console/src/util/notice.dart';
-import '../util/push_bridge_stub.dart'
+import 'package:tongyu_agent_console/src/util/push_bridge_stub.dart'
     if (dart.library.html) '../util/push_bridge_web.dart';
-import '../util/website.dart';
+import 'package:tongyu_agent_console/src/util/website.dart';
 import 'package:tongyu_agent_console/src/util/app_platform.dart';
 import 'package:tongyu_agent_console/src/util/app_update.dart';
 import 'dart:async';
@@ -123,7 +123,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
   /// 登录后直接进客户消息，避免首页绕一圈才开始干活。
   WorkbenchSection _section = WorkbenchSection.conversations;
 
-  /// 桌面端左侧分组侧栏折叠状态；宽屏默认展开 204px，可手动收起为 76px 图标轨。
+  /// 桌面端左侧分组侧栏折叠状态；宽屏默认展开 216px，可手动收起为 68px 图标轨。
   bool _sidebarCollapsed = false;
 
   /// 手机「更多」点进的二级页路由；与 section 切换分开，避免外层返回条 + 路由 pop 叠两次动画。
@@ -177,8 +177,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
     // 边缘滑动 / 浏览器后退：只卸当前「更多」二级页，与顶栏返回同一条 Navigator 栈。
     _moreBrowserBack = _moreBrowserHistory.listen(_onMoreBrowserBack);
     _notificationNavigation = notificationConversationEvents().listen((id) {
-      if (mounted && RegExp(r'^(?:ticket:)?[0-9a-fA-F-]{36}$').hasMatch(id))
+      if (mounted && RegExp(r'^(?:ticket:)?[0-9a-fA-F-]{36}$').hasMatch(id)) {
         _openNotificationConversation(id);
+      }
     });
     _workbench = WorkbenchController(
       api: widget.session.api,
@@ -311,9 +312,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFAF8FF),
+                color: const Color(0xFFF6F6FF),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E7FF)),
+                border: Border.all(color: const Color(0xFFE6E4F6)),
               ),
               child: SelectableText(
                 snippet,
@@ -336,7 +337,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
           OutlinedButton.icon(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: snippet));
-              if (!ctx.mounted) return;
+              if (!mounted || !ctx.mounted) return;
               showDeskNotice(
                 context,
                 AppLocale.tr('嵌入代码已复制，粘贴到网页即可体验', 'Embed snippet copied to clipboard'),
@@ -394,8 +395,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
   final Set<String> noticedCalls = {};
   bool incomingDialog = false;
   Future<void> checkIncomingCall(String id) async {
-    if (!_has('groups') || incomingDialog || groupCallPanelIsOpen || !mounted)
+    if (!_has('groups') || incomingDialog || groupCallPanelIsOpen || !mounted) {
       return;
+    }
     try {
       final response =
           await widget.session.api.groupRequest('GET', '/$id/calls');
@@ -919,7 +921,6 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                 )
               : AutomationPage(api: widget.session.api),
         );
-        return AutomationPage(api: widget.session.api);
       case WorkbenchSection.enterprise:
         return TenantAdminPage(
           api: widget.session.api,
@@ -956,8 +957,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         final sections = _sections(agent);
         // A role change (or a stale stored session) can make the current section
         // illegal; falling back keeps the shell consistent with the rail.
-        // 「更多」枢纽不在侧栏菜单里，单独放行。
+        // 个人设置和更多由账户菜单和移动底栏进入，不在可配置的业务菜单内。
         if (_section != WorkbenchSection.more &&
+            _section != WorkbenchSection.settings &&
             !sections.any((spec) => spec.section == _section)) {
           _section = WorkbenchSection.conversations;
         }
@@ -1006,10 +1008,10 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                   phone.indexWhere((spec) => spec.section == _section);
               final hasKnowledge =
                   sections.any((s) => s.section == WorkbenchSection.knowledge);
-              // 主入口以外（含「更多」枢纽本身）都高亮第四项。
+              // 主入口以外（含「更多」枢纽本身）都高亮最后一项。
               final onMoreTab =
                   phoneIndex < 0 || _section == WorkbenchSection.more;
-              final moreTabIndex = hasKnowledge ? 3 : 2;
+              final moreTabIndex = phone.length;
 
               return Scaffold(
                 // 窄屏使用原生风格移动应用栏
@@ -1024,6 +1026,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                         currentIndex: onMoreTab ? moreTabIndex : phoneIndex,
                         unreadCount: _workbench.unread,
                         showKnowledge: hasKnowledge,
+                        showTickets: phone.any((s)=>s.section==WorkbenchSection.tickets),
                         onTap: (index) {
                           // 先卸掉「更多」二级路由，避免底栏切换后还压着旧页。
                           _popMoreChildIfAny();
@@ -1077,7 +1080,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                 Expanded(
                     child: Column(children: [
                   Container(
-                      height: 52,
+                      height: 64,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surface,
@@ -1207,6 +1210,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
       case WorkbenchSection.more:
         final extras = _moreExtras(_sections(widget.session.agent));
         return MobileMoreHubPage(
+          onOpenSettings: () => _openMoreChild(WorkbenchSection.settings),
           agentName: widget.session.agent?.displayName,
           tenantName: widget.session.tenant?.name,
           onSignOut: _confirmSignOut,
@@ -1405,7 +1409,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final cardBorder = dark
         ? Theme.of(context).colorScheme.outlineVariant
-        : const Color(0xFFE2E7FF);
+        : const Color(0xFFE6E4F6);
     Widget bentoCard(Widget child) => Container(
           decoration: BoxDecoration(
             color: dark ? Theme.of(context).colorScheme.surface : Colors.white,
@@ -1480,7 +1484,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         title: '客户会话',
         onNotificationConversation: _openNotificationConversation,
         onShowQueue: _openReceptionQueue,
-        onTapAvatar: () => setState(() => _section = WorkbenchSection.settings),
+        onTapAvatar: () => _openMoreChild(WorkbenchSection.settings),
       );
     }
     return AppBar(title: Text(_sectionTitle(_section)));
@@ -1678,7 +1682,7 @@ class _AgentAccountMenu extends StatelessWidget {
             side: BorderSide(
               color: dark
                   ? theme.colorScheme.outlineVariant
-                  : const Color(0xFFE2E7FF),
+                  : const Color(0xFFE6E4F6),
             ),
           ),
           menuPadding: const EdgeInsets.all(6),
@@ -1746,7 +1750,7 @@ class _AgentAccountMenu extends StatelessWidget {
                                   ? const Color(0xFFC2410C)
                                   : (dark
                                       ? const Color(0xFFA5B4FC)
-                                      : const Color(0xFF635BFF)),
+                                      : const Color(0xFF701CEB)),
                             ),
                           ),
                           const SizedBox(width: 2),
@@ -1757,7 +1761,7 @@ class _AgentAccountMenu extends StatelessWidget {
                                 ? const Color(0xFFC2410C)
                                 : (dark
                                     ? const Color(0xFFA5B4FC)
-                                    : const Color(0xFF635BFF)),
+                                    : const Color(0xFF701CEB)),
                           ),
                         ],
                       ),
@@ -1883,7 +1887,7 @@ class _AgentAccountMenu extends StatelessWidget {
               border: Border.all(
                 color: dark
                     ? theme.colorScheme.outlineVariant
-                    : const Color(0xFFE2E7FF),
+                    : const Color(0xFFE6E4F6),
               ),
             ),
             child: Row(
@@ -2044,7 +2048,7 @@ class _ConnectionBadge extends StatelessWidget {
 /// On a phone, shows the queue until a conversation is opened, then the thread.
 class MobileConversationFlow extends StatefulWidget {
   const MobileConversationFlow(
-      {required this.workbench,
+      {super.key, required this.workbench,
       required this.list,
       required this.picker,
       required this.session});
@@ -2327,7 +2331,7 @@ class _PresenceSwitcherPill extends StatelessWidget {
         ),
       'OFFLINE' => (
           AppLocale.tr('离线', 'Offline'),
-          const Color(0xFF94A3B8),
+          const Color(0xFF68758C),
           const Color(0xFFF1F5F9),
           const Color(0xFF475569),
         ),
@@ -2346,7 +2350,7 @@ class _PresenceSwitcherPill extends StatelessWidget {
       shadowColor: const Color(0x26131B2E),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E7FF)),
+        side: const BorderSide(color: Color(0xFFE6E4F6)),
       ),
       onSelected: (next) async {
         try {
@@ -2370,7 +2374,7 @@ class _PresenceSwitcherPill extends StatelessWidget {
       itemBuilder: (_) => [
         _presenceItem('ONLINE', AppLocale.tr('在线接待', 'Online'), const Color(0xFF10B981), status == 'ONLINE'),
         _presenceItem('AWAY', AppLocale.tr('暂时离开', 'Away'), const Color(0xFFF59E0B), status == 'AWAY'),
-        _presenceItem('OFFLINE', AppLocale.tr('离线', 'Offline'), const Color(0xFF94A3B8), status == 'OFFLINE'),
+        _presenceItem('OFFLINE', AppLocale.tr('离线', 'Offline'), const Color(0xFF68758C), status == 'OFFLINE'),
       ],
       child: Container(
         height: 30,
@@ -2818,9 +2822,9 @@ class _UnifiedAlertSettingsDialogState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAF8FF),
+        color: const Color(0xFFF6F6FF),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
       ),
       child: Row(
         children: [

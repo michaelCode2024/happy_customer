@@ -261,6 +261,11 @@ Authorization: Bearer <服务端密钥>
 | GET | `/api/v1/widget/conversations/{id}/search` | 会话内消息搜索 |
 | POST | `/api/v1/widget/conversations/{id}/read` | 上报已读游标 |
 | POST | `/api/v1/widget/conversations/{id}/delivered` | 上报送达游标 |
+| POST | `/api/v1/widget/pageview` | 记录页面访问 |
+| POST | `/api/v1/widget/tickets` | 提交离线工单 |
+| POST | `/api/v1/widget/conversations/{id}/typing` | 上报输入状态 |
+| POST | `/api/v1/widget/conversations/{id}/rating` | 提交会话评价 |
+| POST | `/api/v1/widget/conversations/{id}/handoff` | 请求转人工 |
 | GET | `/ws/widget?token=<访客令牌>` | 实时消息通道 |
 
 > 请求头使用 `Authorization: Bearer <访客令牌>`，不要使用服务端密钥。服务端密钥只能留在你的后端。
@@ -1569,6 +1574,74 @@ Content-Type: application/json
 | 409 | 群已归档或解散 |
 
 > 企业版也可以继续用 `POST /api/v1/open/visitor-identity` 加 `/api/v1/groups/session` 的组合，见 `groups-api.md`。
+
+## 访客交互与工单
+
+以下请求使用 `Authorization: Bearer <访客令牌>`。`{id}` 为当前访客在本入口的会话 ID。请求体使用 JSON。
+
+### 记录页面访问
+
+`POST /api/v1/widget/pageview`
+
+url 必填，最多 1024 字符。title 和 referrer 可选，分别保留 200 和 1024 字符。访客和入口取自令牌。
+
+字段包括 `url`、`title`、`referrer`、`visitorId`、`inboxId`。
+
+```json
+{"url": "https://example.org/help"}
+```
+
+HTTP 200，返回字段包括 `status`、`recentCount`。
+
+### 提交离线工单
+
+`POST /api/v1/widget/tickets`
+
+subject（180 字）和 description（4000 字）至少填一项。可传联系人姓名、邮箱、电话及本人会话 ID。priority 可选 LOW、NORMAL、HIGH 或 URGENT。
+
+字段包括 `subject`、`description`、`contactName`、`contactEmail`、`contactPhone`、`priority`、`conversationId`。
+
+```json
+{"subject": "订单咨询"}
+```
+
+HTTP 201，返回字段包括 `id`、`ticketNo`、`subject`、`status`、`priority`。
+
+### 上报输入状态
+
+`POST /api/v1/widget/conversations/{id}/typing`
+
+typing 默认为 true，停止时传 false。可选 draft 会发给坐席，最多 200 字，避免传递敏感内容。
+
+字段包括 `typing`、`draft`。
+
+```json
+{"typing": false}
+```
+
+HTTP 202，返回字段包括 `status`。
+
+### 提交会话评价
+
+`POST /api/v1/widget/conversations/{id}/rating`
+
+score 必填，取 1 至 5 的整数。comment 可选，最多保留 500 字。重复提交更新原评价。
+
+字段包括 `score`、`comment`。
+
+```json
+{"score": 5}
+```
+
+HTTP 201，返回字段包括 `status`、`score`、`createdAt`。
+
+### 请求转人工
+
+`POST /api/v1/widget/conversations/{id}/handoff`
+
+无需请求体。若已暂停 AI 回复，重复调用仍会返回成功。
+
+HTTP 200，返回字段包括 `status`。
 
 ## 数据结构
 

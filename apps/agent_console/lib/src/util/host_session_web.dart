@@ -1,7 +1,5 @@
-// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
 import 'dart:async';
 import 'dart:convert';
-import 'dart:html' as html;
 import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
@@ -28,7 +26,7 @@ void closeHostedConsole() {
   final origin = Uri.base.queryParameters['parentOrigin'];
   final event = {'source': 'tongyu', 'type': 'close'};
   if (origin != null && origin != '*') {
-    html.window.parent?.postMessage(event, origin);
+    web.window.parent?.postMessage(event.jsify(), origin.toJS);
   } else {
     final bridge = _flutterInAppWebView;
     if (bridge != null) {
@@ -66,8 +64,8 @@ Stream<String> hostSessions() {
 
       listener = onMessage.toJS;
       web.window.addEventListener('message', listener);
-      html.window.parent
-          ?.postMessage({'source': 'tongyu', 'type': 'host-ready'}, origin);
+      web.window.parent?.postMessage(
+          {'source': 'tongyu', 'type': 'host-ready'}.jsify(), origin.toJS);
     } else {
       final credentials = _tongyuHostIdentity;
       if (credentials != null) {

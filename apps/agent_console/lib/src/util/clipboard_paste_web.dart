@@ -1,9 +1,9 @@
 import 'dart:async';
-// ignore: avoid_web_libraries_in_flutter, deprecated_member_use
-import 'dart:html' as html;
+import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:tongyu_agent_console/src/util/clipboard_paste_api.dart';
+import 'package:web/web.dart' as web;
 
 /// 在捕获阶段听 `paste`。文件字节只存在于这次事件里，事后读剪贴板要权限。
 ///
@@ -14,10 +14,9 @@ WebImagePasteBinding bindWebImagePaste({
   required void Function(List<PastedClipboardFile> files) onFiles,
 }) {
   var reading = false;
-  void listener(html.Event event) {
+  void listener(web.Event event) {
     if (reading || !accept()) return;
-    if (event is! html.ClipboardEvent) return;
-    final data = event.clipboardData;
+    final data = (event as web.ClipboardEvent).clipboardData;
     if (data == null) return;
     final files = _clipboardFiles(data);
     if (files.isEmpty) return;
@@ -44,26 +43,25 @@ WebImagePasteBinding bindWebImagePaste({
     }());
   }
 
-  html.document.addEventListener('paste', listener, true);
+  final callback = listener.toJS;
+  web.document.addEventListener('paste', callback, true.toJS);
   return WebImagePasteBinding(() {
-    html.document.removeEventListener('paste', listener, true);
+    web.document.removeEventListener('paste', callback, true.toJS);
   });
 }
 
-List<html.File> _clipboardFiles(html.DataTransfer data) {
-  final copied = <html.File>[];
+List<web.File> _clipboardFiles(web.DataTransfer data) {
+  final copied = <web.File>[];
   final files = data.files;
-  if (files != null) {
-    for (var i = 0; i < files.length; i++) {
-      copied.add(files[i]);
-    }
+  for (var i = 0; i < files.length; i++) {
+    final file = files.item(i);
+    if (file != null) copied.add(file);
   }
   if (copied.isNotEmpty) return copied;
 
   final items = data.items;
-  if (items == null) return copied;
-  final fromItems = <html.File>[];
-  final count = items.length ?? 0;
+  final fromItems = <web.File>[];
+  final count = items.length;
   for (var i = 0; i < count; i++) {
     final item = items[i];
     if (item.kind != 'file') continue;
@@ -80,7 +78,7 @@ List<html.File> _clipboardFiles(html.DataTransfer data) {
   return fromItems;
 }
 
-String _plainText(html.DataTransfer data) {
+String _plainText(web.DataTransfer data) {
   try {
     return data.getData('text/plain');
   } catch (_) {
@@ -88,21 +86,11 @@ String _plainText(html.DataTransfer data) {
   }
 }
 
-Future<Uint8List?> _readFile(html.File file) {
-  final reader = html.FileReader();
-  final done = Completer<Uint8List?>();
-  reader.onLoad.listen((_) {
-    if (!done.isCompleted) done.complete(_asBytes(reader.result));
-  });
-  reader.onError.listen((_) {
-    if (!done.isCompleted) done.complete(null);
-  });
-  reader.readAsArrayBuffer(file);
-  return done.future;
-}
-
-Uint8List? _asBytes(Object? result) {
-  if (result is Uint8List) return result;
-  if (result is ByteBuffer) return Uint8List.view(result);
-  return null;
+Future<Uint8List?> _readFile(web.File file) async {
+  try {
+    final buffer = await file.arrayBuffer().toDart;
+    return buffer.toDart.asUint8List();
+  } catch (_) {
+    return null;
+  }
 }

@@ -774,10 +774,12 @@ func (a *API) provisionTrialTenant(ctx context.Context, in trialProvisionInput) 
 		},
 	}
 	for _, item := range starterKnowledge {
-		_, _ = tx.Exec(ctx, `
+		if _, err := tx.Exec(ctx, `
 			insert into knowledge_entry(id, tenant_id, category_id, title, content, question_examples, status)
-			values($1, $2, null, $3, $4, $5, 'PUBLISHED')`,
-			uuid.New(), tenantID, item.title, item.content, item.examples)
+			values($1, $2, null, $3, $4, $5, 'ACTIVE')`,
+			uuid.New(), tenantID, item.title, item.content, item.examples); err != nil {
+			return trialProvisionResult{}, err
+		}
 	}
 	starterCanned := []struct {
 		title   string
@@ -789,10 +791,12 @@ func (a *API) provisionTrialTenant(ctx context.Context, in trialProvisionInput) 
 		{title: "结束致谢", content: "很高兴为您服务！如后续还有任何疑问，欢迎随时再次联系我们。"},
 	}
 	for _, item := range starterCanned {
-		_, _ = tx.Exec(ctx, `
+		if _, err := tx.Exec(ctx, `
 			insert into canned_response(id, tenant_id, inbox_id, title, content)
 			values($1, $2, $3, $4, $5)`,
-			uuid.New(), tenantID, inboxID, item.title, item.content)
+			uuid.New(), tenantID, inboxID, item.title, item.content); err != nil {
+			return trialProvisionResult{}, err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return trialProvisionResult{}, err

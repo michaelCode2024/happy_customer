@@ -10,7 +10,6 @@ import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/util/format.dart';
 import 'package:tongyu_agent_console/src/ui/ai_assist_panel.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
-import 'package:tongyu_agent_console/src/ui/error_banner.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 
 /// The right pane: everything known about the person on the other side.
@@ -740,7 +739,7 @@ class _VisitorSidebarState extends State<VisitorSidebar> {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF635BFF).withAlpha(28),
+                      color: const Color(0xFF701CEB).withAlpha(28),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -900,7 +899,7 @@ class _VisitorSidebarState extends State<VisitorSidebar> {
                   height: 9,
                   decoration: BoxDecoration(
                     color: isLatest
-                        ? const Color(0xFF635BFF)
+                        ? const Color(0xFF701CEB)
                         : const Color(0xFFCBD5E1),
                     shape: BoxShape.circle,
                   ),
@@ -910,7 +909,7 @@ class _VisitorSidebarState extends State<VisitorSidebar> {
                     child: Container(
                       width: 1.5,
                       margin: const EdgeInsets.symmetric(vertical: 2),
-                      color: const Color(0xFFE2E7FF),
+                      color: const Color(0xFFE6E4F6),
                     ),
                   ),
               ],

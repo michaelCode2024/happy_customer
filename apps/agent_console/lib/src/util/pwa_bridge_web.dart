@@ -1,7 +1,7 @@
-// ignore_for_file: avoid_web_libraries_in_flutter
 import 'dart:convert';
-import 'dart:html' as html;
 import 'dart:js_interop';
+
+import 'package:web/web.dart' as web;
 
 @JS('tongyuPwaStatus')
 external JSString _tongyuPwaStatus();
@@ -12,10 +12,10 @@ external JSPromise<JSAny?> _tongyuPwaAction(JSString action);
 @JS('tongyuSetBadge')
 external void _tongyuSetBadge(JSNumber count);
 
-bool get browserOffline => html.window.navigator.onLine == false;
+bool get browserOffline => web.window.navigator.onLine == false;
 
 /// 页面是否正被用户看着。推送不因人在看工作台而延后。
-bool get browserVisible => html.document.visibilityState == 'visible';
+bool get browserVisible => web.document.visibilityState == 'visible';
 Map<String, dynamic> pwaStatus() {
   try {
     return Map<String, dynamic>.from(

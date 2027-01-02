@@ -225,6 +225,13 @@ func registerOpenAPIDocs(mux *http.ServeMux, gate func(http.HandlerFunc) http.Ha
 		http.Redirect(w, r, "/docs", http.StatusPermanentRedirect)
 	})
 	mux.HandleFunc("GET /docs/md/{slug}", gate(serveDocMarkdown))
+	// 图集随文档嵌入二进制，独立预览和受限实例都使用原文档访问控制。
+	for _, sheet := range []string{"icons-pages.png", "icons-sections.png"} {
+		mux.HandleFunc("GET /docs/"+sheet, gate(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "private, max-age=86400")
+			http.ServeFileFS(w, r, apidocFS, "apidoc/"+sheet)
+		}))
+	}
 	// Machine-readable contract: importable by Postman, Insomnia, Apifox and
 	// any OpenAPI code generator.
 	mux.HandleFunc("GET /docs/openapi.json", gate(serveOpenAPISpec))
@@ -288,12 +295,11 @@ type openAPIView struct {
 	Spec     string
 	Index    template.JS
 	Docs     []docOption
-	HasIndex bool
-	HasCodes bool
 }
 
 // docOption is one row of the document switcher.
 type docOption struct {
+	Icon   template.HTML
 	Slug   string
 	Label  string
 	Active bool
@@ -340,24 +346,8 @@ func renderOpenAPI(src string) openAPIView {
 	return renderDocPage(src, docSet[0])
 }
 
-// navGroupTrayIcon 按分组序号生成深饱和彩色圆角托盘与实心分层纯白矢量图标，对齐全生态文档侧栏规范。
-func navGroupTrayIcon(groupIdx int) string {
-	tones := []string{"indigo", "sky", "violet", "emerald", "amber", "rose"}
-	glyphs := []string{
-		`<rect x="5" y="4" width="14" height="16" rx="3" fill="#fff" fill-opacity=".4"/><path d="M8 9h8M8 13h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`,
-		`<circle cx="12" cy="12" r="8" fill="#fff" fill-opacity=".38"/><path d="M12 8v4l2.5 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
-		`<rect x="4" y="5" width="16" height="14" rx="3" fill="#fff" fill-opacity=".38"/><path d="m9.5 10-2 2 2 2m5-4 2 2-2 2" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`,
-		`<path d="M12 3.5 5.5 6.3v5.3c0 4.3 2.8 8.2 6.5 9.4 3.7-1.2 6.5-5.1 6.5-9.4V6.3L12 3.5Z" fill="#fff" fill-opacity=".42"/><path d="m9.3 12 1.8 1.8 3.6-3.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
-		`<rect x="4" y="4" width="7" height="7" rx="2" fill="#fff"/><rect x="13" y="4" width="7" height="7" rx="2" fill="#fff" fill-opacity=".45"/><rect x="4" y="13" width="7" height="7" rx="2" fill="#fff" fill-opacity=".45"/><rect x="13" y="13" width="7" height="7" rx="2" fill="#fff"/>`,
-		`<circle cx="12" cy="12" r="8" fill="#fff" fill-opacity=".38"/><path d="M12 8v4.5M12 16h.01" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>`,
-	}
-	tone := tones[groupIdx%len(tones)]
-	glyph := glyphs[groupIdx%len(glyphs)]
-	return `<span class="nav-tray tray-` + tone + `" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none">` + glyph + `</svg></span>`
-}
-
 func renderDocPage(src string, cur docEntry) openAPIView {
-	body, headings, snippets := renderDocFull(src)
+	body, headings, snippets := renderDocFull(src, cur.Slug)
 	title := "KeenChat 开放接口文档"
 	subtitle := "业务系统服务端对接参考"
 	if len(headings) > 0 {
@@ -368,22 +358,8 @@ func renderDocPage(src string, cur docEntry) openAPIView {
 	}
 	version, updated := docStamp(src)
 
-	hasIndex, hasCodes := false, false
-	for _, h := range headings {
-		if h.Level != 2 {
-			continue
-		}
-		if strings.Contains(h.Text, "接口目录") {
-			hasIndex = true
-		}
-		if strings.Contains(h.Text, "错误码") {
-			hasCodes = true
-		}
-	}
-
 	var nav strings.Builder
 	var rightTOC strings.Builder
-	groupIdx := 0
 	for i, h := range headings {
 		if h.Level == 2 {
 			rightTOC.WriteString(`<a class="rtoc-link rtoc-lv2" href="#`)
@@ -404,8 +380,7 @@ func renderDocPage(src string, cur docEntry) openAPIView {
 		nav.WriteString(`<div class="nav-group"><div class="nav-row"><a class="lv2" href="#`)
 		nav.WriteString(h.ID)
 		nav.WriteString(`">`)
-		nav.WriteString(navGroupTrayIcon(groupIdx))
-		groupIdx++
+		nav.WriteString(docIcon(cur.Slug, h.Text))
 		nav.WriteString(`<span class="lv2-text">`)
 		nav.WriteString(html.EscapeString(h.Text))
 		nav.WriteString(`</span></a><button class="nav-fold" type="button" aria-expanded="true" aria-label="折叠该组">`)
@@ -430,7 +405,7 @@ func renderDocPage(src string, cur docEntry) openAPIView {
 	idx, _ := json.Marshal(snippets)
 	opts := make([]docOption, 0, len(docSet))
 	for _, d := range docSet {
-		opts = append(opts, docOption{Slug: d.Slug, Label: d.Label, Active: d.Slug == cur.Slug})
+		opts = append(opts, docOption{Icon: template.HTML(docIcon(d.Slug, "")), Slug: d.Slug, Label: d.Label, Active: d.Slug == cur.Slug})
 	}
 	return openAPIView{
 		Title:    title,
@@ -445,8 +420,6 @@ func renderDocPage(src string, cur docEntry) openAPIView {
 		Spec:     "/docs/openapi.json",
 		Index:    template.JS(idx),
 		Docs:     opts,
-		HasIndex: hasIndex,
-		HasCodes: hasCodes,
 	}
 }
 
@@ -478,11 +451,12 @@ func docStamp(src string) (version, updated string) {
 // renderDoc is the block renderer without the search index, kept for callers
 // that only need HTML and the heading outline.
 func renderDoc(src string) (template.HTML, []docHeading) {
-	body, headings, _ := renderDocFull(src)
+	body, headings, _ := renderDocFull(src, "")
 	return body, headings
 }
 
-func renderDocFull(src string) (template.HTML, []docHeading, []docSnippet) {
+// renderDocFull 同步生成正文、目录和搜索索引。只有文档站传入 slug，插图不参与标题锚点和全文检索。
+func renderDocFull(src, slug string) (template.HTML, []docHeading, []docSnippet) {
 	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
 	var b strings.Builder
 	var headings []docHeading
@@ -530,6 +504,14 @@ func renderDocFull(src string) (template.HTML, []docHeading, []docSnippet) {
 			b.WriteString(` id="`)
 			b.WriteString(id)
 			b.WriteString(`">`)
+			if slug != "" {
+				switch level {
+				case 1:
+					b.WriteString(docIcon(slug, ""))
+				case 2:
+					b.WriteString(docIcon(slug, text))
+				}
+			}
 			b.WriteString(inlineDoc(text))
 			b.WriteString(`<a class="hlink" href="#`)
 			b.WriteString(id)

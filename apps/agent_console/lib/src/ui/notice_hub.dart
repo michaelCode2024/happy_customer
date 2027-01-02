@@ -176,6 +176,21 @@ class _NoticeTileState extends State<_NoticeTile>
     );
   }
 
+  // MaterialApp.builder 把通知放在 Navigator 旁边，根通知没有 Tooltip 所需的 Overlay。
+  Widget _closeButton(double size, Color color) {
+    final hasOverlay = Overlay.maybeOf(context) != null;
+    return IconButton(
+      tooltip: hasOverlay ? '关闭' : null,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: BoxConstraints.tightFor(width: size, height: size),
+      iconSize: 16,
+      color: color,
+      onPressed: _dismiss,
+      icon: Icon(Icons.close_rounded, semanticLabel: hasOverlay ? null : '关闭'),
+    );
+  }
+
   Widget _buildCard() {
     final scheme = Theme.of(context).colorScheme;
     final item = widget.item;
@@ -219,17 +234,7 @@ class _NoticeTileState extends State<_NoticeTile>
                           item: item, accent: accent, onTap: _open),
                     ],
                     if (item.dismissible)
-                      IconButton(
-                        tooltip: '关闭',
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                            width: 26, height: 26),
-                        iconSize: 16,
-                        color: scheme.onSurfaceVariant,
-                        onPressed: _dismiss,
-                        icon: const Icon(Icons.close_rounded),
-                      ),
+                      _closeButton(26, scheme.onSurfaceVariant),
                   ],
                 ),
               ),
@@ -303,17 +308,7 @@ class _NoticeTileState extends State<_NoticeTile>
                       child: Text(item.actionLabel!),
                     ),
                   if (item.dismissible)
-                    IconButton(
-                      tooltip: '关闭',
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints:
-                          const BoxConstraints.tightFor(width: 32, height: 32),
-                      iconSize: 16,
-                      color: scheme.onSurfaceVariant,
-                      onPressed: _dismiss,
-                      icon: const Icon(Icons.close_rounded),
-                    )
+                    _closeButton(32, scheme.onSurfaceVariant)
                   else
                     const SizedBox(width: 12),
                 ],

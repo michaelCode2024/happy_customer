@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -32,24 +30,24 @@ class BrowserBackPageRoute<T> extends MaterialPageRoute<T> {
       _snapOff ? browserPopReverseDuration : super.reverseTransitionDuration;
 
   /// 浏览器历史已经走掉一条，这里只瞬时卸掉对应页面，不再播动画。
-  void popFromBrowser() {
+  Future<bool> popFromBrowser() async {
+    final state = navigator;
+    if (state == null || !isCurrent || _snapOff) return false;
     _snapOff = true;
-    final transition = controller;
-    unawaited(navigator?.maybePop().then((_) {
-      finishBrowserPop(transition);
-      if (isCurrent) _snapOff = false;
-    }));
+    try {
+      final handled = await state.maybePop();
+      // 等 Navigator 完成 pop 后再收尾，避免在同一次 flush 中同步卸载。
+      final transition = controller;
+      if (transition != null &&
+          !isCurrent &&
+          transition.status == AnimationStatus.reverse) {
+        transition.value = transition.lowerBound;
+      }
+      return handled;
+    } finally {
+      _snapOff = false;
+    }
   }
-}
-
-/// 把已经开始的返回转场收到终点。
-///
-/// 必须等 [Navigator.pop] 这次 flush 结束再收。收得太早（时长为 0）时，
-/// 路由还算在栈上，dismissed 不会触发卸层，页面会留在树上。
-void finishBrowserPop(AnimationController? transition) {
-  if (transition == null) return;
-  if (transition.status != AnimationStatus.reverse) return;
-  transition.value = transition.lowerBound;
 }
 
 /// 网页引擎的系统返回：浏览器已经播过滑动，这里只卸当前页，不再播第二段转场。
@@ -62,15 +60,18 @@ Future<bool> popNavigatorWithoutTransition(NavigatorState navigator) {
   });
   final route = top;
   if (route is BrowserBackPageRoute<dynamic>) {
-    route._snapOff = true;
+    return route.popFromBrowser();
   }
-  final controller = route?.controller;
-  return navigator.maybePop().then((popped) {
-    finishBrowserPop(controller);
-    if (route is BrowserBackPageRoute<dynamic> && route.isCurrent) {
-      route._snapOff = false;
-    }
-    return popped;
+  // 普通页面使用 Flutter 的返回手势进度，先对齐浏览器已经完成的转场。
+  // 保留拦截返回和内部历史记录的处理权，不提前改动这些页面的动画。
+  if (route == null ||
+      !route.popGestureEnabled ||
+      route.willHandlePopInternally) {
+    return navigator.maybePop();
+  }
+  route.handleUpdateBackGestureProgress(progress: 0);
+  return navigator.maybePop().whenComplete(() {
+    if (route.isCurrent) route.handleUpdateBackGestureProgress(progress: 1);
   });
 }
 

@@ -146,7 +146,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0E635BFF),
@@ -267,7 +267,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
             final cardWidth =
                 (constraints.maxWidth - 12 * (cols - 1)) / cols;
             final metrics = [
-              ('累计实收（人民币）', _cny(totalRevenue), '全周期已到账订单汇总', const Color(0xFF635BFF)),
+              ('累计实收（人民币）', _cny(totalRevenue), '全周期已到账订单汇总', const Color(0xFF701CEB)),
               ('本月实收（人民币）', _cny(monthRevenue), '按北京时间自然月统计', const Color(0xFF059669)),
               ('今日实收（人民币）', _cny(todayRevenue), '今日实时链上到账', const Color(0xFF0284C7)),
               ('成交 / 待付订单', '$paidOrders / $pendingOrders', '已确认到账 vs 待支付', const Color(0xFF7C3AED)),
@@ -313,7 +313,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF94A3B8),
+                              color: Color(0xFF68758C),
                             ),
                           ),
                         ],
@@ -395,7 +395,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                           '${_cny(_numVal(item, 'revenueUsd'))} · ${_intVal(item, 'orders')} 单 (${_numVal(item, 'sharePct').toStringAsFixed(1)}%)',
                       pct: _numVal(item, 'sharePct') / 100,
                       color: switch ('${item['plan']}') {
-                        'STARTER' => const Color(0xFF635BFF),
+                        'STARTER' => const Color(0xFF701CEB),
                         'GROWTH' => const Color(0xFF059669),
                         _ => const Color(0xFFD97706),
                       },
@@ -424,7 +424,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                           '${_intVal(ch, 'tenants')} 家 (${_numVal(ch, 'sharePct').toStringAsFixed(1)}%)',
                       pct: _numVal(ch, 'sharePct') / 100,
                       color: switch ('${ch['channel']}') {
-                        'google' => const Color(0xFF4F46E5),
+                        'google' => const Color(0xFF641BCF),
                         'telegram' => const Color(0xFF0284C7),
                         'email' => const Color(0xFF059669),
                         _ => const Color(0xFF64748B),
@@ -665,7 +665,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                                             style: const TextStyle(
                                               fontFamily: 'monospace',
                                               fontSize: 11.5,
-                                              color: Color(0xFF4F46E5),
+                                              color: Color(0xFF641BCF),
                                             ),
                                           ),
                                         ),
@@ -756,7 +756,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
       return const SizedBox(
         height: 150,
         child: Center(
-          child: Text('暂无趋势数据', style: TextStyle(color: Color(0xFF94A3B8))),
+          child: Text('暂无趋势数据', style: TextStyle(color: Color(0xFF68758C))),
         ),
       );
     }
@@ -800,7 +800,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                                   end: Alignment.bottomCenter,
                                   colors: _numVal(item, 'revenueUsd') > 0
                                       ? const [
-                                          Color(0xFF635BFF),
+                                          Color(0xFF701CEB),
                                           Color(0xFF8B5CF6),
                                         ]
                                       : const [
@@ -823,7 +823,7 @@ class _PlatformRevenuePageState extends State<PlatformRevenuePage> {
                         overflow: TextOverflow.clip,
                         style: const TextStyle(
                           fontSize: 9.5,
-                          color: Color(0xFF94A3B8),
+                          color: Color(0xFF68758C),
                         ),
                       ),
                     ],

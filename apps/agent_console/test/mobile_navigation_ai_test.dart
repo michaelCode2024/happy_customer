@@ -11,9 +11,13 @@ import 'package:tongyu_agent_console/src/util/attachment_picker.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 
 class Picker implements AttachmentPicker {
+  @override
   bool get supportsArbitraryFiles => true;
+  @override
   Future<PickedAttachment?> pickImage() async => null;
+  @override
   Future<PickedAttachment?> pickCamera() async => null;
+  @override
   Future<PickedAttachment?> pickFile() async => null;
 }
 
@@ -37,17 +41,20 @@ void main() {
           server: 'http://localhost',
           client: MockClient((r) async {
             Object body = {'items': []};
-            if (r.url.path.endsWith('/entitlements'))
+            if (r.url.path.endsWith('/entitlements')) {
               body = {
                 'plan': 'ENTERPRISE',
                 'features': {'ai': true}
               };
-            if (r.url.path.endsWith('/conversations'))
+            }
+            if (r.url.path.endsWith('/conversations')) {
               body = {
                 'items': [conversation]
               };
-            if (r.url.path.endsWith('/c1'))
+            }
+            if (r.url.path.endsWith('/c1')) {
               body = {'conversation': conversation};
+            }
             if (r.url.path.endsWith('/messages')) {
               if (r.method == 'POST') sent++;
               body = {

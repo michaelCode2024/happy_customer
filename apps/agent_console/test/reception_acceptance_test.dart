@@ -214,9 +214,10 @@ void main() {
       expect(find.textContaining('开始接待'), findsWidgets);
       await tester.enterText(find.byType(TextField).last, '草稿应保留');
       await tester.pump();
-      await tester.tap(find.text('发送'));
+      await tester.tap(find.text(width < 760 ? '发送' : '发送回复'));
       await tester.pumpAndSettle();
       expect(find.text('草稿应保留'), findsOneWidget);
+      expect(sends, 0);
       expect(tester.takeException(), isNull);
     });
 

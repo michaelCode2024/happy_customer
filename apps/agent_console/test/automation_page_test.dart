@@ -53,21 +53,33 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: AutomationPage(api: api)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('新增关键词规则'));
+    Future<void> select(String label) async {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await select('关键词与转人工');
+    await select('添加规则');
     await tester.pumpAndSettle();
-    final inputs = find.byType(TextField);
+    final inputs = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(TextField),
+    );
+    expect(inputs, findsNWidgets(4));
     await tester.enterText(inputs.at(0), '服务时间');
     await tester.enterText(inputs.at(1), '时间');
     await tester.enterText(inputs.at(2), '09:00–18:00');
     await tester.tap(find.text('保存规则'));
     await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
     expect(find.text('服务时间'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('打开客服回复'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '新的欢迎语');
+    await select('话术与防打扰');
+    await tester.enterText(find.widgetWithText(TextField, '原欢迎语'), '新的欢迎语');
     await tester.pump();
-    await tester.tap(find.text('保存修改'));
+    await select('保存修改');
     await tester.pumpAndSettle();
     expect(saved?['revision'], 7);
     expect(saved?['config']['keywordRules'], hasLength(1));

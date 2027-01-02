@@ -131,8 +131,8 @@
     #safari-top-tint { top: 0; }
     #safari-bottom-tint {
       bottom: 0;
-      /* 有真实 inset 时铺满 Home 条，颜色由贴底栏同步；否则至少 12px，避免采到透明锁死 */
-      height: max(12px, env(safe-area-inset-bottom, 0px));
+      /* 仅覆盖系统 Home 区，不能盖住导航文字。 */
+      height: env(safe-area-inset-bottom, 0px);
     }
     /* 主屏幕独立态下状态栏为透明浮层，无需置顶采样条，避免实色遮挡 Flutter 页头 */
     html.tongyu-ios-standalone #safari-top-tint {
@@ -166,7 +166,7 @@
     @media(prefers-reduced-motion:reduce){#tongyu-loading,.tongyu-start-icon svg,.tongyu-start-icon img,.tongyu-start-activity:after{animation:none;transition:none}}
   </style>
   <script>
-    // Flutter 全屏网页引擎会重建 viewport，保留 cover 才能读取苹果底部安全距离。
+    // Flutter 全屏网页引擎会重建 viewport，保留 cover 才能读取四边安全距离。
     function retainSafeViewport() {
       const meta = document.querySelector('meta[name="viewport"]');
       if (meta && !meta.content.includes('viewport-fit=cover')) meta.content += ', viewport-fit=cover';
@@ -329,7 +329,7 @@
       return !ios && !/Android/i.test(ua);
     }
     function tongyuBootConsole() {
-      var bust = /*__SPORTS_JS_BUST__*/'20261227121312';
+      var bust = /*__SPORTS_JS_BUST__*/'20270102104442';
       tongyuAppendBootstrap('flutter_bootstrap.js?v=' + bust);
     }
     // 立即拉起 Flutter 主入口，不阻塞等待 ServiceWorker 查询；

@@ -33,6 +33,7 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  final _serverFormKey = GlobalKey<FormState>();
   final _loginFormKey = GlobalKey<FormState>();
   final _signupFormKey = GlobalKey<FormState>();
   late final TextEditingController _server;
@@ -106,12 +107,15 @@ class _LoginPageState extends State<LoginPage> {
     final activeKey = _isSignupMode ? _signupFormKey : _loginFormKey;
     final fieldsValid = activeKey.currentState?.validate() ?? false;
     final serverEmpty = _server.text.trim().isEmpty;
-    if (!fieldsValid || serverEmpty) {
-      if (serverEmpty && !_advancedOpen) {
-        setState(() => _advancedOpen = true);
-      }
+    if (serverEmpty && !_advancedOpen) {
+      setState(() => _advancedOpen = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _serverFormKey.currentState?.validate();
+      });
       return;
     }
+    final serverValid = _serverFormKey.currentState?.validate() ?? !serverEmpty;
+    if (!fieldsValid || !serverValid || serverEmpty) return;
 
     FocusScope.of(context).unfocus();
     if (_isSignupMode) {
@@ -383,12 +387,15 @@ class _LoginPageState extends State<LoginPage> {
               ),
               if (_showServerConfigToggle || _advancedOpen) ...[
                 const SizedBox(height: 8),
-                LoginAdvancedServerField(
-                  controller: _server,
-                  enabled: !busy,
-                  expanded: _advancedOpen,
-                  onExpansionChanged: (open) =>
-                      setState(() => _advancedOpen = open),
+                Form(
+                  key: _serverFormKey,
+                  child: LoginAdvancedServerField(
+                    controller: _server,
+                    enabled: !busy,
+                    expanded: _advancedOpen,
+                    onExpansionChanged: (open) =>
+                        setState(() => _advancedOpen = open),
+                  ),
                 ),
               ],
               if (widget.session.error != null) ...<Widget>[

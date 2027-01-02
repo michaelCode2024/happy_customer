@@ -1,5 +1,4 @@
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
+import 'package:web/web.dart' as web;
 
 bool openChannelPreview(String url) {
   final uri = Uri.tryParse(url);
@@ -8,6 +7,6 @@ bool openChannelPreview(String url) {
       uri.host.isEmpty) {
     return false;
   }
-  html.window.open(uri.toString(), '_blank', 'noopener,noreferrer');
+  web.window.open(uri.toString(), '_blank', 'noopener,noreferrer');
   return true;
 }

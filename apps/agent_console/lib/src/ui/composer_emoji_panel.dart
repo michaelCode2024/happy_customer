@@ -138,7 +138,7 @@ class _ComposerEmojiPanelState extends State<ComposerEmojiPanel> {
         color: dark ? const Color(0xFF1E1F24) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: dark ? const Color(0xFF3A3D46) : const Color(0xFFE2E7FF),
+          color: dark ? const Color(0xFF3A3D46) : const Color(0xFFE6E4F6),
         ),
       ),
       child: Padding(
@@ -218,7 +218,7 @@ class _ComposerEmojiPanelState extends State<ComposerEmojiPanel> {
                         color: _tab == i
                             ? (dark
                                 ? RelayTheme.blue.withValues(alpha: 0.22)
-                                : const Color(0xFFEEF0FF))
+                                : const Color(0xFFF2EFFF))
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(999),
                         child: InkWell(
@@ -325,7 +325,7 @@ class ComposerEmojiPopover extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: dark ? const Color(0xFF3A3D46) : const Color(0xFFE2E7FF),
+          color: dark ? const Color(0xFF3A3D46) : const Color(0xFFE6E4F6),
         ),
       ),
       clipBehavior: Clip.antiAlias,

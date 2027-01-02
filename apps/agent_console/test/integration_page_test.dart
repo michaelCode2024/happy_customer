@@ -15,6 +15,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> click(WidgetTester tester, String label) async {
+    final target = find.text(label);
+    await Scrollable.ensureVisible(tester.element(target), alignment: .5);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await settleRequests(tester);
+  }
+
   /// iframe 与开放 API 收在折叠区里，展开状态会跨渠道切换保留，
   /// 所以先看开放 API 是否可见再决定要不要点。
   Future<void> openOtherWays(WidgetTester tester) async {
@@ -24,10 +32,10 @@ void main() {
         .isNotEmpty) {
       return;
     }
-    await Scrollable.ensureVisible(tester.element(find.text('其他接入方式')),
+    await Scrollable.ensureVisible(tester.element(find.text('高级接入信息')),
         alignment: 0.5);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('其他接入方式'));
+    await tester.tap(find.text('高级接入信息'));
     await tester.pumpAndSettle();
   }
 
@@ -78,19 +86,20 @@ void main() {
     addTearDown(api.close);
     await tester.pumpWidget(MaterialApp(home: IntegrationPage(api: api)));
     await settleRequests(tester);
-    await tester.tap(find.text('接入渠道'));
+    expect(find.text('接入渠道'), findsOneWidget);
     await settleRequests(tester);
+    await openOtherWays(tester);
     expect(find.text('site-one'), findsOneWidget);
 
-    await tester.tap(find.text('官网'));
+    await click(tester, '当前入口：官网');
+    await tester.tap(find.text('当前入口：商城').last);
     await settleRequests(tester);
-    await tester.tap(find.text('商城').last);
-    await settleRequests(tester);
+    await openOtherWays(tester);
     expect(find.text('site-two'), findsOneWidget);
     // 安装代码第一行是落点注释，跟着复制一起走。
     expect(find.textContaining('<script>two</script>'), findsOneWidget);
     expect(find.textContaining('粘到 </body> 之前'), findsWidgets);
-    expect(find.text('其他接入方式'), findsOneWidget);
+    expect(find.text('高级接入信息'), findsOneWidget);
     await openOtherWays(tester);
     expect(find.textContaining('<iframe src='), findsOneWidget);
     expect(find.text('https://chat.example.com/api/v1/open'), findsOneWidget);
@@ -102,22 +111,22 @@ void main() {
     expect(find.text('H5 链接 · 访问链接'), findsOneWidget);
     expect(find.text('https://chat.example.com/h5/site-two'), findsOneWidget);
     expect(find.textContaining('<script>two</script>'), findsNothing);
-    // iframe 是网站组件专属的贴法，切到 H5 后不该留在折叠区里。
+    // iframe 是网站浮窗专属的贴法，切到 H5 后不该留在折叠区里。
     expect(find.textContaining('<iframe src='), findsNothing);
-    await Scrollable.ensureVisible(tester.element(find.text('App WebView')),
+    await Scrollable.ensureVisible(tester.element(find.text('App 内嵌')),
         alignment: 0.5);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('App WebView'));
+    await tester.tap(find.text('App 内嵌'));
     await settleRequests(tester);
-    expect(find.text('App WebView · 访问链接'), findsOneWidget);
+    expect(find.text('App 内嵌 · 访问链接'), findsOneWidget);
     expect(find.text('https://chat.example.com/h5/site-two?source=APP'),
         findsOneWidget);
     expect(find.text('https://chat.example.com/h5/site-two'), findsNothing);
     expect(find.textContaining('<iframe src='), findsNothing);
-    await Scrollable.ensureVisible(tester.element(find.text('网站组件')),
+    await Scrollable.ensureVisible(tester.element(find.text('网站浮窗')),
         alignment: 0.5);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('网站组件'));
+    await tester.tap(find.text('网站浮窗'));
     await settleRequests(tester);
     expect(find.textContaining('<script>two</script>'), findsOneWidget);
     await openOtherWays(tester);
@@ -173,9 +182,8 @@ void main() {
     addTearDown(api.close);
     await tester.pumpWidget(MaterialApp(home: IntegrationPage(api: api)));
     await settleRequests(tester);
-    await tester.tap(find.text('服务端密钥'));
-    await settleRequests(tester);
-    await tester.tap(find.text('创建密钥'));
+    await click(tester, '开发者');
+    await click(tester, '创建密钥');
     await settleRequests(tester);
     await tester.enterText(find.byType(TextField).last, '订单服务');
     await settleRequests(tester);
@@ -240,9 +248,12 @@ void main() {
     addTearDown(api.close);
     await tester.pumpWidget(MaterialApp(home: IntegrationPage(api: api)));
     await settleRequests(tester);
-    for (final tab in ['服务端密钥', '事件回调']) {
-      await tester.tap(find.text(tab).first);
+    await click(tester, '开发者');
+    for (final label in ['服务端密钥', '创建密钥', '订单服务', '事件回调 (Webhook)', '新增回调']) {
+      final target = find.text(label);
+      await Scrollable.ensureVisible(tester.element(target), alignment: .5);
       await tester.pumpAndSettle();
+      expect(target.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
     expect(find.text('https://example.com/webhook'), findsOneWidget);
@@ -264,19 +275,19 @@ void main() {
                 ? http.Response('{"message":"retry error"}', 500)
                 : http.Response('{"secret":"test-secret"}', 201);
           }
-          if (request.url.path.endsWith('/webhooks'))
+          if (request.url.path.endsWith('/webhooks')) {
             return http.Response(
                 '{"items":[],"availableEvents":["conversation.read","conversation.delivered"]}',
                 200);
+          }
           return http.Response('{"items":[]}', 200);
         }))
       ..token = 'test';
     addTearDown(api.close);
     await tester.pumpWidget(MaterialApp(home: IntegrationPage(api: api)));
     await settleRequests(tester);
-    await tester.tap(find.text('事件回调'));
-    await settleRequests(tester);
-    await tester.tap(find.text('新增回调'));
+    await click(tester, '开发者');
+    await click(tester, '新增回调');
     await settleRequests(tester);
     await tester.tap(find.text('创建'));
     await settleRequests(tester);
@@ -320,8 +331,7 @@ void main() {
     addTearDown(api.close);
     await tester.pumpWidget(MaterialApp(home: IntegrationPage(api: api)));
     await settleRequests(tester);
-    await tester.tap(find.text('接入指南'));
-    await settleRequests(tester);
+    await click(tester, '开发者');
     expect(find.textContaining('member-token'), findsWidgets);
     expect(find.textContaining('tongyu-group-'), findsOneWidget);
     expect(find.textContaining('visitor-identity'), findsNothing);
@@ -365,7 +375,7 @@ void main() {
     addTearDown(api.close);
     await tester.pumpWidget(MaterialApp(home: IntegrationPage(api: api)));
     await settleRequests(tester);
-    await tester.tap(find.text('接入渠道'));
+    expect(find.text('接入渠道'), findsOneWidget);
     await settleRequests(tester);
 
     // 默认落在 HTML：靠 data-* 自动挂载，落点注释在第一行。
@@ -388,8 +398,7 @@ void main() {
   });
 
   testWidgets('接入状态与渠道徽标读接口返回的接入数据', (tester) async {
-    final recent =
-        DateTime.now().toUtc().subtract(const Duration(minutes: 3));
+    final recent = DateTime.now().toUtc().subtract(const Duration(minutes: 3));
     final api = TongYuApi(
       server: 'https://chat.example.com',
       client: MockClient((request) async {
@@ -433,7 +442,7 @@ void main() {
     addTearDown(api.close);
     await tester.pumpWidget(MaterialApp(home: IntegrationPage(api: api)));
     await settleRequests(tester);
-    await tester.tap(find.text('接入渠道'));
+    expect(find.text('接入渠道'), findsOneWidget);
     await settleRequests(tester);
 
     expect(find.textContaining('分钟前有访客通过此入口接入'), findsOneWidget);
@@ -480,17 +489,18 @@ void main() {
     addTearDown(api.close);
     await tester.pumpWidget(MaterialApp(home: IntegrationPage(api: api)));
     await settleRequests(tester);
-    await tester.tap(find.text('接入渠道'));
+    expect(find.text('接入渠道'), findsOneWidget);
     await settleRequests(tester);
 
-    expect(find.text('尚未检测到接入，装好后点这里确认'), findsOneWidget);
+    expect(find.text('尚未检测到接入，装好后点右侧检测确认'), findsOneWidget);
     expect(find.text('检测接入'), findsOneWidget);
     expect(find.text('已接入'), findsNothing);
   });
 
   /// 接口文档入口：装在「接入渠道」里（主管配完安装代码就能看见），
   /// 点开之前必须先向服务端换 Cookie——不公开文档的实例靠它放行。
-  testWidgets('api docs entry sits on the channel tab and asks the server first',
+  testWidgets(
+      'api docs entry sits on the channel tab and asks the server first',
       (tester) async {
     var docsRequests = 0;
     final api = TongYuApi(
@@ -498,6 +508,7 @@ void main() {
       client: MockClient((request) async {
         final path = request.url.path;
         if (path == '/api/v1/console/docs-access') {
+          expect(request.headers['authorization'], 'Bearer test-session');
           docsRequests++;
           return http.Response('{"url":"/docs","expiresIn":43200}', 200);
         }
@@ -536,16 +547,9 @@ void main() {
 
     // 默认就落在「接入渠道」，不用切 tab 就能看到入口。
     expect(find.text('接入渠道'), findsOneWidget);
-    await Scrollable.ensureVisible(tester.element(find.text('开放接口参考')),
-        alignment: 0.5);
-    await tester.pumpAndSettle();
-    expect(find.text('开放接口参考'), findsOneWidget);
-    expect(find.text('打开接口文档'), findsOneWidget);
-    expect(find.text('快速开始'), findsOneWidget);
-    expect(find.text('OpenAPI 规范'), findsOneWidget);
-
-    await tester.tap(find.text('打开接口文档'));
-    await settleRequests(tester);
+    expect(find.text('接口文档'), findsOneWidget);
+    expect(docsRequests, 0);
+    await click(tester, '接口文档');
     expect(docsRequests, 1);
     expect(tester.takeException(), isNull);
   });

@@ -12,9 +12,13 @@ import 'package:tongyu_agent_console/src/api/api_exception.dart';
 import 'package:tongyu_agent_console/src/state/offline_store.dart';
 
 class TestPicker implements AttachmentPicker {
+  @override
   bool get supportsArbitraryFiles => false;
+  @override
   Future<PickedAttachment?> pickImage() async => null;
+  @override
   Future<PickedAttachment?> pickCamera() async => null;
+  @override
   Future<PickedAttachment?> pickFile() async => null;
 }
 
@@ -25,30 +29,33 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     const current = 'tongyu.offline.v1.https%3A%2F%2Fone.example.t.a.';
     const other = 'tongyu.offline.v1.https%3A%2F%2Fone.example.t.b.';
-    await prefs.setString(current + 'old', 'old customer message');
-    await prefs.setString(other + 'old', 'other account');
+    await prefs.setString('${current}old', 'old customer message');
+    await prefs.setString('${other}old', 'other account');
     final store = OfflineStore('https://one.example', 't', 'a');
     await store.flush();
-    expect(prefs.getString(current + 'old'), isNull);
-    expect(prefs.getString(other + 'old'), 'other account');
+    expect(prefs.getString('${current}old'), isNull);
+    expect(prefs.getString('${other}old'), 'other account');
   });
   test('会话权限撤销后关闭已选会话并清空消息和缓存', () async {
     bool denied = false;
     final api = TongYuApi(
         server: 'https://one.example',
         client: MockClient((r) async {
-          if (denied)
+          if (denied) {
             return http.Response(
                 '{"code":"CONVERSATION_NOT_FOUND","message":"not allowed"}',
                 404);
-          if (r.url.path.endsWith('/c1'))
+          }
+          if (r.url.path.endsWith('/c1')) {
             return http.Response(
                 '{"conversation":{"id":"c1","status":"OPEN","assigneeId":"a"}}',
                 200);
-          if (r.url.path.endsWith('/messages'))
+          }
+          if (r.url.path.endsWith('/messages')) {
             return http.Response(
                 '{"items":[{"id":"m1","sequence":1,"content":"old private content","senderType":"VISITOR"}],"lastSequence":1}',
                 200);
+          }
           return http.Response('{"items":[]}', 200);
         }))
       ..token = 'local';
@@ -70,7 +77,7 @@ void main() {
     final api = TongYuApi(
         server: 'https://offline.example',
         client: MockClient((r) async {
-          if (r.url.path.endsWith('/c1'))
+          if (r.url.path.endsWith('/c1')) {
             return http.Response(
                 jsonEncode({
                   'conversation': {
@@ -81,8 +88,10 @@ void main() {
                   }
                 }),
                 200);
-          if (r.url.path.endsWith('/messages') || r.url.path.endsWith('/pins'))
+          }
+          if (r.url.path.endsWith('/messages') || r.url.path.endsWith('/pins')) {
             return http.Response('{"items":[],"lastSequence":0}', 200);
+          }
           throw http.ClientException('offline');
         }))
       ..token = 'local-test';

@@ -911,7 +911,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
               <button type="button" class="rd-tool-btn" data-picker="file" title="${escapeAttr(s.file)}" aria-label="${escapeAttr(s.file)}">${ICONS.clip}</button>
               <button type="button" class="rd-tool-btn rd-mic" title="${escapeAttr(s.voice)}" aria-label="${escapeAttr(s.voice)}" aria-pressed="false">${ICONS.mic}</button>
             </div>
-            <button type="submit" class="rd-send" title="${escapeAttr(s.send)}" aria-label="${escapeAttr(s.send)}" disabled><span>${escapeHtml(s.send)}</span><span class="rd-send-arrow" aria-hidden="true">↑</span></button>
+            <button type="submit" class="rd-send" title="${escapeAttr(s.send)}" aria-label="${escapeAttr(s.send)}" disabled><span>${escapeHtml(s.send)}</span></button>
           </div>
         </div>
         <div class="rd-upload-status" role="status" hidden></div>
@@ -2958,6 +2958,9 @@ function widgetFlagSvg(lang: WidgetLang): string {
   #styles(): string {
     const light = this.#options.theme !== 'dark';
     const accent = this.#options.primaryColor;
+    const actionFill = accent.toLowerCase() === '#635bff'
+      ? 'linear-gradient(110deg, #773cff, #6904dc)'
+      : `linear-gradient(110deg, ${accent}, color-mix(in srgb, ${accent} 92%, black))`;
     // 浅色品牌主色（彩站黄/奶油顶栏）不能直接当字色，否则常见问题芯片白底上看不见。
     const accentInk = onAccentInk(accent, light);
     const questionInk = chipInk(accent, light);
@@ -2972,7 +2975,7 @@ function widgetFlagSvg(lang: WidgetLang): string {
 /* 隐藏属性必须压过组件布局，避免文件输入框或导航按钮泄漏到界面。 */
 [hidden] { display: none !important; }
 .rd-launcher-slot, .rd-panel-slot { position: fixed; z-index: ${this.#options.zIndex}; ${side}: 20px; }
-.rd-launcher-slot { bottom: 20px; }
+.rd-launcher-slot { bottom: calc(20px + var(--kc-bottom-clearance, 0px)); }
 .rd-panel-slot { bottom: 20px; }
 .rd-launcher {
   display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--rd-accent, ${accent}); cursor: pointer;
@@ -3223,7 +3226,7 @@ ${this.#options.embedded ? `
 /* 结束条换掉输入栏后，Home 安全区留白必须留在这条上，否则「重新发起」落进指示条。 */
 .rd-ended { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; padding: 7px 16px calc(7px + env(safe-area-inset-bottom, 0px)); font-size: 12px; line-height: 1.4; color: ${light ? '#8a5a12' : '#f0c98a'}; background: ${light ? '#fff7e8' : '#2a2418'}; }
 .rd-ended[hidden] { display: none; }
-.rd-begin-new { flex: none; border: 0; border-radius: 8px; padding: 6px 12px; font: 600 12px/1.2 var(--rd-font, system-ui); color: #fff; background: var(--rd-accent, #3370ff); cursor: pointer; }
+.rd-begin-new { flex: none; border: 0; border-radius: 999px; padding: 6px 12px; font: 600 12px/1.2 var(--rd-font, system-ui); color: #fff; background: var(--rd-accent, #3370ff); cursor: pointer; }
 /* 等待客服接单是一条进行时状态，配色跟企业主色走，加个呼吸点表示「还在跑」而不是卡住。 */
 .rd-waiting { flex-shrink: 0; display: flex; align-items: center; gap: 7px; padding: 7px 16px; font-size: 12px; line-height: 1.4; color: ${light ? '#3370ff' : '#9dbaff'}; background: ${light ? '#f0f5ff' : '#1c2334'}; }
 .rd-waiting::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: rd-waiting-pulse 1.2s ease-in-out infinite; }
@@ -3369,7 +3372,7 @@ ${this.#options.embedded ? `
 @media (max-width: 480px) {
   /* 仅非嵌入浮层用 vw/dvh 铺满手机屏；嵌入态保持上面的 100%。 */
   .rd-panel:not(.is-embedded) { ${side}: 0; bottom: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; border-radius: 0; border: 0; }
-  .rd-launcher-slot { ${side}: 16px; bottom: 16px; }
+  .rd-launcher-slot { ${side}: 16px; bottom: calc(16px + var(--kc-bottom-clearance, 0px)); }
 }
 ${light ? `
 .rd-panel { color: #1F2329; border-color: #E5E8EF; }
@@ -3440,7 +3443,7 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 /* KitSpry Luminous 浅色系统风格：渐变顶栏、双层白卡输入框、悬浮表情面板与高对比度访客气泡。 */
 .rd-panel { border-radius: 20px; border-color: ${light ? '#E2E7FF' : '#303848'}; box-shadow: 0 20px 50px rgba(19, 27, 46, 0.14); }
 .rd-panel:not(.is-embedded) { width: 400px; max-width: calc(100vw - 24px); height: 640px; max-height: calc(100dvh - 100px); }
-.rd-header { background: linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 78%, #004AC6) 100%); color: ${accentInk}; padding: 16px 18px; border-bottom: 0; }
+.rd-header { background: ${actionFill}; color: ${accentInk}; padding: 16px 18px; border-bottom: 0; }
 .rd-header-main { flex: 1; min-width: 0; }
 .rd-header-main > .rd-avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(255, 255, 255, 0.36); color: ${accentInk}; flex-shrink: 0; }
 .rd-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -3470,10 +3473,10 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 .rd-tool-btn { width: 34px; height: 34px; border: 0; border-radius: 10px; background: transparent; color: ${light ? '#646A73' : '#9CA3AF'}; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s, color .15s; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .rd-tool-btn svg { width: 20px; height: 20px; }
 .rd-tool-btn:hover, .rd-tool-btn[aria-expanded="true"] { background: ${light ? '#EEF0FF' : '#303848'}; color: ${accent}; }
-.rd-send { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 68px; height: 34px; padding: 0 14px; white-space: nowrap; flex-shrink: 0; border: 0; border-radius: 999px; background: linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 78%, #004AC6) 100%); color: ${accentInk}; font: 600 13px/1 var(--rd-font); cursor: pointer; box-shadow: 0 4px 12px color-mix(in srgb, ${accent} 28%, transparent); transition: opacity .15s, transform .15s; }
+.rd-send { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 68px; height: 34px; padding: 0 14px; white-space: nowrap; flex-shrink: 0; border: 0; border-radius: 999px; background: ${actionFill}; color: ${accentInk}; font: 600 13px/1 var(--rd-font); cursor: pointer; box-shadow: none; transition: opacity .15s, transform .15s; }
 .rd-send[hidden] { display: none; }
 .rd-send:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
-.rd-send-arrow { font-size: 14px; line-height: 1; }
+.rd-panel button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .rd-emojis { position: absolute; bottom: calc(var(--rd-composer-h, 112px) + 8px); left: 14px; right: 14px; height: auto; max-height: 296px; overflow-y: auto; padding: 12px; border-radius: 16px; background: ${light ? '#FFFFFF' : '#222733'}; border: 1px solid ${light ? '#E2E7FF' : '#303848'}; box-shadow: 0 16px 36px rgba(19, 27, 46, 0.14); z-index: 20; }
 .rd-emojis[hidden] { display: none; }
 .rd-emoji-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: ${light ? '#131B2E' : '#F3F4F6'}; }
@@ -3567,10 +3570,10 @@ ${this.#options.launcher === 'bubble' ? '.rd-launcher-label { display: none; }' 
 .rd-ticket-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
 .rd-ticket-submit {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; height: 40px; border: 0; border-radius: 12px; cursor: pointer;
+  width: 100%; height: 40px; border: 0; border-radius: 999px; cursor: pointer;
   font: 600 14px/1 var(--rd-font); color: ${accentInk};
-  background: linear-gradient(135deg, ${accent} 0%, #7928CA 100%);
-  box-shadow: 0 6px 16px color-mix(in srgb, ${accent} 28%, transparent);
+  background: ${actionFill};
+  box-shadow: none;
 }
 .rd-ticket-submit:hover:not(:disabled) { filter: brightness(1.05); }
 .rd-ticket-submit:disabled { opacity: .65; cursor: default; }

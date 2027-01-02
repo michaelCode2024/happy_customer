@@ -640,7 +640,11 @@ func (a *API) serveClientReleaseManifest(w http.ResponseWriter, _ *http.Request,
 		"updatedAt":   updatedAt,
 		"notes":       pwaNotes,
 		"ios": map[string]any{
-			"url": "/downloads/keenchat.mobileconfig",
+			"version":     version,
+			"buildNumber": buildNumber,
+			"updatedAt":   updatedAt,
+			"notes":       pwaNotes,
+			"url":         "/downloads/keenchat.mobileconfig",
 		},
 	}
 

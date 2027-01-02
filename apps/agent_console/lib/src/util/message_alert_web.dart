@@ -1,20 +1,28 @@
 import 'dart:async';
-import 'dart:html' as html;
 import 'dart:js_interop';
 
 import 'package:flutter/material.dart';
+import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
-import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/util/message_sound_card.dart';
 import 'package:tongyu_agent_console/src/util/push_bridge_web.dart';
 import 'package:web/web.dart' as web;
+
+@JS('Notification')
+external JSFunction? get _notificationConstructor;
+
+bool get _supportsNotifications => _notificationConstructor != null;
+
+@JS('window.speechSynthesis')
+external web.SpeechSynthesis? get _speechSynthesis;
 
 @JS('tongyuClaimMessageAlert')
 external JSPromise<JSBoolean> _claimMessageAlert(JSString name);
 
 @JS('tongyuShowDeskNotice')
-external void _tongyuShowDeskNotice(JSString title, JSString body, JSString tag);
+external void _tongyuShowDeskNotice(
+    JSString title, JSString body, JSString tag);
 
 /// 系统通知交给已注册的服务工作线程展示。
 /// 页面直接创建时，标签开久后浏览器会把后台通知丢掉。
@@ -23,12 +31,12 @@ void _showDesktopNotice(String title, String body, String tag) {
     _tongyuShowDeskNotice(title.toJS, body.toJS, tag.toJS);
     return;
   } catch (_) {}
-  html.Notification(title, body: body, tag: tag);
+  web.Notification(title, web.NotificationOptions(body: body, tag: tag));
 }
 
-/// dart:html 的 Document 没有 hasFocus；查询失败时只看可见性。
+/// 查询焦点失败时只看可见性。
 bool pageVisible() {
-  if (html.document.visibilityState != 'visible') return false;
+  if (web.document.visibilityState != 'visible') return false;
   try {
     return web.document.hasFocus();
   } catch (_) {
@@ -36,34 +44,35 @@ bool pageVisible() {
   }
 }
 
-final _audio = html.AudioElement(
-    'data:audio/wav;base64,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');
+final _audio = web.HTMLAudioElement()
+  ..src =
+      'data:audio/wav;base64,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';
 final _soundEnabled = ValueNotifier<bool>(
-    html.window.localStorage['tongyu.messageSound'] != 'off');
+    web.window.localStorage.getItem('tongyu.messageSound') != 'off');
 const _soundChoices = {
   'tone': '经典提示音',
   'message': '语音：你有新的消息来了',
   'customer': '语音：有客户消息，请及时查看',
   'sender': '语音：播报发送者名称',
 };
-String _soundChoice = _soundChoices
-        .containsKey(html.window.localStorage['tongyu.messageSoundStyle'])
-    ? html.window.localStorage['tongyu.messageSoundStyle']!
+String _soundChoice = _soundChoices.containsKey(
+        web.window.localStorage.getItem('tongyu.messageSoundStyle'))
+    ? web.window.localStorage.getItem('tongyu.messageSoundStyle')!
     : 'sender';
 
 /// 新访客进线提示音样式键名，独立于常规新消息提示音。
-String _visitorSoundChoice = _soundChoices
-        .containsKey(html.window.localStorage['tongyu.visitorSoundStyle'])
-    ? html.window.localStorage['tongyu.visitorSoundStyle']!
+String _visitorSoundChoice = _soundChoices.containsKey(
+        web.window.localStorage.getItem('tongyu.visitorSoundStyle'))
+    ? web.window.localStorage.getItem('tongyu.visitorSoundStyle')!
     : 'tone';
 
 /// 浏览器标签页标题闪烁开关状态（默认开启）。
 final _tabFlashEnabled = ValueNotifier<bool>(
-    html.window.localStorage['tongyu.tabFlash'] != 'off');
+    web.window.localStorage.getItem('tongyu.tabFlash') != 'off');
 
 /// 浏览器标签页图标红点未读数角标开关状态（默认开启）。
 final _faviconBadgeEnabled = ValueNotifier<bool>(
-    html.window.localStorage['tongyu.faviconBadge'] != 'off');
+    web.window.localStorage.getItem('tongyu.faviconBadge') != 'off');
 
 Timer? _tabFlashTimer;
 bool _tabFlashToggle = false;
@@ -95,29 +104,30 @@ void setMessageSoundStyle(String style) {
   _speechGeneration++;
   _playRequested = false;
   _pendingSound = false;
-  html.window.speechSynthesis?.cancel();
+  _speechSynthesis?.cancel();
   _audio.pause();
   _soundChoice = style;
-  html.window.localStorage['tongyu.messageSoundStyle'] = style;
+  web.window.localStorage.setItem('tongyu.messageSoundStyle', style);
 }
 
 /// 切换新访客进线提示音样式并持久化到本地存储。
 void setVisitorSoundStyle(String style) {
   if (!_soundChoices.containsKey(style)) return;
   _visitorSoundChoice = style;
-  html.window.localStorage['tongyu.visitorSoundStyle'] = style;
+  web.window.localStorage.setItem('tongyu.visitorSoundStyle', style);
 }
 
 /// 开启或关闭浏览器标签页标题闪烁提醒。
 void setTabFlashEnabled(bool enabled) {
-  html.window.localStorage['tongyu.tabFlash'] = enabled ? 'on' : 'off';
+  web.window.localStorage.setItem('tongyu.tabFlash', enabled ? 'on' : 'off');
   _tabFlashEnabled.value = enabled;
   _syncTabFlashAndFavicon();
 }
 
 /// 开启或关闭浏览器标签页动态 Canvas 红点未读角标。
 void setFaviconBadgeEnabled(bool enabled) {
-  html.window.localStorage['tongyu.faviconBadge'] = enabled ? 'on' : 'off';
+  web.window.localStorage
+      .setItem('tongyu.faviconBadge', enabled ? 'on' : 'off');
   _faviconBadgeEnabled.value = enabled;
   _syncTabFlashAndFavicon();
 }
@@ -133,10 +143,10 @@ void updateBrowserUnreadBadge(int unreadCount) {
 void _syncTabFlashAndFavicon() {
   if (_originalFaviconHref == null) {
     final existing =
-        html.document.querySelector('link[rel*="icon"]') as html.LinkElement?;
+        web.document.querySelector('link[rel*="icon"]') as web.HTMLLinkElement?;
     _originalFaviconHref = existing?.href ?? '/console/icons/Icon-192.png';
   }
-  final currentTitle = html.document.title;
+  final currentTitle = web.document.title;
   if (currentTitle.isNotEmpty && !currentTitle.startsWith('【')) {
     _baseDocumentTitle = currentTitle;
   }
@@ -146,35 +156,34 @@ void _syncTabFlashAndFavicon() {
 
   if (_currentUnreadBadge > 0 && _tabFlashEnabled.value) {
     _tabFlashToggle = true;
-    html.document.title = '【$_currentUnreadBadge条新消息】KeenChat';
+    web.document.title = '【$_currentUnreadBadge条新消息】KeenChat';
     _tabFlashTimer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
       if (_currentUnreadBadge <= 0 || !_tabFlashEnabled.value) {
         _tabFlashTimer?.cancel();
         _tabFlashTimer = null;
-        html.document.title = _baseDocumentTitle;
+        web.document.title = _baseDocumentTitle;
         return;
       }
       _tabFlashToggle = !_tabFlashToggle;
-      html.document.title = _tabFlashToggle
+      web.document.title = _tabFlashToggle
           ? '【$_currentUnreadBadge条新消息】KeenChat'
           : _baseDocumentTitle;
     });
   } else {
-    html.document.title = _baseDocumentTitle;
+    web.document.title = _baseDocumentTitle;
   }
 
-  _renderFaviconBadge(
-      _faviconBadgeEnabled.value ? _currentUnreadBadge : 0);
+  _renderFaviconBadge(_faviconBadgeEnabled.value ? _currentUnreadBadge : 0);
 }
 
 /// 使用离屏 Canvas 在品牌图标右上角绘制实时红点未读计数并写回 favicon。
 void _renderFaviconBadge(int count) {
   try {
     var link =
-        html.document.querySelector('link[rel*="icon"]') as html.LinkElement?;
+        web.document.querySelector('link[rel*="icon"]') as web.HTMLLinkElement?;
     if (link == null) {
-      link = html.LinkElement()..rel = 'icon';
-      html.document.head?.append(link);
+      link = web.HTMLLinkElement()..rel = 'icon';
+      web.document.head?.appendChild(link);
     }
     if (count <= 0) {
       if (_originalFaviconHref != null && _originalFaviconHref!.isNotEmpty) {
@@ -182,34 +191,36 @@ void _renderFaviconBadge(int count) {
       }
       return;
     }
-    final canvas = html.CanvasElement(width: 64, height: 64);
-    final ctx = canvas.context2D;
+    final canvas = web.HTMLCanvasElement()
+      ..width = 64
+      ..height = 64;
+    final ctx = canvas.getContext('2d') as web.CanvasRenderingContext2D;
     // 绘制紫靛圆底与白色几何标识
-    ctx.fillStyle = '#635BFF';
+    ctx.fillStyle = '#635BFF'.toJS;
     ctx.beginPath();
     ctx.arc(32, 32, 30, 0, 6.2831853);
     ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#FFFFFF'.toJS;
     ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('K', 26, 35);
     // 右上角绘制红色未读气泡
     final badgeText = count > 99 ? '99' : '$count';
-    ctx.fillStyle = '#E11D48';
+    ctx.fillStyle = '#E11D48'.toJS;
     ctx.beginPath();
     ctx.arc(46, 18, 16, 0, 6.2831853);
     ctx.fill();
-    ctx.strokeStyle = '#FFFFFF';
+    ctx.strokeStyle = '#FFFFFF'.toJS;
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#FFFFFF'.toJS;
     ctx.font = badgeText.length > 1
         ? 'bold 17px -apple-system, BlinkMacSystemFont, sans-serif'
         : 'bold 20px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.fillText(badgeText, 46, 19);
     link.type = 'image/png';
-    link.href = canvas.toDataUrl('image/png');
+    link.href = canvas.toDataURL('image/png');
   } catch (_) {
     // 浏览器限制 Canvas 导出时静默回退默认图标。
   }
@@ -244,10 +255,10 @@ Future<String> sendTestDesktopAndSoundAlert({VoidCallback? onInApp}) async {
   }
   if (_tabFlashEnabled.value && _currentUnreadBadge == 0) {
     final prevTitle = _baseDocumentTitle;
-    html.document.title = '【1条新消息】KeenChat';
+    web.document.title = '【1条新消息】KeenChat';
     Timer(const Duration(seconds: 3), () {
       if (_currentUnreadBadge == 0) {
-        html.document.title = prevTitle;
+        web.document.title = prevTitle;
       }
     });
   }
@@ -259,7 +270,7 @@ Future<String> sendTestDesktopAndSoundAlert({VoidCallback? onInApp}) async {
     );
     return '已发送测试提醒（桌面通知 + 声音 + 标签闪烁）';
   }
-  if (html.Notification.supported && html.Notification.permission != 'granted') {
+  if (_supportsNotifications && web.Notification.permission != 'granted') {
     return '已触发声音与页内测试提醒；如需系统桌面通知，请先点击授权浏览器通知权限';
   }
   return '已触发声音与标签测试提醒';
@@ -283,11 +294,11 @@ bool _pendingSound = false;
 DateTime _last = DateTime(2000);
 
 void _attachAudio() {
-  if (_audio.parent != null) return;
+  if (_audio.parentNode != null) return;
   _audio.id = 'tongyu-message-sound';
-  _audio.hidden = true;
+  _audio.hidden = true.toJS;
   _audio.preload = 'auto';
-  html.document.body?.append(_audio);
+  web.document.body?.appendChild(_audio);
   _audio.onEnded.listen((_) => _audio.dataset['playback'] = 'ended');
 }
 
@@ -296,8 +307,12 @@ void initializeMessageAlerts() {
   if (_initialized) return;
   _initialized = true;
   _attachAudio();
-  html.document.onClick.listen((_) => unawaited(_unlockAudio()));
-  html.document.onKeyDown.listen((_) => unawaited(_unlockAudio()));
+  web.EventStreamProviders.clickEvent
+      .forTarget(web.document)
+      .listen((_) => unawaited(_unlockAudio()));
+  web.EventStreamProviders.keyDownEvent
+      .forTarget(web.document)
+      .listen((_) => unawaited(_unlockAudio()));
 }
 
 Future<void> _unlockAudio() async {
@@ -309,7 +324,7 @@ Future<void> _unlockAudio() async {
   _priming = true;
   _audio.volume = 0;
   try {
-    await _audio.play();
+    await _audio.play().toDart;
     _audio.pause();
     _audio.currentTime = 0;
     _ready = true;
@@ -328,7 +343,7 @@ Future<void> _unlockAudio() async {
 // 连续消息替换旧播报，避免后台累积一长串语音；不可用时回退现有铃声。
 Future<void> _playSound() async {
   if (_soundChoice == 'tone') return _playTone();
-  final synthesis = html.window.speechSynthesis;
+  final synthesis = _speechSynthesis;
   if (synthesis == null) return _playTone();
   final pendingGeneration = _speechGeneration;
   // 首次点击先解锁备用铃声，语音异步失败后仍能播放，不丢失用户手势授权。
@@ -336,7 +351,7 @@ Future<void> _playSound() async {
     _priming = true;
     _audio.volume = 0;
     try {
-      await _audio.play();
+      await _audio.play().toDart;
       _audio.pause();
       _audio.currentTime = 0;
     } catch (_) {
@@ -364,12 +379,12 @@ Future<void> _playSound() async {
           'sender' when shortName.isNotEmpty => '$shortName 给你发来了新消息',
           _ => '你有新的消息来了',
         };
-  final utterance = html.SpeechSynthesisUtterance(text)
+  final utterance = web.SpeechSynthesisUtterance(text)
     ..lang = 'zh-CN'
     ..rate = 1
     ..volume = 0.65;
   final voices =
-      synthesis.getVoices().where((v) => v.lang?.startsWith('zh') == true);
+      synthesis.getVoices().toDart.where((v) => v.lang.startsWith('zh'));
   final localVoices = voices.where((v) => v.localService == true);
   if (localVoices.isNotEmpty) {
     utterance.voice = localVoices.first;
@@ -395,22 +410,30 @@ Future<void> _playSound() async {
     await _playTone();
   }
 
-  utterance.onStart.listen((_) {
-    if (generation != _speechGeneration) return;
-    spoke = true;
-    _ready = true;
-    _pendingSound = false;
-    _audio.dataset['playback'] = 'speaking';
-    _audio.dataset['speechText'] = text;
-  });
-  utterance.onEnd.listen((_) {
-    if (generation == _speechGeneration) _audio.dataset['playback'] = 'ended';
-    finish();
-  });
-  utterance.onError.listen((_) {
-    unawaited(fallBack());
-    finish();
-  });
+  utterance.addEventListener(
+      'start',
+      ((web.Event _) {
+        if (generation != _speechGeneration) return;
+        spoke = true;
+        _ready = true;
+        _pendingSound = false;
+        _audio.dataset['playback'] = 'speaking';
+        _audio.dataset['speechText'] = text;
+      }).toJS);
+  utterance.addEventListener(
+      'end',
+      ((web.Event _) {
+        if (generation == _speechGeneration) {
+          _audio.dataset['playback'] = 'ended';
+        }
+        finish();
+      }).toJS);
+  utterance.addEventListener(
+      'error',
+      ((web.Event _) {
+        unawaited(fallBack());
+        finish();
+      }).toJS);
   try {
     synthesis.speak(utterance);
     // 语音迟迟不开口时改响铃声。有的电脑没有中文语音，会一直静音。
@@ -436,13 +459,13 @@ Future<void> _playTone() async {
   _audio.volume = 0.65;
   _audio.currentTime = 0;
   try {
-    await _audio.play();
+    await _audio.play().toDart;
     _ready = true;
     _pendingSound = false;
     _audio.dataset['unlocked'] = 'true';
     _audio.dataset['playback'] = 'playing';
     _audio.dataset['playCount'] =
-        '${(int.tryParse(_audio.dataset['playCount'] ?? '') ?? 0) + 1}';
+        '${(int.tryParse(_audio.getAttribute('data-play-count') ?? '') ?? 0) + 1}';
   } catch (_) {
     _ready = false;
     _pendingSound = true;
@@ -453,13 +476,14 @@ Future<void> _playTone() async {
 }
 
 void _setSoundEnabled(bool enabled) {
-  html.window.localStorage['tongyu.messageSound'] = enabled ? 'on' : 'off';
+  web.window.localStorage
+      .setItem('tongyu.messageSound', enabled ? 'on' : 'off');
   _soundEnabled.value = enabled;
   if (!enabled) {
     _pendingSound = false;
     _speechGeneration++;
     _playRequested = false;
-    html.window.speechSynthesis?.cancel();
+    _speechSynthesis?.cancel();
     _audio.pause();
   } else {
     unawaited(_playSound());
@@ -541,10 +565,10 @@ void playClassifiedAlertSound(String levelOrCategory) {
 }
 
 bool _deskGrantedNow() {
-  if (!html.Notification.supported) return false;
-  if (html.Notification.permission != 'granted') return false;
+  if (!_supportsNotifications) return false;
+  if (web.Notification.permission != 'granted') return false;
   // 坐席在工作台关掉桌面提醒时保留关闭；没记过则视为已经允许。
-  return html.window.localStorage['tongyu.desktopAlerts'] != 'off';
+  return web.window.localStorage.getItem('tongyu.desktopAlerts') != 'off';
 }
 
 final _deskAlerts = ValueNotifier<bool>(_deskGrantedNow());
@@ -552,28 +576,30 @@ bool get deskAlertsGranted => _deskAlerts.value;
 Listenable get deskAlertsListenable => _deskAlerts;
 
 bool get notificationPermissionMissing {
-  if (!html.Notification.supported) return false;
-  return html.Notification.permission != 'granted';
+  if (!_supportsNotifications) return false;
+  return web.Notification.permission != 'granted';
 }
 
 /// 浏览器通知权限：granted / denied / default / unsupported。
 /// denied 之后 JS 无法再弹授权框，只能引导用户去站点或系统设置里改。
 String get notificationPermission {
-  if (!html.Notification.supported) return 'unsupported';
-  return html.Notification.permission ?? 'default';
+  if (!_supportsNotifications) return 'unsupported';
+  return web.Notification.permission;
 }
 
 /// 主动请求通知权限。必须由点击事件触发，否则 Safari 会丢弃手势授权。
 Future<String> requestNotificationPermission() async {
-  if (!html.Notification.supported) return 'unsupported';
-  final current = html.Notification.permission ?? 'default';
+  if (!_supportsNotifications) return 'unsupported';
+  final current = web.Notification.permission;
   if (current != 'default') return current;
   try {
-    return await html.Notification.requestPermission().timeout(
-        const Duration(seconds: 8),
-        onTimeout: () => html.Notification.permission ?? 'default');
+    return await web.Notification.requestPermission()
+        .toDart
+        .then((v) => v.toDart)
+        .timeout(const Duration(seconds: 8),
+            onTimeout: () => web.Notification.permission);
   } catch (_) {
-    return html.Notification.permission ?? 'default';
+    return web.Notification.permission;
   }
 }
 
@@ -585,13 +611,13 @@ void _publishDeskAlerts() {
 /// 浏览器已经允许、工作台没有关掉时，把桌面提醒记上。
 /// 只改本地开关，不覆盖坐席主动关闭。
 void adoptGrantedDeskAlerts() {
-  if (!html.Notification.supported) return;
-  if (html.Notification.permission != 'granted') {
+  if (!_supportsNotifications) return;
+  if (web.Notification.permission != 'granted') {
     _publishDeskAlerts();
     return;
   }
-  if (html.window.localStorage['tongyu.desktopAlerts'] != 'off') {
-    html.window.localStorage['tongyu.desktopAlerts'] = 'on';
+  if (web.window.localStorage.getItem('tongyu.desktopAlerts') != 'off') {
+    web.window.localStorage.setItem('tongyu.desktopAlerts', 'on');
   }
   _publishDeskAlerts();
 }
@@ -600,21 +626,22 @@ bool _deskWatching = false;
 void watchDeskAlerts() {
   if (_deskWatching) return;
   _deskWatching = true;
-  html.document.onVisibilityChange.listen((_) {
-    if (html.document.visibilityState == 'visible') adoptGrantedDeskAlerts();
+  web.document.onVisibilityChange.listen((_) {
+    if (web.document.visibilityState == 'visible') adoptGrantedDeskAlerts();
   });
 }
 
 void rememberDeskAlerts() {
-  if (html.Notification.permission == 'granted') {
-    html.window.localStorage['tongyu.desktopAlerts'] = 'on';
+  if (_supportsNotifications && web.Notification.permission == 'granted') {
+    web.window.localStorage.setItem('tongyu.desktopAlerts', 'on');
   }
   _publishDeskAlerts();
 }
 
 /// 切换桌面系统通知本地开关状态并同步通知所有监听控件。
 void setDeskAlertsEnabled(bool enabled) {
-  html.window.localStorage['tongyu.desktopAlerts'] = enabled ? 'on' : 'off';
+  web.window.localStorage
+      .setItem('tongyu.desktopAlerts', enabled ? 'on' : 'off');
   _publishDeskAlerts();
 }
 
@@ -632,9 +659,9 @@ void messageAlert(String name, String body,
 }
 
 bool _desktopNoticeOn() =>
-    html.Notification.supported &&
-    html.Notification.permission == 'granted' &&
-    html.window.localStorage['tongyu.desktopAlerts'] != 'off';
+    _supportsNotifications &&
+    web.Notification.permission == 'granted' &&
+    web.window.localStorage.getItem('tongyu.desktopAlerts') != 'off';
 
 Future<void> _dispatchMessageAlert(String name, String body,
     {String senderName = '',
@@ -648,12 +675,16 @@ Future<void> _dispatchMessageAlert(String name, String body,
       final claimed = (await _claimMessageAlert(name.toJS).toDart).toDart;
       if (!claimed) return;
     } catch (_) {/* 老页面缺少桥接时沿用原去重。 */}
-    if (html.window.localStorage['tongyu.lastMessageAlert'] == name) return;
-    html.window.localStorage['tongyu.lastMessageAlert'] = name;
+    if (web.window.localStorage.getItem('tongyu.lastMessageAlert') == name) {
+      return;
+    }
+    web.window.localStorage.setItem('tongyu.lastMessageAlert', name);
   }
   // 消息突发合并提醒，试听不受消息节流影响。
-  if (name.isNotEmpty && DateTime.now().difference(_last).inMilliseconds < 1500)
+  if (name.isNotEmpty &&
+      DateTime.now().difference(_last).inMilliseconds < 1500) {
     return;
+  }
   _last = DateTime.now();
   if (_soundEnabled.value && !suppressSound) {
     _pendingSender = senderName;
@@ -746,20 +777,22 @@ class _AlertSettingsState extends State<_AlertSettings> {
                 _speechGeneration++;
                 _playRequested = false;
                 _pendingSound = false;
-                html.window.speechSynthesis?.cancel();
+                _speechSynthesis?.cancel();
                 _audio.pause();
                 setState(() {
                   _soundChoice = value;
                   _soundStatus = null;
-                  html.window.localStorage['tongyu.messageSoundStyle'] = value;
+                  web.window.localStorage
+                      .setItem('tongyu.messageSoundStyle', value);
                 });
               },
               onTest: () async {
                 _pendingSender = '张先生';
                 await _playSound();
-                if (mounted)
+                if (mounted) {
                   setState(() => _soundStatus =
                       _ready ? '试听已触发，请确认是否听到声音' : '浏览器暂未允许声音，请点击页面后重试');
+                }
               },
               onTestInAppPush: widget.onTestInAppPush,
               status: _soundStatus,
@@ -769,9 +802,10 @@ class _AlertSettingsState extends State<_AlertSettings> {
             Builder(builder: (context) {
               final theme = Theme.of(context);
               final scheme = theme.colorScheme;
-              final desktopEnabled =
-                  html.window.localStorage['tongyu.desktopAlerts'] == 'on' &&
-                      html.Notification.permission == 'granted';
+              final desktopEnabled = _supportsNotifications &&
+                  web.window.localStorage.getItem('tongyu.desktopAlerts') ==
+                      'on' &&
+                  web.Notification.permission == 'granted';
               return Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -807,8 +841,7 @@ class _AlertSettingsState extends State<_AlertSettings> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            _status ??
-                                '离开当前页面时提醒。允许后会同时打开浏览器推送，关掉标签也能收到',
+                            _status ?? '离开当前页面时提醒。允许后会同时打开浏览器推送，关掉标签也能收到',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -825,8 +858,8 @@ class _AlertSettingsState extends State<_AlertSettings> {
                         if (!v) {
                           setState(() {
                             _togglingDesktop = true;
-                            html.window.localStorage['tongyu.desktopAlerts'] =
-                                'off';
+                            web.window.localStorage
+                                .setItem('tongyu.desktopAlerts', 'off');
                           });
                           _publishDeskAlerts();
                           final api = widget.api;
@@ -839,8 +872,8 @@ class _AlertSettingsState extends State<_AlertSettings> {
                           final message = await disableBackgroundPush(api);
                           if (!mounted) return;
                           if (message != '后台消息提醒已关闭') {
-                            html.window.localStorage['tongyu.desktopAlerts'] =
-                                'on';
+                            web.window.localStorage
+                                .setItem('tongyu.desktopAlerts', 'on');
                             _publishDeskAlerts();
                           }
                           setState(() {
@@ -850,7 +883,7 @@ class _AlertSettingsState extends State<_AlertSettings> {
                           notifyPushStateChanged();
                           return;
                         }
-                        if (!html.Notification.supported) {
+                        if (!_supportsNotifications) {
                           setState(() => _status = '当前浏览器不支持桌面通知');
                           return;
                         }

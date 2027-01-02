@@ -1,6 +1,5 @@
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:flutter/material.dart';
-import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/channels_preview_widgets.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
 import 'package:tongyu_agent_console/src/ui/keenchat_color_icons.dart';
@@ -160,8 +159,7 @@ class _AutomationPageState extends State<AutomationPage> {
         _revision = (result['revision'] as num).toInt();
         _dirty = false;
       });
-      showDeskNotice(context, '已保存，新的访客会话立即使用此配置',
-          icon: Icons.check_rounded);
+      showDeskNotice(context, '已保存，新的访客会话立即使用此配置', icon: Icons.check_rounded);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     } finally {
@@ -335,7 +333,7 @@ class _AutomationPageState extends State<AutomationPage> {
           style: const TextStyle(fontSize: 13, color: Color(0xFF1E293B)),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+            hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF68758C)),
             filled: true,
             fillColor: const Color(0xFFF8F9FF),
             contentPadding:
@@ -347,7 +345,7 @@ class _AutomationPageState extends State<AutomationPage> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide:
-                  const BorderSide(color: Color(0xFF635BFF), width: 1.4),
+                  const BorderSide(color: Color(0xFF701CEB), width: 1.4),
             ),
           ),
           onChanged: (s) => _change(
@@ -365,7 +363,7 @@ class _AutomationPageState extends State<AutomationPage> {
           const SizedBox(height: 6),
           Text(
             helper,
-            style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+            style: const TextStyle(fontSize: 11.5, color: Color(0xFF68758C)),
           ),
         ],
       ],
@@ -516,12 +514,15 @@ class _AutomationPageState extends State<AutomationPage> {
                     value: opTimezone,
                     options: const [
                       LuminousDropdownOption(
-                          value: 'Asia/Shanghai', label: '北京时间 (Asia/Shanghai)'),
+                          value: 'Asia/Shanghai',
+                          label: '北京时间 (Asia/Shanghai)'),
                       LuminousDropdownOption(
-                          value: 'Asia/Singapore', label: '新加坡 (Asia/Singapore)'),
+                          value: 'Asia/Singapore',
+                          label: '新加坡 (Asia/Singapore)'),
                       LuminousDropdownOption(
                           value: 'Asia/Tokyo', label: '东京 (Asia/Tokyo)'),
-                      LuminousDropdownOption(value: 'UTC', label: '协调世界时 (UTC)'),
+                      LuminousDropdownOption(
+                          value: 'UTC', label: '协调世界时 (UTC)'),
                       LuminousDropdownOption(
                           value: 'America/New_York',
                           label: '美东 (America/New_York)'),
@@ -602,8 +603,7 @@ class _AutomationPageState extends State<AutomationPage> {
                                   style: TextStyle(color: Color(0xFF64748B))),
                             ),
                             LuminousCompactDropdown<String>(
-                              value:
-                                  clockOptions.contains(end) ? end : '18:00',
+                              value: clockOptions.contains(end) ? end : '18:00',
                               tooltip: '结束时间',
                               options: [
                                 for (final t in clockOptions)
@@ -616,7 +616,7 @@ class _AutomationPageState extends State<AutomationPage> {
                               '休息日（展示离线提示与工单表单）',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF94A3B8),
+                                color: Color(0xFF68758C),
                               ),
                             ),
                         ],
@@ -796,7 +796,7 @@ class _AutomationPageState extends State<AutomationPage> {
                       Text(
                         '避免客服与机器人同时回复访客',
                         style:
-                            TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                            TextStyle(fontSize: 11.5, color: Color(0xFF68758C)),
                       ),
                     ],
                   ),
@@ -832,7 +832,7 @@ class _AutomationPageState extends State<AutomationPage> {
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF4F46E5),
+                              color: Color(0xFF641BCF),
                             ),
                             decoration: const InputDecoration(
                               isDense: true,
@@ -848,7 +848,7 @@ class _AutomationPageState extends State<AutomationPage> {
                         const Text(
                           '秒',
                           style:
-                              TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                              TextStyle(fontSize: 12, color: Color(0xFF68758C)),
                         ),
                       ],
                     ),
@@ -879,7 +879,7 @@ class _AutomationPageState extends State<AutomationPage> {
               ),
               Text(
                 '留空表示不启用对应场景',
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                style: TextStyle(fontSize: 11.5, color: Color(0xFF68758C)),
               ),
             ],
           ),
@@ -1027,7 +1027,7 @@ class _AutomationPageState extends State<AutomationPage> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF94A3B8),
+                            color: Color(0xFF68758C),
                           ),
                         ),
                       ],
@@ -1038,7 +1038,7 @@ class _AutomationPageState extends State<AutomationPage> {
                     expanded
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
-                    color: const Color(0xFF94A3B8),
+                    color: const Color(0xFF68758C),
                   ),
                 ],
               ),
@@ -1066,7 +1066,7 @@ class _AutomationPageState extends State<AutomationPage> {
                     child: TextButton.icon(
                       onPressed: () => _testSceneInPreview(fieldKey),
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF4F46E5),
+                        foregroundColor: const Color(0xFF641BCF),
                         backgroundColor: const Color(0xFFEEF2FF),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 11, vertical: 6),
@@ -1127,7 +1127,7 @@ class _AutomationPageState extends State<AutomationPage> {
                         Text(
                           '访客消息包含任一关键词时精准回复，优先级高者优先命中',
                           style: TextStyle(
-                              fontSize: 11.5, color: Color(0xFF94A3B8)),
+                              fontSize: 11.5, color: Color(0xFF68758C)),
                         ),
                       ],
                     ),
@@ -1136,7 +1136,7 @@ class _AutomationPageState extends State<AutomationPage> {
                   OutlinedButton.icon(
                     onPressed: () => _editRule(),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF4F46E5),
+                      foregroundColor: const Color(0xFF641BCF),
                       backgroundColor: const Color(0xFFEEF2FF),
                       side: const BorderSide(color: Color(0xFFC7D2FE)),
                       shape: RoundedRectangleBorder(
@@ -1161,7 +1161,7 @@ class _AutomationPageState extends State<AutomationPage> {
                   ),
                   child: const Text(
                     '还没有关键词规则，点击右上角「添加规则」开始配置',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF68758C)),
                   ),
                 ),
               for (final rule in rules)
@@ -1190,24 +1190,24 @@ class _AutomationPageState extends State<AutomationPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Flexible(
-                                    child: Text(
-                                      asString(rule['title']),
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF0F172A),
-                                      ),
+                                  Text(
+                                    asString(rule['title']),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF0F172A),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
                                   Text(
                                     '${rule['matchMode'] == 'EXACT' ? '完全匹配' : '包含匹配'} · 优先级 ${rule['priority']}',
                                     style: const TextStyle(
                                       fontSize: 11,
-                                      color: Color(0xFF94A3B8),
+                                      color: Color(0xFF68758C),
                                     ),
                                   ),
                                 ],
@@ -1256,7 +1256,7 @@ class _AutomationPageState extends State<AutomationPage> {
                       IconButton(
                         tooltip: '在右侧预览试一下',
                         icon: const Icon(Icons.play_circle_outline_rounded,
-                            size: 19, color: Color(0xFF4F46E5)),
+                            size: 19, color: Color(0xFF641BCF)),
                         onPressed: () {
                           final words = ((rule['keywords'] as List?) ?? [])
                               .map((e) => '$e'.trim())
@@ -1270,7 +1270,7 @@ class _AutomationPageState extends State<AutomationPage> {
                       IconButton(
                         tooltip: '删除规则',
                         icon: const Icon(Icons.delete_outline,
-                            size: 18, color: Color(0xFF94A3B8)),
+                            size: 18, color: Color(0xFF68758C)),
                         onPressed: () {
                           rules.removeWhere((r) => r['id'] == rule['id']);
                           _change('keywordRules', rules);
@@ -1312,7 +1312,7 @@ class _AutomationPageState extends State<AutomationPage> {
                         Text(
                           '命中后立即停止机器人回复并进入客服待接队列',
                           style: TextStyle(
-                              fontSize: 11.5, color: Color(0xFF94A3B8)),
+                              fontSize: 11.5, color: Color(0xFF68758C)),
                         ),
                       ],
                     ),
@@ -1414,7 +1414,7 @@ class _AutomationPageState extends State<AutomationPage> {
                         Text(
                           '访客点一下直接发问，并自动联动关键词规则',
                           style: TextStyle(
-                              fontSize: 11.5, color: Color(0xFF94A3B8)),
+                              fontSize: 11.5, color: Color(0xFF68758C)),
                         ),
                       ],
                     ),
@@ -1471,7 +1471,7 @@ class _AutomationPageState extends State<AutomationPage> {
                         Text(
                           '引导访客直达定价页、文档中心或活动页（仅支持 http/https）',
                           style: TextStyle(
-                              fontSize: 11.5, color: Color(0xFF94A3B8)),
+                              fontSize: 11.5, color: Color(0xFF68758C)),
                         ),
                       ],
                     ),
@@ -1505,7 +1505,7 @@ class _AutomationPageState extends State<AutomationPage> {
                   ),
                   child: const Text(
                     '暂无服务跳转入口',
-                    style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF68758C)),
                   ),
                 ),
               for (final item in links)
@@ -1542,7 +1542,7 @@ class _AutomationPageState extends State<AutomationPage> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 11.5,
-                                  color: Color(0xFF94A3B8),
+                                  color: Color(0xFF68758C),
                                 ),
                               ),
                             ],
@@ -1552,7 +1552,7 @@ class _AutomationPageState extends State<AutomationPage> {
                       IconButton(
                         tooltip: '删除',
                         icon: const Icon(Icons.delete_outline,
-                            size: 18, color: Color(0xFF94A3B8)),
+                            size: 18, color: Color(0xFF68758C)),
                         onPressed: () {
                           links.removeWhere((r) => r['id'] == item['id']);
                           _change('diversionLinks', links);
@@ -1566,7 +1566,7 @@ class _AutomationPageState extends State<AutomationPage> {
               const SizedBox(height: 10),
               const Text(
                 '提示：原「智能菜单」已统一收口至左侧「渠道与接入 → 自定义菜单」，两处不再重复配置。',
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                style: TextStyle(fontSize: 11.5, color: Color(0xFF68758C)),
               ),
             ],
           ),
@@ -1801,14 +1801,16 @@ class _AutomationPageState extends State<AutomationPage> {
                           controller: description,
                           minLines: 2,
                           maxLines: 4,
-                          decoration: const InputDecoration(hintText: '简短介绍卡片用途'),
+                          decoration:
+                              const InputDecoration(hintText: '简短介绍卡片用途'),
                         ),
                       ),
                       LuminousFormField(
                         label: '图片地址（http/https，可选）',
                         child: TextField(
                           controller: image,
-                          decoration: const InputDecoration(hintText: 'https://...'),
+                          decoration:
+                              const InputDecoration(hintText: 'https://...'),
                         ),
                       ),
                     ],
@@ -1849,9 +1851,8 @@ class _AutomationPageState extends State<AutomationPage> {
                           minLines: 2,
                           maxLines: 4,
                           decoration: InputDecoration(
-                            hintText: action == 'LINK'
-                                ? 'https://...'
-                                : '输入回复内容',
+                            hintText:
+                                action == 'LINK' ? 'https://...' : '输入回复内容',
                           ),
                         ),
                       ),
@@ -1867,7 +1868,8 @@ class _AutomationPageState extends State<AutomationPage> {
                         final uri = Uri.tryParse(value.text.trim());
                         final img = Uri.tryParse(image.text.trim());
                         if (title.text.trim().isEmpty ||
-                            (action != 'HANDOFF' && value.text.trim().isEmpty) ||
+                            (action != 'HANDOFF' &&
+                                value.text.trim().isEmpty) ||
                             (action == 'LINK' &&
                                 (uri == null ||
                                     !['http', 'https'].contains(uri.scheme) ||
@@ -1876,8 +1878,7 @@ class _AutomationPageState extends State<AutomationPage> {
                                 (img == null ||
                                     !['http', 'https'].contains(img.scheme) ||
                                     img.host.isEmpty))) {
-                          set(() =>
-                              error = '请填写标题和内容，链接与图片必须使用 http/https 地址');
+                          set(() => error = '请填写标题和内容，链接与图片必须使用 http/https 地址');
                           return;
                         }
                         Navigator.pop(ctx, <String, dynamic>{
@@ -1998,9 +1999,7 @@ class _AutomationPageState extends State<AutomationPage> {
           Expanded(
               child: _description(
                   '当前入口最近的 100 个会话，包括已结束会话。点击会话查看历史，接待与回复请进入消息工作台。')),
-          KsRefreshIconButton(
-              tooltip: '刷新会话',
-              onPressed: _loadMessages)
+          KsRefreshIconButton(tooltip: '刷新会话', onPressed: _loadMessages)
         ]),
         if (_messages.isEmpty)
           const Padding(padding: EdgeInsets.all(32), child: Text('此渠道还没有访客会话')),
@@ -2061,102 +2060,90 @@ class _AutomationPageState extends State<AutomationPage> {
   Widget _buildAutomationHeader() {
     final enabled = _config['enabled'] == true;
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha(242),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x12635BFF),
-            blurRadius: 20,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
+      decoration: const BoxDecoration(
+          image: DecorationImage(
+              image: AssetImage('assets/icons/kc-wave.webp'),
+              fit: BoxFit.cover,
+              opacity: .55)),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        runSpacing: 10,
+        spacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Expanded(
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                const KeenChatColorBadge(
-                  icon: Icons.smart_toy_outlined,
-                  glyph: KeenChatGlyph.automation,
-                  palette: KeenChatIconPalettes.ai,
-                  size: 36,
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                '自动回复',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
                 ),
-                const Text(
-                  '自动回复',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
-                  decoration: BoxDecoration(
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+                decoration: BoxDecoration(
+                  color: enabled
+                      ? const Color(0xFFECFDF5)
+                      : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
                     color: enabled
-                        ? const Color(0xFFECFDF5)
-                        : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: enabled
-                          ? const Color(0xFFA7F3D0)
-                          : const Color(0xFFE2E8F0),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircleAvatar(
-                        radius: 3.5,
-                        backgroundColor: enabled
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFF94A3B8),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        enabled ? '运行中' : '已暂停',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: enabled
-                              ? const Color(0xFF047857)
-                              : const Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
+                        ? const Color(0xFFA7F3D0)
+                        : const Color(0xFFE2E8F0),
                   ),
                 ),
-                if (_inboxes.isNotEmpty)
-                  LuminousCompactDropdown<String>(
-                    value: _inbox ?? '',
-                    tooltip: '切换当前客服入口',
-                    options: [
-                      for (final i in _inboxes)
-                        LuminousDropdownOption(
-                          value: asString(i['id']),
-                          label: '当前入口：${asString(i['name'])}',
-                          icon: Icons.inbox_rounded,
-                          palette: KeenChatIconPalettes.inbox,
-                        ),
-                    ],
-                    onChanged: (v) {
-                      if (!_saving && v.isNotEmpty) _load(v);
-                    },
-                  ),
-              ],
-            ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircleAvatar(
+                      radius: 3.5,
+                      backgroundColor: enabled
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFF68758C),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      enabled ? '运行中' : '已暂停',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: enabled
+                            ? const Color(0xFF047857)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_inboxes.isNotEmpty)
+                LuminousCompactDropdown<String>(
+                  value: _inbox ?? '',
+                  tooltip: '切换当前客服入口',
+                  options: [
+                    for (final i in _inboxes)
+                      LuminousDropdownOption(
+                        value: asString(i['id']),
+                        label: '当前入口：${asString(i['name'])}',
+                        icon: Icons.inbox_rounded,
+                        palette: KeenChatIconPalettes.inbox,
+                      ),
+                  ],
+                  onChanged: (v) {
+                    if (!_saving && v.isNotEmpty) _load(v);
+                  },
+                ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Text(
                 '启用自动回复',
@@ -2200,25 +2187,25 @@ class _AutomationPageState extends State<AutomationPage> {
   /// 构造带 KeenChat 彩色微立体小图标的 4 项胶囊分段切换器。
   Widget _buildAutomationSegmentedTabs() {
     const specs = [
-      (
+      LuminousSegmentedTabSpec(
         label: '话术与防打扰',
         icon: Icons.chat_bubble_outline_rounded,
         glyph: KeenChatGlyph.messages,
         palette: KeenChatIconPalettes.inbox,
       ),
-      (
+      LuminousSegmentedTabSpec(
         label: '营业时间与值班',
         icon: Icons.schedule_rounded,
         glyph: KeenChatGlyph.overview,
         palette: KeenChatIconPalettes.overview,
       ),
-      (
+      LuminousSegmentedTabSpec(
         label: '关键词与转人工',
         icon: Icons.bolt_rounded,
         glyph: KeenChatGlyph.canned,
         palette: KeenChatIconPalettes.groups,
       ),
-      (
+      LuminousSegmentedTabSpec(
         label: '常见问题与引流',
         icon: Icons.auto_awesome_rounded,
         glyph: KeenChatGlyph.aiSparkle,
@@ -2226,83 +2213,17 @@ class _AutomationPageState extends State<AutomationPage> {
       ),
     ];
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Container(
-        padding: const EdgeInsets.all(5),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF1F2FF),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE5E8FF)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < specs.length; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                splashFactory: NoSplash.splashFactory,
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                hoverColor: Colors.transparent,
-                onTap: () => setState(() => _tab = i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: _tab == i ? Colors.white : const Color(0x00FFFFFF),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _tab == i
-                            ? const Color(0x22635BFF)
-                            : const Color(0x00635BFF),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      KeenChatColorBadge(
-                        icon: specs[i].icon,
-                        glyph: specs[i].glyph,
-                        palette: specs[i].palette,
-                        size: 22,
-                        radius: 6,
-                        elevated: false,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        specs[i].label,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight:
-                              _tab == i ? FontWeight.w600 : FontWeight.w500,
-                          color: _tab == i
-                              ? const Color(0xFF4F46E5)
-                              : const Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+    return LuminousSegmentedTabs(
+        specs: specs,
+        selectedIndex: _tab,
+        onSelected: (i) => setState(() => _tab = i));
   }
 
   /// 构造重构后的自动回复主页面（Luminous 浅色紫靛双栏 + 右侧拟真手机端预览）。
   Widget _buildAutomationRedesign(BuildContext context, double maxWidth) {
     final twoCol = maxWidth >= 960;
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF8FF),
+      backgroundColor: const Color(0xFFF6F6FF),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -2310,82 +2231,82 @@ class _AutomationPageState extends State<AutomationPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                      _buildAutomationHeader(),
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFF1F2),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFFECDD3)),
-                          ),
-                          child: Text(
-                            _error!,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: Color(0xFFE11D48),
-                            ),
-                          ),
+                  _buildAutomationHeader(),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF1F2),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFECDD3)),
+                      ),
+                      child: Text(
+                        _error!,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: Color(0xFFE11D48),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  if (!twoCol) ...[
+                    Row(
+                      children: [
+                        ChoiceChip(
+                          label: const Text('规则配置'),
+                          selected: !_mobilePreview,
+                          onSelected: (_) =>
+                              setState(() => _mobilePreview = false),
+                        ),
+                        const SizedBox(width: 8),
+                        ChoiceChip(
+                          label: const Text('访客预览'),
+                          selected: _mobilePreview,
+                          onSelected: (_) =>
+                              setState(() => _mobilePreview = true),
                         ),
                       ],
-                      const SizedBox(height: 18),
-                      if (!twoCol) ...[
-                        Row(
-                          children: [
-                            ChoiceChip(
-                              label: const Text('规则配置'),
-                              selected: !_mobilePreview,
-                              onSelected: (_) =>
-                                  setState(() => _mobilePreview = false),
-                            ),
-                            const SizedBox(width: 8),
-                            ChoiceChip(
-                              label: const Text('访客预览'),
-                              selected: _mobilePreview,
-                              onSelected: (_) =>
-                                  setState(() => _mobilePreview = true),
-                            ),
-                          ],
+                    ),
+                    const SizedBox(height: 14),
+                    if (_mobilePreview)
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 400),
+                          child: _buildVisitorPreview(),
                         ),
-                        const SizedBox(height: 14),
-                        if (_mobilePreview)
-                          Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 400),
-                              child: _buildVisitorPreview(),
-                            ),
-                          )
-                        else ...[
-                          _buildAutomationSegmentedTabs(),
-                          const SizedBox(height: 16),
-                          _editor(),
-                        ],
-                      ] else
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildAutomationSegmentedTabs(),
-                                  const SizedBox(height: 16),
-                                  _editor(),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 24),
-                            SizedBox(
-                              width: 396,
-                              child: _buildVisitorPreview(),
-                            ),
-                          ],
-                        ),
+                      )
+                    else ...[
+                      _buildAutomationSegmentedTabs(),
+                      const SizedBox(height: 16),
+                      _editor(),
                     ],
-                  ),
+                  ] else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildAutomationSegmentedTabs(),
+                              const SizedBox(height: 16),
+                              _editor(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 24),
+                        SizedBox(
+                          width: 396,
+                          child: _buildVisitorPreview(),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
             ),
     );
   }
@@ -2489,7 +2410,9 @@ class _AutomationPageState extends State<AutomationPage> {
                                                   onSelected: (_) {
                                                     setState(() => _tab = i);
                                                     if (widget.channels &&
-                                                        i == 5) _loadMessages();
+                                                        i == 5) {
+                                                      _loadMessages();
+                                                    }
                                                   }))
                                       ])),
                             Expanded(

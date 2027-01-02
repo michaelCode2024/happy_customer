@@ -120,12 +120,12 @@ class _TongYuMarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 36, size.height / 36);
-    final bgRect = const Rect.fromLTWH(2, 2, 32, 32);
+    const bgRect = Rect.fromLTWH(2, 2, 32, 32);
     final bgPaint = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFFAF8FF), Color(0xFFEEF0FF)],
+        colors: [Color(0xFFF6F6FF), Color(0xFFF2EFFF)],
       ).createShader(bgRect);
     canvas.drawRRect(
         RRect.fromRectAndRadius(bgRect, const Radius.circular(8)), bgPaint);
@@ -133,7 +133,7 @@ class _TongYuMarkPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF635BFF), Color(0xFF00D4FF)],
+        colors: [Color(0xFF701CEB), Color(0xFF00D4FF)],
       ).createShader(bgRect);
     canvas.drawCircle(const Offset(18, 18), 9.5, wingPaint);
     canvas.drawCircle(const Offset(18, 18), 4.0, Paint()..color = Colors.white);
@@ -316,11 +316,11 @@ class WorkspaceSidebar extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: dark
-                      ? scheme.surfaceContainerHighest.withOpacity(0.45)
+                      ? scheme.surfaceContainerHighest.withValues(alpha: 0.45)
                       : Colors.white,
                   borderRadius: BorderRadius.circular(12),
                   border:
-                      Border.all(color: scheme.outlineVariant.withOpacity(0.8)),
+                      Border.all(color: scheme.outlineVariant.withValues(alpha: 0.8)),
                 ),
                 child: leading!,
               ),
@@ -354,7 +354,7 @@ class WorkspaceSidebar extends StatelessWidget {
                         excludeSemantics: true,
                         child: Material(
                           color: i == selectedIndex
-                              ? scheme.primaryContainer.withOpacity(0.85)
+                              ? scheme.primaryContainer.withValues(alpha: 0.85)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                           child: InkWell(
@@ -441,7 +441,7 @@ class WorkspaceSidebar extends StatelessWidget {
                 margin: const EdgeInsets.fromLTRB(14, 8, 14, 16),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                    color: scheme.primaryContainer.withOpacity(.5),
+                    color: scheme.primaryContainer.withValues(alpha: .5),
                     borderRadius: BorderRadius.circular(14)),
                 child: const Row(children: [
                   TongYuArtwork(ai: true, size: 50),
@@ -566,9 +566,9 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
     final targetWidth = isCollapsed
         ? RelayTheme.agentRailWidth
         : RelayTheme.agentSidebarWidth;
-    final surface = dark ? const Color(0xFF151922) : const Color(0xFFF7F8FC);
-    final border = dark ? const Color(0xFF283142) : const Color(0xFFE2E7FF);
-    final activeBg = dark ? const Color(0xFF1F2740) : const Color(0xFFEEF0FF);
+    final surface = dark ? const Color(0xFF151922) : const Color(0xFFFFFFFF);
+    final border = dark ? const Color(0xFF283142) : const Color(0xFFE6E4F6);
+    final activeBg = dark ? const Color(0xFF1F2740) : const Color(0xFFF2EFFF);
     final primary = dark ? const Color(0xFF8B84FF) : RelayTheme.indigo;
 
     return AnimatedContainer(
@@ -612,7 +612,6 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
                           dark: dark,
                           activeBg: activeBg,
                           primary: primary,
-                          border: border,
                         ),
                 ),
               ),
@@ -625,13 +624,12 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
     );
   }
 
-  /// 构建展开态菜单结构：未分组项独立置顶，分组项采用手风琴单开内嵌纯白圆角子卡。
+  /// 构建展开态菜单，分组标题与可操作的彩色入口分层。
   List<Widget> _buildExpandedSections({
     required BuildContext context,
     required bool dark,
     required Color activeBg,
     required Color primary,
-    required Color border,
   }) {
     final widgets = <Widget>[];
     var i = 0;
@@ -662,42 +660,16 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
       }
 
       final isOpen = _openGroups.contains(groupName);
-      final firstItem = widget.items[groupIndices.first];
-      final groupPalette = KeenChatIconPalettes.forSectionId(firstItem.id);
-      final groupGlyph = KeenChatIconPalettes.glyphForSectionId(firstItem.id);
       final groupUnread = groupIndices.fold<int>(
         0,
         (sum, idx) => sum + widget.items[idx].count,
       );
-      final openCardBg = dark ? const Color(0xFF1B2234) : Colors.white;
-      final closedCardBg =
-          dark ? const Color(0x001B2234) : const Color(0x00FFFFFF);
-      final openBorderColor = dark ? const Color(0xFF2B354C) : border;
-
       widgets.add(
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 170),
             curve: Curves.easeOutCubic,
-            decoration: BoxDecoration(
-              color: isOpen ? openCardBg : closedCardBg,
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(
-                color: isOpen ? openBorderColor : openBorderColor.withAlpha(0),
-              ),
-              boxShadow: dark
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: isOpen
-                            ? const Color(0x0D131B2E)
-                            : const Color(0x00131B2E),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -723,37 +695,20 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
                         : const Color(0x0A635BFF),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
+                        horizontal: 16,
                         vertical: 8,
                       ),
                       child: Row(
                         children: [
-                          KeenChatColorBadge(
-                            icon: firstItem.icon,
-                            glyph: groupGlyph,
-                            palette: groupPalette,
-                            size: 26,
-                            iconSize: 14,
-                            radius: 8,
-                            filled: true,
-                            elevated: false,
-                          ),
-                          const SizedBox(width: 9),
                           Expanded(
                             child: Text(
                               groupName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: isOpen
-                                    ? (dark
-                                        ? Colors.white
-                                        : const Color(0xFF131B2E))
-                                    : (dark
-                                        ? const Color(0xFF94A3B8)
-                                        : const Color(0xFF475569)),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: RelayTheme.muted,
                               ),
                             ),
                           ),
@@ -771,7 +726,7 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
                                   ? primary
                                   : (dark
                                       ? const Color(0xFF64748B)
-                                      : const Color(0xFF94A3B8)),
+                                      : const Color(0xFF68758C)),
                             ),
                           ),
                         ],
@@ -912,7 +867,7 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
   ) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      height: 52,
+      height: 64,
       padding: EdgeInsets.symmetric(
         horizontal: isCollapsed ? 8 : 14,
       ),
@@ -1192,7 +1147,7 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
             focusColor: Colors.transparent,
             hoverColor: dark
                 ? const Color(0x14FFFFFF)
-                : const Color(0x12635BFF),
+                : const Color(0x06635BFF),
             child: Container(
               height: 34,
               padding: EdgeInsets.symmetric(
@@ -1210,7 +1165,7 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
                         : Icons.first_page_rounded,
                     size: 18,
                     color: dark
-                        ? const Color(0xFF94A3B8)
+                        ? const Color(0xFF68758C)
                         : const Color(0xFF64748B),
                   ),
                   if (!isCollapsed) ...[
@@ -1224,7 +1179,7 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: dark
-                              ? const Color(0xFF94A3B8)
+                              ? const Color(0xFF68758C)
                               : scheme.onSurfaceVariant,
                         ),
                       ),
@@ -1237,68 +1192,5 @@ class _ConsoleIconRailState extends State<ConsoleIconRail> {
         ),
       ),
     );
-  }
-}
-
-/// 侧轨宽度有限：优先保留定稿里的短名，长名截到前两字。
-/// 图标下方只放得下四个字；长名称收成导航里已经在用的短名。
-String _railLabel(String label) {
-  if (AppLocale.isEn) {
-    switch (label) {
-      case 'Conversations':
-        return 'Chats';
-      case 'Workspace':
-        return 'Home';
-      case 'Knowledge':
-        return 'KB';
-      case 'Analytics':
-        return 'Stats';
-      case 'Integrations':
-        return 'API';
-      case 'Automation':
-        return 'Bot';
-      case 'Organization':
-        return 'Admin';
-      default:
-        return label.length <= 7 ? label : label.substring(0, 6);
-    }
-  }
-  switch (label) {
-    case '今天待办':
-    case '工作概览':
-      return '工作台';
-    case '我的设置':
-    case '个人设置':
-      return '设置';
-    case '接入网站':
-    case '应用接入':
-    case '接入管理':
-      return '接入';
-    case '渠道与接入':
-    case '渠道入口':
-    case '渠道管理':
-      return '渠道';
-    case '同事账号':
-    case '企业管理':
-      return '企业';
-    case '自动接待':
-    case '自动回复':
-      return '自动';
-    case '收件箱':
-      return '消息';
-    case '数据统计':
-      return '统计';
-    case '平台概览':
-      return '概览';
-    case '企业与账号':
-      return '企业';
-    case '套餐与额度':
-      return '额度';
-    case '操作记录':
-      return '记录';
-    case '平台设置':
-      return '设置';
-    default:
-      return label.length <= 4 ? label : label.substring(0, 2);
   }
 }

@@ -43,7 +43,7 @@ class KsTableLoadingOverlay extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: const Color(0xFFE2E7FF)),
+                        border: Border.all(color: const Color(0xFFE6E4F6)),
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x18635BFF),
@@ -60,7 +60,7 @@ class KsTableLoadingOverlay extends StatelessWidget {
                             height: 15,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.1,
-                              color: Color(0xFF635BFF),
+                              color: Color(0xFF701CEB),
                             ),
                           ),
                           const SizedBox(width: 9),
@@ -69,7 +69,7 @@ class KsTableLoadingOverlay extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF5347EE),
+                              color: Color(0xFF641BCF),
                             ),
                           ),
                         ],
@@ -204,7 +204,7 @@ class _KsTablePaginationState extends State<KsTablePagination> {
       padding: widget.padding,
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE2E7FF))),
+        border: Border(top: BorderSide(color: Color(0xFFE6E4F6))),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -248,7 +248,7 @@ class _KsTablePaginationState extends State<KsTablePagination> {
                         height: 13,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Color(0xFF635BFF),
+                          color: Color(0xFF701CEB),
                         ),
                       ),
                     ],
@@ -289,7 +289,7 @@ class _KsTablePaginationState extends State<KsTablePagination> {
                             '…',
                             style: TextStyle(
                               fontSize: 12.5,
-                              color: Color(0xFF94A3B8),
+                              color: Color(0xFF68758C),
                             ),
                           ),
                         )
@@ -348,7 +348,7 @@ class _KsTablePaginationState extends State<KsTablePagination> {
                       height: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Color(0xFF635BFF),
+                        color: Color(0xFF701CEB),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -356,7 +356,7 @@ class _KsTablePaginationState extends State<KsTablePagination> {
                       '正在加载…',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF635BFF),
+                        color: Color(0xFF701CEB),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -400,7 +400,7 @@ class _KsTablePaginationState extends State<KsTablePagination> {
                             '…',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF94A3B8),
+                              color: Color(0xFF68758C),
                             ),
                           ),
                         )
@@ -432,7 +432,7 @@ class _KsTablePaginationState extends State<KsTablePagination> {
                         decoration: BoxDecoration(
                           color: busy ? const Color(0xFFF6F7FB) : Colors.white,
                           borderRadius: BorderRadius.circular(_controlRadius),
-                          border: Border.all(color: const Color(0xFFE2E7FF)),
+                          border: Border.all(color: const Color(0xFFE6E4F6)),
                         ),
                         child: TextField(
                           controller: _jumpCtrl,
@@ -538,7 +538,7 @@ class _SizeChanger extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(11),
-          side: const BorderSide(color: Color(0xFFE2E7FF)),
+          side: const BorderSide(color: Color(0xFFE6E4F6)),
         ),
         menuPadding: const EdgeInsets.all(6),
         onSelected: onChanged,
@@ -566,7 +566,7 @@ class _SizeChanger extends StatelessWidget {
                         fontWeight:
                             size == value ? FontWeight.w600 : FontWeight.w500,
                         color: size == value
-                            ? const Color(0xFF635BFF)
+                            ? const Color(0xFF701CEB)
                             : const Color(0xFF131B2E),
                       ),
                     ),
@@ -574,7 +574,7 @@ class _SizeChanger extends StatelessWidget {
                       const Icon(
                         Icons.check_rounded,
                         size: 14,
-                        color: Color(0xFF635BFF),
+                        color: Color(0xFF701CEB),
                       ),
                   ],
                 ),
@@ -587,7 +587,7 @@ class _SizeChanger extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: const Color(0xFFE2E7FF)),
+            border: Border.all(color: const Color(0xFFE6E4F6)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -606,7 +606,7 @@ class _SizeChanger extends StatelessWidget {
               const Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 15,
-                color: Color(0xFF94A3B8),
+                color: Color(0xFF68758C),
               ),
             ],
           ),
@@ -646,7 +646,7 @@ class _NavButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(9),
             border: Border.all(
               color: enabled
-                  ? const Color(0xFFE2E7FF)
+                  ? const Color(0xFFE6E4F6)
                   : const Color(0xFFEEF1FA),
             ),
           ),
@@ -701,7 +701,7 @@ class _IconNavButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(9),
               border: Border.all(
                 color: enabled
-                    ? const Color(0xFFE2E7FF)
+                    ? const Color(0xFFE6E4F6)
                     : const Color(0xFFEEF1FA),
               ),
             ),
@@ -758,7 +758,7 @@ class _PagePill extends StatelessWidget {
                 : null,
             color: active ? null : Colors.white,
             borderRadius: BorderRadius.circular(9),
-            border: active ? null : Border.all(color: const Color(0xFFE2E7FF)),
+            border: active ? null : Border.all(color: const Color(0xFFE6E4F6)),
             boxShadow: active
                 ? const [
                     BoxShadow(

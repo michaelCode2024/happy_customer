@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
+import 'dart:js_interop';
 import 'dart:ui_web' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:web/web.dart' as web;
 
 int _openPanels = 0;
 bool get groupCallPanelIsOpen => _openPanels > 0;
@@ -22,15 +23,15 @@ class _GroupCallFrame extends StatefulWidget {
 class _GroupCallFrameState extends State<_GroupCallFrame> {
   static int sequence = 0;
   late final String viewType;
-  late final html.IFrameElement frame;
-  StreamSubscription<html.Event>? loaded;
+  late final web.HTMLIFrameElement frame;
+  StreamSubscription<web.Event>? loaded;
   @override
   void initState() {
     super.initState();
     _openPanels++;
-    final origin = html.window.location.origin;
+    final origin = web.window.location.origin;
     viewType = 'tongyu-group-call-${++sequence}';
-    frame = html.IFrameElement()
+    frame = web.HTMLIFrameElement()
       ..src = '$origin/groups.html?console=1&embedded=1'
       ..setAttribute('allow', 'microphone; camera; autoplay')
       ..style.border = '0'
@@ -44,8 +45,8 @@ class _GroupCallFrameState extends State<_GroupCallFrame> {
             'groupId': widget.groupId,
             'actorId': widget.actorId,
             'actorKind': 'agent'
-          }),
-          origin);
+          }).toJS,
+          origin.toJS);
     });
     ui.platformViewRegistry.registerViewFactory(viewType, (_) => frame);
   }

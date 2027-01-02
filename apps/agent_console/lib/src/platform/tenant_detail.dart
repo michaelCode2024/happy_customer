@@ -1,4 +1,4 @@
-import '../ui/manual_quota_page.dart';
+import 'package:tongyu_agent_console/src/ui/manual_quota_page.dart';
 import 'package:tongyu_agent_console/src/platform/create_agent_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/ui/desk_notice.dart';
@@ -256,21 +256,6 @@ class TenantDetailPane extends StatelessWidget {
 
   Future<void> _changePlan(BuildContext context) async {
     await assignTenantPlan(context, controller, tenant);
-  }
-
-  Future<void> _extendTrial(BuildContext context) async {
-    final days = await showDialog<int>(
-      context: context,
-      builder: (context) => const _DaysDialog(),
-    );
-    if (days == null || !context.mounted) {
-      return;
-    }
-    final ok = await controller.extendTrial(days);
-    if (!context.mounted) {
-      return;
-    }
-    _report(context, ok, '试用期已延长 $days 天', '延长失败');
   }
 
   Future<void> _setStatus(BuildContext context, String status) async {
@@ -596,54 +581,4 @@ Future<bool> assignTenantPlan(
     await controller.refreshOverview();
   }
   return ok;
-}
-
-class _DaysDialog extends StatefulWidget {
-  const _DaysDialog();
-
-  @override
-  State<_DaysDialog> createState() => _DaysDialogState();
-}
-
-class _DaysDialogState extends State<_DaysDialog> {
-  int _days = 14;
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('延长试用期'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          const Text('在企业当前试用到期时间上顺延，最多 90 天。'),
-          const SizedBox(height: 12),
-          Slider(
-            value: _days.toDouble(),
-            min: 1,
-            max: 90,
-            divisions: 89,
-            label: '$_days 天',
-            onChanged: (value) => setState(() => _days = value.round()),
-          ),
-          Center(
-            child: Text(
-              '$_days 天',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
-        ],
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_days),
-          child: const Text('确认'),
-        ),
-      ],
-    );
-  }
 }

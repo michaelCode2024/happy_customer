@@ -1,6 +1,7 @@
-// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
 import 'dart:async';
-import 'dart:html' as html;
+import 'dart:js_interop';
+
+import 'package:web/web.dart' as web;
 
 /// Web / PWA：把 Flutter 路由叠层同步进 History，让 iPhone 边缘滑动与安卓返回键一致。
 ///
@@ -17,14 +18,14 @@ class BrowserHistoryGate {
   void push(String name) {
     // 必须带上引擎认识的 flutter 标记。网页引擎只维护「来源 + 一条 flutter」；
     // 不认识的条目会再 go(-1)，同一次边缘滑动就会连退两层。
-    html.window.history.pushState(
+    web.window.history.pushState(
       <String, Object>{
         'flutter': true,
         'tongyuNav': name,
         'depth': _depth + 1,
-      },
+      }.jsify(),
       '',
-      html.window.location.href,
+      web.window.location.href,
     );
     _depth += 1;
   }
@@ -41,7 +42,7 @@ class BrowserHistoryGate {
     // 引擎看到这条后退还会再发一次 popRoute / pushRoute，用计数把那一次吃掉。
     _ignoreNextPop = true;
     _suppressEnginePops += 1;
-    html.window.history.back();
+    web.window.history.back();
   }
 
   /// 卸掉本门闸压过的全部 History（切底栏卸会话页时用），避免留下幽灵条目让下次边缘滑动退出控制台。
@@ -54,7 +55,7 @@ class BrowserHistoryGate {
   /// [onBrowserBack] 返回是否真的发起了本地 pop；只有发起了才登记对账层，
   /// 否则后续按钮返回会漏补 history.back。
   StreamSubscription<void> listen(bool Function() onBrowserBack) {
-    return html.window.onPopState.listen((_) {
+    return web.window.onPopState.listen((_) {
       if (_ignoreNextPop) {
         _ignoreNextPop = false;
         return;

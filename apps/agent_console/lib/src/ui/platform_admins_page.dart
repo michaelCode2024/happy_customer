@@ -357,7 +357,7 @@ class _PlatformAdminsPageState extends State<PlatformAdminsPage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E7FF)),
+              border: Border.all(color: const Color(0xFFE6E4F6)),
             ),
             child: KsTableLoadingOverlay(
               loading: _loading,
@@ -403,7 +403,7 @@ class _PlatformAdminsPageState extends State<PlatformAdminsPage> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: Color(0xFFE2E7FF)),
+                  const Divider(height: 1, color: Color(0xFFE6E4F6)),
                   if (pageRows.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 42),

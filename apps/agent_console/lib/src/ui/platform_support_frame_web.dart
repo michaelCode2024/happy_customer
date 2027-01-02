@@ -1,8 +1,7 @@
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
 import 'dart:ui_web' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:web/web.dart' as web;
 
 class PlatformSupportFrame extends StatefulWidget {
   const PlatformSupportFrame({super.key, required this.url});
@@ -16,13 +15,13 @@ class PlatformSupportFrame extends StatefulWidget {
 class _PlatformSupportFrameState extends State<PlatformSupportFrame> {
   static int _sequence = 0;
   late final String _viewType;
-  late final html.IFrameElement _frame;
+  late final web.HTMLIFrameElement _frame;
 
   @override
   void initState() {
     super.initState();
     _viewType = 'tongyu-official-support-${++_sequence}';
-    _frame = html.IFrameElement()
+    _frame = web.HTMLIFrameElement()
       ..src = widget.url
       ..style.border = '0'
       ..style.width = '100%'

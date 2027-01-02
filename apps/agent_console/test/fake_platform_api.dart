@@ -195,16 +195,19 @@ class FakePlatformApi {
         'label': 'platform-console',
       });
     }
-    if (path == '/api/v1/platform/me')
+    if (path == '/api/v1/platform/me') {
       return jsonResponse(
           200, {'displayName': '测试超级管理员', 'role': platformRole});
-    if (path == '/api/v1/platform/quotas')
+    }
+    if (path == '/api/v1/platform/quotas') {
       return jsonResponse(200, {
         'items': [quotaBody],
         'hasMore': false
       });
-    if (path == '/api/v1/platform/quota-adjustments')
+    }
+    if (path == '/api/v1/platform/quota-adjustments') {
       return jsonResponse(200, {'items': [], 'hasMore': false});
+    }
     if (path == '/api/v1/platform/overview') {
       return jsonResponse(200, overviewBody);
     }

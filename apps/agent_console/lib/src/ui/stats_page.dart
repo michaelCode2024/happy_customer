@@ -69,14 +69,15 @@ class _StatsPageState extends State<StatsPage> {
   /// 构造数据概览顶部紧凑控制条，融合实时待接待队列快捷状态、统计周期与刷新按钮。
   Widget _buildStatsHeader(StatsOverview? overview) {
     final waiting = widget.workbench.receptionWaiting;
-    final openCount = overview?.openConversations ?? widget.workbench.conversations.length;
+    final openCount =
+        overview?.openConversations ?? widget.workbench.conversations.length;
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 14, 20, 2),
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 2),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0A131B2E),
@@ -106,7 +107,7 @@ class _StatsPageState extends State<StatsPage> {
               _liveQueueBadge(
                 label: '当前进行中',
                 value: '$openCount 条',
-                color: const Color(0xFF635BFF),
+                color: const Color(0xFF701CEB),
               ),
               if (widget.workbench.unread > 0)
                 _liveQueueBadge(
@@ -213,10 +214,14 @@ class _StatsPageState extends State<StatsPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).brightness == Brightness.dark
           ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFFAF8FF),
+          : const Color(0xFFF6F6FF),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const WorkspacePageHeader(
+              title: '数据概览',
+              description: '查看接待量、响应表现与团队服务趋势。',
+              icon: Icons.insights_rounded),
           _buildStatsHeader(overview),
           Expanded(
             child: _loading
@@ -240,36 +245,36 @@ class _StatsPageState extends State<StatsPage> {
                     : overview == null
                         ? const Center(child: Text('暂无数据'))
                         : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-                      children: <Widget>[
-                        if (!overview.isTenantWide) ...<Widget>[
-                          _SingleCard(
-                            title: '我进行中的会话',
-                            value: '${overview.openConversations}',
-                            caption: '统计面板仅对主管及以上角色开放，这里显示你的个人工作量。',
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                            children: <Widget>[
+                              if (!overview.isTenantWide) ...<Widget>[
+                                _SingleCard(
+                                  title: '我进行中的会话',
+                                  value: '${overview.openConversations}',
+                                  caption: '统计面板仅对主管及以上角色开放，这里显示你的个人工作量。',
+                                ),
+                              ] else ...<Widget>[
+                                _cardGrid(context, overview),
+                                const SizedBox(height: 14),
+                                _TrendCard(overview: overview),
+                                const SizedBox(height: 14),
+                                _LeaderboardCard(
+                                  rows: overview.leaderboard,
+                                  days: _days,
+                                ),
+                              ],
+                              const SizedBox(height: 16),
+                              Center(
+                                child: Text(
+                                  '会话趋势按天汇总，队列与在线状态显示当前数据。',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: 11,
+                                    color: theme.colorScheme.outline,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ] else ...<Widget>[
-                          _cardGrid(context, overview),
-                          const SizedBox(height: 14),
-                          _TrendCard(overview: overview),
-                          const SizedBox(height: 14),
-                          _LeaderboardCard(
-                            rows: overview.leaderboard,
-                            days: _days,
-                          ),
-                        ],
-                        const SizedBox(height: 16),
-                        Center(
-                          child: Text(
-                            '会话趋势按天汇总，队列与在线状态显示当前数据。',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontSize: 11,
-                              color: theme.colorScheme.outline,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
           ),
         ],
       ),
@@ -280,7 +285,7 @@ class _StatsPageState extends State<StatsPage> {
     // 调度台只留核心 KPI；其余量在趋势表 / 排行里看，避免一排分析卡片。
     final cards = <_Metric>[
       _Metric('进行中', '${overview.openConversations}',
-          Icons.chat_bubble_outline_rounded, const Color(0xFF635BFF)),
+          Icons.chat_bubble_outline_rounded, const Color(0xFF701CEB)),
       _Metric('待分配', '${overview.queued}', Icons.inbox_outlined,
           const Color(0xFFF97316)),
       _Metric('在线坐席', '${overview.onlineAgents}', Icons.people_outline_rounded,
@@ -398,7 +403,7 @@ class _TrendCard extends StatelessWidget {
       actions: <Widget>[
         _Legend(color: theme.colorScheme.primary, label: '新会话'),
         const SizedBox(width: 10),
-        _Legend(color: const Color(0xFF7C5CFC), label: '消息数'),
+        const _Legend(color: Color(0xFF7C5CFC), label: '消息数'),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -642,7 +647,7 @@ class _LeaderboardCardState extends State<_LeaderboardCard> {
                                   height: 22,
                                   decoration: BoxDecoration(
                                     color: theme.colorScheme.primary
-                                        .withOpacity(.08),
+                                        .withValues(alpha: .08),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   alignment: Alignment.center,
@@ -661,8 +666,8 @@ class _LeaderboardCardState extends State<_LeaderboardCard> {
                               ])),
                               DataCell(Text('${row.resolved}')),
                               DataCell(Text('${row.open}')),
-                              DataCell(
-                                  Text(durationText(row.avgFirstResponseSeconds))),
+                              DataCell(Text(
+                                  durationText(row.avgFirstResponseSeconds))),
                               DataCell(
                                 Text(
                                   row.avgRating <= 0
@@ -678,8 +683,8 @@ class _LeaderboardCardState extends State<_LeaderboardCard> {
                       scrollDirection: Axis.horizontal,
                       child: constraints.hasBoundedWidth
                           ? ConstrainedBox(
-                              constraints:
-                                  BoxConstraints(minWidth: constraints.maxWidth),
+                              constraints: BoxConstraints(
+                                  minWidth: constraints.maxWidth),
                               child: table,
                             )
                           : table,

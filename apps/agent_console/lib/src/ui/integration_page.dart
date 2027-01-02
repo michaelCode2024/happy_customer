@@ -977,7 +977,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF8FF),
+      backgroundColor: const Color(0xFFF6F6FF),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1029,13 +1029,9 @@ class _IntegrationPageState extends State<IntegrationPage> {
       constraints: const BoxConstraints(minHeight: 70),
       padding: const EdgeInsets.fromLTRB(24, 13, 24, 13),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFF3EEFF), Color(0xFFFAF8FF), Color(0xFFF2F5FF)],
-        ),
+        image:const DecorationImage(image:AssetImage('assets/icons/kc-wave.webp'),fit:BoxFit.cover,opacity:.6),
         border: Border(
-          bottom: BorderSide(color: scheme.outlineVariant.withOpacity(0.55)),
+          bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.55)),
         ),
       ),
       child: Wrap(
@@ -1049,16 +1045,10 @@ class _IntegrationPageState extends State<IntegrationPage> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const KeenChatColorBadge(
-                icon: Icons.code_rounded,
-                glyph: KeenChatGlyph.integrations,
-                palette: KeenChatIconPalettes.integration,
-                size: 36,
-              ),
               Text(
-                AppLocale.tr('渠道与接入', 'Channels & Integrations'),
+                AppLocale.tr('网站接入与装修', 'Channels & Integrations'),
                 style: RelayTheme.uiText(
-                  fontSize: 17,
+                  fontSize: MediaQuery.sizeOf(context).width<650 ? 19:26,
                   fontWeight: FontWeight.w800,
                   color: scheme.onSurface,
                 ),
@@ -1777,10 +1767,10 @@ class _IntegrationPageState extends State<IntegrationPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: scheme.outlineVariant.withOpacity(0.55)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.55)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF635BFF).withOpacity(0.045),
+            color: const Color(0xFF701CEB).withValues(alpha: 0.045),
             blurRadius: 22,
             offset: const Offset(0, 6),
           ),
@@ -1809,7 +1799,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
         AppLocale.tr('网站浮窗', 'Web Widget'),
         AppLocale.tr('嵌入网站右下角浮窗', 'Floating widget on site'),
         Icons.language_rounded,
-        const Color(0xFF635BFF),
+        const Color(0xFF701CEB),
         script,
         h5,
         active: live('WEB'),
@@ -1863,7 +1853,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(
-          color: selected ? const Color(0xFF635BFF) : const Color(0xFFE5E7F3),
+          color: selected ? const Color(0xFF701CEB) : const Color(0xFFE5E7F3),
           width: selected ? 1.5 : 1,
         ),
       ),
@@ -1920,7 +1910,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
                           decoration: BoxDecoration(
                             color: channel.active
                                 ? RelayTheme.success
-                                : const Color(0xFF94A3B8),
+                                : const Color(0xFF68758C),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -2078,7 +2068,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
                       style: RelayTheme.uiText(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF635BFF),
+                        color: const Color(0xFF701CEB),
                       ),
                     ),
                   ],
@@ -2098,20 +2088,20 @@ class _IntegrationPageState extends State<IntegrationPage> {
 
   Widget _avatarStack(List<Map<String, dynamic>> agents) {
     const palette = [
-      Color(0xFF635BFF),
+      Color(0xFF701CEB),
       Color(0xFFEC4899),
       Color(0xFF0EA5E9),
       Color(0xFF10B981),
     ];
     final shown = agents.take(3).toList();
     if (shown.isEmpty) {
-      return CircleAvatar(
+      return const CircleAvatar(
         radius: 13,
-        backgroundColor: const Color(0xFFEEF2FF),
+        backgroundColor: Color(0xFFEEF2FF),
         child: Icon(
           Icons.person_add_alt_1_rounded,
           size: 14,
-          color: const Color(0xFF635BFF),
+          color: Color(0xFF701CEB),
         ),
       );
     }
@@ -2235,7 +2225,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
                               ? Icons.view_agenda_outlined
                               : Icons.bolt_rounded,
                           size: 16,
-                          color: const Color(0xFF635BFF),
+                          color: const Color(0xFF701CEB),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -2271,7 +2261,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E7FF)),
+                          border: Border.all(color: const Color(0xFFE6E4F6)),
                         ),
                         child: Text(
                           switch (asString(item['action'])) {
@@ -2281,7 +2271,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
                           },
                           style: RelayTheme.uiText(
                             fontSize: 11,
-                            color: const Color(0xFF4F46E5),
+                            color: const Color(0xFF641BCF),
                           ),
                         ),
                       ),
@@ -2545,7 +2535,7 @@ class _IntegrationPageState extends State<IntegrationPage> {
         ),
         if (_canIdentity) ...[
           const SizedBox(height: 14),
-          ConsoleCodeBlock(
+          const ConsoleCodeBlock(
             code:
                 'POST /api/v1/integrations/visitor-identity\nAuthorization: Bearer <API_KEY>\n{"inboxKey":"<INBOX_KEY>","externalUserId":"user_1001","name":"客户昵称"}',
             language: CodeLanguage.plain,
@@ -2556,8 +2546,8 @@ class _IntegrationPageState extends State<IntegrationPage> {
           const SizedBox(height: 12),
           Text(
             AppLocale.tr(
-              '群聊接入：业务后端可调用群成员票据接口签发短期入群凭证。',
-              'Group chat: issue short-lived member tickets from your backend.',
+              '群聊接入：业务后端通过 member-token 签发短期入群凭证，工作台通过同源 tongyu-group-auth 消息交接登录。',
+              'Group chat: issue a short-lived member-token on your server. The workspace uses a same-origin tongyu-group-auth message to sign in.',
             ),
             style: RelayTheme.uiText(
               fontSize: 11.5,
@@ -2737,7 +2727,7 @@ useEffect(() => {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide:
-                  const BorderSide(color: Color(0xFF635BFF), width: 1.4),
+                  const BorderSide(color: Color(0xFF701CEB), width: 1.4),
             ),
           ),
         ),
@@ -2763,7 +2753,7 @@ useEffect(() => {
             style: RelayTheme.uiText(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF635BFF),
+              color: const Color(0xFF701CEB),
             ),
           ),
         ),
@@ -2887,7 +2877,7 @@ useEffect(() => {
       decoration: BoxDecoration(
         color: const Color(0xFFFAFBFD),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant.withOpacity(0.7)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -2897,7 +2887,7 @@ useEffect(() => {
               Divider(
                 height: 1,
                 thickness: 1,
-                color: scheme.outlineVariant.withOpacity(0.55),
+                color: scheme.outlineVariant.withValues(alpha: 0.55),
               ),
             rows[i],
           ],

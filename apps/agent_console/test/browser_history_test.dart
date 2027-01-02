@@ -58,4 +58,64 @@ void main() {
     expect(find.text('home'), findsOneWidget);
     expect(find.text('child', skipOffstage: false), findsNothing);
   });
+  for (final custom in [false, true]) {
+    testWidgets('禁止返回时保留当前页面和动画 custom=$custom', (tester) async {
+      final key = GlobalKey<NavigatorState>();
+      final allow = ValueNotifier(false);
+      addTearDown(allow.dispose);
+      await tester.pumpWidget(MaterialApp(
+        navigatorKey: key,
+        home: const Text('home'),
+      ));
+      Widget page(BuildContext context) => ValueListenableBuilder<bool>(
+            valueListenable: allow,
+            builder: (_, canPop, child) => PopScope<void>(
+              canPop: canPop,
+              child: const Text('guarded'),
+            ),
+          );
+      final route = custom
+          ? BrowserBackPageRoute<void>(builder: page)
+          : MaterialPageRoute<void>(builder: page);
+      final navigator = key.currentState!;
+      navigator.push(route);
+      await tester.pumpAndSettle();
+      final originalDuration = route.reverseTransitionDuration;
+      await popNavigatorWithoutTransition(navigator);
+      await tester.pumpAndSettle();
+      expect(route.isCurrent, isTrue);
+      expect(route.animation!.isCompleted, isTrue);
+      expect(route.reverseTransitionDuration, originalDuration);
+      expect(find.text('guarded'), findsOneWidget);
+      allow.value = true;
+      await tester.pump();
+      expect(await popNavigatorWithoutTransition(navigator), isTrue);
+      await tester.pump();
+      expect(find.text('guarded', skipOffstage: false), findsNothing);
+      expect(await popNavigatorWithoutTransition(navigator), isFalse);
+    });
+  }
+
+  testWidgets('浏览器返回优先关闭页内历史，再返回上级页面', (tester) async {
+    final key = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: key,
+      home: const Text('home'),
+    ));
+    final route = MaterialPageRoute<void>(builder: (_) => const Text('child'));
+    final navigator = key.currentState!;
+    navigator.push(route);
+    await tester.pumpAndSettle();
+    var removed = false;
+    route.addLocalHistoryEntry(
+        LocalHistoryEntry(onRemove: () => removed = true));
+    await popNavigatorWithoutTransition(navigator);
+    await tester.pumpAndSettle();
+    expect(removed, isTrue);
+    expect(route.isCurrent, isTrue);
+    expect(route.animation!.isCompleted, isTrue);
+    await popNavigatorWithoutTransition(navigator);
+    await tester.pump();
+    expect(find.text('child', skipOffstage: false), findsNothing);
+  });
 }

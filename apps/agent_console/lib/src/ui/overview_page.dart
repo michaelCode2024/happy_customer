@@ -238,7 +238,7 @@ class OverviewPage extends StatelessWidget {
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 1.12,
+        mainAxisExtent: 166,
         children: metrics,
       );
     }
@@ -271,11 +271,16 @@ class OverviewPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(WbTokens.cardRadius),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF635BFF).withOpacity(.18),
+            color: const Color(0xFF701CEB).withValues(alpha: .18),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
         ],
+      ),
+      // 兜底：确保浅色主题下不会出现透明叠层。
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(WbTokens.cardRadius),
+        border: Border.all(color: scheme.primary.withValues(alpha: .10)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -289,7 +294,7 @@ class OverviewPage extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(.16),
+                  color: Colors.white.withValues(alpha: .16),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(Icons.bolt_rounded,
@@ -309,7 +314,7 @@ class OverviewPage extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(subtitle,
                           style: TextStyle(
-                              color: Colors.white.withOpacity(.82),
+                              color: Colors.white.withValues(alpha: .82),
                               fontSize: 12,
                               height: 1.5)),
                     ]),
@@ -336,11 +341,6 @@ class OverviewPage extends StatelessWidget {
             ]),
           ),
         ),
-      ),
-      // 兜底：确保浅色主题下不会出现透明叠层。
-      foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(WbTokens.cardRadius),
-        border: Border.all(color: scheme.primary.withOpacity(.10)),
       ),
     );
   }
@@ -479,12 +479,12 @@ class OverviewPage extends StatelessWidget {
           children: items,
         ),
         const SizedBox(height: 14),
-        WorkspaceCard(
+        const WorkspaceCard(
           title: '服务提醒',
           icon: Icons.lightbulb_outline_rounded,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
+            children: [
               _TipRow(text: '首响时间从客户发出消息开始计算，尽量保持在线。'),
               SizedBox(height: 8),
               _TipRow(text: '离开或离线后不再自动分配新会话，已接待的会话保留。'),
@@ -536,9 +536,9 @@ class _GreetingBar extends StatelessWidget {
                   style: theme.textTheme.headlineSmall?.copyWith(
                       fontSize: 20, fontWeight: FontWeight.w700, height: 1.2)),
               const SizedBox(width: 8),
-              WorkspaceTag(
+              const WorkspaceTag(
                 text: '在线',
-                tone: const Color(0xFF12B886),
+                tone: Color(0xFF12B886),
               ),
             ]),
             const SizedBox(height: 12),
@@ -550,14 +550,14 @@ class _GreetingBar extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [
                     Color(0xFF5B4FD6),
-                    Color(0xFF635BFF),
+                    Color(0xFF701CEB),
                     Color(0xFF5B8CFF),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF635BFF).withOpacity(0.28),
+                    color: const Color(0xFF701CEB).withValues(alpha: 0.28),
                     blurRadius: 24,
                     offset: const Offset(0, 10),
                   ),
@@ -671,7 +671,7 @@ class _GreetingBar extends StatelessWidget {
           border: Border.all(
             color: dark
                 ? scheme.outlineVariant.withAlpha(120)
-                : const Color(0xFFE2E7FF),
+                : const Color(0xFFE6E4F6),
           ),
           boxShadow: dark
               ? null
@@ -701,7 +701,7 @@ class _HeroPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withOpacity(0.18),
+      color: Colors.white.withValues(alpha: 0.18),
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
@@ -735,7 +735,7 @@ class _TipRow extends StatelessWidget {
           width: 4,
           height: 4,
           decoration: BoxDecoration(
-              color: scheme.primary.withOpacity(.55), shape: BoxShape.circle),
+              color: scheme.primary.withValues(alpha: .55), shape: BoxShape.circle),
         ),
       ),
       const SizedBox(width: 8),
@@ -758,7 +758,7 @@ class _Avatar extends StatelessWidget {
       width: 30,
       height: 30,
       decoration: BoxDecoration(
-        color: scheme.primary.withOpacity(.09),
+        color: scheme.primary.withValues(alpha: .09),
         borderRadius: BorderRadius.circular(8),
       ),
       alignment: Alignment.center,

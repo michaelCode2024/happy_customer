@@ -2,8 +2,6 @@ import 'dart:async';
 
 /// 非 Web：系统返回由 Flutter Navigator / 系统返回键处理，不需要 History API。
 class BrowserHistoryGate {
-  const BrowserHistoryGate();
-
   /// 打开一层可后退的页面（如手机会话详情）。
   void push(String name) {}
 

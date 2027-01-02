@@ -147,7 +147,9 @@ class _AiAssistPanelState extends State<AiAssistPanel> {
       );
       if (!mounted ||
           request != _request ||
-          widget.conversationId != conversationId) return;
+          widget.conversationId != conversationId) {
+        return;
+      }
       // 润色期间草稿已改：丢弃迟到结果（控制器键入不会走 didUpdateWidget）。
       if (task == 'POLISH' && _draft != input) return;
       setState(() => _result = result);
@@ -192,9 +194,9 @@ class _AiAssistPanelState extends State<AiAssistPanel> {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(10, _open ? 6 : 2, 8, _open ? 6 : 2),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer.withOpacity(0.18),
+        color: scheme.primaryContainer.withValues(alpha: 0.18),
         border: Border(
-          top: BorderSide(color: scheme.outlineVariant.withOpacity(0.4)),
+          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
         ),
       ),
       child: Column(
@@ -316,10 +318,10 @@ class _ActionChip extends StatelessWidget {
           border: Border.all(
             color: onTap == null
                 ? Colors.transparent
-                : Theme.of(context).colorScheme.primary.withOpacity(0.5),
+                : Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
           ),
           borderRadius: BorderRadius.circular(16),
-          color: Theme.of(context).colorScheme.primary.withOpacity(0.08),
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
         ),
         child: Text(label, style: const TextStyle(fontSize: 13)),
       ),
@@ -373,7 +375,7 @@ class _ResultCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.surface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: scheme.outlineVariant.withOpacity(0.5)),
+          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -389,7 +391,7 @@ class _ResultCard extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: onSentimentColor(result.label).withOpacity(0.12),
+                      color: onSentimentColor(result.label).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(

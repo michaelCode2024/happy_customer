@@ -1,20 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
 
-/// 通语控制台主题：v2 活力改版（B 高密高效 + 视觉活力）。
-///
-/// 主蓝 #3263ff、正文 #0c1d40、弱文 #637b9e；
-/// 辅色青绿 / 琥珀 / 浅紫 / 品红；渐变主按钮与蓝色发光。
+/// KeenChat 工作台的颜色、控件与排版。
 class RelayTheme {
   const RelayTheme._();
 
   /// 品牌主色（KitSpry Luminous Stripe Edition）。
-  static const Color seed = Color(0xFF635BFF);
-  static const Color blue = Color(0xFF635BFF);
-  static const Color indigo = Color(0xFF635BFF);
-  static const Color blueSoft = Color(0xFFF2F3FF);
-  static const Color blueDeep = Color(0xFF5347EE);
-  static const Color blueGlow = Color(0x33635BFF);
+  static const Color seed = Color(0xFF701CEB);
+  static const Color blue = Color(0xFF701CEB);
+  static const Color indigo = Color(0xFF701CEB);
+  static const Color blueSoft = Color(0xFFF2EFFF);
+  static const Color blueDeep = Color(0xFF641BCF);
+  static const Color blueGlow = Color(0x16701CEB);
 
   /// 正文与弱文。
   static const Color ink = Color(0xFF131B2E);
@@ -28,46 +25,46 @@ class RelayTheme {
   static const Color amber = Color(0xFFF59F00);
   static const Color amberSoft = Color(0xFFFFF4DF);
   static const Color violet = Color(0xFF7928CA);
-  static const Color violetSoft = Color(0xFFF2F3FF);
+  static const Color violetSoft = Color(0xFFF2EFFF);
   static const Color magenta = Color(0xFFE64980);
   static const Color magentaSoft = Color(0xFFFFF0F6);
 
   /// 表面与描边。
-  static const Color canvasLight = Color(0xFFFAF8FF);
-  static const Color pageBg = Color(0xFFFAF8FF);
+  static const Color canvasLight = Color(0xFFF6F6FF);
+  static const Color pageBg = Color(0xFFF6F6FF);
   static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceLowLight = Color(0xFFF2F3FF);
-  static const Color surfaceLavender = Color(0xFFF2F3FF);
-  static const Color borderLight = Color(0xFFE2E7FF);
+  static const Color surfaceLowLight = Color(0xFFF2EFFF);
+  static const Color surfaceLavender = Color(0xFFF2EFFF);
+  static const Color borderLight = Color(0xFFE6E4F6);
   static const Color borderStrongLight = Color(0xFFD0D7F7);
   static const Color inkLight = ink;
   static const Color inkMutedLight = muted;
 
   /// 会话列表选中行。
-  static const Color listSelectedLight = Color(0xFFF2F3FF);
+  static const Color listSelectedLight = Color(0xFFF2EFFF);
   static const Color listSelectedDark = Color(0xFF1E283D);
 
   /// 侧栏宽轨与折叠轨宽度。
-  static const double agentSidebarWidth = 244;
+  static const double agentSidebarWidth = 216;
   static const double agentRailWidth = 68;
   static const double platformRailWidth = 220;
   static const Color railBackgroundLight = Color(0xFFFFFFFF);
-  static const Color railBorderLight = Color(0xFFE2E7FF);
+  static const Color railBorderLight = Color(0xFFE6E4F6);
 
   /// 消息区画布。
-  static const Color chatCanvasLight = Color(0xFFFAF8FF);
+  static const Color chatCanvasLight = Color(0xFFF6F6FF);
   static const Color chatCanvasDark = Color(0xFF111418);
 
   /// 坐席 / 访客气泡。
   static const Color agentBubbleLight = Color(0xFFECEBFF);
-  static const Color agentBubbleDark = Color(0xFF635BFF);
+  static const Color agentBubbleDark = Color(0xFF701CEB);
   static const Color visitorBubbleLight = Color(0xFFFFFFFF);
   static const Color visitorBubbleDark = Color(0xFF2A2F38);
 
   /// 语义色。
   static const Color success = teal;
   static const Color warning = amber;
-  static const Color tertiary = Color(0xFF8492A6);
+  static const Color tertiary = Color(0xFF69748A);
 
   /// 圆角基准。
   static const double radiusMd = 12;
@@ -76,9 +73,9 @@ class RelayTheme {
 
   /// 主按钮渐变：高对比饱和紫蓝，确保纯白文字清晰可读。
   static const LinearGradient actionGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF635BFF), Color(0xFF4F46E5)],
+    begin: Alignment(-1, -.36),
+    end: Alignment(1, .36),
+    colors: [Color(0xFF773CFF), Color(0xFF6904DC)],
     stops: [0.0, 1.0],
   );
 
@@ -132,8 +129,8 @@ class RelayTheme {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFF635BFF),
-      Color(0xFF5347EE),
+      Color(0xFF701CEB),
+      Color(0xFF641BCF),
       Color(0xFF6B21A8),
       Color(0xFF7928CA),
     ],
@@ -143,22 +140,22 @@ class RelayTheme {
   static const LinearGradient workspaceWash = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFAF8FF), Color(0xFFF2F3FF), Color(0xFFFAF8FF)],
+    colors: [Color(0xFFF6F6FF), Color(0xFFF2EFFF), Color(0xFFF6F6FF)],
     stops: [0.0, 0.4, 1.0],
   );
 
   static List<BoxShadow> softShadow(Brightness brightness) => [
         BoxShadow(
           color: brightness == Brightness.dark
-              ? Colors.black.withOpacity(0.35)
-              : const Color(0x0D131B2E),
+              ? Colors.black.withValues(alpha: 0.35)
+              : const Color(0x07131B2E),
           blurRadius: 12,
           offset: const Offset(0, 4),
         ),
         BoxShadow(
           color: brightness == Brightness.dark
-              ? Colors.black.withOpacity(0.2)
-              : const Color(0x07131B2E),
+              ? Colors.black.withValues(alpha: 0.2)
+              : const Color(0x03131B2E),
           blurRadius: 3,
           offset: const Offset(0, 1),
         ),
@@ -167,15 +164,15 @@ class RelayTheme {
   static List<BoxShadow> cardShadow(Brightness brightness) => [
         BoxShadow(
           color: brightness == Brightness.dark
-              ? Colors.black.withOpacity(0.4)
-              : const Color(0x0F131B2E),
+              ? Colors.black.withValues(alpha: 0.4)
+              : const Color(0x07131B2E),
           blurRadius: 14,
           offset: const Offset(0, 4),
         ),
         BoxShadow(
           color: brightness == Brightness.dark
-              ? Colors.black.withOpacity(0.2)
-              : const Color(0x07131B2E),
+              ? Colors.black.withValues(alpha: 0.2)
+              : const Color(0x03131B2E),
           blurRadius: 3,
           offset: const Offset(0, 1),
         ),
@@ -183,7 +180,7 @@ class RelayTheme {
 
   static List<BoxShadow> popShadow([Color color = blue]) => [
         BoxShadow(
-          color: color.withOpacity(0.22),
+          color: color.withValues(alpha: 0.08),
           blurRadius: 40,
           offset: const Offset(0, 14),
         ),
@@ -191,7 +188,7 @@ class RelayTheme {
 
   static List<BoxShadow> agentBubbleShadow() => [
         BoxShadow(
-          color: blue.withOpacity(0.20),
+          color: blue.withValues(alpha: 0.06),
           blurRadius: 24,
           offset: const Offset(0, 10),
         ),
@@ -302,24 +299,22 @@ class RelayTheme {
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           // 按钮会用这份 textStyle 换掉默认字体。不带中文字体时，中文标签在 CanvasKit 上是空的。
           textStyle: _buttonText(13, FontWeight.w500),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8)),
+          shape: const StadiumBorder(),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
-          foregroundColor: scheme.onSurface,
+          foregroundColor: blueDeep,
           minimumSize: const Size(68, 34),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
           visualDensity: VisualDensity.standard,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          elevation: 0.5,
-          shadowColor: const Color(0x14131B2E),
+          elevation: 0,
+          shadowColor: Colors.transparent,
           textStyle: _buttonText(13, FontWeight.w500),
-          side: BorderSide(color: scheme.outlineVariant),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8)),
+          side: const BorderSide(color: Color(0xFFD7C4F7)),
+          shape: const StadiumBorder(),
         ),
       ),
       checkboxTheme: CheckboxThemeData(
@@ -339,11 +334,12 @@ class RelayTheme {
         trackOutlineWidth: const WidgetStatePropertyAll<double>(0),
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusMd)),
-        side: BorderSide(color: scheme.outlineVariant),
+        shape: const StadiumBorder(),
+        side: const BorderSide(color: Colors.transparent),
         showCheckmark: false,
-        labelStyle: _buttonText(12, FontWeight.w500),
+        labelStyle: _buttonText(12, FontWeight.w600).copyWith(color: muted),
+        secondaryLabelStyle:
+            _buttonText(12, FontWeight.w600).copyWith(color: blueDeep),
         backgroundColor: scheme.surface,
         selectedColor: scheme.primaryContainer,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -354,10 +350,10 @@ class RelayTheme {
         toolbarHeight: 54,
         titleSpacing: 16,
         shape: Border(
-            bottom: BorderSide(color: scheme.outlineVariant.withOpacity(0.85))),
+            bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.85))),
         scrolledUnderElevation: 0,
         backgroundColor:
-            isDark ? const Color(0xFF171B22) : Colors.white.withOpacity(0.92),
+            isDark ? const Color(0xFF171B22) : Colors.white.withValues(alpha: 0.92),
         surfaceTintColor: Colors.transparent,
         systemOverlayStyle: BrowserChrome.overlayFor(
             isDark ? const Color(0xFF171B22) : Colors.white),
@@ -393,21 +389,20 @@ class RelayTheme {
           visualDensity: VisualDensity.standard,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           textStyle: _buttonText(13, FontWeight.w600),
-          elevation: 1,
-          shadowColor: const Color(0x38584EF2),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8)),
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          shape: const StadiumBorder(),
         ),
       ),
       cardTheme: CardThemeData(
-        color: scheme.surface.withOpacity(0.96),
+        color: scheme.surface.withValues(alpha: 0.96),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shadowColor: blueGlow,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: scheme.outlineVariant.withOpacity(0.9)),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.9)),
         ),
       ),
       dialogTheme: DialogThemeData(

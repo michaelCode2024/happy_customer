@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import '../util/message_alert_stub.dart'
+import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
     if (dart.library.html) '../util/message_alert_web.dart';
 import 'package:tongyu_agent_console/src/util/group_window_stub.dart'
     if (dart.library.html) 'package:tongyu_agent_console/src/util/group_window_web.dart';
@@ -150,7 +150,9 @@ class _GroupsPageState extends State<GroupsPage> {
       if (!mounted ||
           selected != id ||
           generation != gen ||
-          search.text != query) return;
+          search.text != query) {
+        return;
+      }
       final combined = {
         for (final m in [
           ...(data['items'] as List).cast<Map<String, dynamic>>(),
@@ -274,12 +276,13 @@ class _GroupsPageState extends State<GroupsPage> {
                         .groupRequest(method, path, body: body);
                     final result = await widget.session.api
                         .groupRequest('GET', '/$selected');
-                    if (ctx.mounted)
+                    if (ctx.mounted) {
                       update(() {
                         current = (result['members'] as List)
                             .cast<Map<String, dynamic>>();
                         failure = null;
                       });
+                    }
                   } catch (e) {
                     if (ctx.mounted) update(() => failure = e.toString());
                   } finally {
@@ -465,8 +468,9 @@ class _GroupsPageState extends State<GroupsPage> {
                                     }
                                     await refresh();
                                   } catch (e) {
-                                    if (ctx.mounted)
+                                    if (ctx.mounted) {
                                       update(() => failure = e.toString());
+                                    }
                                   } finally {
                                     if (ctx.mounted) update(() => busy = false);
                                   }
@@ -520,8 +524,9 @@ class _GroupsPageState extends State<GroupsPage> {
                                     }
                                     await refresh();
                                   } catch (e) {
-                                    if (ctx.mounted)
+                                    if (ctx.mounted) {
                                       update(() => failure = e.toString());
+                                    }
                                   } finally {
                                     if (ctx.mounted) update(() => busy = false);
                                   }
@@ -642,7 +647,7 @@ class _GroupsPageState extends State<GroupsPage> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(.08),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: .08),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(Icons.forum_rounded,
@@ -748,11 +753,11 @@ class _GroupsPageState extends State<GroupsPage> {
                                 width: 24,
                                 height: 24,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEEF0FF),
+                                  color: const Color(0xFFF2EFFF),
                                   borderRadius: BorderRadius.circular(7),
                                 ),
                                 child: const Icon(Icons.tune_rounded,
-                                    size: 14, color: Color(0xFF635BFF)),
+                                    size: 14, color: Color(0xFF701CEB)),
                               ),
                               const SizedBox(width: 10),
                               const Text('群设置'),
@@ -803,12 +808,12 @@ class _GroupsPageState extends State<GroupsPage> {
               margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(.05),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: .05),
                   border: Border.all(
                       color: Theme.of(context)
                           .colorScheme
                           .primary
-                          .withOpacity(.16)),
+                          .withValues(alpha: .16)),
                   borderRadius: BorderRadius.circular(8)),
               child: Row(children: [
                 Icon(Icons.campaign_outlined,
@@ -960,10 +965,11 @@ class _GroupsPageState extends State<GroupsPage> {
                     child: Text(sending ? '发送中' : '发送'))
               ]))
       ]);
-      if (narrow)
+      if (narrow) {
         return ColoredBox(
             color: Theme.of(context).colorScheme.surface,
             child: selected == null ? list : thread);
+      }
       return Row(children: [
         SizedBox(
             width: 288,
@@ -1079,7 +1085,7 @@ class _GroupListRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: selected ? scheme.primary.withOpacity(.06) : Colors.transparent,
+        color: selected ? scheme.primary.withValues(alpha: .06) : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
@@ -1101,8 +1107,8 @@ class _GroupListRow extends StatelessWidget {
                 height: 30,
                 decoration: BoxDecoration(
                   color: selected
-                      ? scheme.primary.withOpacity(.12)
-                      : scheme.primary.withOpacity(.07),
+                      ? scheme.primary.withValues(alpha: .12)
+                      : scheme.primary.withValues(alpha: .07),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child:

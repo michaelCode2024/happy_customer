@@ -200,7 +200,7 @@ class MessageSoundCard extends StatelessWidget {
                         opacity: enabled ? 1 : .45,
                         child: Material(
                           color: selected
-                              ? colors.primary.withOpacity(.07)
+                              ? colors.primary.withValues(alpha: .07)
                               : colors.surface,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -214,7 +214,7 @@ class MessageSoundCard extends StatelessWidget {
                             splashFactory: NoSplash.splashFactory,
                             splashColor: Colors.transparent,
                             highlightColor: Colors.transparent,
-                            hoverColor: colors.primary.withOpacity(.04),
+                            hoverColor: colors.primary.withValues(alpha: .04),
                             onTap: enabled ? () => onChoice(option.$1) : null,
                             child: Padding(
                                 padding: EdgeInsets.all(frameless ? 11 : 14),

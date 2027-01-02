@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:tongyu_agent_console/src/api/models.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
 import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
-import 'pwa_panel.dart';
+import 'package:tongyu_agent_console/src/ui/pwa_panel.dart';
 import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
     if (dart.library.html) 'package:tongyu_agent_console/src/util/message_alert_web.dart';
 import 'package:flutter/foundation.dart';
@@ -1515,24 +1515,22 @@ class _SecurityNote extends StatelessWidget {
   const _SecurityNote({
     required this.icon,
     required this.message,
-    this.danger = false,
   });
 
   final IconData icon;
   final String message;
-  final bool danger;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final tone = danger ? scheme.error : scheme.primary;
+    final tone = scheme.primary;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: tone.withOpacity(.07),
+        color: tone.withValues(alpha: .07),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: tone.withOpacity(.22)),
+        border: Border.all(color: tone.withValues(alpha: .22)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

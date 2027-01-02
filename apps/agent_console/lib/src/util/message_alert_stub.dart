@@ -496,10 +496,10 @@ class _BatteryOptimizationCardState extends State<_BatteryOptimizationCard> {
         Container(
           padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
           decoration: BoxDecoration(
-            color: theme.colorScheme.primary.withOpacity(.07),
+            color: theme.colorScheme.primary.withValues(alpha: .07),
             borderRadius: BorderRadius.circular(10),
             border:
-                Border.all(color: theme.colorScheme.primary.withOpacity(.22)),
+                Border.all(color: theme.colorScheme.primary.withValues(alpha: .22)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

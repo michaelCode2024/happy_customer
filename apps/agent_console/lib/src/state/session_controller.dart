@@ -1,5 +1,5 @@
 import 'dart:async';
-import '../util/push_bridge_stub.dart'
+import 'package:tongyu_agent_console/src/util/push_bridge_stub.dart'
     if (dart.library.html) '../util/push_bridge_web.dart';
 
 import 'package:flutter/foundation.dart';
@@ -466,8 +466,9 @@ class SessionController extends ChangeNotifier {
     if (phase == SessionPhase.loggedIn) {
       final current = _api;
       current?.onSessionRejected = () {
-        if (_api == current && !_disposed)
+        if (_api == current && !_disposed) {
           unawaited(_clearRejectedSession(current));
+        }
       };
     }
     _notify();

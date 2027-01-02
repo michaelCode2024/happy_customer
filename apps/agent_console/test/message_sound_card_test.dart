@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/util/message_sound_card.dart';
 
 void main() {
@@ -28,7 +29,7 @@ void main() {
     expect(choice, 'tone');
     await tester.tap(find.text('试听当前提醒'));
     expect(plays, 1);
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(LuminousLoadingSwitch));
     await tester.pump();
     await tester.tap(find.text('播报发送者'));
     await tester.tap(find.text('试听当前提醒'));

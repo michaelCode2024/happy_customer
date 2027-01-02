@@ -60,22 +60,13 @@ class LuminousDialog extends StatelessWidget {
               color: dark ? scheme.surface : Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: dark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
+                color: dark ? scheme.outlineVariant : const Color(0xFFE6E4F6),
               ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x24131B2E),
-                  blurRadius: 36,
-                  offset: Offset(0, 14),
-                ),
-                BoxShadow(
-                  color: Color(0x14635BFF),
-                  blurRadius: 16,
-                  offset: Offset(0, 4),
-                ),
-              ],
+              boxShadow: RelayTheme.softShadow(scheme.brightness),
             ),
-            child: ClipRRect(
+            child: Material(
+              color: Colors.transparent,
+              clipBehavior: Clip.antiAlias,
               borderRadius: BorderRadius.circular(18),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -89,14 +80,14 @@ class LuminousDialog extends StatelessWidget {
                           : const LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [Color(0xFFFAF8FF), Color(0xFFF2F3FF)],
+                              colors: [Color(0xFFF6F6FF), Color(0xFFF2F3FF)],
                             ),
                       color: dark ? scheme.surfaceContainerHigh : null,
                       border: Border(
                         bottom: BorderSide(
                           color: dark
                               ? scheme.outlineVariant
-                              : const Color(0xFFE2E7FF),
+                              : const Color(0xFFE6E4F6),
                         ),
                       ),
                     ),
@@ -218,23 +209,21 @@ class LuminousDialog extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: dark
                             ? scheme.surfaceContainerLow
-                            : const Color(0xFFFAF8FF),
+                            : const Color(0xFFF6F6FF),
                         border: Border(
                           top: BorderSide(
                             color: dark
                                 ? scheme.outlineVariant
-                                : const Color(0xFFE2E7FF),
+                                : const Color(0xFFE6E4F6),
                           ),
                         ),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          for (var i = 0; i < actions.length; i++) ...[
-                            if (i > 0) const SizedBox(width: 10),
-                            actions[i],
-                          ],
-                        ],
+                      child: OverflowBar(
+                        alignment: MainAxisAlignment.end,
+                        overflowAlignment: OverflowBarAlignment.end,
+                        spacing: 10,
+                        overflowSpacing: 8,
+                        children: actions,
                       ),
                     ),
                 ],
@@ -247,7 +236,7 @@ class LuminousDialog extends StatelessWidget {
   }
 }
 
-/// Luminous 紫靛渐变微立体主操作按钮（对齐 KsButton 主按钮标准）。
+/// Luminous 紫靛渐变圆角主操作按钮（对齐 KsButton 主按钮标准）。
 ///
 /// 统一用于弹窗确认、保存规则与关键提交操作；支持固定高度、通栏撑开与顶部微高光质感。
 class LuminousPrimaryButton extends StatelessWidget {
@@ -260,7 +249,7 @@ class LuminousPrimaryButton extends StatelessWidget {
     this.busyLabel,
     this.danger = false,
     this.block = false,
-    this.height = 36,
+    this.height = 34,
     this.icon,
   });
 
@@ -275,102 +264,32 @@ class LuminousPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disabled = busy || onPressed == null;
-    final activeLabel = busy
-        ? (busyLabel ?? AppLocale.tr('正在提交…', 'Submitting...'))
-        : label;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: disabled
-            ? null
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: danger
-                    ? const [Color(0xFFF43F5E), Color(0xFFE11D48)]
-                    : const [Color(0xFF6B63FF), Color(0xFF584EF2)],
-              ),
-        color: disabled ? const Color(0xFFD0D7F7) : null,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: disabled
-              ? const Color(0xFFC5CEF5)
-              : (danger
-                  ? const Color(0x59BE123C)
-                  : const Color(0x594C42E6)),
-        ),
-        boxShadow: disabled
-            ? null
-            : [
-                const BoxShadow(
-                  color: Color(0x1F131B2E),
-                  blurRadius: 2,
-                  offset: Offset(0, 1),
-                ),
-                BoxShadow(
-                  color: danger
-                      ? const Color(0x38E11D48)
-                      : const Color(0x38584EF2),
-                  blurRadius: 6,
-                  spreadRadius: -1,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: disabled ? null : onPressed,
-          child: Container(
-            height: height,
-            width: block ? double.infinity : null,
-            alignment: block ? Alignment.center : null,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(7),
-              border: disabled
-                  ? null
-                  : const Border(
-                      top: BorderSide(color: Color(0x38FFFFFF), width: 1),
-                    ),
-            ),
-            child: Row(
-              mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (busy) ...[
-                  const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                ] else if (icon != null) ...[
-                  Icon(icon, size: 15, color: Colors.white),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(
-                    activeLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    final enabled = !busy && onPressed != null;
+    final style = FilledButton.styleFrom(
+      minimumSize: Size(0, height),
+      padding: const EdgeInsets.symmetric(horizontal: 15),
+      backgroundColor: danger ? const Color(0xffc52a46) : RelayTheme.seed,
+      disabledBackgroundColor: const Color(0xffece9f8),
+      disabledForegroundColor: const Color(0xff68627e),
+      shape: const StadiumBorder(),
+      elevation: 0,
+      shadowColor: Colors.transparent,
+    ).copyWith(backgroundBuilder: (context, states, child) {
+      if (danger || states.contains(WidgetState.disabled)) return child!;
+      return Ink(
+          decoration: const ShapeDecoration(
+              gradient: RelayTheme.actionGradient, shape: StadiumBorder()),
+          child: child);
+    });
+    return SizedBox(
+        width: block ? double.infinity : null,
+        child: FilledButton(
+            style: style,
+            onPressed: enabled ? onPressed : null,
+            child: _ButtonContent(
+                label: busy ? busyLabel ?? label : label,
+                icon: icon,
+                busy: busy)));
   }
 }
 
@@ -378,15 +297,17 @@ class LuminousPrimaryButton extends StatelessWidget {
 ///
 /// 与 [LuminousPrimaryButton] 保持一致高度与 8px 利落圆角，避免次要按钮呈现灰底扁平药丸。
 class LuminousSecondaryButton extends StatelessWidget {
-  /// 创建一个纯白描边微阴影次要按钮。
+  /// 创建一个轻量描边次要按钮。
   const LuminousSecondaryButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.icon,
-    this.height = 36,
+    this.height = 34,
     this.block = false,
     this.soft = false,
+    this.busy = false,
+    this.busyLabel,
   });
 
   final String label;
@@ -395,68 +316,49 @@ class LuminousSecondaryButton extends StatelessWidget {
   final double height;
   final bool block;
   final bool soft;
+  final bool busy;
+  final String? busyLabel;
 
   @override
   Widget build(BuildContext context) {
-    final disabled = onPressed == null;
-    final bgColor = soft ? const Color(0xFFEEF2FF) : Colors.white;
-    final borderColor =
-        soft ? const Color(0xFFC7D2FE) : const Color(0xFFE2E7FF);
-    final fgColor = soft ? const Color(0xFF4338CA) : RelayTheme.ink;
-
-    return Opacity(
-      opacity: disabled ? 0.55 : 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: borderColor),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0D131B2E),
-              blurRadius: 2,
-              offset: Offset(0, 1),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: onPressed,
-            child: Container(
-              height: height,
-              width: block ? double.infinity : null,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 15, color: fgColor),
-                    const SizedBox(width: 6),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: fgColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return SizedBox(
+        width: block ? double.infinity : null,
+        child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+                minimumSize: Size(0, height),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                backgroundColor: soft ? RelayTheme.blueSoft : Colors.white,
+                shape: const StadiumBorder(),
+                elevation: 0),
+            onPressed: busy ? null : onPressed,
+            child: _ButtonContent(
+                label: busy ? busyLabel ?? label : label,
+                icon: icon,
+                busy: busy)));
   }
+}
+
+class _ButtonContent extends StatelessWidget {
+  const _ButtonContent(
+      {required this.label, required this.icon, required this.busy});
+  final String label;
+  final IconData? icon;
+  final bool busy;
+  @override
+  Widget build(BuildContext context) =>
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        if (busy)
+          SizedBox.square(
+              dimension: 14,
+              child: CircularProgressIndicator(
+                  strokeWidth: 1.8,
+                  color: DefaultTextStyle.of(context).style.color))
+        else if (icon != null)
+          Icon(icon, size: 16),
+        if (busy || icon != null) const SizedBox(width: 5),
+        Flexible(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      ]);
 }
 
 /// Luminous 弹窗内带顶部标题的表单字段容器，替代老式骑线浮动标签。
@@ -593,15 +495,14 @@ class LuminousDropdownField<T> extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: dark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
+            color: dark ? scheme.outlineVariant : const Color(0xFFE6E4F6),
           ),
         ),
         menuPadding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
         onSelected: onChanged,
         itemBuilder: (context) => [
           for (var i = 0; i < options.length; i++) ...[
-            if (i > 0)
-              const PopupMenuDivider(height: 6),
+            if (i > 0) const PopupMenuDivider(height: 6),
             _buildMenuItem(context, options[i], options[i].value == value),
           ],
         ],
@@ -612,7 +513,7 @@ class LuminousDropdownField<T> extends StatelessWidget {
             color: dark ? const Color(0xFF1F2430) : Colors.white,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: dark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
+              color: dark ? scheme.outlineVariant : const Color(0xFFE6E4F6),
             ),
           ),
           child: Row(
@@ -721,9 +622,7 @@ class LuminousDropdownField<T> extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
-                        color: dark
-                            ? Colors.white60
-                            : RelayTheme.muted,
+                        color: dark ? Colors.white60 : RelayTheme.muted,
                       ),
                     ),
                 ],
@@ -789,7 +688,7 @@ class LuminousCompactDropdown<T> extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: dark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
+          color: dark ? scheme.outlineVariant : const Color(0xFFE6E4F6),
         ),
       ),
       menuPadding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
@@ -865,7 +764,7 @@ class LuminousCompactDropdown<T> extends StatelessWidget {
             color: dark ? scheme.surfaceContainerLow : Colors.white,
             borderRadius: BorderRadius.circular(11),
             border: Border.all(
-              color: dark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
+              color: dark ? scheme.outlineVariant : const Color(0xFFE6E4F6),
             ),
           ),
           child: Row(
@@ -920,9 +819,8 @@ Future<bool?> showLuminousConfirmDialog({
   bool danger = false,
   IconData icon = Icons.help_outline_rounded,
 }) {
-  final palette = danger
-      ? KeenChatIconPalettes.enterprise
-      : KeenChatIconPalettes.inbox;
+  final palette =
+      danger ? KeenChatIconPalettes.enterprise : KeenChatIconPalettes.inbox;
   return showDialog<bool>(
     context: context,
     builder: (ctx) => LuminousDialog(

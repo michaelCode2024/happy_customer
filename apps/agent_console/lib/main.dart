@@ -1,9 +1,9 @@
-import 'src/ui/app_safe_area.dart';
-import 'src/ui/browser_back_page_route.dart';
-import 'src/util/activity_monitor.dart';
-import 'src/util/browser_chrome.dart';
-import 'src/util/browser_history.dart';
-import 'src/util/browser_theme.dart';
+import 'package:tongyu_agent_console/src/ui/app_safe_area.dart';
+import 'package:tongyu_agent_console/src/ui/browser_back_page_route.dart';
+import 'package:tongyu_agent_console/src/util/activity_monitor.dart';
+import 'package:tongyu_agent_console/src/util/browser_chrome.dart';
+import 'package:tongyu_agent_console/src/util/browser_history.dart';
+import 'package:tongyu_agent_console/src/util/browser_theme.dart';
 import 'dart:async';
 import 'package:tongyu_agent_console/src/util/host_session.dart';
 import 'package:tongyu_agent_console/src/util/console_surface.dart';
@@ -283,8 +283,6 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
               return ValueListenableBuilder<Color?>(
                 valueListenable: BrowserChrome.bottom,
                 builder: (context, bottomBar, _) {
-                  final browserBottom =
-                      isHostedConsole ? 0.0 : browserSafeBottom;
                   // 顶栏跟着登录头部/滚上来的卡片变。底部不整页留白，
                   // Home 条颜色只同步给真正贴底的那条栏。
                   _syncBrowserThemeIfChanged(
@@ -296,24 +294,31 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
                   final topColor = top ?? theme.colorScheme.surface;
                   return DeskNoticeScope(
                     hub: _noticeHub,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        AnnotatedRegion<SystemUiOverlayStyle>(
-                          value: BrowserChrome.overlayFor(topColor),
+                    child: AnnotatedRegion<SystemUiOverlayStyle>(
+                      value: BrowserChrome.overlayFor(topColor),
+                      child: ColoredBox(
+                        color: topColor,
+                        child: ValueListenableBuilder<EdgeInsets>(
+                          valueListenable: browserSafeInsets,
+                          builder: (context, insets, content) => AppSafeArea(
+                            browserInsets: isHostedConsole ? EdgeInsets.zero : insets,
+                            child: content!,
+                          ),
                           child: ColoredBox(
                             color: bottomBar ?? theme.colorScheme.surface,
-                            child: AppSafeArea(
-                              browserBottom: browserBottom,
-                              child: wrapWithWebEmojiFallback(
-                                  child ?? const SizedBox.shrink()),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                wrapWithWebEmojiFallback(
+                                    child ?? const SizedBox.shrink()),
+                                Positioned.fill(
+                                  child: NoticeHub(controller: _noticeHub),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        Positioned.fill(
-                          child: NoticeHub(controller: _noticeHub),
-                        ),
-                      ],
+                      ),
                     ),
                   );
                 },
@@ -324,8 +329,8 @@ class _TongYuConsoleAppState extends State<TongYuConsoleApp>
         home: _withUpdatePrompt(isHostedConsole
             ? Scaffold(
                 appBar: AppBar(
-                    leading: IconButton(
-                        icon: const Icon(Icons.arrow_back),
+                    leading: const IconButton(
+                        icon: Icon(Icons.arrow_back),
                         tooltip: '返回商城',
                         onPressed: closeHostedConsole),
                     title: const Text('店铺消息与群聊')),

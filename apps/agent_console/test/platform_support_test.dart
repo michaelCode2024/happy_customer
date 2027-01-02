@@ -2,14 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tongyu_agent_console/src/ui/platform_support.dart';
 
 void main() {
-  test('工作台只接通语官方技术支持收件箱', () {
+  test('工作台只接 KeenChat 官方技术支持收件箱', () {
     final page = platformSupportPage(
       origin: 'https://chat.lookfunny.xyz/',
       displayName: '彩站 · 客服主管 · 小林',
       subject: '工作台席位与套餐',
     );
     expect(page.path, '/h5/$officialSupportInboxKey');
-    expect(page.queryParameters['title'], '通语技术支持');
+    expect(page.queryParameters['title'], 'KeenChat 技术支持');
     expect(page.queryParameters['storage'], 'tongyu.console.support');
     expect(page.queryParameters['source'], 'PC');
     expect(page.queryParameters.containsKey('externalId'), isFalse);

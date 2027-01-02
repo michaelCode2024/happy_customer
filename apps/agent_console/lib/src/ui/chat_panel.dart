@@ -985,8 +985,9 @@ class _ChatPanelState extends State<ChatPanel> {
   Future<void> _loadMobileAi() async {
     try {
       final data = await widget.workbench.api.entitlements();
-      if (mounted)
+      if (mounted) {
         setState(() => _mobileAi = (data['features'] as Map?)?['ai'] == true);
+      }
     } catch (_) {/* 能力由后端确认，不把客服角色误当成套餐权限。 */}
   }
 
@@ -1375,7 +1376,7 @@ class _EmptyThread extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFE2E7FF)),
+                border: Border.all(color: const Color(0xFFE6E4F6)),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x0F131B2E),
@@ -1388,9 +1389,9 @@ class _EmptyThread extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
+                  const Row(
                     children: [
-                      const KeenChatColorBadge(
+                      KeenChatColorBadge(
                         icon: Icons.auto_awesome_rounded,
                         glyph: KeenChatGlyph.aiSparkle,
                         palette: KeenChatIconPalettes.inbox,
@@ -1398,11 +1399,11 @@ class _EmptyThread extends StatelessWidget {
                         iconSize: 20,
                         radius: 12,
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             Text(
                               '30 秒快速体验与接入向导',
                               style: TextStyle(
@@ -1496,9 +1497,9 @@ class _OnboardingStepTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAF8FF),
+        color: const Color(0xFFF6F6FF),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -1616,7 +1617,7 @@ class _ThreadHeader extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withOpacity(.08),
+                  color: theme.colorScheme.primary.withValues(alpha: .08),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
@@ -2027,8 +2028,8 @@ class _ThreadHeader extends StatelessWidget {
   }
 
   Future<void> _markResolved(BuildContext context) async {
-    await workbench.setStatus('RESOLVED');
-    if (!context.mounted) {
+    final resolved = await workbench.setStatus('RESOLVED');
+    if (!context.mounted || !resolved) {
       return;
     }
     // 结果走右下角胶囊，清掉可能还挂着的旧底部条。
@@ -3096,7 +3097,7 @@ class _AutomationReplyBubble extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withOpacity(0.1),
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -3123,7 +3124,7 @@ class _AutomationReplyBubble extends StatelessWidget {
                       Divider(
                         height: 16,
                         thickness: 1,
-                        color: theme.colorScheme.primary.withOpacity(0.08),
+                        color: theme.colorScheme.primary.withValues(alpha: 0.08),
                       ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3133,7 +3134,7 @@ class _AutomationReplyBubble extends StatelessWidget {
                           height: 7,
                           margin: const EdgeInsets.only(top: 6, right: 8),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withOpacity(0.45),
+                            color: theme.colorScheme.primary.withValues(alpha: 0.45),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -3141,7 +3142,7 @@ class _AutomationReplyBubble extends StatelessWidget {
                           child: Text(
                             steps[i],
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: ink.withOpacity(0.88),
+                              color: ink.withValues(alpha: 0.88),
                               height: 1.5,
                               fontSize: 12.5,
                             ),
@@ -3387,7 +3388,7 @@ class _BubbleActions extends StatelessWidget {
         border: Border.all(
           color: dark
               ? theme.colorScheme.outlineVariant
-              : const Color(0xFFE2E7FF),
+              : const Color(0xFFE6E4F6),
         ),
         boxShadow: dark
             ? null
@@ -4559,7 +4560,7 @@ class _ComposerState extends State<_Composer> {
                 border: Border.all(
                   color: isDark
                       ? scheme.outlineVariant
-                      : const Color(0xFFE2E7FF),
+                      : const Color(0xFFE6E4F6),
                 ),
                 boxShadow: const [
                   BoxShadow(
@@ -4596,7 +4597,7 @@ class _ComposerState extends State<_Composer> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEEF0FF),
+                              color: const Color(0xFFF2EFFF),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -4632,7 +4633,7 @@ class _ComposerState extends State<_Composer> {
               color: isDark ? scheme.surfaceContainerLow : Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isDark ? scheme.outlineVariant : const Color(0xFFE2E7FF),
+                color: isDark ? scheme.outlineVariant : const Color(0xFFE6E4F6),
               ),
               boxShadow: RelayTheme.softShadow(theme.brightness),
             ),
@@ -4861,7 +4862,7 @@ class _ComposerState extends State<_Composer> {
                         borderSide: BorderSide(
                           color: isDark
                               ? scheme.outlineVariant
-                              : const Color(0xFFE2E7FF),
+                              : const Color(0xFFE6E4F6),
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
@@ -4869,7 +4870,7 @@ class _ComposerState extends State<_Composer> {
                         borderSide: BorderSide(
                           color: isDark
                               ? scheme.outlineVariant
-                              : const Color(0xFFE2E7FF),
+                              : const Color(0xFFE6E4F6),
                         ),
                       ),
                       focusedBorder: OutlineInputBorder(
@@ -4892,15 +4893,6 @@ class _ComposerState extends State<_Composer> {
                     gradient: sending ? null : RelayTheme.actionGradient,
                     color: sending ? RelayTheme.indigo : null,
                     borderRadius: BorderRadius.circular(999),
-                    boxShadow: sending
-                        ? null
-                        : [
-                            BoxShadow(
-                              color: RelayTheme.indigo.withAlpha(88),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                   ),
                   child: FilledButton(
                     style: FilledButton.styleFrom(
@@ -4924,7 +4916,7 @@ class _ComposerState extends State<_Composer> {
                                 strokeWidth: 2, color: Colors.white),
                           )
                         : Text(
-                            noteMode ? '保存备注' : '发送回复 ↑',
+                            noteMode ? '保存备注' : '发送回复',
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
@@ -5116,7 +5108,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                 color: dark ? s.surfaceContainerLow : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: dark ? s.outlineVariant : const Color(0xFFE2E7FF),
+                  color: dark ? s.outlineVariant : const Color(0xFFE6E4F6),
                 ),
                 boxShadow: RelayTheme.softShadow(theme.brightness),
               ),
@@ -5216,6 +5208,34 @@ class _MobileComposerState extends State<_MobileComposer> {
                                           blocked ? null : c.onPickImage,
                                     ),
                                     _compactToolButton(
+                                      tooltip: _voiceMode ? '键盘' : '语音',
+                                      icon: _voiceMode
+                                          ? Icons.keyboard_outlined
+                                          : Icons.mic_none_outlined,
+                                      color: voiceEnabled
+                                          ? (_voiceMode
+                                              ? RelayTheme.indigo
+                                              : mutedIcon)
+                                          : s.outline,
+                                      onPressed: voiceEnabled
+                                          ? () {
+                                              final next = !_voiceMode;
+                                              if (next) {
+                                                c.focusNode.unfocus();
+                                                setState(() {
+                                                  _voiceMode = true;
+                                                  _emojiOpen = false;
+                                                  _toolsOpen = false;
+                                                });
+                                              } else {
+                                                setState(
+                                                    () => _voiceMode = false);
+                                                c.focusNode.requestFocus();
+                                              }
+                                            }
+                                          : null,
+                                    ),
+                                    _compactToolButton(
                                       tooltip: '拍摄',
                                       icon: Icons.photo_camera_outlined,
                                       color: blocked ? s.outline : mutedIcon,
@@ -5267,34 +5287,6 @@ class _MobileComposerState extends State<_MobileComposer> {
                                           c.onOpenSearch!();
                                         },
                                       ),
-                                    _compactToolButton(
-                                      tooltip: _voiceMode ? '键盘' : '语音',
-                                      icon: _voiceMode
-                                          ? Icons.keyboard_outlined
-                                          : Icons.mic_none_outlined,
-                                      color: voiceEnabled
-                                          ? (_voiceMode
-                                              ? RelayTheme.indigo
-                                              : mutedIcon)
-                                          : s.outline,
-                                      onPressed: voiceEnabled
-                                          ? () {
-                                              final next = !_voiceMode;
-                                              if (next) {
-                                                c.focusNode.unfocus();
-                                                setState(() {
-                                                  _voiceMode = true;
-                                                  _emojiOpen = false;
-                                                  _toolsOpen = false;
-                                                });
-                                              } else {
-                                                setState(
-                                                    () => _voiceMode = false);
-                                                c.focusNode.requestFocus();
-                                              }
-                                            }
-                                          : null,
-                                    ),
                                     _compactToolButton(
                                       tooltip: _toolsOpen ? '收起工具抽屉' : '更多工具',
                                       icon: _toolsOpen
@@ -5397,7 +5389,7 @@ class _MobileComposerState extends State<_MobileComposer> {
                                     border: Border.all(
                                       color: dark
                                           ? s.outlineVariant
-                                          : const Color(0xFFE2E7FF),
+                                          : const Color(0xFFE6E4F6),
                                     ),
                                   ),
                                   child: TextField(
@@ -5817,11 +5809,11 @@ class _TransferDialogState extends State<_TransferDialog> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: Material(
-            color: Colors.white.withOpacity(0.96),
+            color: Colors.white.withValues(alpha: 0.96),
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: scheme.outlineVariant.withOpacity(0.95)),
+              side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.95)),
             ),
             clipBehavior: Clip.antiAlias,
             child: Column(
@@ -5937,8 +5929,8 @@ class _TransferDialogState extends State<_TransferDialog> {
                                               ? [
                                                   BoxShadow(
                                                     color:
-                                                        const Color(0xFF635BFF)
-                                                            .withOpacity(0.08),
+                                                        const Color(0xFF701CEB)
+                                                            .withValues(alpha: 0.08),
                                                     blurRadius: 18,
                                                     offset: const Offset(0, 8),
                                                   ),
@@ -6011,7 +6003,7 @@ class _TransferDialogState extends State<_TransferDialog> {
                                                   style: TextStyle(
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.w600,
-                                                    color: Color(0xFF635BFF),
+                                                    color: Color(0xFF701CEB),
                                                   ),
                                                 ),
                                               ),
@@ -6088,9 +6080,7 @@ class _TransferDialogState extends State<_TransferDialog> {
                                       disabledForegroundColor:
                                           scheme.onSurface,
                                       elevation: 0,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
+                                      shape: const StadiumBorder(),
                                     ),
                                     child: Text(
                                       label,

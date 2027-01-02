@@ -1,4 +1,4 @@
-import '../util/pwa_bridge.dart';
+import 'package:tongyu_agent_console/src/util/pwa_bridge.dart';
 import 'package:tongyu_agent_console/src/util/notice.dart';
 import 'package:tongyu_agent_console/src/util/message_alert_stub.dart'
     if (dart.library.html) 'package:tongyu_agent_console/src/util/message_alert_web.dart';
@@ -1976,19 +1976,24 @@ class WorkbenchController extends ChangeNotifier {
     }
   }
 
-  Future<void> setStatus(String status) async {
+  Future<bool> setStatus(String status) async {
     final id = _selectedId;
     if (id == null) {
-      return;
+      return false;
     }
+    _threadError = null;
     try {
       await api.setStatus(id, status);
       _patchLocal(id, (conversation) => conversation.copyWith(status: status));
       _notify();
       await refreshConversations(silent: true);
+      return true;
     } on ApiException catch (failure) {
-      _threadError = failure.message;
-      _notify();
+      if (_selectedId == id) {
+        _threadError = failure.message;
+        _notify();
+      }
+      return false;
     }
   }
 
@@ -2055,7 +2060,9 @@ class WorkbenchController extends ChangeNotifier {
         !pageVisible() ||
         _selectedId != conversationId ||
         _lastSequence <= (_readAcknowledged[conversationId] ?? 0) ||
-        _readBusy) return;
+        _readBusy) {
+      return;
+    }
     final boundary = _lastSequence;
     _readBusy = true;
     try {

@@ -225,11 +225,9 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
         ),
         child: ListTile(
           leading: KeenChatColorBadge(
-            icon: kind == '标签'
-                ? Icons.sell_outlined
-                : Icons.quickreply_outlined,
-            glyph:
-                kind == '标签' ? KeenChatGlyph.menuTune : KeenChatGlyph.canned,
+            icon:
+                kind == '标签' ? Icons.sell_outlined : Icons.quickreply_outlined,
+            glyph: kind == '标签' ? KeenChatGlyph.menuTune : KeenChatGlyph.canned,
             palette: kind == '标签'
                 ? KeenChatIconPalettes.channels
                 : KeenChatIconPalettes.inbox,
@@ -290,8 +288,9 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
 
   /// 渲染「分类与批量导入」知识运营页签，延续 KeenChat 彩色微立体图标与 Luminous 卡片体系。
   Widget _buildCategoriesTab(BuildContext context) {
-    final edgePadding =
-        widget.embedded ? const EdgeInsets.only(bottom: 20) : WbTokens.pagePadding;
+    final edgePadding = widget.embedded
+        ? const EdgeInsets.only(bottom: 20)
+        : WbTokens.pagePadding;
     return LayoutBuilder(builder: (context, constraints) {
       final twoCol = constraints.maxWidth >= 880;
       final categoriesCard = _luminousCard(
@@ -323,7 +322,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                       Text(
                         '按业务主题分组管理知识条目',
                         style:
-                            TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                            TextStyle(fontSize: 11.5, color: Color(0xFF68758C)),
                       ),
                     ],
                   ),
@@ -346,7 +345,8 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
             const SizedBox(height: 14),
             if (_categories.isEmpty)
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8F9FF),
                   borderRadius: BorderRadius.circular(14),
@@ -374,7 +374,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                       '按业务模块建立分类后，团队录入与筛选知识会更清晰。',
                       textAlign: TextAlign.center,
                       style:
-                          TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                          TextStyle(fontSize: 11.5, color: Color(0xFF68758C)),
                     ),
                     const SizedBox(height: 12),
                     FilledButton.icon(
@@ -423,7 +423,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                       Text(
                         '一次粘贴多组问答，快速建立企业标准知识库',
                         style:
-                            TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                            TextStyle(fontSize: 11.5, color: Color(0xFF68758C)),
                       ),
                     ],
                   ),
@@ -465,35 +465,10 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
             const SizedBox(height: 14),
             Align(
               alignment: Alignment.centerRight,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x44635BFF),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: TextButton.icon(
-                  onPressed: () => _edit('批量导入'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
-                  ),
-                  icon: const Icon(Icons.upload_rounded, size: 16),
-                  label: const Text(
-                    '打开批量导入',
-                    style:
-                        TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
+              child: LuminousGradientButton(
+                  label: '打开批量导入',
+                  icon: Icons.upload_rounded,
+                  onPressed: () => _edit('批量导入')),
             ),
           ],
         ),
@@ -578,7 +553,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
               style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF4F46E5),
+                color: Color(0xFF641BCF),
               ),
             ),
           ),
@@ -586,7 +561,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
           IconButton(
             tooltip: '删除分类',
             icon: const Icon(Icons.delete_outline,
-                size: 18, color: Color(0xFF94A3B8)),
+                size: 18, color: Color(0xFF68758C)),
             onPressed: () => _delete('知识分类', id),
           ),
         ],
@@ -604,8 +579,9 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
     final edited = _feedback['edited'] ?? 0;
     final helpful = _feedback['helpful'] ?? 0;
     final needsWork = _feedback['needsWork'] ?? 0;
-    final edgePadding =
-        widget.embedded ? const EdgeInsets.only(bottom: 20) : WbTokens.pagePadding;
+    final edgePadding = widget.embedded
+        ? const EdgeInsets.only(bottom: 20)
+        : WbTokens.pagePadding;
 
     return LayoutBuilder(builder: (context, constraints) {
       final width = constraints.maxWidth;
@@ -686,7 +662,8 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                           size: 36,
                         ),
                         const SizedBox(width: 12),
-                        const Column(
+                        const Flexible(
+                            child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
@@ -699,12 +676,12 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              '近 30 天内把这些高频盲区补进知识库，AI 解决率会立刻上升',
+                              '将近 30 天的常见问题补充到知识库。',
                               style: TextStyle(
-                                  fontSize: 11.5, color: Color(0xFF94A3B8)),
+                                  fontSize: 11.5, color: Color(0xFF68758C)),
                             ),
                           ],
-                        ),
+                        )),
                       ],
                     ),
                     switcher,
@@ -746,7 +723,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                               : '近 30 天内暂无待补充的知识盲区，后续 AI 未能答复的问题会自动汇总到这里。',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                              fontSize: 12, color: Color(0xFF94A3B8)),
+                              fontSize: 12, color: Color(0xFF68758C)),
                         ),
                         const SizedBox(height: 14),
                         OutlinedButton.icon(
@@ -839,7 +816,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF94A3B8),
+                    color: Color(0xFF68758C),
                   ),
                 ),
               ],
@@ -911,32 +888,17 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
           )
         : widget.onGapAdd == null
             ? null
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: TextButton.icon(
-                  onPressed: () async {
-                    final saved = await widget.onGapAdd!(question);
-                    if (saved && mounted) {
-                      _notice('知识已保存，原问题已关联。可在已补充列表验证检索。');
-                      await _load();
-                    }
-                  },
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 8),
-                  ),
-                  icon: const Icon(Icons.add_circle_outline_rounded, size: 15),
-                  label: const Text('一键补录',
-                      style:
-                          TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                ),
-              );
+            : LuminousGradientButton(
+                label: '一键补录',
+                icon: Icons.add_rounded,
+                compact: true,
+                onPressed: () async {
+                  final saved = await widget.onGapAdd!(question);
+                  if (saved && mounted) {
+                    _notice('知识已保存，原问题已关联。可在已补充列表验证检索。');
+                    await _load();
+                  }
+                });
 
     final tags = Wrap(
       spacing: 8,
@@ -950,7 +912,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
               ),
               const Text(
                 '可前往 AI 实测台验证是否命中',
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                style: TextStyle(fontSize: 11.5, color: Color(0xFF68758C)),
               ),
             ]
           : [
@@ -960,7 +922,7 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
               ),
               WorkspaceTag(
                 text: aiReasonLabel(asString(gap['reason'])),
-                tone: const Color(0xFF635BFF),
+                tone: const Color(0xFF701CEB),
               ),
             ],
     );
@@ -980,9 +942,8 @@ class _SupportAssetsPageState extends State<SupportAssetsPage> {
             icon: _showResolved
                 ? Icons.check_circle_outline_rounded
                 : Icons.help_outline_rounded,
-            glyph: _showResolved
-                ? KeenChatGlyph.resolve
-                : KeenChatGlyph.bellInbox,
+            glyph:
+                _showResolved ? KeenChatGlyph.resolve : KeenChatGlyph.bellInbox,
             palette: _showResolved
                 ? KeenChatIconPalettes.groups
                 : KeenChatIconPalettes.enterprise,
@@ -1210,13 +1171,14 @@ class _AssetEditorState extends State<_AssetEditor> {
                         try {
                           await widget.onSave(
                               [_title.text.trim(), _content.text.trim()]);
-                          if (mounted) Navigator.pop(context, true);
+                          if (context.mounted) Navigator.pop(context, true);
                         } catch (e) {
-                          if (mounted)
+                          if (mounted) {
                             setState(() {
                               _busy = false;
                               _error = '保存失败，请修改后重试：$e';
                             });
+                          }
                         }
                       },
                 child: const Text('保存'))
@@ -1244,9 +1206,8 @@ class _GapFilterSegment extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: dark
-            ? scheme.surfaceContainerHighest
-            : RelayTheme.surfaceLavender,
+        color:
+            dark ? scheme.surfaceContainerHighest : RelayTheme.surfaceLavender,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(

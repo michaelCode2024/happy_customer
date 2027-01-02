@@ -1,8 +1,8 @@
-// ignore_for_file: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
 import 'dart:js_interop';
+
 import 'package:flutter/foundation.dart';
-import '../api/tongyu_api.dart';
+import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
+import 'package:web/web.dart' as web;
 
 @JS('tongyuClearPush')
 external JSPromise<JSAny?> _tongyuClearPush();
@@ -33,14 +33,22 @@ final ValueNotifier<int> _pushRevision = ValueNotifier<int>(0);
 Listenable get pushStateListenable => _pushRevision;
 void notifyPushStateChanged() => _pushRevision.value++;
 
-Stream<String> notificationConversationEvents() =>
-    html.window.navigator.serviceWorker?.onMessage
-        .where((event) =>
-            event.data is Map &&
-            event.data['type'] == 'OPEN_CONVERSATION' &&
-            event.data['id'] is String)
-        .map((event) => event.data['id'] as String) ??
-    const Stream.empty();
+@JS('navigator.serviceWorker')
+external web.ServiceWorkerContainer? get _serviceWorker;
+
+Stream<String> notificationConversationEvents() {
+  final worker = _serviceWorker;
+  if (worker == null) return const Stream.empty();
+  return web.EventStreamProviders.messageEvent
+      .forTarget(worker)
+      .map((event) => event.data.dartify())
+      .where((data) =>
+          data is Map &&
+          data['type'] == 'OPEN_CONVERSATION' &&
+          data['id'] is String)
+      .map((data) => (data as Map)['id'] as String);
+}
+
 Future<String?> initialNotificationConversation() async =>
     Uri.base.queryParameters['conversation'];
 

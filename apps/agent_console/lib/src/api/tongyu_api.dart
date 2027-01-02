@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
-import '../state/offline_store.dart';
-import '../util/pwa_bridge.dart';
+import 'package:tongyu_agent_console/src/state/offline_store.dart';
+import 'package:tongyu_agent_console/src/util/pwa_bridge.dart';
 
 import 'package:http/http.dart' as http;
 

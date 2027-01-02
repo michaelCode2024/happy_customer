@@ -18,7 +18,7 @@ void main() {
                   request.headers['Authorization'] ??
                       request.headers['authorization'],
                   'Bearer host-ticket');
-              if (request.url.path.endsWith('/me'))
+              if (request.url.path.endsWith('/me')) {
                 return http.Response(
                     jsonEncode({
                       'id': 'staff-1',
@@ -32,6 +32,7 @@ void main() {
                     headers: {
                       'content-type': 'application/json; charset=utf-8'
                     });
+              }
               return http.Response(jsonEncode({'items': []}), 200,
                   headers: {'content-type': 'application/json; charset=utf-8'});
             })));

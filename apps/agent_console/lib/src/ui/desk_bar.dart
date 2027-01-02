@@ -54,7 +54,7 @@ class DeskBar extends StatelessWidget {
           border: Border.all(
             color: dark
                 ? Theme.of(context).colorScheme.outlineVariant
-                : const Color(0xFFE2E7FF),
+                : const Color(0xFFE6E4F6),
           ),
           boxShadow: dark
               ? null
@@ -111,7 +111,7 @@ class DeskBar extends StatelessWidget {
                   gradient: busy
                       ? null
                       : const LinearGradient(
-                          colors: [Color(0xFF635BFF), Color(0xFF7928CA)],
+                          colors: [Color(0xFF701CEB), Color(0xFF7928CA)],
                         ),
                   color: busy ? const Color(0xFFD0D7F7) : null,
                   borderRadius: BorderRadius.circular(999),

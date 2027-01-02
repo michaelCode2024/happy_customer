@@ -42,13 +42,15 @@ void main() {
         server: 'http://localhost',
         client: MockClient((request) async {
           Object body = {'items': []};
-          if (request.url.path.endsWith('/conversations'))
+          if (request.url.path.endsWith('/conversations')) {
             body = {
               'items': [conversation]
             };
-          if (request.url.path.endsWith('/c1'))
+          }
+          if (request.url.path.endsWith('/c1')) {
             body = {'conversation': conversation};
-          if (request.url.path.endsWith('/messages'))
+          }
+          if (request.url.path.endsWith('/messages')) {
             body = {
               'lastSequence': 1,
               'items': [
@@ -62,6 +64,7 @@ void main() {
                 }
               ]
             };
+          }
           return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
         }));
     final workbench = WorkbenchController(api: api, selfId: 'a1');
@@ -83,11 +86,11 @@ void main() {
   }
 
   /// 输入框外框：带 minHeight 40 的圆角输入容器。
-  final _inputBox = find.byWidgetPredicate((w) =>
+  final inputBox = find.byWidgetPredicate((w) =>
       w is Container &&
       w.constraints != null &&
       w.constraints!.minHeight == 40);
-  final _sendButton =
+  final sendButton =
       find.ancestor(of: find.text('发送'), matching: find.byType(FilledButton));
 
   testWidgets('空输入直接展示工具栏与常驻禁用发送按钮', (tester) async {
@@ -95,18 +98,18 @@ void main() {
     expect(find.byTooltip('表情'), findsOneWidget);
     expect(find.byTooltip('相册'), findsOneWidget);
     expect(find.byTooltip('语音'), findsOneWidget);
-    expect(_inputBox, findsOneWidget);
-    expect(_sendButton, findsOneWidget);
-    expect(tester.widget<FilledButton>(_sendButton).onPressed, isNull);
+    expect(inputBox, findsOneWidget);
+    expect(sendButton, findsOneWidget);
+    expect(tester.widget<FilledButton>(sendButton).onPressed, isNull);
   });
 
   testWidgets('输入内容后发送按钮启用并呈现主色渐变', (tester) async {
     await pumpPhone(tester);
     await tester.enterText(find.byType(TextField), '你好');
     await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(_sendButton).onPressed, isNotNull);
-    final send = tester.getRect(_sendButton);
-    final box = tester.getRect(_inputBox);
+    expect(tester.widget<FilledButton>(sendButton).onPressed, isNotNull);
+    final send = tester.getRect(sendButton);
+    final box = tester.getRect(inputBox);
     expect(send.height, greaterThanOrEqualTo(40));
     expect(send.bottom, box.bottom);
     final chrome = tester.widget<DecoratedBox>(find

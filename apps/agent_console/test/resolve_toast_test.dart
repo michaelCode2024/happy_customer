@@ -8,6 +8,7 @@ import 'package:tongyu_agent_console/src/api/tongyu_api.dart';
 import 'package:tongyu_agent_console/src/state/workbench_controller.dart';
 import 'package:tongyu_agent_console/src/theme.dart';
 import 'package:tongyu_agent_console/src/ui/chat_panel.dart';
+import 'package:tongyu_agent_console/src/ui/notice_hub.dart';
 import 'package:tongyu_agent_console/src/util/attachment_picker.dart';
 
 class _Picker implements AttachmentPicker {
@@ -62,6 +63,10 @@ void main() {
     await controller.select('c1');
     await tester.pumpWidget(MaterialApp(
         theme: RelayTheme.light(),
+        builder: (context, child) => Stack(fit: StackFit.expand, children: [
+              child!,
+              NoticeHub(controller: controller.noticeHub),
+            ]),
         home: Scaffold(
             body: ChatPanel(
                 workbench: controller,
@@ -69,32 +74,33 @@ void main() {
                 showInlineAssist: false))));
     await tester.pumpAndSettle();
 
-    final headerTop =
-        tester.getTopLeft(find.byKey(const ValueKey('desk-resolve-mark'))).dy;
+    final headerTop = tester.getTopLeft(find.text('提示卡验收')).dy;
     await tester.tap(find.byKey(const ValueKey('desk-resolve-mark')));
     await tester.pumpAndSettle();
 
-    // 小提示卡浮在窗口右上角，不是把工作区往下挤的 MaterialBanner。
-    final toast = find.byKey(const ValueKey('desk-resolve-toast'));
+    // 小提示卡浮在窗口右下角，不是把工作区往下挤的 MaterialBanner。
+    final toast = find.text('已标记解决');
     expect(toast, findsOneWidget);
     expect(find.byType(MaterialBanner), findsNothing);
     expect(tester.getTopLeft(find.text('提示卡验收')).dy, closeTo(headerTop, 1));
-    final toastRect = tester.getRect(toast);
+    final toastRect = tester.getRect(
+        find.ancestor(of: toast, matching: find.byType(Material)).first);
+    expect(controller.noticeHub.items, hasLength(1));
     expect(toastRect.width, lessThan(340));
     expect(toastRect.right, greaterThan(1280 - 32));
-    expect(toastRect.top, lessThan(80));
+    expect(toastRect.bottom, greaterThan(820 - 32));
 
-    await tester.tap(find.byKey(const ValueKey('desk-resolve-view-resolved')));
+    await tester.tap(find.text('查看已结束'));
     await tester.pumpAndSettle();
     expect(controller.filter, QueueFilter.resolved);
-    expect(find.byKey(const ValueKey('desk-resolve-toast')), findsNothing);
+    expect(find.text('已标记解决'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
     api.close();
   });
 
-  testWidgets('小提示 5 秒后自动消失', (tester) async {
+  testWidgets('小提示停留 3 秒后自动消失', (tester) async {
     tester.view.physicalSize = const Size(1280, 820);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -102,6 +108,7 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
+    var failOnce = true;
     final conversation = {
       'id': 'c1',
       'visitorId': 'v1',
@@ -114,6 +121,10 @@ void main() {
         client: MockClient((request) async {
           Object body = {};
           if (request.url.path.endsWith('/status')) {
+            if (failOnce) {
+              failOnce = false;
+              return http.Response('{"message":"retry"}', 500);
+            }
             conversation['status'] = 'RESOLVED';
             body = {'conversation': conversation};
           } else if (request.url.path.endsWith('/conversations')) {
@@ -133,6 +144,10 @@ void main() {
     await controller.select('c1');
     await tester.pumpWidget(MaterialApp(
         theme: RelayTheme.light(),
+        builder: (context, child) => Stack(fit: StackFit.expand, children: [
+              child!,
+              NoticeHub(controller: controller.noticeHub),
+            ]),
         home: Scaffold(
             body: ChatPanel(
                 workbench: controller,
@@ -142,11 +157,20 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('desk-resolve-mark')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('desk-resolve-toast')), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 6));
+    expect(controller.threadError, 'retry');
+    expect(find.text('已标记解决'), findsNothing);
+    expect(controller.selected!.isResolved, isFalse);
+    await tester.tap(find.byKey(const ValueKey('desk-resolve-mark')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('desk-resolve-toast')), findsNothing);
+    expect(find.text('已标记解决'), findsOneWidget);
+
+    expect(controller.threadError, isNull);
+    expect(controller.selected!.isResolved, isTrue);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('已标记解决'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('已标记解决'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();

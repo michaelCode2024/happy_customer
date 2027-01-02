@@ -9,6 +9,8 @@ import 'package:tongyu_agent_console/src/ui/visitor_sidebar.dart';
 import 'package:tongyu_agent_console/src/ui/stats_page.dart';
 import 'package:tongyu_agent_console/src/ui/luminous_controls.dart';
 import 'package:tongyu_agent_console/src/ui/platform_page.dart';
+import 'package:tongyu_agent_console/src/ui/platform_account_page.dart';
+import 'package:tongyu_agent_console/src/ui/workspace_layout.dart';
 import 'package:tongyu_agent_console/src/ui/groups_page.dart';
 import 'package:tongyu_agent_console/src/ui/knowledge_page.dart';
 import 'package:tongyu_agent_console/src/platform/platform_controller.dart';
@@ -179,17 +181,20 @@ void main() {
     await tester.pumpWidget(
         MaterialApp(home: PlatformPage(controller: c, onAgentLogin: () {})));
     await tester.pumpAndSettle();
-    expect(
-        DefaultTabController.of(tester.element(find.byType(TabBar))).index, 0);
+    final tabs = find.byType(LuminousSegmentedTabs);
+    int currentTab() => tester.widget<LuminousSegmentedTabs>(tabs).selectedIndex;
+    expect(currentTab(), 0);
+    await tester.tap(find.text('账号安全'));
+    await tester.pumpAndSettle();
+    expect(currentTab(), 2);
+    expect(find.byType(PlatformAccountPage), findsOneWidget);
     c.selectSection(PlatformSection.account);
     await tester.pumpAndSettle();
     expect(c.section, PlatformSection.account);
-    expect(
-        DefaultTabController.of(tester.element(find.byType(TabBar))).index, 2);
+    expect(find.byKey(const ValueKey('account')), findsOneWidget);
     c.selectSection(PlatformSection.about);
     await tester.pumpAndSettle();
-    expect(
-        DefaultTabController.of(tester.element(find.byType(TabBar))).index, 0);
+    expect(currentTab(), 0);
     await tester.pumpWidget(const SizedBox());
     c.dispose();
   });
@@ -236,14 +241,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('未解决问题'));
     await tester.pumpAndSettle();
-    expect(find.text('未解决问题'), findsNWidgets(2));
-    expect(find.text('近 30 天未被 AI 解决的问题，帮助团队补充知识'), findsOneWidget);
+    expect(find.text('未解决问题'), findsOneWidget);
+    expect(find.text('客户问过但 AI 没答上来的问题'), findsOneWidget);
     expect(find.byType(TabBar), findsNothing);
     expect(find.text('批量导入知识'), findsNothing);
     await tester.tap(find.text('分类与批量导入'));
     await tester.pumpAndSettle();
     expect(find.text('批量导入知识'), findsOneWidget);
-    expect(find.text('近 30 天未被 AI 解决的问题，帮助团队补充知识'), findsNothing);
+    expect(find.text('客户问过但 AI 没答上来的问题'), findsNothing);
     expect(find.byType(TabBar), findsNothing);
     await tester.pumpWidget(const SizedBox());
     session.dispose();

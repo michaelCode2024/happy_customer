@@ -208,7 +208,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
             onManageCategories: canManageCategories
                 ? () {
                     Navigator.of(context).pop(false);
-                    setState(() => _tab = 1);
+                    setState(() => _tab = 4);
                   }
                 : null,
             onSave: (draft) async {
@@ -299,88 +299,13 @@ class _KnowledgePageState extends State<KnowledgePage> {
     }
   }
 
-  /// 构造知识库页的磨砂顶栏控制条（琥珀橙知识库微立体图标 + 刷新 + 新增知识）。
-  Widget _buildKnowledgeHeader(bool canEdit) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha(235),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x16635BFF),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 16,
-        runSpacing: 12,
-        children: [
-          const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              KeenChatColorBadge(
-                icon: Icons.menu_book_outlined,
-                glyph: KeenChatGlyph.knowledge,
-                palette: KeenChatIconPalettes.knowledge,
-                size: 40,
-              ),
-              SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '知识库',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Color(0xFFFFFBEB),
-                          borderRadius: BorderRadius.all(Radius.circular(999)),
-                          border: Border.fromBorderSide(
-                            BorderSide(color: Color(0xFFFDE68A)),
-                          ),
-                        ),
-                        child: Padding(
-                          padding:
-                              EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                          child: Text(
-                            'AI 问答语料中心',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFFB45309),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 3),
-                  Text(
-                    '整理标准问答与业务资料，让 AI 客服答得更准，并可随时在右侧实测效果',
-                    style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+  Widget _buildKnowledgeHeader(bool canEdit) => WorkspacePageHeader(
+          title: MediaQuery.sizeOf(context).width < 650 ? '知识库' : '知识库与话术',
+          mobileAsset: 'assets/icons/nav_knowledge.png',
+          description: '管理客服知识与快捷回复，测试 AI 能否准确回答。',
+          icon: Icons.menu_book_outlined,
+          actions: [
+            if (MediaQuery.sizeOf(context).width >= 350)
               KsRefreshIconButton(
                 tooltip: '刷新',
                 loading: _tab == 0 && _loading,
@@ -388,166 +313,95 @@ class _KnowledgePageState extends State<KnowledgePage> {
                     ? (_loading ? null : _load)
                     : () => setState(() => _assetsRefreshTick++),
               ),
-              if (canEdit) ...[
-                const SizedBox(width: 10),
-                LuminousGradientButton(
-                  label: '新增知识',
-                  icon: Icons.add_rounded,
-                  onPressed: () => _edit(),
-                ),
-              ],
+            if (canEdit) ...[
+              const SizedBox(width: 10),
+              LuminousGradientButton(
+                label: '新增知识',
+                icon: Icons.add_rounded,
+                onPressed: () => _edit(),
+              ),
             ],
-          ),
+          ]);
+
+  static const _sectionNames = [
+    '知识库管理',
+    '网址一键抓取',
+    '快捷回复与标签',
+    '未解决问题',
+    '分类与批量导入'
+  ];
+
+  Widget _mobileSections(bool canEdit) {
+    const extra = _sectionNames;
+    return Row(children: [
+      Expanded(
+          child: WorkspaceTabs(
+        labels: const ['知识列表', 'AI 实测台'],
+        selectedIndex: _tab != 0
+            ? -1
+            : _mobileBench
+                ? 1
+                : 0,
+        onSelected: (i) {
+          final reload = _tab != 0;
+          setState(() {
+            _tab = 0;
+            _mobileBench = i == 1;
+          });
+          if (reload) _load();
+        },
+      )),
+      PopupMenuButton<int>(
+        tooltip: '更多',
+        onSelected: (i) {
+          if (i == -1) {
+            if (_tab == 0) {
+              _load();
+            } else {
+              setState(() => _assetsRefreshTick++);
+            }
+          } else {
+            setState(() => _tab = i);
+          }
+        },
+        itemBuilder: (_) => [
+          if (canEdit)
+            for (int i = 1; i < extra.length; i++)
+              PopupMenuItem(value: i, child: Text(extra[i])),
+          const PopupMenuItem(value: -1, child: Text('刷新')),
         ],
-      ),
-    );
+        child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(_tab == 0 ? '更多' : extra[_tab],
+                  style: const TextStyle(fontSize: 12)),
+              const Icon(Icons.expand_more_rounded, size: 16)
+            ])),
+      )
+    ]);
   }
 
   /// 构造知识库胶囊切换器与精简状态胶囊条。
   Widget _buildKnowledgeTabAndMetricsBar(bool canEdit) {
     final activeCount = _entries.where((e) => e.status == 'ACTIVE').length;
     final gapCount = _entries.where((e) => e.questionExamples.isEmpty).length;
-    final specs = <({
-      String label,
-      IconData icon,
-      KeenChatGlyph? glyph,
-      KeenChatIconPalette palette,
-      String? badge,
-    })>[
-      (
-        label: '知识库管理',
-        icon: Icons.menu_book_outlined,
-        glyph: KeenChatGlyph.knowledge,
-        palette: KeenChatIconPalettes.knowledge,
-        badge: '${_entries.length}',
-      ),
-      if (canEdit)
-        (
-          label: '网址一键抓取',
-          icon: Icons.language_rounded,
-          glyph: KeenChatGlyph.integrations,
-          palette: KeenChatIconPalettes.overview,
-          badge: null,
-        ),
-      if (canEdit)
-        (
-          label: '快捷回复与标签',
-          icon: Icons.bolt_rounded,
-          glyph: KeenChatGlyph.canned,
-          palette: KeenChatIconPalettes.channels,
-          badge: null,
-        ),
-      if (canEdit)
-        (
-          label: '未解决问题',
-          icon: Icons.help_outline_rounded,
-          glyph: KeenChatGlyph.bellInbox,
-          palette: KeenChatIconPalettes.enterprise,
-          badge: null,
-        ),
-    ];
-
+    final labels = canEdit ? _sectionNames : _sectionNames.take(1).toList();
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 12,
       runSpacing: 10,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Container(
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F2FF),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE5E8FF)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < specs.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 4),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    splashFactory: NoSplash.splashFactory,
-                    splashColor: Colors.transparent,
-                    highlightColor: Colors.transparent,
-                    hoverColor: Colors.transparent,
-                    onTap: () {
-                      setState(() => _tab = i);
-                      if (i == 0) _load();
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: _tab == i
-                            ? Colors.white
-                            : const Color(0x00FFFFFF),
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _tab == i
-                                ? const Color(0x22635BFF)
-                                : const Color(0x00635BFF),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          KeenChatColorBadge(
-                            icon: specs[i].icon,
-                            glyph: specs[i].glyph,
-                            palette: specs[i].palette,
-                            size: 22,
-                            radius: 6,
-                            elevated: false,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            specs[i].label,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: _tab == i
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: _tab == i
-                                  ? const Color(0xFF4F46E5)
-                                  : const Color(0xFF64748B),
-                            ),
-                          ),
-                          if (specs[i].badge != null) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 1),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEEF2FF),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                specs[i].badge!,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF4F46E5),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+        Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            child: WorkspaceTabs(
+                labels: labels,
+                selectedIndex: _tab,
+                onSelected: (i) {
+                  setState(() => _tab = i);
+                  if (i == 0) _load();
+                })),
         if (_tab == 0)
           Wrap(
             spacing: 8,
@@ -561,7 +415,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
               _metricPill(
                 dotColor: gapCount > 0
                     ? const Color(0xFFF59E0B)
-                    : const Color(0xFF94A3B8),
+                    : const Color(0xFF68758C),
                 label: '缺示例问法',
                 value: '$gapCount 条',
               ),
@@ -613,103 +467,93 @@ class _KnowledgePageState extends State<KnowledgePage> {
     return Scaffold(
       backgroundColor: Theme.of(context).brightness == Brightness.dark
           ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFFAF8FF),
+          : const Color(0xFFF6F6FF),
       body: LayoutBuilder(builder: (context, viewport) {
         final twoCol = viewport.maxWidth >= 960;
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-                  _buildKnowledgeHeader(canEdit),
-                  const SizedBox(height: 16),
-                  _buildKnowledgeTabAndMetricsBar(canEdit),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: _tab == 1
-                        ? _UrlCrawlImportPanel(
-                            api: widget.workbench.api,
-                            onImported: () {
-                              _load();
-                              setState(() => _tab = 0);
-                            },
-                          )
-                        : _tab == 2
-                            ? SupportAssetsPage(
-                                key: const ValueKey('canned-and-tags'),
-                                api: widget.workbench.api,
-                                knowledge: false,
-                                embedded: true,
-                                refreshTick: _assetsRefreshTick,
-                              )
-                            : _tab == 3
-                                ? SupportAssetsPage(
-                                    key: const ValueKey('knowledge-gaps'),
-                                    api: widget.workbench.api,
-                                    knowledge: true,
-                                    embedded: true,
-                                    refreshTick: _assetsRefreshTick,
-                                    onGapAdd: (q) => _edit(initialQuestion: q),
-                                    onGapTest: (q) {
-                                      setState(() {
-                                        _tab = 0;
-                                        _mobileBench = true;
-                                        _question.text = q;
-                                      });
-                                      _runRetrieval();
-                                    },
-                                    initialKnowledgeTab: 1,
-                                  )
-                                : !twoCol
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Row(
-                                    children: [
-                                      ChoiceChip(
-                                        label: const Text('知识列表'),
-                                        selected: !_mobileBench,
-                                        onSelected: (_) => setState(
-                                            () => _mobileBench = false),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      ChoiceChip(
-                                        label: const Text('AI 实测台'),
-                                        selected: _mobileBench,
-                                        onSelected: (_) => setState(
-                                            () => _mobileBench = true),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Expanded(
-                                    child: _mobileBench
-                                        ? SingleChildScrollView(
-                                            child: _buildBench(theme))
-                                        : _buildList(theme, canEdit),
-                                  ),
-                                ],
-                              )
-                            : Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(
-                                    flex: 7,
-                                    child: _buildList(theme, canEdit),
-                                  ),
-                                  const SizedBox(width: 22),
-                                  Expanded(
-                                    flex: 5,
-                                    child: SingleChildScrollView(
-                                      child: _buildBench(theme),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                  ),
-                ],
-              ),
-        );
+        return Column(children: [
+          _buildKnowledgeHeader(canEdit),
+          Expanded(
+              child: Padding(
+            padding: EdgeInsets.symmetric(
+                horizontal: viewport.maxWidth < 650 ? 12 : 22, vertical: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (twoCol)
+                  _buildKnowledgeTabAndMetricsBar(canEdit)
+                else
+                  _mobileSections(canEdit),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: _tab == 4 && canEdit
+                      ? SupportAssetsPage(
+                          key: const ValueKey('knowledge-categories'),
+                          api: widget.workbench.api,
+                          embedded: true,
+                          knowledge: true,
+                          refreshTick: _assetsRefreshTick)
+                      : _tab == 1
+                          ? _UrlCrawlImportPanel(
+                              api: widget.workbench.api,
+                              onImported: () {
+                                _load();
+                                setState(() => _tab = 0);
+                              },
+                            )
+                          : _tab == 2
+                              ? SupportAssetsPage(
+                                  key: const ValueKey('canned-and-tags'),
+                                  api: widget.workbench.api,
+                                  knowledge: false,
+                                  embedded: true,
+                                  refreshTick: _assetsRefreshTick,
+                                )
+                              : _tab == 3
+                                  ? SupportAssetsPage(
+                                      key: const ValueKey('knowledge-gaps'),
+                                      api: widget.workbench.api,
+                                      knowledge: true,
+                                      embedded: true,
+                                      refreshTick: _assetsRefreshTick,
+                                      onGapAdd: (q) =>
+                                          _edit(initialQuestion: q),
+                                      onGapTest: (q) {
+                                        setState(() {
+                                          _tab = 0;
+                                          _mobileBench = true;
+                                          _question.text = q;
+                                        });
+                                        _runRetrieval();
+                                      },
+                                      initialKnowledgeTab: 1,
+                                    )
+                                  : !twoCol
+                                      ? _mobileBench
+                                          ? SingleChildScrollView(
+                                              child: _buildBench(theme))
+                                          : _buildList(theme, canEdit)
+                                      : Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            Expanded(
+                                              flex: 7,
+                                              child: _buildList(theme, canEdit),
+                                            ),
+                                            const SizedBox(width: 22),
+                                            Expanded(
+                                              flex: 5,
+                                              child: SingleChildScrollView(
+                                                child: _buildBench(theme),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                ),
+              ],
+            ),
+          ))
+        ]);
       }),
     );
   }
@@ -743,7 +587,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
         duration: const Duration(milliseconds: 140),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF4F46E5) : const Color(0xFFF1F5F9),
+          color: selected ? const Color(0xFFF1E9FF) : Colors.white,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
@@ -751,7 +595,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? Colors.white : const Color(0xFF475569),
+            color: selected ? const Color(0xFF641BCF) : const Color(0xFF475569),
           ),
         ),
       ),
@@ -790,9 +634,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
                       decoration: InputDecoration(
                         hintText: '搜索知识标题、正文或示例问法…',
                         hintStyle: const TextStyle(
-                            fontSize: 12, color: Color(0xFF94A3B8)),
+                            fontSize: 12, color: Color(0xFF68758C)),
                         prefixIcon: const Icon(Icons.search_rounded,
-                            size: 16, color: Color(0xFF94A3B8)),
+                            size: 16, color: Color(0xFF68758C)),
                         prefixIconConstraints:
                             const BoxConstraints(minWidth: 34, minHeight: 34),
                         suffixIcon: _search.text.isNotEmpty
@@ -818,7 +662,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide:
-                              const BorderSide(color: Color(0xFF635BFF)),
+                              const BorderSide(color: Color(0xFF701CEB)),
                         ),
                       ),
                       onSubmitted: (_) => _load(),
@@ -908,7 +752,8 @@ class _KnowledgePageState extends State<KnowledgePage> {
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(20),
-                        child: Text('加载失败：$_error', textAlign: TextAlign.center),
+                        child:
+                            Text('加载失败：$_error', textAlign: TextAlign.center),
                       ),
                     )
                   : _visibleEntries.isEmpty
@@ -934,316 +779,395 @@ class _KnowledgePageState extends State<KnowledgePage> {
                                         const SizedBox(height: 10),
                                     itemBuilder: (context, index) {
                                       final entry = pagedEntries[index];
-                            final expanded = _expandedEntry == entry.id;
-                            final active = entry.status == 'ACTIVE';
-                            final palette =
-                                _paletteForCategory(entry.categoryId);
-                            final missingExamples =
-                                entry.questionExamples.isEmpty;
+                                      final expanded =
+                                          _expandedEntry == entry.id;
+                                      final active = entry.status == 'ACTIVE';
+                                      final palette =
+                                          _paletteForCategory(entry.categoryId);
+                                      final missingExamples =
+                                          entry.questionExamples.isEmpty;
 
-                            return Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: expanded
-                                      ? const Color(0xFFC7D2FE)
-                                      : const Color(0xFFE5E8FF),
-                                ),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x10635BFF),
-                                    blurRadius: 20,
-                                    offset: Offset(0, 6),
-                                  ),
-                                ],
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  InkWell(
-                                    onTap: () => setState(() => _expandedEntry =
-                                        expanded ? null : entry.id),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(15),
-                                      child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          KeenChatColorBadge(
-                                            icon: Icons.menu_book_outlined,
-                                            glyph: KeenChatGlyph.knowledge,
-                                            palette: palette,
-                                            size: 36,
+                                      return Container(
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          border: Border.all(
+                                            color: expanded
+                                                ? const Color(0xFFC7D2FE)
+                                                : const Color(0xFFE5E8FF),
                                           ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Wrap(
-                                                  spacing: 6,
-                                                  runSpacing: 4,
-                                                  crossAxisAlignment:
-                                                      WrapCrossAlignment.center,
-                                                  children: [
-                                                    Text(
-                                                      entry.title,
-                                                      style: const TextStyle(
-                                                        fontSize: 13.5,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color:
-                                                            Color(0xFF0F172A),
-                                                      ),
-                                                    ),
-                                                    Container(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 7,
-                                                          vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: palette
-                                                            .resolvedSoftBg,
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(6),
-                                                      ),
-                                                      child: Text(
-                                                        _categoryLabel(
-                                                            entry.categoryId),
-                                                        style: TextStyle(
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                          color: palette
-                                                              .foregroundOnSoft,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    Container(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 7,
-                                                          vertical: 2),
-                                                      decoration: BoxDecoration(
-                                                        color: missingExamples
-                                                            ? const Color(
-                                                                0xFFFFFBEB)
-                                                            : const Color(
-                                                                0xFFEEF2FF),
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(6),
-                                                      ),
-                                                      child: Text(
-                                                        missingExamples
-                                                            ? '待补充示例问法'
-                                                            : '${entry.questionExamples.length} 个示例问法',
-                                                        style: TextStyle(
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                          color: missingExamples
-                                                              ? const Color(
-                                                                  0xFFB45309)
-                                                              : const Color(
-                                                                  0xFF4F46E5),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                                const SizedBox(height: 6),
-                                                Text(
-                                                  entry.content,
-                                                  maxLines: expanded ? 20 : 2,
-                                                  overflow: expanded
-                                                      ? TextOverflow.visible
-                                                      : TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontSize: 12.5,
-                                                    height: 1.5,
-                                                    color: Color(0xFF475569),
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 6),
-                                                Wrap(
-                                                  spacing: 12,
-                                                  children: [
-                                                    Text(
-                                                      '检索命中 ${entry.hitCount} 次',
-                                                      style: const TextStyle(
-                                                          fontSize: 11,
-                                                          color: Color(
-                                                              0xFF94A3B8)),
-                                                    ),
-                                                    if (entry.updatedAt != null)
-                                                      Text(
-                                                        '更新于 ${entry.updatedAt!.toLocal().toString().split(' ').first}',
-                                                        style: const TextStyle(
-                                                            fontSize: 11,
-                                                            color: Color(
-                                                                0xFF94A3B8)),
-                                                      ),
-                                                  ],
-                                                ),
-                                              ],
+                                          boxShadow: const [
+                                            BoxShadow(
+                                              color: Color(0x10635BFF),
+                                              blurRadius: 20,
+                                              offset: Offset(0, 6),
                                             ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          if (canEdit)
-                                            LuminousLoadingSwitch(
-                                              value: active,
-                                              onChanged: (_) =>
-                                                  _toggleEntry(entry),
-                                            )
-                                          else
-                                            Icon(
-                                              expanded
-                                                  ? Icons
-                                                      .keyboard_arrow_up_rounded
-                                                  : Icons
-                                                      .keyboard_arrow_down_rounded,
-                                              color: const Color(0xFF94A3B8),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  if (expanded)
-                                    Container(
-                                      padding: const EdgeInsets.fromLTRB(
-                                          15, 12, 15, 12),
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFF8F9FF),
-                                        border: Border(
-                                          top: BorderSide(
-                                              color: Color(0xFFE5E8FF)),
-                                        ),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          if (entry
-                                              .questionExamples.isNotEmpty) ...[
-                                            const Text(
-                                              '关联的客户常见问法（点选可直接测试）',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w600,
-                                                color: Color(0xFF64748B),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 6),
-                                            Wrap(
-                                              spacing: 6,
-                                              runSpacing: 6,
-                                              children: [
-                                                for (final q
-                                                    in entry.questionExamples)
-                                                  ActionChip(
-                                                    visualDensity:
-                                                        VisualDensity.compact,
-                                                    backgroundColor:
-                                                        Colors.white,
-                                                    side: const BorderSide(
-                                                        color:
-                                                            Color(0xFFE2E7FF)),
-                                                    label: Text(q,
-                                                        style: const TextStyle(
-                                                            fontSize: 11.5)),
-                                                    onPressed: () =>
-                                                        _fillQuestion(q),
-                                                  ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 10),
-                                          ] else ...[
-                                            const Text(
-                                              '尚未填写示例问法，补充 2–3 个客户常问说法可显著提高 AI 命中率。',
-                                              style: TextStyle(
-                                                  fontSize: 11.5,
-                                                  color: Color(0xFFB45309)),
-                                            ),
-                                            const SizedBox(height: 10),
                                           ],
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.end,
-                                            children: [
-                                              TextButton.icon(
-                                                onPressed: () =>
-                                                    _fillQuestion(entry.title),
-                                                style: TextButton.styleFrom(
-                                                  foregroundColor:
-                                                      const Color(0xFF4F46E5),
-                                                  backgroundColor:
-                                                      const Color(0xFFEEF2FF),
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            8),
-                                                  ),
-                                                ),
-                                                icon: const Icon(
-                                                    Icons.science_outlined,
-                                                    size: 15),
-                                                label: const Text('在右侧测试',
-                                                    style: TextStyle(
-                                                        fontSize: 12)),
-                                              ),
-                                              if (canEdit) ...[
-                                                const SizedBox(width: 8),
-                                                OutlinedButton(
-                                                  onPressed: () =>
-                                                      _edit(existing: entry),
-                                                  style:
-                                                      OutlinedButton.styleFrom(
-                                                    foregroundColor:
-                                                        const Color(0xFF334155),
-                                                    backgroundColor:
-                                                        Colors.white,
-                                                    side: const BorderSide(
-                                                        color:
-                                                            Color(0xFFE2E8F0)),
-                                                    shape:
-                                                        RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              8),
+                                        ),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            InkWell(
+                                              onTap: () => setState(() =>
+                                                  _expandedEntry = expanded
+                                                      ? null
+                                                      : entry.id),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.all(15),
+                                                child: Row(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    KeenChatColorBadge(
+                                                      icon: Icons
+                                                          .menu_book_outlined,
+                                                      glyph: KeenChatGlyph
+                                                          .knowledge,
+                                                      palette: palette,
+                                                      size: 36,
                                                     ),
-                                                  ),
-                                                  child: const Text('编辑',
-                                                      style: TextStyle(
-                                                          fontSize: 12)),
+                                                    const SizedBox(width: 12),
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          Wrap(
+                                                            spacing: 6,
+                                                            runSpacing: 4,
+                                                            crossAxisAlignment:
+                                                                WrapCrossAlignment
+                                                                    .center,
+                                                            children: [
+                                                              Text(
+                                                                entry.title,
+                                                                style:
+                                                                    const TextStyle(
+                                                                  fontSize:
+                                                                      13.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600,
+                                                                  color: Color(
+                                                                      0xFF0F172A),
+                                                                ),
+                                                              ),
+                                                              Container(
+                                                                padding: const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal:
+                                                                        7,
+                                                                    vertical:
+                                                                        2),
+                                                                decoration:
+                                                                    BoxDecoration(
+                                                                  color: palette
+                                                                      .resolvedSoftBg,
+                                                                  borderRadius:
+                                                                      BorderRadius
+                                                                          .circular(
+                                                                              6),
+                                                                ),
+                                                                child: Text(
+                                                                  _categoryLabel(
+                                                                      entry
+                                                                          .categoryId),
+                                                                  style:
+                                                                      TextStyle(
+                                                                    fontSize:
+                                                                        11,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w500,
+                                                                    color: palette
+                                                                        .foregroundOnSoft,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                              Container(
+                                                                padding: const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal:
+                                                                        7,
+                                                                    vertical:
+                                                                        2),
+                                                                decoration:
+                                                                    BoxDecoration(
+                                                                  color: missingExamples
+                                                                      ? const Color(
+                                                                          0xFFFFFBEB)
+                                                                      : const Color(
+                                                                          0xFFEEF2FF),
+                                                                  borderRadius:
+                                                                      BorderRadius
+                                                                          .circular(
+                                                                              6),
+                                                                ),
+                                                                child: Text(
+                                                                  missingExamples
+                                                                      ? '待补充示例问法'
+                                                                      : '${entry.questionExamples.length} 个示例问法',
+                                                                  style:
+                                                                      TextStyle(
+                                                                    fontSize:
+                                                                        11,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w500,
+                                                                    color: missingExamples
+                                                                        ? const Color(
+                                                                            0xFFB45309)
+                                                                        : const Color(
+                                                                            0xFF641BCF),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          const SizedBox(
+                                                              height: 6),
+                                                          Text(
+                                                            entry.content,
+                                                            maxLines: expanded
+                                                                ? null
+                                                                : 2,
+                                                            overflow: expanded
+                                                                ? TextOverflow
+                                                                    .visible
+                                                                : TextOverflow
+                                                                    .ellipsis,
+                                                            style:
+                                                                const TextStyle(
+                                                              fontSize: 12.5,
+                                                              height: 1.5,
+                                                              color: Color(
+                                                                  0xFF475569),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              height: 6),
+                                                          Wrap(
+                                                            spacing: 12,
+                                                            children: [
+                                                              Text(
+                                                                '检索命中 ${entry.hitCount} 次',
+                                                                style: const TextStyle(
+                                                                    fontSize:
+                                                                        11,
+                                                                    color: Color(
+                                                                        0xFF68758C)),
+                                                              ),
+                                                              if (entry
+                                                                      .updatedAt !=
+                                                                  null)
+                                                                Text(
+                                                                  '更新于 ${entry.updatedAt!.toLocal().toString().split(' ').first}',
+                                                                  style: const TextStyle(
+                                                                      fontSize:
+                                                                          11,
+                                                                      color: Color(
+                                                                          0xFF68758C)),
+                                                                ),
+                                                            ],
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    if (canEdit)
+                                                      LuminousLoadingSwitch(
+                                                        key: ValueKey(
+                                                            'knowledge-status-${entry.id}'),
+                                                        value: active,
+                                                        onChanged: (_) =>
+                                                            _toggleEntry(entry),
+                                                      )
+                                                    else
+                                                      Icon(
+                                                        expanded
+                                                            ? Icons
+                                                                .keyboard_arrow_up_rounded
+                                                            : Icons
+                                                                .keyboard_arrow_down_rounded,
+                                                        color: const Color(
+                                                            0xFF68758C),
+                                                      ),
+                                                  ],
                                                 ),
-                                                const SizedBox(width: 4),
-                                                TextButton(
-                                                  onPressed: () =>
-                                                      _delete(entry),
-                                                  style: TextButton.styleFrom(
-                                                    foregroundColor:
-                                                        const Color(0xFFE11D48),
+                                              ),
+                                            ),
+                                            if (expanded)
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.fromLTRB(
+                                                        15, 12, 15, 12),
+                                                decoration: const BoxDecoration(
+                                                  color: Color(0xFFF8F9FF),
+                                                  border: Border(
+                                                    top: BorderSide(
+                                                        color:
+                                                            Color(0xFFE5E8FF)),
                                                   ),
-                                                  child: const Text('删除',
-                                                      style: TextStyle(
-                                                          fontSize: 12)),
                                                 ),
-                                              ],
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    if (entry.questionExamples
+                                                        .isNotEmpty) ...[
+                                                      const Text(
+                                                        '关联的客户常见问法（点选可直接测试）',
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color:
+                                                              Color(0xFF64748B),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 6),
+                                                      Wrap(
+                                                        spacing: 6,
+                                                        runSpacing: 6,
+                                                        children: [
+                                                          for (final q in entry
+                                                              .questionExamples)
+                                                            ActionChip(
+                                                              visualDensity:
+                                                                  VisualDensity
+                                                                      .compact,
+                                                              backgroundColor:
+                                                                  Colors.white,
+                                                              side: const BorderSide(
+                                                                  color: Color(
+                                                                      0xFFE6E4F6)),
+                                                              label: Text(q,
+                                                                  style: const TextStyle(
+                                                                      fontSize:
+                                                                          11.5)),
+                                                              onPressed: () =>
+                                                                  _fillQuestion(
+                                                                      q),
+                                                            ),
+                                                        ],
+                                                      ),
+                                                      const SizedBox(
+                                                          height: 10),
+                                                    ] else ...[
+                                                      const Text(
+                                                        '尚未填写示例问法，补充 2–3 个客户常问说法可显著提高 AI 命中率。',
+                                                        style: TextStyle(
+                                                            fontSize: 11.5,
+                                                            color: Color(
+                                                                0xFFB45309)),
+                                                      ),
+                                                      const SizedBox(
+                                                          height: 10),
+                                                    ],
+                                                    Wrap(
+                                                      alignment:
+                                                          WrapAlignment.end,
+                                                      runSpacing: 6,
+                                                      crossAxisAlignment:
+                                                          WrapCrossAlignment
+                                                              .center,
+                                                      children: [
+                                                        TextButton.icon(
+                                                          onPressed: () =>
+                                                              _fillQuestion(
+                                                                  entry.title),
+                                                          style: TextButton
+                                                              .styleFrom(
+                                                            foregroundColor:
+                                                                const Color(
+                                                                    0xFF641BCF),
+                                                            backgroundColor:
+                                                                const Color(
+                                                                    0xFFEEF2FF),
+                                                            shape:
+                                                                RoundedRectangleBorder(
+                                                              borderRadius:
+                                                                  BorderRadius
+                                                                      .circular(
+                                                                          8),
+                                                            ),
+                                                          ),
+                                                          icon: const Icon(
+                                                              Icons
+                                                                  .science_outlined,
+                                                              size: 15),
+                                                          label: const Text(
+                                                              '测试此知识',
+                                                              style: TextStyle(
+                                                                  fontSize:
+                                                                      12)),
+                                                        ),
+                                                        if (canEdit) ...[
+                                                          const SizedBox(
+                                                              width: 8),
+                                                          OutlinedButton(
+                                                            onPressed: () =>
+                                                                _edit(
+                                                                    existing:
+                                                                        entry),
+                                                            style:
+                                                                OutlinedButton
+                                                                    .styleFrom(
+                                                              foregroundColor:
+                                                                  const Color(
+                                                                      0xFF334155),
+                                                              backgroundColor:
+                                                                  Colors.white,
+                                                              side: const BorderSide(
+                                                                  color: Color(
+                                                                      0xFFE2E8F0)),
+                                                              shape:
+                                                                  RoundedRectangleBorder(
+                                                                borderRadius:
+                                                                    BorderRadius
+                                                                        .circular(
+                                                                            8),
+                                                              ),
+                                                            ),
+                                                            child: const Text(
+                                                                '编辑',
+                                                                style: TextStyle(
+                                                                    fontSize:
+                                                                        12)),
+                                                          ),
+                                                          const SizedBox(
+                                                              width: 4),
+                                                          TextButton(
+                                                            onPressed: () =>
+                                                                _delete(entry),
+                                                            style: TextButton
+                                                                .styleFrom(
+                                                              foregroundColor:
+                                                                  const Color(
+                                                                      0xFFE11D48),
+                                                            ),
+                                                            child: const Text(
+                                                                '删除',
+                                                                style: TextStyle(
+                                                                    fontSize:
+                                                                        12)),
+                                                          ),
+                                                        ],
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
                                 if (allVisible.length > 10)
                                   KsTablePagination(
@@ -1284,13 +1208,13 @@ class _KnowledgePageState extends State<KnowledgePage> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE2E7FF)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE6E4F6)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1E4F46E5),
-            blurRadius: 32,
-            offset: Offset(0, 14),
+            color: Color(0x074F46E5),
+            blurRadius: 12,
+            offset: Offset(0, 3),
           ),
         ],
       ),
@@ -1300,25 +1224,10 @@ class _KnowledgePageState extends State<KnowledgePage> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFF59E0B),
-                  Color(0xFFEA580C),
-                  Color(0xFF7C3AED),
-                ],
-              ),
-            ),
             child: Row(
               children: [
-                const KeenChatColorBadge(
-                  icon: Icons.auto_awesome_rounded,
-                  glyph: KeenChatGlyph.aiSparkle,
-                  palette: KeenChatIconPalettes.ai,
-                  size: 36,
-                ),
+                const Icon(Icons.auto_awesome_rounded,
+                    size: 22, color: Color(0xff701ceb)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -1329,7 +1238,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                          color: Color(0xff131b2e),
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -1339,7 +1248,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                           'Test right after editing to verify AI retrieval and reply quality',
                         ),
                         style: const TextStyle(
-                            fontSize: 11.5, color: Color(0xFFFFF7ED)),
+                            fontSize: 11.5, color: Color(0xFF55607A)),
                       ),
                     ],
                   ),
@@ -1354,6 +1263,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextField(
+                  key: const ValueKey('knowledge-question'),
                   controller: _question,
                   enabled: !_testing,
                   onChanged: (_) => setState(() {
@@ -1369,8 +1279,8 @@ class _KnowledgePageState extends State<KnowledgePage> {
                       '模拟客户提问，例如：网站嵌入支持手机访问吗？',
                       'Simulate a visitor question, e.g. Does the web widget work on mobile?',
                     ),
-                    hintStyle: const TextStyle(
-                        fontSize: 12, color: Color(0xFF94A3B8)),
+                    hintStyle:
+                        const TextStyle(fontSize: 12, color: Color(0xFF68758C)),
                     filled: true,
                     fillColor: Colors.white,
                     contentPadding: const EdgeInsets.all(12),
@@ -1381,7 +1291,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: const BorderSide(
-                          color: Color(0xFF635BFF), width: 1.4),
+                          color: Color(0xFF701CEB), width: 1.4),
                     ),
                   ),
                 ),
@@ -1399,7 +1309,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: LuminousPrimaryButton(
+                      child: LuminousSecondaryButton(
                         label: AppLocale.tr('AI 模拟回答', 'AI Simulated Reply'),
                         busyLabel: AppLocale.tr('生成中…', 'Generating...'),
                         height: 36,
@@ -1435,7 +1345,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                       const Text(
                         '最近测过：',
                         style:
-                            TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                            TextStyle(fontSize: 11, color: Color(0xFF68758C)),
                       ),
                       for (final q in _testHistory)
                         InkWell(
@@ -1508,7 +1418,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                           '输入问题后可查看命中条目、相关度与 AI 生成回复',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontSize: 11.5, color: Color(0xFF94A3B8)),
+                              fontSize: 11.5, color: Color(0xFF68758C)),
                         ),
                       ],
                     ),
@@ -1591,8 +1501,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                                   child: const Text(
                                     '会转人工',
                                     style: TextStyle(
-                                        fontSize: 11,
-                                        color: Color(0xFFE11D48)),
+                                        fontSize: 11, color: Color(0xFFE11D48)),
                                   ),
                                 ),
                               if (_answer!.reason.isNotEmpty)
@@ -1606,8 +1515,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                                   child: Text(
                                     aiReasonLabel(_answer!.reason),
                                     style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Color(0xFF475569)),
+                                        fontSize: 11, color: Color(0xFF475569)),
                                   ),
                                 ),
                             ],
@@ -1681,7 +1589,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF4F46E5),
+                                    color: Color(0xFF641BCF),
                                   ),
                                 ),
                               ),
@@ -1838,6 +1746,7 @@ class _KnowledgeDialogState extends State<_KnowledgeDialog> {
             label: '标题',
             required: true,
             child: TextField(
+              key: const ValueKey('knowledge-title'),
               controller: _title,
               decoration: const InputDecoration(
                 hintText: '例如：发货时间说明',
@@ -1904,7 +1813,7 @@ class _KnowledgeDialogState extends State<_KnowledgeDialog> {
                       .toList(growable: false),
                 ),
               );
-              if (mounted) Navigator.of(context).pop(true);
+              if (context.mounted) Navigator.of(context).pop(true);
             } catch (e) {
               if (mounted) {
                 setState(() {
@@ -1943,7 +1852,8 @@ class _UrlCrawlImportPanel extends StatefulWidget {
 
 class _UrlCrawlImportPanelState extends State<_UrlCrawlImportPanel> {
   final TextEditingController _urlCtrl = TextEditingController();
-  final TextEditingController _categoryCtrl = TextEditingController(text: '官网抓取');
+  final TextEditingController _categoryCtrl =
+      TextEditingController(text: '官网抓取');
 
   int _maxPages = 2;
   bool _crawling = false;
@@ -2121,7 +2031,8 @@ class _UrlCrawlImportPanelState extends State<_UrlCrawlImportPanel> {
         if (res != null) ...[
           const SizedBox(height: 14),
           WorkspaceCard(
-            title: '解析结果预览（共 ${res.entries.length} 条 · 已抓取 ${res.pagesCrawled.length} 页）',
+            title:
+                '解析结果预览（共 ${res.entries.length} 条 · 已抓取 ${res.pagesCrawled.length} 页）',
             subtitle: '勾选需要保留的知识条目，点击右侧按钮一键批量导入',
             icon: Icons.fact_check_outlined,
             palette: KeenChatIconPalettes.groups,
@@ -2165,12 +2076,12 @@ class _UrlCrawlImportPanelState extends State<_UrlCrawlImportPanel> {
                           decoration: BoxDecoration(
                             color: _selected.contains(i)
                                 ? const Color(0xFFF6F7FF)
-                                : const Color(0xFFFAF8FF),
+                                : const Color(0xFFF6F6FF),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: _selected.contains(i)
-                                  ? const Color(0xFF635BFF).withAlpha(110)
-                                  : const Color(0xFFE2E7FF),
+                                  ? const Color(0xFF701CEB).withAlpha(110)
+                                  : const Color(0xFFE6E4F6),
                             ),
                           ),
                           child: CheckboxListTile(
