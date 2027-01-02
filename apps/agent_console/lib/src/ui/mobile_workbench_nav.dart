@@ -197,6 +197,8 @@ class MobileTopAppBar extends StatelessWidget implements PreferredSizeWidget {
             NotificationCenter(
               api: session.api,
               onConversation: onNotificationConversation,
+              listenable: workbench,
+              revisionGetter: () => workbench.ticketRevision,
             ),
           ],
         ),

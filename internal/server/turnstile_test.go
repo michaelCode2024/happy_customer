@@ -29,6 +29,12 @@ func TestTurnstileVerification(t *testing.T) {
 				"action":   "chat_start",
 				"hostname": "kitspry.com",
 			})
+		case "good-ticket-token":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"success":  true,
+				"action":   "ticket_submit",
+				"hostname": "kitspry.com",
+			})
 		case "wrong-action":
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"success":  true,
@@ -86,7 +92,45 @@ func TestTurnstileVerification(t *testing.T) {
 	if err := a.verifyTurnstileToken(context.Background(), req, "wrong-action", "chat_start"); err == nil {
 		t.Fatal("expected mismatched action to fail")
 	}
+	if err := a.verifyTurnstileToken(context.Background(), req, "good-ticket-token", "ticket_submit"); err != nil {
+		t.Fatalf("expected valid ticket_submit token to pass, got %v", err)
+	}
+	if err := a.verifyTurnstileToken(context.Background(), req, "good-token", "ticket_submit"); err == nil {
+		t.Fatal("expected chat_start token to fail for ticket_submit action")
+	}
 	if err := a.verifyTurnstileToken(context.Background(), req, "wrong-host", "chat_start"); err == nil {
 		t.Fatal("expected non-allowlisted hostname to fail")
+	}
+}
+
+// TestSelfOperatedSupportSessionMatrix 验证自营总台 9 个产品客服入口与皇冠六合识别命中，并排除外部商业租户与企业演示空间。
+func TestSelfOperatedSupportSessionMatrix(t *testing.T) {
+	selfInboxes := []string{
+		"tongyu-official-support",
+		"spaceiax-pay-support",
+		"spaceiax-gas-support",
+		"tianwen-sports-support",
+		"kitspry-ui-support",
+		"xai-drama-support",
+		"kitspry-studio-support",
+		"chengxuan-mall-support",
+		"kitspry-live-support",
+	}
+	for _, pk := range selfInboxes {
+		if !isSelfOperatedSupportSession("kitspry", "KitSpry 自营官方总台", pk, "", "") {
+			t.Fatalf("expected kitspry inbox %s to be recognized as self-operated", pk)
+		}
+		if !isSelfOperatedSupportSession("", "", pk, "", "") {
+			t.Fatalf("expected inbox key %s alone to be recognized as self-operated", pk)
+		}
+	}
+	if !isSelfOperatedSupportSession("maxlhc", "皇冠六合", "maxlhc-vip-support", "", "") {
+		t.Fatal("expected maxlhc to be recognized as self-operated")
+	}
+	if isSelfOperatedSupportSession("enterprise-demo", "星耀云商（企业演示）", "enterprise-demo-web", "", "") {
+		t.Fatal("expected enterprise-demo to be excluded from self-operated ops alerts")
+	}
+	if isSelfOperatedSupportSession("acme-shop", "Acme Store", "acme-web-support", "Acme Support", "https://acme.example") {
+		t.Fatal("expected external commercial tenant to be excluded from self-operated ops alerts")
 	}
 }

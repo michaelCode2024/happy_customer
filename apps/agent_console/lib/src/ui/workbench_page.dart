@@ -177,7 +177,7 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
     // 边缘滑动 / 浏览器后退：只卸当前「更多」二级页，与顶栏返回同一条 Navigator 栈。
     _moreBrowserBack = _moreBrowserHistory.listen(_onMoreBrowserBack);
     _notificationNavigation = notificationConversationEvents().listen((id) {
-      if (mounted && RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(id))
+      if (mounted && RegExp(r'^(?:ticket:)?[0-9a-fA-F-]{36}$').hasMatch(id))
         _openNotificationConversation(id);
     });
     _workbench = WorkbenchController(
@@ -234,8 +234,15 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
 
   Future<void> _openInitialConversation() async {
     await _workbench.refreshConversations();
+    final initialTicket = Uri.base.queryParameters['ticket']?.trim() ?? '';
+    if (mounted &&
+        RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(initialTicket) &&
+        _hasSection(WorkbenchSection.tickets)) {
+      _openNotificationTicket(initialTicket);
+      return;
+    }
     final id = hostConversationId ?? await initialNotificationConversation();
-    if (mounted && id != null) await _workbench.select(id);
+    if (mounted && id != null) _openNotificationConversation(id);
   }
 
   /// 打开当前空间首个客服入口的真实独立访客聊天页，便于新用户无需修改网站即可立即模拟访客试聊。
@@ -350,9 +357,24 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
     );
   }
 
+  /// 响应通知中心、右下角浮层或系统推送点击：带 `ticket:` 前缀时跳转工单中心并展开详情抽屉，其余打开对应客户会话。
   void _openNotificationConversation(String id) {
+    final trimmed = id.trim();
+    if (trimmed.isEmpty) return;
+    if (trimmed.startsWith('ticket:')) {
+      _openNotificationTicket(trimmed.substring(7));
+      return;
+    }
     setState(() => _section = WorkbenchSection.conversations);
-    unawaited(_workbench.select(id));
+    unawaited(_workbench.select(trimmed));
+  }
+
+  /// 切换至「工单中心」分区并打开指定工单的详情抽屉。
+  void _openNotificationTicket(String ticketId) {
+    final trimmed = ticketId.trim();
+    if (trimmed.isEmpty) return;
+    _workbench.requestOpenTicket(trimmed);
+    setState(() => _section = WorkbenchSection.tickets);
   }
 
   /// 「查看待接待」的统一入口：切到客户会话页、窄屏让出列表位，并给一次即时反馈。
@@ -1046,7 +1068,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                                 count: spec.section ==
                                         WorkbenchSection.conversations
                                     ? _workbench.unread
-                                    : 0,
+                                    : spec.section == WorkbenchSection.tickets
+                                        ? _workbench.openTicketCount
+                                        : 0,
                               ),
                           ],
                         )),
@@ -1112,11 +1136,10 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
                         const SizedBox(width: 6),
                         NotificationCenter(
                           api: widget.session.api,
-                          onConversation: (id) async {
-                            setState(() =>
-                                _section = WorkbenchSection.conversations);
-                            await _workbench.select(id);
-                          },
+                          listenable: _workbench,
+                          revisionGetter: () => _workbench.ticketRevision,
+                          onTicket: _openNotificationTicket,
+                          onConversation: _openNotificationConversation,
                         ),
                         const SizedBox(width: 6),
                         _DesktopAlertPopoverButton(
@@ -1169,10 +1192,9 @@ class _WorkbenchPageState extends State<WorkbenchPage> {
         Positioned.fill(
           child: NoticeHub(
             controller: _workbench.noticeHub,
-            onOpen: (conversationId) {
-              if (!mounted || conversationId.isEmpty) return;
-              setState(() => _section = WorkbenchSection.conversations);
-              unawaited(_workbench.select(conversationId));
+            onOpen: (targetId) {
+              if (!mounted || targetId.isEmpty) return;
+              _openNotificationConversation(targetId);
             },
           ),
         ),

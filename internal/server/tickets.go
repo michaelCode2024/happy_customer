@@ -202,9 +202,9 @@ func (a *API) nextTicketNo(ctx context.Context, tx pgx.Tx, tenantID uuid.UUID, n
 	return fmt.Sprintf("%s%s", prefix, strings.ToUpper(uuid.New().String()[:6])), nil
 }
 
-// widgetCreateTicket handles visitor offline form submissions (POST /api/v1/widget/tickets).
-// It creates a tenant-unique ticket, optionally posts a notice to a linked conversation,
-// broadcasts a realtime console event, and dispatches a Telegram alert when configured.
+// widgetCreateTicket 处理访客端离线留言表单提交请求（POST /api/v1/widget/tickets）。
+// 对未关联既有会话且未绑定实名身份的保护入口执行 Turnstile 人机校验，创建租户内唯一工单，
+// 同步写入坐席站内未读通知与浏览器系统推送任务，并触发工作台实时事件与 Telegram 渠道通知。
 func (a *API) widgetCreateTicket(w http.ResponseWriter, r *http.Request, p auth.Principal) {
 	var in struct {
 		Subject        string `json:"subject"`
@@ -214,6 +214,7 @@ func (a *API) widgetCreateTicket(w http.ResponseWriter, r *http.Request, p auth.
 		ContactPhone   string `json:"contactPhone"`
 		Priority       string `json:"priority"`
 		ConversationID string `json:"conversationId"`
+		TurnstileToken string `json:"turnstileToken"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -252,6 +253,20 @@ func (a *API) widgetCreateTicket(w http.ResponseWriter, r *http.Request, p auth.
 			return
 		}
 		convID = &parsed
+	}
+
+	// 独立离线工单（未复用已通过人机校验的在线会话）对受保护入口执行一次性 Turnstile 令牌核验。
+	if convID == nil {
+		var inboxPublicKey string
+		_ = a.db.QueryRow(r.Context(), `select public_key from inbox where id = $1 and tenant_id = $2`, p.InboxID, p.TenantID).Scan(&inboxPublicKey)
+		if a.inboxRequiresTurnstile(inboxPublicKey) && !a.visitorHasVerifiedIdentity(r.Context(), p.VisitorID) {
+			if err := a.verifyTurnstileToken(r.Context(), r, in.TurnstileToken, "ticket_submit"); err != nil {
+				tenantStr := p.TenantID.String()
+				a.recordSecurityAudit(r.Context(), &tenantStr, "VISITOR", p.VisitorID.String(), "turnstile.blocked", "risk", "warn", inboxPublicKey, extractWidgetClientIP(r), r.UserAgent(), "访客离线工单人机校验未通过")
+				failCode(w, 403, "TURNSTILE_FAILED", "安全环境校验未通过，请重试")
+				return
+			}
+		}
 	}
 
 	now := nowUTC()
@@ -299,10 +314,16 @@ func (a *API) widgetCreateTicket(w http.ResponseWriter, r *http.Request, p auth.
 			visitorID, contactName, contactEmail, contactPhone, p.TenantID)
 	}
 
+	// 事务内同步为该接待入口的在岗坐席生成站内未读通知与 WebPush 推送任务，提交后立即唤醒投递协程。
+	if err := enqueueTicketNotifications(r.Context(), tx, p.TenantID, ticketID, &inboxID, ticketNo, contactName, subject); err != nil {
+		a.logger.Warn("enqueue ticket notifications failed", "error", err, "ticket", ticketID)
+	}
+
 	if err := tx.Commit(r.Context()); err != nil {
 		fail(w, 500, "创建工单失败")
 		return
 	}
+	a.nudgePush()
 
 	view := TicketView{
 		ID:             ticketID,
@@ -351,8 +372,7 @@ func (a *API) widgetCreateTicket(w http.ResponseWriter, r *http.Request, p auth.
 	respond(w, 201, view)
 }
 
-// notifyTicketTelegramAsync sends a Telegram notification to the tenant's configured
-// bot (and internal ops channel for self-operated support) when a new ticket arrives.
+// notifyTicketTelegramAsync 在后台异步向自营运营频道（覆盖全部自营产品客服入口）以及租户绑定的 Telegram 机器人推送新离线工单卡片。
 func (a *API) notifyTicketTelegramAsync(ctx context.Context, ticket TicketView) {
 	hasOps := a.ops != nil && a.ops.Enabled()
 	if a.telegram == nil && !hasOps {
@@ -363,7 +383,7 @@ func (a *API) notifyTicketTelegramAsync(ctx context.Context, ticket TicketView) 
 		notifyCtx, cancel := context.WithTimeout(bgCtx, 15*time.Second)
 		defer cancel()
 
-		var inboxName, inboxPublicKey, tenantSlug, tenantName string
+		var inboxName, inboxPublicKey, tenantSlug, tenantName, pageURL string
 		if ticket.InboxID != nil {
 			_ = a.db.QueryRow(notifyCtx, `
 				select coalesce(i.name,''), lower(coalesce(i.public_key,'')), lower(coalesce(t.slug,'')), coalesce(t.name,'')
@@ -371,6 +391,13 @@ func (a *API) notifyTicketTelegramAsync(ctx context.Context, ticket TicketView) 
 				  join tenant t on t.id = i.tenant_id
 				 where i.id = $1 and i.tenant_id = $2`,
 				*ticket.InboxID, ticket.TenantID).Scan(&inboxName, &inboxPublicKey, &tenantSlug, &tenantName)
+		}
+		if ticket.VisitorID != nil {
+			_ = a.db.QueryRow(notifyCtx, `
+				select coalesce(nullif(custom_attributes ->> 'pageUrl', ''), custom_attributes ->> 'referrer', '')
+				  from visitor
+				 where id = $1 and tenant_id = $2`,
+				*ticket.VisitorID, ticket.TenantID).Scan(&pageURL)
 		}
 
 		contactParts := make([]string, 0, 3)
@@ -388,18 +415,27 @@ func (a *API) notifyTicketTelegramAsync(ctx context.Context, ticket TicketView) 
 			contactSummary = "未留联系方式"
 		}
 
-		if hasOps && isSelfOperatedSupportSession(tenantSlug, tenantName, inboxPublicKey, inboxName, "") {
+		// 自营矩阵空间与各产品专属客服入口统一组装带站点归属与留言摘要的运营卡片。
+		if hasOps && isSelfOperatedSupportSession(tenantSlug, tenantName, inboxPublicKey, inboxName, pageURL) {
+			_, siteLabel := resolveSelfOperatedSiteMeta(inboxPublicKey, pageURL)
+			lines := []string{
+				fmt.Sprintf("• <b>所属站点：</b>%s", html.EscapeString(firstNonEmpty(siteLabel, inboxName))),
+				fmt.Sprintf("• <b>工单编号：</b><code>%s</code>", html.EscapeString(ticket.TicketNo)),
+				fmt.Sprintf("• <b>工单主题：</b>%s", html.EscapeString(ticket.Subject)),
+			}
+			if desc := clipRunes(ticket.Description, 240); desc != "" && desc != ticket.Subject {
+				lines = append(lines, fmt.Sprintf("• <b>留言内容：</b>%s", html.EscapeString(desc)))
+			}
+			lines = append(lines,
+				fmt.Sprintf("• <b>联系方式：</b>%s", html.EscapeString(contactSummary)),
+				fmt.Sprintf("• <b>提交时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
+			)
 			a.notifyOpsAsync(telegram.OpsAlert{
-				Title:  "🎫 【在线客服｜新离线工单】",
-				Banner: fmt.Sprintf("收到新工单 %s（%s）", ticket.TicketNo, ticket.Priority),
-				Lines: []string{
-					fmt.Sprintf("• <b>工单编号：</b><code>%s</code>", html.EscapeString(ticket.TicketNo)),
-					fmt.Sprintf("• <b>工单主题：</b>%s", html.EscapeString(ticket.Subject)),
-					fmt.Sprintf("• <b>联系方式：</b>%s", html.EscapeString(contactSummary)),
-					fmt.Sprintf("• <b>提交时间：</b><code>%s</code>（北京时间）", telegram.BeijingTimeNow()),
-				},
+				Title:           "🎫 【KeenChat｜新离线工单】",
+				Banner:          fmt.Sprintf("收到新工单 %s（%s）", ticket.TicketNo, ticket.Priority),
+				Lines:           lines,
 				ButtonText:      "🎫 查看工单详情",
-				ButtonURL:       strings.TrimRight(a.cfg.PublicBaseURL, "/") + "/console/?surface=agent",
+				ButtonURL:       strings.TrimRight(a.cfg.PublicBaseURL, "/") + "/console/?surface=agent&ticket=" + ticket.ID.String(),
 				AlertKey:        "keenchat:ticket:" + ticket.ID.String(),
 				CooldownSeconds: 3600,
 			})
@@ -749,6 +785,8 @@ func (a *API) consoleGetTicket(w http.ResponseWriter, r *http.Request, p auth.Pr
 		}
 		comments = append(comments, c)
 	}
+	// 坐席主动查看工单详情时自动将该工单关联的本人站内通知标记为已读。
+	a.markTicketNotificationsRead(r.Context(), p.TenantID, p.AgentID, id)
 	respond(w, 200, TicketDetailView{
 		TicketView: view,
 		Comments:   comments,
@@ -877,6 +915,8 @@ func (a *API) consoleUpdateTicket(w http.ResponseWriter, r *http.Request, p auth
 			Data:     updated,
 		})
 	}
+	// 坐席主动修改工单状态、优先级或指派人时同步将该工单关联的本人站内通知置为已读。
+	a.markTicketNotificationsRead(r.Context(), p.TenantID, p.AgentID, id)
 	a.recordAudit(r.Context(), p.TenantID, "AGENT", p.AgentID, "ticket.update", "ticket", id, map[string]any{
 		"ticketNo": updated.TicketNo, "status": updated.Status, "priority": updated.Priority,
 	})

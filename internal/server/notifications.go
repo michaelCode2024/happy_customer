@@ -107,11 +107,66 @@ func (a *API) enqueueReceptionAlert(ctx context.Context, tenantID, conversationI
 	}
 }
 
-// 读通知时再次核对入口。待接待仍发给能领取的人；已经分给别人，或本人已退出入口，旧通知不再出现。
-const notificationScope = ` n.tenant_id=$1 and n.agent_id=$2 and exists(select 1 from conversation c join agent_inbox ai on ai.inbox_id=c.inbox_id where c.id=n.conversation_id and ai.agent_id=$2 and (c.assignee_id is null or c.assignee_id=$2))`
+// enqueueTicketNotifications 为新提交的离线留言工单向对应接待入口下的在岗坐席写入站内未读通知与浏览器系统推送任务。
+// 当工单绑定具体接待入口时仅通知该入口已授权的活跃坐席；未绑定入口时通知当前空间下的全部活跃坐席。
+func enqueueTicketNotifications(ctx context.Context, tx pgx.Tx, tenantID, ticketID uuid.UUID, inboxID *uuid.UUID, ticketNo, contactName, subject string) error {
+	sender := strings.TrimSpace(contactName)
+	if sender == "" {
+		sender = "离线访客"
+	}
+	summary := clipRunes(subject, 48)
+	title := fmt.Sprintf("%s 提交了离线工单 %s", sender, ticketNo)
+	if summary != "" {
+		title = fmt.Sprintf("%s 提交了离线工单 %s：%s", sender, ticketNo, summary)
+	}
+	_, err := tx.Exec(ctx, `with inserted as (
+		insert into agent_notification(tenant_id, agent_id, ticket_id, kind, title)
+		select $1, ag.id, $2, 'TICKET', $4
+		  from agent ag
+		 where ag.tenant_id = $1
+		   and ag.status = 'ACTIVE'
+		   and ($3::uuid is null or exists(select 1 from agent_inbox ai where ai.inbox_id = $3 and ai.agent_id = ag.id))
+		on conflict (agent_id, ticket_id) where ticket_id is not null do nothing
+		returning id, agent_id
+	)
+	insert into push_delivery(notification_id, subscription_id)
+	select n.id, s.id
+	  from inserted n
+	  join push_subscription s on s.agent_id = n.agent_id
+	  join agent_session ss on ss.id = s.session_id and ss.expires_at > now()`,
+		tenantID, ticketID, inboxID, title)
+	return err
+}
+
+// markTicketNotificationsRead 在坐席打开工单详情或跟进处理工单时，将该坐席名下关联此工单的未读通知标记为已读。
+func (a *API) markTicketNotificationsRead(ctx context.Context, tenantID, agentID, ticketID uuid.UUID) {
+	if a == nil || a.db == nil {
+		return
+	}
+	_, _ = a.db.Exec(ctx, `
+		update agent_notification
+		   set read_at = now()
+		 where tenant_id = $1 and agent_id = $2 and ticket_id = $3 and read_at is null`,
+		tenantID, agentID, ticketID)
+}
+
+// notificationScope 约束坐席可见通知范围：同时覆盖归属或待认领会话通知，以及归属入口或指派给本人的离线工单通知。
+const notificationScope = ` n.tenant_id=$1 and n.agent_id=$2 and (
+	(n.conversation_id is not null and exists(
+		select 1 from conversation c join agent_inbox ai on ai.inbox_id=c.inbox_id
+		 where c.id=n.conversation_id and ai.agent_id=$2 and (c.assignee_id is null or c.assignee_id=$2)
+	))
+	or
+	(n.ticket_id is not null and exists(
+		select 1 from ticket tk
+		 where tk.id=n.ticket_id and tk.tenant_id=$1
+		   and (tk.inbox_id is null or exists(select 1 from agent_inbox ai where ai.inbox_id=tk.inbox_id and ai.agent_id=$2))
+		   and (tk.assignee_id is null or tk.assignee_id=$2)
+	))
+)`
 
 func (a *API) notifications(w http.ResponseWriter, r *http.Request, p auth.Principal) {
-	rows, err := a.db.Query(r.Context(), `select n.id,n.conversation_id,n.kind,n.title,n.created_at,n.read_at from agent_notification n where `+notificationScope+` order by n.created_at desc limit 100`, p.TenantID, p.AgentID)
+	rows, err := a.db.Query(r.Context(), `select n.id,n.conversation_id,n.ticket_id,n.kind,n.title,n.created_at,n.read_at from agent_notification n where `+notificationScope+` order by n.created_at desc limit 100`, p.TenantID, p.AgentID)
 	if err != nil {
 		fail(w, 500, "读取通知失败")
 		return
@@ -119,15 +174,24 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request, p auth.Princ
 	defer rows.Close()
 	items := []map[string]any{}
 	for rows.Next() {
-		var id, cid uuid.UUID
+		var id uuid.UUID
+		var cid, tkid *uuid.UUID
 		var kind, title string
 		var created time.Time
 		var read *time.Time
-		if rows.Scan(&id, &cid, &kind, &title, &created, &read) != nil {
+		if rows.Scan(&id, &cid, &tkid, &kind, &title, &created, &read) != nil {
 			fail(w, 500, "读取通知失败")
 			return
 		}
-		items = append(items, map[string]any{"id": id, "conversationId": cid, "kind": kind, "title": title, "createdAt": created, "readAt": read})
+		items = append(items, map[string]any{
+			"id":             id,
+			"conversationId": cid,
+			"ticketId":       tkid,
+			"kind":           kind,
+			"title":          title,
+			"createdAt":      created,
+			"readAt":         read,
+		})
 	}
 	if rows.Err() != nil {
 		fail(w, 500, "读取通知失败")
@@ -311,9 +375,10 @@ func (a *API) pushLoop(ctx context.Context) {
 
 const pushDeliveryWorkers = 10
 
-// pushJob 是一次待发送的推送：通知、订阅、租户、会话与渲染锁屏所需的字段。
+// pushJob 是一次待发送的推送：通知、订阅、租户、关联会话或离线工单及渲染锁屏所需的字段。
 type pushJob struct {
-	n, s, c                                         uuid.UUID
+	n, s                                            uuid.UUID
+	c, tk                                           *uuid.UUID
 	tenant, agent                                   uuid.UUID
 	kind, storedTitle, messageType, content, sender string
 	deleted                                         bool
@@ -327,8 +392,7 @@ type agentUnreadKey struct {
 	agentID  uuid.UUID
 }
 
-// loadBatchAgentUnread fetches the total unread conversation count for each
-// distinct (tenant_id, agent_id) pair in a single aggregated query.
+// loadBatchAgentUnread 批量聚合每个坐席的未读会话消息数与未读离线工单通知数，用于生成推送角标计数。
 func (a *API) loadBatchAgentUnread(ctx context.Context, jobs []pushJob) map[agentUnreadKey]int {
 	result := make(map[agentUnreadKey]int, len(jobs))
 	seen := make(map[agentUnreadKey]struct{}, len(jobs))
@@ -349,15 +413,31 @@ func (a *API) loadBatchAgentUnread(ctx context.Context, jobs []pushJob) map[agen
 	rows, err := a.db.Query(ctx, `
 		with targets(tenant_id, agent_id) as (
 			select * from unnest($1::uuid[], $2::uuid[])
+		),
+		conv_unread as (
+			select t.tenant_id, t.agent_id, coalesce(sum(c.agent_unread), 0)::int as cnt
+			  from targets t
+			  join agent_inbox ai on ai.agent_id = t.agent_id
+			  join conversation c on c.tenant_id = t.tenant_id
+			                     and c.inbox_id = ai.inbox_id
+			                     and c.status <> 'RESOLVED'
+			                     and (c.assignee_id = t.agent_id or c.assignee_id is null)
+			 group by t.tenant_id, t.agent_id
+		),
+		ticket_unread as (
+			select t.tenant_id, t.agent_id, count(n.id)::int as cnt
+			  from targets t
+			  join agent_notification n on n.tenant_id = t.tenant_id
+			                           and n.agent_id = t.agent_id
+			                           and n.ticket_id is not null
+			                           and n.read_at is null
+			 group by t.tenant_id, t.agent_id
 		)
-		select t.tenant_id, t.agent_id, coalesce(sum(c.agent_unread), 0)::int
+		select t.tenant_id, t.agent_id,
+		       coalesce(cu.cnt, 0) + coalesce(tu.cnt, 0)
 		  from targets t
-		  join agent_inbox ai on ai.agent_id = t.agent_id
-		  join conversation c on c.tenant_id = t.tenant_id
-		                     and c.inbox_id = ai.inbox_id
-		                     and c.status <> 'RESOLVED'
-		                     and (c.assignee_id = t.agent_id or c.assignee_id is null)
-		 group by t.tenant_id, t.agent_id`, tenantIDs, agentIDs)
+		  left join conv_unread cu on cu.tenant_id = t.tenant_id and cu.agent_id = t.agent_id
+		  left join ticket_unread tu on tu.tenant_id = t.tenant_id and tu.agent_id = t.agent_id`, tenantIDs, agentIDs)
 	if err != nil {
 		a.logger.Warn("load batch agent unread failed", "error", err)
 		return result
@@ -386,9 +466,9 @@ func (a *API) deliverPushBatch(ctx context.Context) {
 	}
 	defer tx.Rollback(ctx)
 	// 消息正文和访客称呼在投递时再读：撤回、改名要反映到锁屏，不能用入队时的占位句。
-	rows, err := tx.Query(ctx, `select d.notification_id,d.subscription_id,n.conversation_id,n.tenant_id,n.kind,n.title,
+	rows, err := tx.Query(ctx, `select d.notification_id,d.subscription_id,n.conversation_id,n.ticket_id,n.tenant_id,n.kind,n.title,
  coalesce(msg.message_type,''),coalesce(msg.content,''),coalesce(msg.deleted_at is not null,false),
- coalesce(nullif(vs.display_name,''),''),
+ coalesce(nullif(vs.display_name,''),nullif(tk.contact_name,''),''),
  s.endpoint,s.p256dh,s.auth,s.agent_id
  from push_delivery d join agent_notification n on n.id=d.notification_id join push_subscription s on s.id=d.subscription_id
  join agent_session ss on ss.id=s.session_id and ss.expires_at>now()
@@ -397,10 +477,15 @@ func (a *API) deliverPushBatch(ctx context.Context) {
  left join message msg on msg.id=n.message_id
  left join conversation cv on cv.id=n.conversation_id
  left join visitor vs on vs.id=cv.visitor_id
+ left join ticket tk on tk.id=n.ticket_id
  where d.completed_at is null and d.attempts<5 and d.next_attempt_at<=now() and n.read_at is null
  and not exists(select 1 from agent_alert_preference pref where pref.agent_id=n.agent_id and pref.quiet_until>now())
  and n.created_at>now()-interval '24 hours'
- and exists(select 1 from conversation c join agent_inbox ai on ai.inbox_id=c.inbox_id where c.id=n.conversation_id and ai.agent_id=n.agent_id and (c.assignee_id is null or c.assignee_id=n.agent_id))
+ and (
+   (n.conversation_id is not null and exists(select 1 from conversation c join agent_inbox ai on ai.inbox_id=c.inbox_id where c.id=n.conversation_id and ai.agent_id=n.agent_id and (c.assignee_id is null or c.assignee_id=n.agent_id)))
+   or
+   (n.ticket_id is not null and exists(select 1 from ticket t2 where t2.id=n.ticket_id and t2.tenant_id=n.tenant_id and (t2.inbox_id is null or exists(select 1 from agent_inbox ai where ai.inbox_id=t2.inbox_id and ai.agent_id=n.agent_id)) and (t2.assignee_id is null or t2.assignee_id=n.agent_id)))
+ )
  order by d.next_attempt_at limit 10 for update of d skip locked`)
 	if err != nil {
 		a.logger.Warn("claim push batch failed", "error", err)
@@ -409,7 +494,7 @@ func (a *API) deliverPushBatch(ctx context.Context) {
 	jobs := []pushJob{}
 	for rows.Next() {
 		var j pushJob
-		if err := rows.Scan(&j.n, &j.s, &j.c, &j.tenant, &j.kind, &j.storedTitle, &j.messageType, &j.content, &j.deleted, &j.sender, &j.endpoint, &j.key, &j.secret, &j.agent); err != nil {
+		if err := rows.Scan(&j.n, &j.s, &j.c, &j.tk, &j.tenant, &j.kind, &j.storedTitle, &j.messageType, &j.content, &j.deleted, &j.sender, &j.endpoint, &j.key, &j.secret, &j.agent); err != nil {
 			a.logger.Warn("read push job failed", "error", err)
 			rows.Close()
 			return
@@ -478,7 +563,16 @@ func (a *API) deliverPushJob(ctx context.Context, client *http.Client, private, 
 		return
 	}
 	title, body := pushNotice(j.kind, j.storedTitle, j.sender, j.messageType, j.content, j.deleted)
-	payload, _ := json.Marshal(map[string]any{"title": title, "body": body, "url": "/console/?surface=agent&conversation=" + j.c.String(), "tag": "tongyu-" + j.c.String(), "unread": j.unread})
+	targetURL := "/console/?surface=agent"
+	tag := "tongyu-" + j.n.String()
+	if j.tk != nil && (j.c == nil || j.kind == "TICKET") {
+		targetURL = "/console/?surface=agent&ticket=" + j.tk.String()
+		tag = "tongyu-ticket-" + j.tk.String()
+	} else if j.c != nil {
+		targetURL = "/console/?surface=agent&conversation=" + j.c.String()
+		tag = "tongyu-" + j.c.String()
+	}
+	payload, _ := json.Marshal(map[string]any{"title": title, "body": body, "url": targetURL, "tag": tag, "unread": j.unread})
 	resp, err := webpush.SendNotificationWithContext(ctx, payload, &webpush.Subscription{Endpoint: j.endpoint, Keys: webpush.Keys{P256dh: j.key, Auth: j.secret}}, &webpush.Options{Subscriber: a.cfg.PublicBaseURL, VAPIDPublicKey: public, VAPIDPrivateKey: private, TTL: 300, HTTPClient: client})
 	if err != nil {
 		a.pushAttemptFailed(ctx, j, err)

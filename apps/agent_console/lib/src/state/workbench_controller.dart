@@ -247,8 +247,14 @@ class WorkbenchController extends ChangeNotifier {
   /// 访客浏览轨迹实时事件版本号，供客户资料侧栏与在线访客列表监听刷新。
   int _pageviewRevision = 0;
 
-  /// 工单实时事件版本号，供工单中心监听刷新。
+  /// 工单实时事件版本号，供工单中心与顶栏消息通知中心监听刷新。
   int _ticketRevision = 0;
+
+  /// 当前空间处于待处理（`OPEN`）状态的工单数量，用于展示侧栏「工单中心」角标。
+  int _openTicketCount = 0;
+
+  /// 待工单中心页面加载完成后自动展开详情抽屉的目标工单 ID。
+  String? _pendingOpenTicketId;
 
   /// 当前坐席在线接待状态：`ONLINE`（在线接待）、`AWAY`（暂时离开）、`OFFLINE`（离线）。
   String _presence = 'ONLINE';
@@ -411,6 +417,39 @@ class WorkbenchController extends ChangeNotifier {
   /// 工单变更版本号。
   int get ticketRevision => _ticketRevision;
 
+  /// 当前空间待处理（`OPEN`）工单总数。
+  int get openTicketCount => _openTicketCount;
+
+  /// 记录需要跳转并在「工单中心」自动打开详情抽屉的工单 ID。
+  void requestOpenTicket(String ticketId) {
+    final trimmed = ticketId.trim();
+    if (trimmed.isEmpty) return;
+    _pendingOpenTicketId = trimmed;
+    _notify();
+  }
+
+  /// 读取并清空待自动展开的工单 ID，防止重复触发抽屉刷新。
+  String? consumePendingOpenTicketId() {
+    final id = _pendingOpenTicketId;
+    _pendingOpenTicketId = null;
+    return id;
+  }
+
+  /// 向服务端查询当前空间 `OPEN` 状态的待处理工单总数并刷新导航角标。
+  Future<void> refreshOpenTicketCount() async {
+    if (_closed) return;
+    try {
+      final page = await api.tickets(page: 1, pageSize: 1, status: 'OPEN');
+      if (_closed) return;
+      if (_openTicketCount != page.total) {
+        _openTicketCount = page.total;
+        _notify();
+      }
+    } on ApiException {
+      // 角标统计失败不阻断主会话队列。
+    }
+  }
+
   /// 当前坐席在线状态（`ONLINE` / `AWAY` / `OFFLINE`）。
   String get presence => _presence;
 
@@ -468,6 +507,7 @@ class WorkbenchController extends ChangeNotifier {
     // The socket does not replay what was missed, so a reconnect triggers a
     // full resync: the queue and, if one is open, the thread.
     unawaited(refreshConversations(silent: true));
+    unawaited(refreshOpenTicketCount());
     final id = _selectedId;
     if (id != null) {
       unawaited(_pullMissed(id));
@@ -593,6 +633,11 @@ class WorkbenchController extends ChangeNotifier {
     }
     if (event.type == 'ticket.created' || event.type == 'ticket.updated') {
       _ticketRevision++;
+      unawaited(refreshOpenTicketCount());
+      if (event.type == 'ticket.created' &&
+          asString(event.data['source']).toUpperCase() == 'OFFLINE_FORM') {
+        _alertOfflineTicket(event.data);
+      }
       _notify();
     }
     if (event.type == 'conversation.assigned' ||
@@ -1021,6 +1066,53 @@ class WorkbenchController extends ChangeNotifier {
       }
     }
     return false;
+  }
+
+  /// 收到访客提交的离线留言工单实时事件后，触发工作台右下角浮层卡片、提示音与浏览器系统通知。
+  void _alertOfflineTicket(Map<String, dynamic> data) {
+    final ticketId = asString(data['id']).trim();
+    if (ticketId.isEmpty) return;
+    final alertId = 'ticket-$ticketId';
+    if (!_alertedMessages.add(alertId)) return;
+
+    final contactName = asString(data['contactName']).trim();
+    final contactEmail = asString(data['contactEmail']).trim();
+    final sender = contactName.isNotEmpty
+        ? contactName
+        : (contactEmail.isNotEmpty ? contactEmail : '离线访客');
+    final ticketNo = asString(data['ticketNo']).trim();
+    final subject = asString(data['subject']).trim();
+    final body = ticketNo.isNotEmpty
+        ? '[$ticketNo] ${subject.isNotEmpty ? subject : '提交了离线留言工单'}'
+        : (subject.isNotEmpty ? subject : '提交了离线留言工单');
+
+    if (pageVisible()) {
+      noticeHub.show(NoticeItem(
+        id: alertId,
+        kind: NoticeKind.card,
+        kicker: '新离线工单',
+        title: sender,
+        body: body,
+        icon: Icons.confirmation_number_rounded,
+        accent: const Color(0xFF635BFF),
+        groupKey: alertId,
+        openId: 'ticket:$ticketId',
+        actionLabel: '去处理',
+      ));
+    }
+    if (visitorAlert != null) {
+      visitorAlert!(alertId, sender);
+    } else {
+      messageAlert(
+        alertId,
+        body,
+        senderName: sender,
+        foregroundNotice: true,
+      );
+    }
+    if (_alertedMessages.length > 500) {
+      _alertedMessages.remove(_alertedMessages.first);
+    }
   }
 
   /// 待接待、新分配和转接单独响一次。同一会话刚响过客户消息时不再叠一次。
@@ -2063,6 +2155,7 @@ class WorkbenchController extends ChangeNotifier {
       loadAgents(),
       loadCanned(),
       loadTags(),
+      refreshOpenTicketCount(),
     ]);
   }
 

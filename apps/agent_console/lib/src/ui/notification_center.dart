@@ -10,12 +10,33 @@ import '../util/message_alert_stub.dart'
 import '../util/push_bridge_stub.dart'
     if (dart.library.html) '../util/push_bridge_web.dart';
 
-/// 通知由服务端保存，刷新或更换设备仍保留已读状态。
+/// 站内消息通知中心组件：通知记录由服务端统一持久化，同时承载客户会话提醒与离线留言工单提醒。
 class NotificationCenter extends StatefulWidget {
-  const NotificationCenter(
-      {super.key, required this.api, required this.onConversation});
+  /// 构造顶栏通知中心按钮与弹窗入口。
+  const NotificationCenter({
+    super.key,
+    required this.api,
+    required this.onConversation,
+    this.onTicket,
+    this.listenable,
+    this.revisionGetter,
+  });
+
+  /// 坐席端接口客户端。
   final TongYuApi api;
+
+  /// 点击会话类通知或未单独传入 [onTicket] 时的路由跳转回调。
   final ValueChanged<String> onConversation;
+
+  /// 点击离线工单类通知时跳转至工单中心详情的回调。
+  final ValueChanged<String>? onTicket;
+
+  /// 可选的外部实时事件监听器，配合 [revisionGetter] 在工单事件到达时立即刷新未读数。
+  final Listenable? listenable;
+
+  /// 读取外部实时通知版本号的函数，版本号变化时立即拉取最新通知列表。
+  final int Function()? revisionGetter;
+
   @override
   State<NotificationCenter> createState() => _NotificationCenterState();
 }
@@ -24,6 +45,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
   Timer? _timer;
   List<Map<String, dynamic>> _items = [];
   int _unread = 0;
+  int? _lastRevision;
   String? _error, _pushStatus;
   bool _busy = false;
   DateTime? _quietUntil;
@@ -38,12 +60,34 @@ class _NotificationCenterState extends State<NotificationCenter> {
   @override
   void initState() {
     super.initState();
+    _lastRevision = widget.revisionGetter?.call();
+    widget.listenable?.addListener(_onExternalRevisionChanged);
     _load();
     _timer = Timer.periodic(const Duration(seconds: 10), (_) => _load());
   }
 
   @override
+  void didUpdateWidget(covariant NotificationCenter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.listenable != widget.listenable) {
+      oldWidget.listenable?.removeListener(_onExternalRevisionChanged);
+      _lastRevision = widget.revisionGetter?.call();
+      widget.listenable?.addListener(_onExternalRevisionChanged);
+    }
+  }
+
+  /// 当外部工单实时版本号递增时立即刷新通知中心未读计数与列表。
+  void _onExternalRevisionChanged() {
+    final nextRev = widget.revisionGetter?.call();
+    if (nextRev != null && nextRev != _lastRevision) {
+      _lastRevision = nextRev;
+      unawaited(_load());
+    }
+  }
+
+  @override
   void dispose() {
+    widget.listenable?.removeListener(_onExternalRevisionChanged);
     _timer?.cancel();
     super.dispose();
   }
@@ -350,7 +394,17 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                         final item = displayedItems[index];
                                         final isUnread = item['readAt'] == null;
                                         final title = asString(item['title']);
-                                        // 提取发件人名字
+                                        final kind =
+                                            asString(item['kind']).toUpperCase();
+                                        final ticketId =
+                                            asString(item['ticketId']).trim();
+                                        final conversationId =
+                                            asString(item['conversationId'])
+                                                .trim();
+                                        final isTicket = kind == 'TICKET' ||
+                                            (ticketId.isNotEmpty &&
+                                                conversationId.isEmpty);
+                                        // 提取发件人名字或工单标题摘要
                                         final senderName = title
                                                 .contains(' 发来了新消息')
                                             ? title.replaceAll(' 发来了新消息', '')
@@ -381,12 +435,25 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                                   return;
                                                 }
                                                 Navigator.pop(ctx);
-                                                widget.onConversation(asString(
-                                                    item['conversationId']));
+                                                if (isTicket &&
+                                                    ticketId.isNotEmpty) {
+                                                  if (widget.onTicket != null) {
+                                                    widget.onTicket!(ticketId);
+                                                  } else {
+                                                    widget.onConversation(
+                                                        'ticket:$ticketId');
+                                                  }
+                                                } else if (conversationId
+                                                    .isNotEmpty) {
+                                                  widget.onConversation(
+                                                      conversationId);
+                                                }
                                               } catch (_) {
                                                 if (ctx.mounted) {
-                                                  refresh(() =>
-                                                      _error = '打开会话失败，请重试');
+                                                  refresh(() => _error =
+                                                      isTicket
+                                                          ? '打开工单失败，请重试'
+                                                          : '打开会话失败，请重试');
                                                 }
                                               }
                                             },
@@ -533,7 +600,15 @@ class _NotificationCenterState extends State<NotificationCenter> {
                                                           children: [
                                                             Expanded(
                                                               child: Text(
-                                                                '发来了新消息，点击快速接入对话',
+                                                                isTicket
+                                                                    ? AppLocale.tr(
+                                                                        '离线留言工单，点击前往工单中心处理',
+                                                                        'Offline ticket — click to view in Tickets',
+                                                                      )
+                                                                    : AppLocale.tr(
+                                                                        '发来了新消息，点击快速接入对话',
+                                                                        'New message — click to open conversation',
+                                                                      ),
                                                                 maxLines: 1,
                                                                 overflow:
                                                                     TextOverflow

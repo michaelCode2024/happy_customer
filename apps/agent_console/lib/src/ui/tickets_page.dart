@@ -66,6 +66,10 @@ class _TicketsPageState extends State<TicketsPage> {
     _lastTicketRevision = widget.workbench.ticketRevision;
     widget.workbench.addListener(_onWorkbenchChanged);
     unawaited(_loadTickets());
+    final pendingId = widget.workbench.consumePendingOpenTicketId();
+    if (pendingId != null && pendingId.isNotEmpty) {
+      unawaited(_openTicketById(pendingId));
+    }
   }
 
   @override
@@ -77,6 +81,10 @@ class _TicketsPageState extends State<TicketsPage> {
   }
 
   void _onWorkbenchChanged() {
+    final pendingId = widget.workbench.consumePendingOpenTicketId();
+    if (pendingId != null && pendingId.isNotEmpty) {
+      unawaited(_openTicketById(pendingId));
+    }
     if (widget.workbench.ticketRevision != _lastTicketRevision) {
       _lastTicketRevision = widget.workbench.ticketRevision;
       unawaited(_loadTickets(silent: true));
@@ -139,6 +147,37 @@ class _TicketsPageState extends State<TicketsPage> {
     }
   }
 
+  /// 根据工单 ID 直接拉取工单详情并展开右侧跟进抽屉，用于承接通知中心、右下角浮层与系统推送点击直达。
+  Future<void> _openTicketById(String id) async {
+    final trimmed = id.trim();
+    if (trimmed.isEmpty) return;
+    final matched = _items.where((item) => item.id == trimmed);
+    if (matched.isNotEmpty) {
+      _openTicket(matched.first);
+      return;
+    }
+    setState(() {
+      _loadingDetail = true;
+      _detail = null;
+      _commentCtrl.clear();
+      _commentInternal = false;
+    });
+    try {
+      final detail = await widget.workbench.api.ticketDetail(trimmed);
+      if (!mounted) return;
+      setState(() {
+        _selected = detail.ticket;
+        _detail = detail;
+        _loadingDetail = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loadingDetail = false);
+      showDeskNotice(context, '加载工单详情失败：$error',
+          icon: Icons.error_outline, accent: const Color(0xFFE11D48));
+    }
+  }
+
   void _openTicket(SupportTicket ticket) {
     setState(() {
       _selected = ticket;
@@ -175,6 +214,7 @@ class _TicketsPageState extends State<TicketsPage> {
             .toList(growable: false);
         _savingDetail = false;
       });
+      unawaited(widget.workbench.refreshOpenTicketCount());
       showDeskNotice(context, '工单状态已更新', icon: Icons.check_rounded);
     } catch (error) {
       if (!mounted) return;

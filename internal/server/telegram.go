@@ -235,15 +235,34 @@ func (a *API) scheduleTenantUnansweredReminder(
 	})
 }
 
-// isSelfOperatedSupportSession 判断访客会话是否属于全部自营商业系统或皇冠六合在线客服（严格排除外部商业租户与 TY）。
+// isSelfOperatedSupportSession 判断访客会话或离线工单是否归属自营商业矩阵或皇冠六合在线客服（严格排除外部自助商业租户、客户演示空间与独立协作系统）。
+// 入参包含租户标识 slug、租户名称、接待入口公钥、入口名称及访客所在页面地址；命中自营空间或自营接待入口时返回 true。
 func isSelfOperatedSupportSession(tenantSlug, tenantName, inboxPublicKey, inboxName, pageURL string) bool {
-	if inboxPublicKey == "tongyu-official-support" || inboxPublicKey == "maxlhc-vip-support" {
+	slug := strings.ToLower(strings.TrimSpace(tenantSlug))
+	if slug == "kitspry" || slug == "maxlhc" {
+		return true
+	}
+	if slug == "enterprise-demo" {
+		return false
+	}
+	pk := strings.ToLower(strings.TrimSpace(inboxPublicKey))
+	switch pk {
+	case "tongyu-official-support",
+		"maxlhc-vip-support",
+		"spaceiax-pay-support",
+		"spaceiax-gas-support",
+		"tianwen-sports-support",
+		"kitspry-ui-support",
+		"xai-drama-support",
+		"kitspry-studio-support",
+		"chengxuan-mall-support",
+		"kitspry-live-support":
 		return true
 	}
 	fields := []string{
-		strings.ToLower(strings.TrimSpace(tenantSlug)),
+		slug,
 		strings.ToLower(strings.TrimSpace(tenantName)),
-		strings.ToLower(strings.TrimSpace(inboxPublicKey)),
+		pk,
 		strings.ToLower(strings.TrimSpace(inboxName)),
 		strings.ToLower(strings.TrimSpace(pageURL)),
 	}
@@ -255,25 +274,36 @@ func isSelfOperatedSupportSession(tenantSlug, tenantName, inboxPublicKey, inboxN
 	return false
 }
 
-// resolveSelfOperatedSiteMeta 根据访客当前页面地址与客服入口公钥精确识别所属自营系统名称与电报卡片标题。
+// resolveSelfOperatedSiteMeta 根据客服入口公钥与访客当前页面地址识别所属自营产品名称及电报通知卡片标题。
+// 返回值为带产品前缀的在线客服消息标题与站点显示名称。
 func resolveSelfOperatedSiteMeta(inboxPublicKey, pageURL string) (title, siteLabel string) {
+	pk := strings.ToLower(strings.TrimSpace(inboxPublicKey))
 	u := strings.ToLower(strings.TrimSpace(pageURL))
-	if inboxPublicKey == "maxlhc-vip-support" || strings.Contains(u, "maxlhc") || strings.Contains(u, "lhc") {
+	if pk == "maxlhc-vip-support" || strings.Contains(u, "maxlhc") || strings.Contains(u, "lhc") {
 		return "💬👑 【皇冠六合｜在线客服新消息】", "皇冠六合（maxlhc.com）"
 	}
-	if strings.Contains(u, "sports.kitspry.com") || strings.Contains(u, "lookfunny.xyz") {
+	if pk == "kitspry-live-support" || strings.Contains(u, "live.kitspry.com") {
+		return "💬📺 【极速赛云｜在线客服新消息】", "极速赛云（live.kitspry.com）"
+	}
+	if pk == "tianwen-sports-support" || strings.Contains(u, "sports.kitspry.com") || strings.Contains(u, "lookfunny.xyz") {
 		return "💬⚽ 【天问体育｜在线客服新消息】", "天问体育 AI（sports.kitspry.com）"
 	}
-	if strings.Contains(u, "spaceiax.com") {
+	if pk == "spaceiax-gas-support" || strings.Contains(u, "gas.spaceiax.com") {
+		return "💬⚡ 【波场能量闪租｜在线客服新消息】", "波场能量闪租（gas.spaceiax.com）"
+	}
+	if pk == "spaceiax-pay-support" || strings.Contains(u, "spaceiax.com") {
 		return "💬💳 【星汇收银｜在线客服新消息】", "星汇多链收银（spaceiax.com）"
 	}
-	if strings.Contains(u, "xai-hk.com") {
+	if pk == "kitspry-ui-support" || strings.Contains(u, "ui.kitspry.com") {
+		return "💬🧩 【KitSpry 组件库｜在线客服新消息】", "KitSpry UI 组件库（ui.kitspry.com）"
+	}
+	if pk == "xai-drama-support" || strings.Contains(u, "xai-hk.com") {
 		return "💬🎬 【星爱短剧｜在线客服新消息】", "星爱 AI 短剧（xai-hk.com）"
 	}
-	if strings.Contains(u, "czfxaw.com") || strings.Contains(u, "chengxuan") {
-		return "💬🛒 【橙选商城｜在线客服新消息】", "橙选五金商城（czfxaw.com）"
+	if pk == "chengxuan-mall-support" || strings.Contains(u, "czfxaw.com") || strings.Contains(u, "chengxuan") {
+		return "💬🛒 【橙选商城｜在线客服新消息】", "橙选商城（czfxaw.com）"
 	}
-	if strings.Contains(u, "studio.kitspry.com") {
+	if pk == "kitspry-studio-support" || strings.Contains(u, "studio.kitspry.com") {
 		return "💬🎨 【灵感画坊｜在线客服新消息】", "灵感画坊 Studio（studio.kitspry.com）"
 	}
 	if strings.Contains(u, "chat.kitspry.com") {

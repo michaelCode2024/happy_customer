@@ -123,7 +123,9 @@ self.addEventListener('notificationclick', event => {
   if(destination.origin!==self.location.origin||!destination.pathname.startsWith('/console/'))return;
   event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async windows=>{
     const existing=windows.find(w=>new URL(w.url).pathname.startsWith('/console/'));
-    if(existing){existing.postMessage({type:'OPEN_CONVERSATION',id:destination.searchParams.get('conversation')});return existing.focus();}
+    const ticketId=destination.searchParams.get('ticket');
+    const targetId=ticketId?('ticket:'+ticketId):destination.searchParams.get('conversation');
+    if(existing){if(targetId){existing.postMessage({type:'OPEN_CONVERSATION',id:targetId});}return existing.focus();}
     return self.clients.openWindow(destination.href);
   }));
 });

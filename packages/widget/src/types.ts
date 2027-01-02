@@ -149,6 +149,8 @@ export interface CreateTicketInput {
   description: string;
   /** Optional active conversation identifier to associate with the ticket. */
   conversationId?: string;
+  /** Optional Cloudflare Turnstile verification token for standalone offline tickets. */
+  turnstileToken?: string;
 }
 
 /** Normalized ticket confirmation returned after creating an offline ticket. */

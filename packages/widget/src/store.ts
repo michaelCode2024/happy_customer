@@ -1094,6 +1094,10 @@ export class ChatStore {
     });
     const isEmail = contact.includes('@');
     try {
+      const turnstileToken =
+        !this.#state.activeId && this.#options.turnstileSiteKey
+          ? await acquireTurnstileToken(this.#options.turnstileSiteKey, 'ticket_submit')
+          : undefined;
       const created = await this.#api.createTicket({
         contactName,
         contactEmail: isEmail ? contact : undefined,
@@ -1101,6 +1105,7 @@ export class ChatStore {
         subject,
         description,
         conversationId: this.#state.activeId,
+        turnstileToken,
       });
       const summary: TicketSummary = {
         ...created,
